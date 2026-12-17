@@ -15,36 +15,36 @@ Für jede Etappe gilt zusätzlich (wird nicht jedes Mal wiederholt):
 
 ## Etappe 0 – Grundgerüst und Server
 
-Stand 17.12.2026 (Branch `etappe-0-grundgeruest`): Code ist geschrieben und committet. Haken nur dort, wo es auch
-wirklich geprüft wurde. Auf Alex' Mac gibt es kein Docker und kein `gh`, deshalb ist alles mit Docker, Postgres und
-GitHub **noch nicht getestet** (siehe Hinweise je Punkt).
+Stand 17.12.2026 (Branch `etappe-0-grundgeruest`). Haken nur dort, wo es lokal wirklich geprüft wurde (Mac mit
+Colima/Docker, Postgres 17, Chrome über Playwright). Was nur am Server oder auf GitHub geprüft werden kann, bleibt offen.
 
 - [x] Next.js 16 + TypeScript + ESLint, `npm run dev/build/lint/typecheck/test` (lint, typecheck, 13 Tests und Build
-      laufen grün; `dev` liefert die Seite mit Status 200).
-- [ ] Docker Compose (`hq-app`, `hq-worker`, `hq-db`), Dockerfile (ARM + x86), `.env.example`, `.gitignore`.
-      Dateien sind geschrieben, aber **nicht gebaut und nicht gestartet** (kein Docker am Mac). Offen: Image bauen
-      (u. a. ob `next start` ohne `typescript` im geschnittenen `node_modules` die `next.config.ts` lesen kann),
-      Compose starten, beide Healthchecks prüfen.
-- [ ] Drizzle mit Migrationen, `npm run db:generate`, `npm run db:migrate`, `npm run seed`.
-      `db:generate` läuft (Migration `drizzle/0000_…sql` mit `einstellung` und `job`). `db:migrate` und `seed` sind
-      **noch nicht gegen Postgres 17 gelaufen**. Das prüft auch die CI.
-- [ ] Design-Grundlage: CSS-Variablen hell/dunkel, Inter + Inter Tight selbst gehostet, Prepped-Logo aus
-      `lib/logo.ts` (Prepped-Repo) übernommen.
-      Gebaut: Variablen aus dem Entwurf, Schriften in `app/fonts/` (kein Aufruf an Google, geprüft), Logo 1:1 kopiert
-      mit Herkunft im Kopf der Datei. **Noch nicht im Browser angeschaut** (hell/dunkel, 390 px, Tastatur).
-- [ ] Bausteine in `components/`: Seitenrahmen mit Menü (3 Gruppen, einklappbar), Kopfzeile (Brotkrume, Hell/Dunkel,
+      laufen grün).
+- [x] Docker Compose (`hq-app`, `hq-worker`, `hq-db`), Dockerfile (ARM + x86), `.env.example`, `.gitignore`.
+      Image gebaut und den Stack mit `docker compose up` gestartet: alle drei Container „healthy“, die App läuft als
+      Benutzer `node`, der Port nur auf 127.0.0.1. Gebaut wurde nur **arm64** (Apple-Chip, der Server ist ebenfalls
+      ARM). x86 ist nicht gebaut, das Basis-Image `node:22-bookworm-slim` gibt es dafür.
+- [x] Drizzle mit Migrationen, `npm run db:generate`, `npm run db:migrate`, `npm run seed`. Gegen Postgres 17
+      geprüft, auch im Container. Migration und Seed liefen zweimal hintereinander ohne Fehler (Seed überschreibt
+      nichts). Etappe 0 legt nur `einstellung` und `job` an, weitere Tabellen kommen mit ihrer Etappe. Die
+      Job-Abholung des Workers (`FOR UPDATE SKIP LOCKED`) ist mit einem Test-Job geprüft.
+- [x] Design-Grundlage: CSS-Variablen hell/dunkel, Inter + Inter Tight selbst gehostet, Prepped-Logo aus
+      `lib/logo.ts` (Prepped-Repo) übernommen. Im Browser geprüft: hell und dunkel (folgt dem System, der Umschalter
+      merkt sich die Wahl), 390 px ohne waagrechtes Scrollen, kein Aufruf an Google, Logo im dunklen Menü mit
+      Papier-Schrift und Limetten-Funken.
+- [x] Bausteine in `components/`: Seitenrahmen mit Menü (3 Gruppen, einklappbar), Kopfzeile (Brotkrume, Hell/Dunkel,
       eine Haupt-Aktion), H1 + Satz, Tabs (max. 5), Suchfeld + eingeklappter Filter, Tabelle, Seitenpanel, Dialog,
-      Leerzustand, Status (Punkt + Wort), Avatar.
-      Alle gebaut (nur `Seitenrahmen`, Menü, Kopfzeile, H1 + Satz sind schon auf der Seite im Einsatz). **Noch nicht
-      im Browser geprüft**, vor allem Tabs, Filter, Panel und Dialog.
-- [ ] `api/gesund` (prüft Datenbank). Antwort 503 bei fehlender Datenbank ist getestet, **200 mit echter Datenbank
-      noch nicht**.
+      Leerzustand, Status (Punkt + Wort), Avatar. Im Browser mit einer Wegwerf-Seite geprüft (danach gelöscht):
+      Tabs mit Pfeiltasten, Filter klappt auf, Suche, Leerzustand, Panel und Dialog schließen mit Escape, Knopf und
+      Klick daneben, die Tabelle scrollt auf 390 px nur in sich selbst. Der Ladezustand und der Fehlerzustand der
+      Tabelle sind nur gebaut, nicht im Browser gesehen. Kein Axe-Lauf (kommt in Etappe 12).
+- [x] `api/gesund` (prüft Datenbank): 200 mit Datenbank, 503 ohne (lokal und im Container).
 - [ ] GitHub Actions: Tests + Image nach `ghcr.io/puffybooy/prepped-hq` (ARM). `.github/workflows/ci.yml` ist
-      geschrieben, **noch nie gelaufen** (erst nach Push).
+      geschrieben, **noch nie gelaufen**. Der Haken folgt, wenn die Läufe nach dem Push grün sind.
 - [ ] `docs/BETRIEB.md`: Server-Einrichtung Schritt für Schritt (Ordner `~/prepped-hq`, `.env`, erster Start,
-      Auto-Update alle 2 Min. wie Prepped, Backups 03:30).
-      Dazu `scripts/deploy.sh`, `auto-update.sh`, `backup.sh`: Syntax geprüft (`bash -n`), **nicht am Server
-      ausprobiert**.
+      Auto-Update alle 2 Min. wie Prepped, Backups 03:30). Geschrieben. `backup.sh` ist lokal geprüft (der Dump
+      lässt sich entschlüsseln und ist gültig). `deploy.sh` und `auto-update.sh` sind nur auf Syntax geprüft,
+      **nicht am Server ausprobiert**, ebenso das Zurückspielen eines Backups.
 - [ ] **PR im Prepped-Repo:** `team` zu den festen Subdomains in `app/api/intern/tls-erlaubt/route.ts`, Block
       `team.prepped.at → 127.0.0.1:3040` in `eingang/Caddyfile`. DNS-Eintrag `team` → Server (Alex).
 
