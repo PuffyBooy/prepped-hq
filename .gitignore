@@ -13,3 +13,5 @@ next-env.d.ts
 *.tsbuildinfo
 dist/
 .claude-flow/
+# Sicherungen und Update-Status (scripts/backup.sh, scripts/deploy.sh): auch verschlüsselt nie ins Repo
+backups/

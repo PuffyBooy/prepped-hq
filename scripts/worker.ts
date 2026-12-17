@@ -58,8 +58,10 @@ while (!beenden) {
     }
   } catch (fehler) {
     // Datenbank kurz weg: nicht abstürzen, später nochmal versuchen
-    const text = fehler instanceof Error ? fehler.message : String(fehler);
-    console.error("Worker: Fehler im Takt (Datenbank erreichbar?):", text.split("\n")[0]);
+    // drizzle verpackt den eigentlichen Datenbank-Fehler in `cause`; nur die Ursache zeigen, nie die Abfrage-Parameter
+    const ursache = fehler instanceof Error && fehler.cause instanceof Error ? fehler.cause : fehler;
+    const text = ursache instanceof Error ? ursache.message : String(ursache);
+    console.error("Worker: Fehler im Takt (Datenbank erreichbar? Migration gelaufen?):", text.split("\n")[0]);
     await warten(TAKT_MS);
   }
 }

@@ -3,6 +3,8 @@
 .rahmen {
   display: flex;
   flex-wrap: wrap;
+  /* Umbruch am Handy: Menü oben, Inhalt darunter – ohne dass der freie Platz auf beide Zeilen verteilt wird */
+  align-content: flex-start;
   min-height: 100vh;
 }
 
@@ -81,6 +83,8 @@
   flex: 0 0 auto;
   align-self: stretch;
   width: var(--menue-breit);
+  /* reicht am Rechner immer bis unten (der Rahmen hat align-content: flex-start für das Handy) */
+  min-height: 100vh;
 }
 
 .menue[data-zu="true"] {
@@ -107,6 +111,20 @@
   display: block;
   height: 28px;
   width: auto;
+  flex: 0 0 auto;
+}
+
+/* Eingeklappt (60 px): nur das Zeichen links zeigen, die Wortmarke abschneiden; Knopf darunter */
+@media (min-width: 641px) {
+  .menue[data-zu="true"] .menue-kopf {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .menue[data-zu="true"] .menue-logo {
+    width: 28px;
+    overflow: hidden;
+  }
 }
 
 /* Logo im dunklen Menü: Schatten und Schrift Papier, Funken Limette (wie in Prepped, app/globals.css) */
@@ -149,6 +167,11 @@
 .menue-knopf.such {
   background: #1f1f1d;
   margin-bottom: 8px;
+}
+
+.menue-knopf.handy {
+  width: auto;
+  background: #1f1f1d;
 }
 
 .menue-knopf.icon {
@@ -206,5 +229,21 @@
   .menue[data-zu="true"] {
     width: 100%;
     align-self: auto;
+    min-height: 0;
+  }
+
+  /* Handy: nur die Logo-Zeile mit „Menü“-Knopf, die Punkte erst nach Klick (kein halber Bildschirm Menü) */
+  .menue:not([data-handy-offen="true"]) > :not(.menue-kopf) {
+    display: none;
+  }
+
+  .menue [data-nur="rechner"] {
+    display: none;
+  }
+}
+
+@media (min-width: 641px) {
+  .menue [data-nur="handy"] {
+    display: none;
   }
 }
