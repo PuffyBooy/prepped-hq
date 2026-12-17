@@ -1,0 +1,755 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Prepped HQ – Team &amp; Zugänge</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.hq{--bg:#f2f2ec;--fl:#ffffff;--tx:#111111;--mu:#5c5c55;--ln:#dcdcd3;--so:#e9e9e1}
+.hq.dk{--bg:#0d0d0c;--fl:#171716;--tx:#f2f2ec;--mu:#a3a399;--ln:#2c2c29;--so:#232321}
+.kn{height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--ln);background:var(--fl);color:var(--tx);font:500 13px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.kn:hover{border-color:var(--mu)}
+.kn.voll{background:#c6f432;border-color:#c6f432;color:#111}
+.zt{font:600 11px Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mu)}
+a{color:var(--tx)}a:hover{color:var(--mu)}
+.eing{height:34px;border:1px solid var(--ln);border-radius:6px;padding:0 10px;font:400 13px Inter,sans-serif;background:var(--fl);color:var(--tx);box-sizing:border-box;width:100%}
+.sek{background:var(--fl);border:1px solid var(--ln);border-radius:8px;min-width:0}
+.kopf{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--ln)}
+.h2{margin:0;font:700 14px 'Inter Tight',sans-serif}
+.th{text-align:left;padding:8px 10px;border-bottom:1px solid var(--ln)}
+.td{padding:8px 10px;border-bottom:1px solid var(--ln)}
+.zl{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:9px 14px;min-height:40px;box-sizing:border-box;border-bottom:1px solid var(--ln)}
+.lb{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--mu)}
+.sr{position:absolute;left:-9999px}
+.ne{font-size:12px;color:var(--mu)}
+.pkt{display:inline-flex;align-items:center;gap:6px;font-size:12px}
+.ov{position:fixed;inset:0;background:rgba(17,17,17,.35);z-index:40;display:flex;align-items:flex-start;justify-content:center;padding-top:8vh;overflow-y:auto}
+.dlg{width:500px;max-width:92vw;background:var(--fl);color:var(--tx);border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.25);padding:18px;display:flex;flex-direction:column;gap:12px;margin-bottom:40px}
+.cb{width:16px;height:16px;accent-color:#111}.ckl{display:flex;align-items:center;gap:8px;cursor:pointer}
+.chk{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--ln);cursor:pointer}
+.dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto}.sel{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mu)}
+.sp{display:flex;flex-direction:column;gap:2px}.dt{flex:1;font:700 15px 'Inter Tight',sans-serif}
+</style>
+</helmet>
+<div class="{{wurzel}}" style="display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--bg); color: var(--tx); font-family: Inter, sans-serif; font-size: 13px">
+ <dc-import name="Nav" aktiv="team" hint-size="232px,900px"></dc-import>
+ <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 24px; border-bottom: 1px solid var(--ln); background: var(--fl)">
+   <nav aria-label="Brotkrume" style="font-size: 13px; color: var(--mu)">HQ <span aria-hidden="true">/</span> <strong style="color: var(--tx); font-weight: 600">Team &amp; Zugänge</strong></nav>
+   <div style="flex: 1"></div>
+   <button class="kn" onClick="{{dunkelUm}}" aria-label="Hell oder dunkel">{{dunkelText}}</button>
+   <button class="kn voll" onClick="{{einladenAuf}}">+ Einladen</button>
+  </header>
+
+  <div style="padding: 20px 24px 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px">
+   <h1 style="margin: 0; font: 700 22px 'Inter Tight', sans-serif; letter-spacing: -0.01em">Team &amp; Zugänge</h1>
+   <span style="color: var(--mu)">{{satz}}</span>
+  </div>
+  <div role="tablist" aria-label="Bereiche" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 12px 24px 0; border-bottom: 1px solid var(--ln)">
+   <sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+    <button role="tab" aria-selected="{{t.aktiv}}" onClick="{{t.waehlen}}" style="height: 36px; padding: 0 12px; border: 0; border-bottom: 2px solid {{t.linie}}; background: transparent; cursor: pointer; font: 600 13px Inter, sans-serif; color: {{t.fg}}">{{t.name}}</button>
+   </sc-for>
+  </div>
+
+  <div style="padding: 16px 24px 32px; display: flex; flex-direction: column; gap: 16px; max-width: 1240px; box-sizing: border-box; width: 100%">
+
+   <sc-if value="{{istMitglieder}}" hint-placeholder-val="{{ true }}">
+    <section class="sek">
+     <div class="kopf"><h2 class="h2" style="flex: 1">Mitglieder ({{aktivZahl}} aktiv · {{offenZahl}} eingeladen)</h2><span class="ne">Rollenwechsel wirkt sofort und steht im Protokoll. Team-Konten sind getrennt von Prepped-Schülerkonten.</span></div>
+     <sc-if value="{{zfaWarnung}}" hint-placeholder-val="{{ true }}">
+      <div role="status" class="zl">
+       <span class="pkt" style="flex: 1; min-width: 220px; font-size: 13px"><span class="dot" style="background: #b45309"></span>{{zfaText}}</span>
+       <button class="kn" onClick="{{zfaErinnern}}">{{zfaKnopf}}</button>
+      </div>
+     </sc-if>
+     <div style="overflow-x: auto">
+      <table style="width: 100%; min-width: 900px; border-collapse: separate; border-spacing: 0">
+       <thead><tr>
+        <th scope="col" class="th" style="width: 24%"><span class="zt">Person</span></th>
+        <th scope="col" class="th" style="width: 17%"><span class="zt">Rolle</span></th>
+        <th scope="col" class="th" style="width: 8%"><span class="zt">2FA</span></th>
+        <th scope="col" class="th" style="width: 13%"><span class="zt">Zuletzt aktiv</span></th>
+        <th scope="col" class="th" style="width: 11%"><span class="zt">Zugriff bis</span></th>
+        <th scope="col" class="th" style="width: 11%"><span class="zt">Externe Konten</span></th>
+        <th scope="col" class="th" style="width: 16%; text-align: right"><span class="zt">Aktion</span></th>
+       </tr></thead>
+       <tbody>
+        <sc-for list="{{mitglieder}}" as="m" hint-placeholder-count="5">
+         <tr>
+          <td class="td"><div style="display: flex; align-items: center; gap: 10px; opacity: {{m.deckkraft}}"><span style="width: 28px; height: 28px; border-radius: 50%; background: {{m.bg}}; color: #111; font: 700 11px Inter, sans-serif; display: flex; align-items: center; justify-content: center; flex: 0 0 auto">{{m.kurz}}</span><span class="sp"><span style="font-weight: 600">{{m.name}}</span><span class="ne">{{m.mail}}</span></span></div></td>
+          <td class="td"><div>
+           <sc-if value="{{m.waehlbar}}" hint-placeholder-val="{{ true }}">
+            <label style="display: block"><span class="sr">Rolle von {{m.name}}</span><select class="eing" value="{{m.rolle}}" onChange="{{m.rolleAendern}}" style="height: 30px; min-width: 128px"><sc-for list="{{rollenWahl}}" as="o" hint-placeholder-count="6"><option value="{{o.name}}">{{o.name}}</option></sc-for></select></label>
+           </sc-if>
+           <sc-if value="{{m.fest}}" hint-placeholder-val="{{ false }}"><span style="font-weight: 500">{{m.rolleText}}</span></sc-if>
+          </div></td>
+          <td class="td"><span class="pkt" style="color: {{m.zfaFarbe}}"><span class="dot" style="background: {{m.zfaPunkt}}"></span>{{m.zfa}}</span></td>
+          <td class="td" style="color: var(--mu)"><span>{{m.aktiv}}</span></td>
+          <td class="td"><span style="color: {{m.bisFarbe}}">{{m.bis}}</span></td>
+          <td class="td"><button onClick="{{m.zugaengeZeigen}}" style="border: 0; background: transparent; padding: 0; cursor: pointer; font: 500 13px Inter, sans-serif; color: {{m.zgFarbe}}; text-decoration: underline">{{m.zgText}}</button></td>
+          <td class="td" style="text-align: right"><div>
+           <sc-if value="{{m.entfernbar}}" hint-placeholder-val="{{ true }}"><button class="kn" onClick="{{m.offboarden}}">Zugang entfernen</button></sc-if>
+           <sc-if value="{{m.entfernt}}" hint-placeholder-val="{{ false }}"><span class="ne">entfernt</span></sc-if>
+          </div></td>
+         </tr>
+        </sc-for>
+        <sc-for list="{{einladungen}}" as="e" hint-placeholder-count="1">
+         <tr>
+          <td class="td"><div style="display: flex; align-items: center; gap: 10px"><span style="width: 26px; height: 26px; border-radius: 50%; border: 1px dashed var(--mu); color: var(--mu); display: flex; align-items: center; justify-content: center; flex: 0 0 auto" aria-hidden="true">@</span><span class="sp"><span style="font-weight: 600">{{e.mail}}</span><span style="font-size: 12px; color: #b45309">Einladung offen · {{e.wann}}</span></span></div></td>
+          <td class="td"><div class="sp"><span>{{e.rolle}}</span><span class="ne">{{e.bereiche}}</span></div></td>
+          <td class="td" style="color: var(--mu)"><span>–</span></td>
+          <td class="td" style="color: var(--mu)"><span>noch nie</span></td>
+          <td class="td"><span>{{e.bis}}</span></td>
+          <td class="td" style="color: var(--mu)"><span>–</span></td>
+          <td class="td" style="text-align: right"><div style="display: inline-flex; gap: 6px"><button class="kn" onClick="{{e.erneut}}">Erneut senden</button><button class="kn" onClick="{{e.zurueck}}">Zurückziehen</button></div></td>
+         </tr>
+        </sc-for>
+       </tbody>
+      </table>
+     </div>
+    </section>
+   </sc-if>
+
+   <sc-if value="{{istZugaenge}}" hint-placeholder-val="{{ false }}">
+    <sc-if value="{{hatHinweise}}" hint-placeholder-val="{{ true }}">
+     <section class="sek">
+      <div class="kopf"><h2 class="h2" style="flex: 1">Hinweise ({{hinweisZahl}})</h2><span class="ne">Befristungen, fehlende 2FA, alte Prüfungen</span></div>
+      <sc-for list="{{hinweise}}" as="h" hint-placeholder-count="3">
+       <div class="zl">
+        <span class="pkt" style="flex: 1; min-width: 220px; font-size: 13px"><span class="dot" style="background: {{h.punkt}}"></span>{{h.text}}</span>
+        <button class="kn" onClick="{{h.tun}}">{{h.knopf}}</button>
+       </div>
+      </sc-for>
+     </section>
+    </sc-if>
+    <section class="sek">
+     <div class="kopf">
+      <h2 class="h2">Externe Konten ({{dienstZahl}})</h2>
+      <label style="flex: 1 1 200px; display: flex"><span class="sr">Dienste durchsuchen</span><input class="eing" type="search" value="{{zSuche}}" onChange="{{zSucheTippen}}" placeholder="Dienst suchen …" style="height: 30px"></label>
+      <button class="kn" onClick="{{zFilterUm}}" aria-expanded="{{zFilterAuf}}">{{zFilterText}}</button>
+      <button class="kn" onClick="{{gebenAuf}}">+ Zugang geben</button>
+     </div>
+     <sc-if value="{{zFilterAuf}}" hint-placeholder-val="{{ false }}">
+      <div class="kopf">
+       <label class="sel">Person<select class="eing" value="{{zPerson}}" onChange="{{zPersonWaehlen}}" style="width: 150px; height: 30px"><sc-for list="{{personFilter}}" as="o" hint-placeholder-count="6"><option value="{{o.id}}">{{o.name}}</option></sc-for></select></label>
+       <label class="ckl"><input type="checkbox" checked="{{zNurHinweis}}" onChange="{{zNurHinweisUm}}" class="cb">nur Dienste mit Hinweis</label>
+       <button class="kn" onClick="{{zFilterWeg}}">Zurücksetzen</button>
+      </div>
+     </sc-if>
+     <div class="zl ne" style="min-height: 0">Passwörter gehören in einen Passwort-Manager, z. B. Bitwarden – hier steht nur, wer Zugang hat. Stufe anklicken, um einen Zugang zu entziehen.</div>
+     <div style="overflow-x: auto">
+      <table style="width: 100%; min-width: 1000px; border-collapse: separate; border-spacing: 0">
+       <thead><tr>
+        <th scope="col" class="th" style="width: 22%"><span class="zt">Dienst</span></th>
+        <sc-for list="{{personKopf}}" as="p" hint-placeholder-count="5">
+         <th scope="col" class="th" style="width: 9%; text-align: center"><span class="zt" title="{{p.name}}">{{p.kurz}}</span></th>
+        </sc-for>
+        <th scope="col" class="th" style="width: 9%"><span class="zt">2FA</span></th>
+        <th scope="col" class="th" style="width: 12%"><span class="zt">Besitzer:in</span></th>
+        <th scope="col" class="th" style="width: 12%"><span class="zt">Geprüft</span></th>
+       </tr></thead>
+       <tbody>
+        <sc-for list="{{dienste}}" as="d" hint-placeholder-count="13">
+         <tr>
+          <td class="td"><div class="sp"><span style="font-weight: 600">{{d.name}}</span><span class="ne">{{d.konto}}</span></div></td>
+          <sc-for list="{{d.zellen}}" as="c" hint-placeholder-count="5">
+           <td class="td" style="text-align: center"><div>
+            <sc-if value="{{c.hat}}" hint-placeholder-val="{{ true }}"><button onClick="{{c.oeffnen}}" aria-label="{{c.label}}" style="min-width: 78px; padding: 3px 6px; border-radius: 5px; border: 1px solid var(--ln); background: {{c.bg}}; color: var(--tx); cursor: pointer; font: 600 12px Inter, sans-serif; line-height: 1.35">{{c.text}}<span style="display: block; font: 400 11px Inter, sans-serif; color: #b45309">{{c.sub}}</span></button></sc-if>
+            <sc-if value="{{c.nicht}}" hint-placeholder-val="{{ false }}"><span class="ne">{{c.text}}</span></sc-if>
+           </div></td>
+          </sc-for>
+          <td class="td"><span class="pkt" style="color: {{d.zfaFarbe}}"><span class="dot" style="background: {{d.zfaPunkt}}"></span>{{d.zfaText}}</span></td>
+          <td class="td"><span>{{d.besitzName}}</span></td>
+          <td class="td"><span style="color: {{d.prFarbe}}">{{d.prText}}</span></td>
+         </tr>
+        </sc-for>
+       </tbody>
+      </table>
+     </div>
+     <sc-if value="{{dienstLeer}}" hint-placeholder-val="{{ false }}"><div class="zl"><span style="color: var(--mu)">Kein Dienst passt zu Suche und Filter.</span><button class="kn" onClick="{{zFilterWeg}}">Zurücksetzen</button></div></sc-if>
+     <div class="zl ne" style="min-height: 0; border-bottom: 0">{{gebenMeldung}}</div>
+    </section>
+   </sc-if>
+
+   <sc-if value="{{istRollen}}" hint-placeholder-val="{{ false }}">
+    <section class="sek">
+     <div class="kopf">
+      <h2 class="h2">Vorschau als Rolle</h2>
+      <label style="display: flex; align-items: center; gap: 8px"><span class="sr">Rolle für Vorschau</span><select class="eing" value="{{vorschau}}" onChange="{{vorschauWaehlen}}" style="width: 200px; height: 30px"><sc-for list="{{rollenAlle}}" as="o" hint-placeholder-count="7"><option value="{{o.name}}">{{o.name}}</option></sc-for></select></label>
+      <span class="ne">So sieht das Menü für diese Rolle aus</span>
+     </div>
+     <div style="display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 14px">
+      <sc-for list="{{menueVorschau}}" as="v" hint-placeholder-count="12">
+       <span style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 6px; border: 1px solid var(--ln); background: {{v.bg}}; color: {{v.fg}}; text-decoration: {{v.strich}}"><span style="font-weight: 500">{{v.name}}</span><span style="font: 600 10px Inter, sans-serif">{{v.status}}</span></span>
+      </sc-for>
+     </div>
+    </section>
+    <section class="sek">
+     <div class="kopf">
+      <h2 class="h2" style="flex: 1">Berechtigungen</h2>
+      <span class="ne">Zelle anklicken: Voll → Lesen → Kein Zugriff. Owner ist gesperrt.</span>
+      <label style="display: flex; align-items: center; gap: 6px"><span class="sr">Name der neuen Rolle</span><input class="eing" value="{{neueRolle}}" onChange="{{neueRolleTippen}}" style="width: 150px; height: 30px"></label>
+      <button class="kn" onClick="{{rolleAnlegen}}">+ Eigene Rolle</button>
+     </div>
+     <div style="overflow-x: auto">
+      <table style="width: 100%; min-width: 900px; border-collapse: separate; border-spacing: 0">
+       <thead><tr>
+        <th scope="col" class="th" style="width: 22%"><span class="zt">Bereich / Aktion</span></th>
+        <sc-for list="{{matrixKopf}}" as="k" hint-placeholder-count="7">
+         <th scope="col" class="th" style="width: {{k.breite}}; text-align: center"><span class="zt">{{k.name}}</span></th>
+        </sc-for>
+       </tr></thead>
+       <tbody>
+        <sc-for list="{{matrix}}" as="z" hint-placeholder-count="21">
+         <tr>
+          <th scope="row" style="text-align: left; padding: 6px 14px; border-bottom: 1px solid var(--ln); font-weight: 500"><span>{{z.name}}</span></th>
+          <sc-for list="{{z.zellen}}" as="c" hint-placeholder-count="7">
+           <td style="padding: 4px; border-bottom: 1px solid var(--ln); text-align: center"><button onClick="{{c.umschalten}}" disabled="{{c.gesperrt}}" aria-label="{{c.label}}" style="width: 100%; max-width: 86px; height: 26px; border-radius: 5px; border: 1px solid var(--ln); cursor: {{c.zeiger}}; font: 600 12px Inter, sans-serif; background: {{c.bg}}; color: {{c.fg}}">{{c.text}}</button></td>
+          </sc-for>
+         </tr>
+        </sc-for>
+       </tbody>
+      </table>
+     </div>
+    </section>
+   </sc-if>
+
+   <sc-if value="{{istSicherheit}}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+     <section class="sek" style="flex: 1 1 340px">
+      <div class="kopf"><h2 class="h2">Regeln für alle Team-Konten</h2></div>
+      <sc-for list="{{regeln}}" as="r" hint-placeholder-count="3">
+       <div class="zl">
+        <span style="flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">{{r.name}}</span><span class="ne">{{r.info}}</span></span>
+        <button role="switch" aria-checked="{{r.an}}" aria-label="{{r.name}}" onClick="{{r.umschalten}}" style="width: 40px; height: 22px; border-radius: 11px; border: 1px solid var(--ln); background: {{r.bg}}; cursor: pointer; padding: 2px; display: flex; justify-content: {{r.seite}}"><span style="width: 16px; height: 16px; border-radius: 50%; background: {{r.knopf}}"></span></button>
+        <span style="width: 28px; font: 600 12px Inter, sans-serif">{{r.text}}</span>
+       </div>
+      </sc-for>
+      <div class="zl ne" style="border-bottom: 0; line-height: 1.5">Team-Konten sind getrennt von Prepped-Schülerkonten (eigene Datenbank, eigenes Login unter team.prepped.at). Ein Prepped-Admin-Login öffnet das HQ nicht und umgekehrt.</div>
+     </section>
+     <section class="sek" style="flex: 2 1 460px">
+      <div class="kopf"><h2 class="h2" style="flex: 1">Aktive Sitzungen ({{sitzungZahl}})</h2><span class="ne">Ort grob aus der IP, nicht gespeichert</span></div>
+      <div style="overflow-x: auto">
+       <table style="width: 100%; min-width: 560px; border-collapse: separate; border-spacing: 0">
+        <thead><tr>
+         <th scope="col" class="th" style="width: 22%"><span class="zt">Person</span></th>
+         <th scope="col" class="th" style="width: 32%"><span class="zt">Gerät</span></th>
+         <th scope="col" class="th" style="width: 12%"><span class="zt">Ort</span></th>
+         <th scope="col" class="th" style="width: 18%"><span class="zt">Zuletzt</span></th>
+         <th scope="col" class="th" style="width: 16%; text-align: right"><span class="zt">Aktion</span></th>
+        </tr></thead>
+        <tbody>
+         <sc-for list="{{sitzungen}}" as="x" hint-placeholder-count="6">
+          <tr>
+           <td class="td"><span style="font-weight: 600">{{x.wer}}</span></td>
+           <td class="td"><span>{{x.geraet}}</span></td>
+           <td class="td"><span>{{x.ort}}</span></td>
+           <td class="td" style="color: var(--mu)"><span>{{x.zuletzt}}</span></td>
+           <td class="td" style="text-align: right"><div>
+            <sc-if value="{{x.fremd}}" hint-placeholder-val="{{ true }}"><button class="kn" onClick="{{x.beenden}}">Beenden</button></sc-if>
+            <sc-if value="{{x.diese}}" hint-placeholder-val="{{ false }}"><span class="ne">diese Sitzung</span></sc-if>
+           </div></td>
+          </tr>
+         </sc-for>
+        </tbody>
+       </table>
+      </div>
+     </section>
+    </div>
+    <section class="sek">
+     <div class="kopf">
+      <h2 class="h2">Protokoll ({{protZahl}})</h2>
+      <label style="flex: 1 1 200px; display: flex"><span class="sr">Protokoll durchsuchen</span><input class="eing" type="search" value="{{pSuche}}" onChange="{{pSucheTippen}}" placeholder="Im Protokoll suchen …" style="height: 30px"></label>
+      <button class="kn" onClick="{{pFilterUm}}" aria-expanded="{{pFilterAuf}}">{{pFilterText}}</button>
+     </div>
+     <sc-if value="{{pFilterAuf}}" hint-placeholder-val="{{ false }}">
+      <div class="kopf">
+       <label class="sel">Person<select class="eing" value="{{filterPerson}}" onChange="{{filterPersonWaehlen}}" style="width: 130px; height: 30px"><sc-for list="{{personen}}" as="o" hint-placeholder-count="7"><option value="{{o}}">{{o}}</option></sc-for></select></label>
+       <label class="sel">Art<select class="eing" value="{{filterArt}}" onChange="{{filterArtWaehlen}}" style="width: 130px; height: 30px"><sc-for list="{{arten}}" as="o" hint-placeholder-count="8"><option value="{{o}}">{{o}}</option></sc-for></select></label>
+       <button class="kn" onClick="{{pFilterWeg}}">Zurücksetzen</button>
+      </div>
+     </sc-if>
+     <div style="overflow-x: auto">
+      <table style="width: 100%; min-width: 720px; border-collapse: separate; border-spacing: 0">
+       <thead><tr>
+        <th scope="col" class="th" style="width: 15%"><span class="zt">Wann</span></th>
+        <th scope="col" class="th" style="width: 10%"><span class="zt">Wer</span></th>
+        <th scope="col" class="th" style="width: 45%"><span class="zt">Was</span></th>
+        <th scope="col" class="th" style="width: 18%"><span class="zt">Ziel</span></th>
+        <th scope="col" class="th" style="width: 12%"><span class="zt">Art</span></th>
+       </tr></thead>
+       <tbody>
+        <sc-for list="{{protokoll}}" as="p" hint-placeholder-count="8">
+         <tr>
+          <td class="td"><span style="font: 500 12px 'JetBrains Mono', monospace; color: {{p.zeitFarbe}}">{{p.wann}}</span></td>
+          <td class="td"><span style="font-weight: 600">{{p.wer}}</span></td>
+          <td class="td"><span>{{p.was}}</span></td>
+          <td class="td"><span style="color: var(--mu)">{{p.ziel}}</span></td>
+          <td class="td"><span style="font: 600 11px Inter, sans-serif; padding: 2px 6px; border-radius: 4px; background: var(--so)">{{p.art}}</span></td>
+         </tr>
+        </sc-for>
+       </tbody>
+      </table>
+     </div>
+     <sc-if value="{{protLeer}}" hint-placeholder-val="{{ false }}"><div class="zl"><span style="color: var(--mu)">Keine Einträge für diese Suche.</span><button class="kn" onClick="{{pFilterWeg}}">Zurücksetzen</button></div></sc-if>
+    </section>
+   </sc-if>
+
+   <sc-if value="{{istEinstellungen}}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+     <section class="sek" style="flex: 1 1 340px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+      <h2 class="h2">Allgemein</h2>
+      <label class="lb">Firmenname<input class="eing" value="{{firma}}" onChange="{{firmaTippen}}"></label>
+      <div class="ne" style="line-height: 1.5">Logo: das Prepped-Zeichen wird aus dem Prepped-Repo übernommen (quadratisch, SVG). Ein eigenes HQ-Logo ist nicht nötig.</div>
+      <label class="lb">Zeitzone<select class="eing" value="{{zone}}" onChange="{{zoneWaehlen}}"><option value="Europe/Vienna">Europe/Vienna (MEZ)</option><option value="Europe/Berlin">Europe/Berlin (MEZ)</option></select></label>
+      <label class="lb">Sprache<select class="eing" value="{{sprache}}" onChange="{{spracheWaehlen}}"><option value="Deutsch (Österreich)">Deutsch (Österreich)</option><option value="English">English</option></select></label>
+      <div style="display: flex; gap: 8px">
+       <label class="lb" style="flex: 1">Arbeitszeit von<input class="eing" type="time" value="{{von}}" onChange="{{vonTippen}}"></label>
+       <label class="lb" style="flex: 1">bis<input class="eing" type="time" value="{{bisZeit}}" onChange="{{bisTippen}}"></label>
+      </div>
+      <span class="ne">Mo–Fr. Außerhalb davon keine Push-Benachrichtigungen, nur Alarme.</span>
+      <h2 class="h2" style="margin-top: 6px">Benachrichtigungen</h2>
+      <label class="ckl"><input type="checkbox" checked="{{zusammenfassung}}" onChange="{{zusammenfassungUm}}" class="cb">Mail-Zusammenfassung täglich</label>
+      <label class="lb">Uhrzeit<input class="eing" type="time" value="{{zsZeit}}" onChange="{{zsZeitTippen}}"></label>
+      <h2 class="h2" style="margin-top: 6px">Datenaufbewahrung</h2>
+      <label class="lb">Chat-Nachrichten<select class="eing" value="{{aufbChat}}" onChange="{{aufbChatWaehlen}}"><option value="1 Jahr">1 Jahr</option><option value="2 Jahre">2 Jahre</option><option value="unbegrenzt">unbegrenzt</option></select></label>
+      <label class="lb">Protokoll<select class="eing" value="{{aufbProt}}" onChange="{{aufbProtWaehlen}}"><option value="1 Jahr">1 Jahr</option><option value="2 Jahre">2 Jahre</option></select></label>
+      <div style="display: flex; align-items: center; gap: 10px"><button class="kn" onClick="{{speichern}}">Speichern</button><span role="status" class="ne">{{gespeichertText}}</span></div>
+     </section>
+     <section class="sek" style="flex: 2 1 460px">
+      <div class="kopf"><h2 class="h2" style="flex: 1">Integrationen</h2><span class="ne">{{integrationStand}}</span></div>
+      <sc-for list="{{integrationen}}" as="g" hint-placeholder-count="8">
+       <div class="zl">
+        <span style="flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">{{g.name}}</span><span class="ne">{{g.zweck}}</span></span>
+        <span class="pkt" style="width: 100px"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{g.punkt}}; border: 1px solid var(--mu)"></span>{{g.status}}</span>
+        <button class="kn" onClick="{{g.umschalten}}" style="width: 96px; justify-content: center">{{g.knopf}}</button>
+       </div>
+      </sc-for>
+     </section>
+    </div>
+   </sc-if>
+  </div>
+ </main>
+
+ <sc-if value="{{einladen}}" hint-placeholder-val="{{ false }}">
+  <div class="ov" onClick="{{einladenZu}}">
+   <div role="dialog" aria-label="Person einladen" class="dlg" onClick="{{stopp}}">
+    <div style="display: flex; align-items: center"><strong class="dt">Person einladen</strong><button class="kn" onClick="{{einladenZu}}">Abbrechen</button></div>
+    <label class="lb">E-Mail<input class="eing" type="email" value="{{invMail}}" onChange="{{invMailTippen}}" placeholder="name@prepped.at"></label>
+    <label class="lb">Rolle<select class="eing" value="{{invRolle}}" onChange="{{invRolleWaehlen}}"><sc-for list="{{rollenWahl}}" as="o" hint-placeholder-count="6"><option value="{{o.name}}">{{o.name}}</option></sc-for></select></label>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+     <label class="ckl"><input type="checkbox" checked="{{invBefristen}}" onChange="{{invBefristenUm}}" class="cb">Zugang befristen bis</label>
+     <label style="display: flex"><span class="sr">Befristet bis</span><input class="eing" type="date" value="{{invBis}}" onChange="{{invBisTippen}}" disabled="{{invBisAus}}" style="width: 170px"></label>
+    </div>
+    <fieldset style="border: 1px solid var(--ln); border-radius: 6px; padding: 10px 12px; margin: 0">
+     <legend class="zt" style="padding: 0 4px">Bereiche einschränken</legend>
+     <div style="display: flex; flex-wrap: wrap; gap: 6px 14px">
+      <sc-for list="{{invBereiche}}" as="b" hint-placeholder-count="8"><label class="ckl"><input type="checkbox" checked="{{b.an}}" onChange="{{b.umschalten}}" class="cb">{{b.name}}</label></sc-for>
+     </div>
+    </fieldset>
+    <fieldset style="border: 1px solid var(--ln); border-radius: 6px; padding: 10px 12px; margin: 0">
+     <legend class="zt" style="padding: 0 4px">Projekte</legend>
+     <div style="display: flex; flex-wrap: wrap; gap: 6px 14px">
+      <sc-for list="{{invProjekte}}" as="b" hint-placeholder-count="6"><label class="ckl"><input type="checkbox" checked="{{b.an}}" onChange="{{b.umschalten}}" class="cb">{{b.name}}</label></sc-for>
+     </div>
+    </fieldset>
+    <label class="lb">Nachricht (optional)<textarea class="eing" value="{{invNachricht}}" onChange="{{invNachrichtTippen}}" style="height: 64px; padding: 8px 10px; resize: vertical" placeholder="Hallo Tom, willkommen im Team …"></textarea></label>
+    <span role="status" style="font-size: 12px; color: #b91c1c">{{invFehler}}</span>
+    <button class="kn voll" onClick="{{invSenden}}" style="justify-content: center; height: 36px">Einladung senden</button>
+   </div>
+  </div>
+ </sc-if>
+
+ <sc-if value="{{offen}}" hint-placeholder-val="{{ false }}">
+  <div class="ov" onClick="{{offZu}}">
+   <div role="dialog" aria-label="Zugang entfernen" class="dlg" onClick="{{stopp}}">
+    <div style="display: flex; align-items: center"><strong class="dt">Zugang entfernen: {{offName}}</strong><button class="kn" onClick="{{offZu}}">Abbrechen</button></div>
+    <span class="ne">Das Konto bleibt im Protokoll erhalten, Login ist sofort gesperrt.</span>
+    <span class="zt">Im HQ</span>
+    <sc-for list="{{offListe}}" as="o" hint-placeholder-count="3">
+     <label class="chk"><input type="checkbox" checked="{{o.an}}" onChange="{{o.umschalten}}" class="cb"><span style="flex: 1">{{o.name}}</span><span class="ne">{{o.info}}</span></label>
+    </sc-for>
+    <span class="zt">Externe Konten (aus Tab Zugänge)</span>
+    <sc-for list="{{offZugaenge}}" as="o" hint-placeholder-count="2">
+     <label class="chk"><input type="checkbox" checked="{{o.an}}" onChange="{{o.umschalten}}" disabled="{{o.gesperrt}}" class="cb"><span style="flex: 1">{{o.name}}</span><span class="ne">{{o.info}}</span></label>
+    </sc-for>
+    <sc-if value="{{offKeineZugaenge}}" hint-placeholder-val="{{ false }}"><span class="ne">Keine externen Konten eingetragen.</span></sc-if>
+    <label class="lb">Offene Aufgaben übergeben an<select class="eing" value="{{offAn}}" onChange="{{offAnWaehlen}}"><sc-for list="{{offEmpfaenger}}" as="o" hint-placeholder-count="3"><option value="{{o}}">{{o}}</option></sc-for></select></label>
+    <button onClick="{{offBestaetigen}}" style="height: 36px; border-radius: 6px; border: 0; background: #b91c1c; color: #fff; font: 600 13px Inter, sans-serif; cursor: pointer">Zugang jetzt entfernen</button>
+   </div>
+  </div>
+ </sc-if>
+
+ <sc-if value="{{geben}}" hint-placeholder-val="{{ false }}">
+  <div class="ov" onClick="{{gebenZu}}">
+   <div role="dialog" aria-label="Zugang geben" class="dlg" onClick="{{stopp}}">
+    <div style="display: flex; align-items: center"><strong class="dt">Zugang geben</strong><button class="kn" onClick="{{gebenZu}}">Abbrechen</button></div>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px">
+     <label class="lb" style="flex: 1 1 140px">Person<select class="eing" value="{{gP}}" onChange="{{gPWaehlen}}"><sc-for list="{{personWahl}}" as="o" hint-placeholder-count="5"><option value="{{o.id}}">{{o.name}}</option></sc-for></select></label>
+     <label class="lb" style="flex: 1 1 180px">Dienst<select class="eing" value="{{gD}}" onChange="{{gDWaehlen}}"><sc-for list="{{dienstWahl}}" as="o" hint-placeholder-count="13"><option value="{{o.id}}">{{o.name}}</option></sc-for></select></label>
+    </div>
+    <label class="lb">Stufe<select class="eing" value="{{gS}}" onChange="{{gSWaehlen}}"><option value="Admin">Admin</option><option value="Bearbeiten">Bearbeiten</option><option value="Lesen">Lesen</option></select></label>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+     <label class="ckl"><input type="checkbox" checked="{{gBefristen}}" onChange="{{gBefristenUm}}" class="cb">befristet bis</label>
+     <label style="display: flex"><span class="sr">Zugang befristet bis</span><input class="eing" type="date" value="{{gBis}}" onChange="{{gBisTippen}}" disabled="{{gBisAus}}" style="width: 170px"></label>
+    </div>
+    <span class="ne">Die Einladung verschickst du im Dienst selbst. Zugangsdaten nie per Chat oder Mail, sondern über den Passwort-Manager teilen.</span>
+    <span role="status" style="font-size: 12px; color: #b45309">{{gHinweis}}</span>
+    <button class="kn voll" onClick="{{gebenSpeichern}}" style="justify-content: center; height: 36px">Zugang eintragen</button>
+   </div>
+  </div>
+ </sc-if>
+
+ <sc-if value="{{ent}}" hint-placeholder-val="{{ false }}">
+  <div class="ov" onClick="{{entZu}}">
+   <div role="dialog" aria-label="Zugang entziehen" class="dlg" onClick="{{stopp}}">
+    <div style="display: flex; align-items: center"><strong class="dt">Zugang entziehen</strong><button class="kn" onClick="{{entZu}}">Abbrechen</button></div>
+    <div class="sp"><strong style="font-weight: 600">{{entTitel}}</strong><span class="ne">{{entInfo}}</span></div>
+    <span style="line-height: 1.5">Das HQ entfernt niemanden aus fremden Diensten. Bitte im Dienst selbst entfernen und hier abhaken – Checkliste:</span>
+    <sc-for list="{{entListe}}" as="o" hint-placeholder-count="3">
+     <label class="chk"><input type="checkbox" checked="{{o.an}}" onChange="{{o.umschalten}}" class="cb"><span style="flex: 1">{{o.name}}</span><span class="ne">{{o.info}}</span></label>
+    </sc-for>
+    <span role="status" style="font-size: 12px; color: #b91c1c">{{entSperrText}}</span>
+    <button onClick="{{entBestaetigen}}" disabled="{{entGesperrt}}" style="height: 36px; border-radius: 6px; border: 0; background: {{entBg}}; color: {{entFg}}; font: 600 13px Inter, sans-serif; cursor: {{entZeiger}}">Als entzogen markieren</button>
+   </div>
+  </div>
+ </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const R = ['owner', 'admin', 'entw', 'social', 'support', 'extern', 'lesen'];
+    const zeilen = [
+      ['Heute', [2, 2, 2, 2, 2, 2, 1]], ['Chat', [2, 2, 2, 2, 2, 2, 1]], ['Aufgaben', [2, 2, 2, 2, 2, 1, 1]], ['Kalender', [2, 2, 2, 2, 2, 0, 1]],
+      ['Social: ansehen', [2, 2, 1, 2, 1, 2, 1]], ['Social: bearbeiten', [2, 2, 0, 2, 0, 2, 0]], ['Social: freigeben', [2, 2, 0, 0, 0, 0, 0]], ['Marken-Ordner', [2, 2, 1, 2, 1, 2, 1]],
+      ['Postfach: lesen', [2, 2, 1, 1, 2, 0, 1]], ['Postfach: antworten', [2, 2, 0, 0, 2, 0, 0]],
+      ['Wissen: lesen', [2, 2, 2, 2, 2, 1, 1]], ['Wissen: bearbeiten', [2, 2, 2, 2, 2, 0, 0]],
+      ['Zahlen: Nutzung', [2, 2, 2, 2, 1, 0, 1]], ['Zahlen: KI-Kosten', [2, 2, 2, 0, 0, 0, 1]], ['Zahlen: Finanzen', [2, 1, 0, 0, 0, 0, 0]],
+      ['Prepped-Nutzer: ansehen', [2, 2, 1, 0, 2, 0, 0]], ['Prepped-Nutzer: Aktionen', [2, 2, 0, 0, 2, 0, 0]], ['Prepped-Nutzer: Notfall-Einsicht', [2, 0, 0, 0, 0, 0, 0]],
+      ['Team verwalten', [2, 2, 0, 0, 0, 0, 0]], ['Einstellungen', [2, 1, 0, 0, 0, 0, 0]], ['KI verbinden', [2, 2, 2, 2, 2, 0, 1]],
+    ];
+    const rechte = {};
+    R.forEach((r, i) => { rechte[r] = zeilen.map((z) => z[1][i]); });
+    this.zeilen = zeilen.map((z) => z[0]);
+    const Z = (id, name, konto, besitz, zfa, geprueft, z, wo, extra) => ({ id, name, konto, besitz, zfa, geprueft, z, wo, bis: {}, weg: {}, ...extra });
+    this.state = {
+      dunkel: false, tab: 'mitglieder', einladen: false, offId: null, zfaErinnert: false,
+      rollen: [{ id: 'owner', name: 'Owner' }, { id: 'admin', name: 'Admin' }, { id: 'entw', name: 'Entwicklung' }, { id: 'social', name: 'Social Media' }, { id: 'support', name: 'Support' }, { id: 'extern', name: 'Extern' }, { id: 'lesen', name: 'Nur lesen' }],
+      rechte, neueRolle: 'Praktikant:in', vorschau: 'Extern',
+      mitglieder: [
+        { id: 'ah', name: 'Alex Hoebe', kurz: 'AH', bg: '#c6f432', mail: 'alex@prepped.at', rolle: 'Owner', zfa: true, aktiv: 'jetzt', bis: 'unbefristet', status: 'aktiv' },
+        { id: 'mb', name: 'Mia Berger', kurz: 'MB', bg: '#fde68a', mail: 'mia@prepped.at', rolle: 'Social Media', zfa: true, aktiv: 'vor 5 Min', bis: 'unbefristet', status: 'aktiv' },
+        { id: 'jl', name: 'Jonas Leitner', kurz: 'JL', bg: '#bfdbfe', mail: 'jonas@prepped.at', rolle: 'Entwicklung', zfa: true, aktiv: 'vor 12 Min', bis: 'unbefristet', status: 'aktiv' },
+        { id: 'lk', name: 'Lena Kraus', kurz: 'LK', bg: '#fecaca', mail: 'lena@prepped.at', rolle: 'Support', zfa: true, aktiv: 'gestern 16:40', bis: 'unbefristet', status: 'aktiv' },
+        { id: 'sw', name: 'Sarah Wimmer', kurz: 'SW', bg: '#ddd6fe', mail: 'sarah.wimmer@studio-wimmer.at', rolle: 'Extern', zfa: false, aktiv: 'vor 3 Tagen', bis: '31.1.2027', status: 'aktiv' },
+      ],
+      einladungen: [{ id: 'e1', mail: 'tom@prepped.at', rolle: 'Entwicklung', wann: 'eingeladen vor 2 Tagen', bis: 'unbefristet', bereiche: 'alle Bereiche' }],
+      offCheck: {}, offAn: 'Alex Hoebe',
+      invMail: '', invRolle: 'Entwicklung', invBefristen: false, invBis: '2027-03-31', invNachricht: '', invFehler: '',
+      invBereiche: { Heute: true, Chat: true, Aufgaben: true, Kalender: true, 'Social Media': true, Postfach: false, Wissen: true, Zahlen: false },
+      invProjekte: { 'Prepped HQ': true, 'Prepped Mobile Experience': true, 'Onboarding Redesign': false, 'Marketing Launch Jänner': false, 'KI-Tutor verbessern': false, 'Neues Pricing': false },
+      dienste: [
+        Z('buffer', 'Buffer', 'Team-Plan, plant alle Posts', 'ah', true, '2026-12-01', { ah: 'Admin', mb: 'Admin' }, 'Buffer › Team › Mitglied entfernen'),
+        Z('ig', 'Instagram @prepped.at', 'Business-Konto über Meta Business', 'ah', true, '2026-12-01', { ah: 'Admin', mb: 'Admin', lk: 'Lesen' }, 'Meta Business › Personen › Entfernen'),
+        Z('tt', 'TikTok @prepped.at', 'noch nicht verifiziert (PRE-133)', 'mb', false, '2026-11-20', { ah: 'Admin', mb: 'Admin' }, 'TikTok Business Center › Mitglieder'),
+        Z('li', 'LinkedIn-Seite', 'Unternehmensseite Prepped', 'ah', true, '2026-12-01', { ah: 'Admin', mb: 'Bearbeiten' }, 'Seite › Admin-Tools › Seiten-Admins'),
+        Z('yt', 'YouTube', 'Shorts-Kanal, Marken-Konto', 'ah', true, '2026-11-20', { ah: 'Admin', mb: 'Bearbeiten' }, 'YouTube Studio › Berechtigungen'),
+        Z('canva', 'Canva', 'Team „Prepped Marke“', 'mb', true, '2026-12-11', { ah: 'Admin', mb: 'Admin', sw: 'Bearbeiten' }, 'Canva › Personen › Aus Team entfernen', { bis: { sw: '2027-01-31' } }),
+        Z('gws', 'Google Workspace / Mail', 'prepped.at, support@ schulen@ presse@', 'ah', true, '2026-12-01', { ah: 'Admin', mb: 'Bearbeiten', jl: 'Bearbeiten', lk: 'Bearbeiten' }, 'Admin-Konsole › Nutzer › Sperren'),
+        Z('gh', 'GitHub', 'PuffyBooy/Prepped', 'ah', true, '2026-12-01', { ah: 'Admin', jl: 'Admin' }, 'Repo › Settings › Collaborators'),
+        Z('sentry', 'Sentry', 'Fehler und Uptime von prepped.at', 'jl', true, '2026-12-14', { ah: 'Admin', jl: 'Admin', lk: 'Lesen' }, 'Sentry › Members › Remove'),
+        Z('ph', 'PostHog', 'EU-Cloud, Nutzungszahlen', 'jl', true, '2026-12-01', { ah: 'Admin', jl: 'Bearbeiten', mb: 'Lesen' }, 'PostHog › Organization › Members'),
+        Z('stripe', 'Stripe (noch aus)', 'Bezahlen startet frühestens 1.9.2027', 'ah', true, '2026-10-02', { ah: 'Admin', jl: 'Lesen' }, 'Stripe › Team › Entfernen'),
+        Z('ssh', 'Server / SSH', 'prepped.at, Docker + Caddy', 'ah', true, '2026-09-12', { ah: 'Admin', jl: 'Admin' }, 'Schlüssel aus authorized_keys löschen', { zfaText: 'nur Schlüssel' }),
+        Z('dom', 'Domain-Registrar', 'prepped.at, team.prepped.at', 'ah', true, '2026-10-02', { ah: 'Admin' }, 'Registrar › Kontakte und Logins'),
+      ],
+      zSuche: '', zFilterAuf: false, zPerson: 'alle', zNurHinweis: false,
+      geben: false, gP: 'mb', gD: 'canva', gS: 'Bearbeiten', gBefristen: false, gBis: '2027-03-31', gHinweis: '', gebenMeldung: 'Zuletzt geprüft: Canva am 11.12. durch Mia.',
+      ent: null, entCheck: {},
+      regeln: { zfa: false, passkey: true, eu: true },
+      sitzungen: [
+        { id: 1, wer: 'Alex Hoebe', geraet: 'MacBook Air · Safari', ort: 'Wien', zuletzt: 'jetzt', diese: true },
+        { id: 2, wer: 'Alex Hoebe', geraet: 'iPhone · Safari (Passkey)', ort: 'Wien', zuletzt: 'vor 2 Std' },
+        { id: 3, wer: 'Mia Berger', geraet: 'MacBook Pro · Chrome', ort: 'Wien', zuletzt: 'vor 5 Min' },
+        { id: 4, wer: 'Jonas Leitner', geraet: 'Linux · Firefox', ort: 'Wien', zuletzt: 'vor 12 Min' },
+        { id: 5, wer: 'Lena Kraus', geraet: 'Windows · Edge', ort: 'Wien', zuletzt: 'gestern 16:40' },
+        { id: 6, wer: 'Sarah Wimmer', geraet: 'MacBook · Safari', ort: 'Linz', zuletzt: 'vor 3 Tagen' },
+      ],
+      protokoll: [
+        { wann: 'heute 09:48', wer: 'Alex', was: 'Recht geändert: Support darf Prepped-Nutzer-Aktionen (Passwort-Link senden)', ziel: 'Rolle Support', art: 'Recht' },
+        { wann: 'gestern 17:05', wer: 'Alex', was: 'Notfall-Einsicht beendet, Grund: Meldung zu Lernseite, 12 Min', ziel: 'Prepped-Konto #2817', art: 'Zugang' },
+        { wann: 'Mo 14.12. 11:20', wer: 'Alex', was: 'Eingeladen als Entwicklung', ziel: 'tom@prepped.at', art: 'Einladung' },
+        { wann: 'Mo 14.12. 09:02', wer: 'Jonas', was: 'Integration verbunden', ziel: 'Sentry', art: 'Integration' },
+        { wann: 'Fr 11.12. 15:44', wer: 'Mia', was: 'Zugang gegeben: Canva (Bearbeiten, bis 31.1.2027)', ziel: 'Sarah Wimmer', art: 'Zugang' },
+        { wann: 'Fr 11.12. 15:40', wer: 'Alex', was: 'Zugang befristet bis 31.1.2027, nur Social + #design', ziel: 'Sarah Wimmer', art: 'Zugang' },
+        { wann: 'Fr 11.12. 15:38', wer: 'Alex', was: 'Rolle gesetzt: Extern', ziel: 'Sarah Wimmer', art: 'Rolle' },
+        { wann: 'Do 10.12. 08:30', wer: 'System', was: 'Sitzung nach 30 Tagen abgelaufen', ziel: 'Lena Kraus', art: 'Sitzung' },
+        { wann: 'Mi 9.12. 18:12', wer: 'Mia', was: 'Zugang erneuert (neuer Schlüssel)', ziel: 'Buffer', art: 'Integration' },
+        { wann: 'Di 8.12. 10:00', wer: 'Alex', was: '2FA für Owner-Konto eingeschaltet', ziel: 'Sicherheit', art: 'Einstellung' },
+      ],
+      filterPerson: 'Alle', filterArt: 'Alle', pSuche: '', pFilterAuf: false,
+      firma: 'Prepped', zone: 'Europe/Vienna', sprache: 'Deutsch (Österreich)', von: '09:00', bisZeit: '17:30',
+      zusammenfassung: true, zsZeit: '07:30', aufbChat: '2 Jahre', aufbProt: '1 Jahr', gespeichert: '',
+      integrationen: [
+        { id: 'gk', name: 'Google Kalender', zweck: 'Termine in beide Richtungen, je Person', status: 'verbunden' },
+        { id: 'bu', name: 'Buffer', zweck: 'Posts für Instagram, TikTok, LinkedIn, YouTube Shorts', status: 'verbunden' },
+        { id: 'gh', name: 'GitHub', zweck: 'PuffyBooy/Prepped: Pull Requests, Releases', status: 'verbunden' },
+        { id: 'se', name: 'Sentry', zweck: 'Fehler und Uptime-Monitore von prepped.at', status: 'verbunden' },
+        { id: 'ph', name: 'PostHog', zweck: 'Nutzungszahlen (EU, nur mit Zustimmung)', status: 'verbunden' },
+        { id: 'ma', name: 'Mail-Server (IMAP/SMTP)', zweck: 'support@, schulen@, presse@, alex@prepped.at', status: 'verbunden' },
+        { id: 'st', name: 'Stripe', zweck: 'Bezahlen ist bis 31.8.2027 aus', status: 'später' },
+        { id: 'sl', name: 'Slack-Brücke', zweck: 'Chat läuft im HQ selbst', status: 'nicht nötig' },
+      ],
+    };
+  }
+  log(was, ziel, art, st) {
+    return [{ wann: 'jetzt', wer: 'Alex', was, ziel, art, neu: true }, ...(st || this.state).protokoll];
+  }
+  renderVals() {
+    const s = this.state;
+    const HEUTE = '2026-12-16', heuteText = '16.12.2026';
+    const datum = (d) => { const t = String(d).split('-'); return t.length === 3 ? `${+t[2]}.${+t[1]}.${t[0]}` : d; };
+    const tage = (iso) => Math.round((new Date(HEUTE) - new Date(iso)) / 864e5);
+    const tabListe = [['mitglieder', 'Mitglieder'], ['zugaenge', 'Zugänge'], ['rollen', 'Rollen & Rechte'], ['sicherheit', 'Sicherheit & Protokoll'], ['einstellungen', 'Einstellungen']];
+    const tabs = tabListe.map(([id, name]) => ({ name, aktiv: s.tab === id, linie: s.tab === id ? 'var(--tx)' : 'transparent', fg: s.tab === id ? 'var(--tx)' : 'var(--mu)', waehlen: () => this.setState({ tab: id }) }));
+    const rolleId = (n) => (s.rollen.find((r) => r.name === n) || {}).id;
+    const rollenWahl = s.rollen.filter((r) => r.id !== 'owner');
+    const leute = s.mitglieder;
+    const vorname = (id) => { const m = leute.find((x) => x.id === id); return m ? m.name.split(' ')[0] : id; };
+    const vollname = (id) => { const m = leute.find((x) => x.id === id); return m ? m.name : id; };
+
+    // Zugänge
+    const aktivZg = (d, pid) => !!d.z[pid] && !d.weg[pid];
+    const zgVon = (pid) => s.dienste.filter((d) => aktivZg(d, pid));
+    const setDienst = (id, f) => s.dienste.map((d) => d.id === id ? f(d) : d);
+    const hinweise = [];
+    s.dienste.forEach((d) => {
+      Object.keys(d.bis).forEach((pid) => { if (aktivZg(d, pid)) hinweise.push({ d: d.id, kurz: `${vorname(pid)} hat ${d.name}-Zugang bis ${datum(d.bis[pid])}`, text: `${vorname(pid)} hat ${d.name}-Zugang bis ${datum(d.bis[pid])} (${d.z[pid]}). Danach im Dienst entfernen.`, punkt: '#b45309', knopf: 'Öffnen', tun: () => this.setState({ ent: { d: d.id, p: pid }, entCheck: {} }) }); });
+      if (!d.zfa) hinweise.push({ d: d.id, kurz: `${d.name.split(' ')[0]} ohne 2FA`, text: `${d.name} ist ohne Zwei-Faktor-Anmeldung. Besitzer:in ${vorname(d.besitz)} schaltet sie im Dienst ein.`, punkt: '#b91c1c', knopf: '2FA ist jetzt an', tun: () => this.setState({ dienste: setDienst(d.id, (x) => ({ ...x, zfa: true })), protokoll: this.log('2FA am Dienst eingeschaltet', d.name, 'Zugang') }) });
+      if (tage(d.geprueft) > 90) hinweise.push({ d: d.id, kurz: `${d.name} seit ${tage(d.geprueft)} Tagen nicht geprüft`, text: `${d.name}: Zugänge zuletzt vor ${tage(d.geprueft)} Tagen geprüft (alle 90 Tage).`, punkt: '#b45309', knopf: 'Jetzt geprüft', tun: () => this.setState({ dienste: setDienst(d.id, (x) => ({ ...x, geprueft: HEUTE })), protokoll: this.log('Zugänge geprüft, alles in Ordnung', d.name, 'Zugang') }) });
+      leute.forEach((m) => { if (m.status === 'entfernt' && aktivZg(d, m.id)) hinweise.push({ d: d.id, kurz: `${vorname(m.id)} ist entfernt, hat aber noch ${d.name}`, text: `${m.name} ist im HQ entfernt, hat aber noch ${d.name} (${d.z[m.id]}).`, punkt: '#b91c1c', knopf: 'Entziehen', tun: () => this.setState({ ent: { d: d.id, p: m.id }, entCheck: {} }) }); });
+    });
+    const mitHinweis = new Set(hinweise.map((h) => h.d));
+    const q = s.zSuche.trim().toLowerCase();
+    const dienste = s.dienste.filter((d) => (!q || `${d.name} ${d.konto}`.toLowerCase().includes(q)) && (s.zPerson === 'alle' || aktivZg(d, s.zPerson)) && (!s.zNurHinweis || mitHinweis.has(d.id))).map((d) => {
+      const alt = tage(d.geprueft) > 90;
+      return {
+        name: d.name, konto: d.konto, besitzName: vorname(d.besitz),
+        zfaText: d.zfa ? (d.zfaText || 'ja') : 'nein', zfaPunkt: d.zfa ? 'var(--mu)' : '#b91c1c', zfaFarbe: d.zfa ? 'var(--tx)' : '#b91c1c',
+        prText: datum(d.geprueft) + (alt ? ' · fällig' : ''), prFarbe: alt ? '#b45309' : 'var(--mu)',
+        zellen: leute.map((m) => {
+          const st = d.z[m.id], weg = d.weg[m.id], hat = !!st && !weg;
+          return {
+            hat, nicht: !hat, text: weg ? `entzogen ${weg.slice(0, 6)}` : (st || '—'), sub: hat && d.bis[m.id] ? 'bis ' + datum(d.bis[m.id]).slice(0, -4) : '',
+            bg: s.zPerson === m.id ? 'var(--so)' : 'var(--fl)', label: `${m.name}, ${d.name}: ${st}. Öffnen, um den Zugang zu entziehen`,
+            oeffnen: () => this.setState({ ent: { d: d.id, p: m.id }, entCheck: {} }),
+          };
+        }),
+      };
+    });
+    const zFilterZahl = (s.zPerson !== 'alle' ? 1 : 0) + (s.zNurHinweis ? 1 : 0);
+    const aktiveLeute = leute.filter((m) => m.status !== 'entfernt');
+
+    // Entziehen
+    const eD = s.ent && s.dienste.find((d) => d.id === s.ent.d), eP = s.ent && leute.find((m) => m.id === s.ent.p);
+    const entPunkte = eD ? [['dienst', `Im Dienst entfernt: ${eD.wo}`, 'Pflicht'], ['pw', 'Geteilte Passwörter im Passwort-Manager geändert', 'falls geteilt'], ['token', 'Sitzungen und API-Schlüssel der Person widerrufen', 'falls vorhanden']] : [];
+    const entListe = entPunkte.map(([k, name, info]) => ({ name, info, an: !!s.entCheck[k], umschalten: () => this.setState({ entCheck: { ...this.state.entCheck, [k]: !this.state.entCheck[k] } }) }));
+    const istBesitz = !!(eD && eP && eD.besitz === eP.id);
+    const entGesperrt = !eD || !eP || istBesitz || !s.entCheck.dienst || !aktivZg(eD, eP.id);
+    const entBestaetigen = () => {
+      if (entGesperrt) return;
+      const n = Object.keys(this.state.entCheck).filter((k) => this.state.entCheck[k]).length;
+      this.setState({ ent: null, entCheck: {}, dienste: setDienst(eD.id, (x) => ({ ...x, weg: { ...x.weg, [eP.id]: heuteText } })), protokoll: this.log(`Zugang entzogen: ${eD.name} (${eD.z[eP.id]}), Checkliste ${n}/3 erledigt`, eP.name, 'Zugang') });
+    };
+
+    // Zugang geben
+    const gD = s.dienste.find((d) => d.id === s.gD), gM = leute.find((m) => m.id === s.gP);
+    const gHinweisAuto = gD && gM && aktivZg(gD, gM.id) ? `${vorname(gM.id)} hat bereits ${gD.z[gM.id]} – wird überschrieben.` : (gM && gM.rolle === 'Extern' && !s.gBefristen ? 'Externe Personen bitte immer befristen.' : '');
+    const gebenSpeichern = () => {
+      const st = this.state, d = st.dienste.find((x) => x.id === st.gD), m = leute.find((x) => x.id === st.gP);
+      if (!d || !m) { this.setState({ gHinweis: 'Bitte Person und Dienst wählen.' }); return; }
+      const bis = st.gBefristen ? st.gBis : '';
+      const weg = { ...d.weg }; delete weg[m.id];
+      const bisMap = { ...d.bis }; if (bis) bisMap[m.id] = bis; else delete bisMap[m.id];
+      this.setState({
+        geben: false, gHinweis: '', gebenMeldung: `Eingetragen: ${m.name} · ${d.name} · ${st.gS}${bis ? ' bis ' + datum(bis) : ''}. Einladung im Dienst selbst verschicken.`,
+        dienste: st.dienste.map((x) => x.id === d.id ? { ...x, z: { ...x.z, [m.id]: st.gS }, weg, bis: bisMap } : x),
+        protokoll: this.log(`Zugang gegeben: ${d.name} (${st.gS}${bis ? ', bis ' + datum(bis) : ''})`, m.name, 'Zugang'),
+      });
+    };
+
+    // Mitglieder
+    const mitglieder = leute.map((m) => {
+      const weg = m.status === 'entfernt', owner = m.rolle === 'Owner', n = zgVon(m.id).length;
+      return {
+        ...m, waehlbar: !weg && !owner, fest: weg || owner, rolleText: m.rolle, entfernt: weg, entfernbar: !weg && !owner,
+        deckkraft: weg ? '0.5' : '1', aktiv: weg ? 'gesperrt' : m.aktiv,
+        zfa: m.zfa ? 'ja' : 'nein', zfaPunkt: m.zfa ? 'var(--mu)' : 'var(--so)', zfaFarbe: m.zfa ? 'var(--tx)' : 'var(--mu)',
+        bisFarbe: m.bis === 'unbefristet' ? 'var(--mu)' : '#b45309',
+        zgText: weg ? (n ? `noch ${n} offen` : 'keine') : `${n} ${n === 1 ? 'Dienst' : 'Dienste'}`, zgFarbe: weg && n ? '#b91c1c' : 'var(--tx)',
+        zugaengeZeigen: () => this.setState({ tab: 'zugaenge', zPerson: m.id, zFilterAuf: true, zNurHinweis: false, zSuche: '' }),
+        rolleAendern: (e) => { const neu = e.target.value; this.setState({ mitglieder: this.state.mitglieder.map((x) => x.id === m.id ? { ...x, rolle: neu } : x), protokoll: this.log(`Rolle geändert: ${m.rolle} → ${neu} (wirkt sofort)`, m.name, 'Rolle') }); },
+        offboarden: () => { const c = { sitzungen: true, aufgaben: true, kanaele: true }; zgVon(m.id).forEach((d) => { c['z:' + d.id] = d.besitz !== m.id; }); this.setState({ offId: m.id, offAn: 'Alex Hoebe', offCheck: c }); },
+      };
+    });
+    const einladungen = s.einladungen.map((e) => ({
+      ...e,
+      erneut: () => this.setState({ einladungen: this.state.einladungen.map((x) => x.id === e.id ? { ...x, wann: 'erneut gesendet, gerade eben' } : x), protokoll: this.log('Einladung erneut gesendet', e.mail, 'Einladung') }),
+      zurueck: () => this.setState({ einladungen: this.state.einladungen.filter((x) => x.id !== e.id), protokoll: this.log('Einladung zurückgezogen', e.mail, 'Einladung') }),
+    }));
+    const sarah = leute.find((m) => !m.zfa && m.status !== 'entfernt');
+
+    // Rollen & Rechte
+    const T = ['—', 'Lesen', 'Voll'];
+    const matrixKopf = s.rollen.map((r) => ({ name: r.name, breite: (78 / s.rollen.length).toFixed(1) + '%' }));
+    const matrix = this.zeilen.map((name, zi) => ({
+      name,
+      zellen: s.rollen.map((r) => {
+        const v = s.rechte[r.id][zi], gesperrt = r.id === 'owner';
+        return {
+          text: T[v], gesperrt, zeiger: gesperrt ? 'not-allowed' : 'pointer', label: `${name}, ${r.name}: ${v === 0 ? 'Kein Zugriff' : T[v]}${gesperrt ? ' (gesperrt)' : ''}`,
+          bg: v === 2 ? 'var(--tx)' : v === 1 ? 'var(--so)' : 'transparent', fg: v === 2 ? 'var(--fl)' : v === 1 ? 'var(--tx)' : 'var(--mu)',
+          umschalten: () => {
+            if (gesperrt) return;
+            const nv = v === 2 ? 1 : v === 1 ? 0 : 2;
+            const liste = [...this.state.rechte[r.id]]; liste[zi] = nv;
+            this.setState({ rechte: { ...this.state.rechte, [r.id]: liste }, protokoll: this.log(`Recht „${name}“: ${T[v]} → ${nv === 0 ? 'Kein Zugriff' : T[nv]}`, 'Rolle ' + r.name, 'Recht') });
+          },
+        };
+      }),
+    }));
+    const vr = s.rechte[rolleId(s.vorschau)] || s.rechte.lesen;
+    const zi = (n) => vr[this.zeilen.indexOf(n)] > 0;
+    const menue = [['Heute', zi('Heute')], ['Chat', zi('Chat')], ['Aufgaben', zi('Aufgaben')], ['Kalender', zi('Kalender')], ['Social Media', zi('Social: ansehen')], ['Marken-Ordner', zi('Marken-Ordner')], ['Postfach', zi('Postfach: lesen')], ['Wissen', zi('Wissen: lesen')], ['Zahlen', zi('Zahlen: Nutzung') || zi('Zahlen: KI-Kosten') || zi('Zahlen: Finanzen')], ['Prepped-Nutzer', zi('Prepped-Nutzer: ansehen')], ['Team & Zugänge', zi('Team verwalten')], ['Einstellungen', zi('Einstellungen')], ['KI verbinden', zi('KI verbinden')]];
+    const menueVorschau = menue.map(([name, an]) => ({ name, status: an ? 'an' : 'aus', bg: an ? 'var(--fl)' : 'var(--so)', fg: an ? 'var(--tx)' : 'var(--mu)', strich: an ? 'none' : 'line-through' }));
+    const rolleAnlegen = () => {
+      const n = this.state.neueRolle.trim(); if (!n || this.state.rollen.some((r) => r.name === n)) return;
+      const id = 'r' + Date.now();
+      this.setState({ rollen: [...this.state.rollen, { id, name: n }], rechte: { ...this.state.rechte, [id]: [...this.state.rechte.lesen] }, neueRolle: '', vorschau: n, protokoll: this.log('Eigene Rolle angelegt (Start: wie Nur lesen)', 'Rolle ' + n, 'Recht') });
+    };
+
+    // Sicherheit & Protokoll
+    const regelText = { zfa: ['2FA Pflicht für alle', 'Freiwillig empfohlen. Schaltest du die Pflicht ein, muss jede Person beim nächsten Login einen zweiten Faktor einrichten.'], passkey: ['Passkeys erlaubt', 'Anmelden mit Fingerabdruck oder Gesicht statt Passwort (wie in Prepped über better-auth).'], eu: ['Login nur aus der EU', 'Anmeldungen von außerhalb der EU werden blockiert und protokolliert.'] };
+    const regeln = Object.keys(regelText).map((k) => { const an = s.regeln[k]; return { name: regelText[k][0], info: regelText[k][1], an, text: an ? 'an' : 'aus', bg: an ? '#c6f432' : 'var(--so)', knopf: an ? '#111' : 'var(--mu)', seite: an ? 'flex-end' : 'flex-start', umschalten: () => this.setState({ regeln: { ...this.state.regeln, [k]: !an }, protokoll: this.log(`${regelText[k][0]}: ${an ? 'aus' : 'an'}`, 'Sicherheit', 'Einstellung') }) }; });
+    const sitzungen = s.sitzungen.map((x) => ({ ...x, fremd: !x.diese, diese: !!x.diese, beenden: () => this.setState({ sitzungen: this.state.sitzungen.filter((y) => y.id !== x.id), protokoll: this.log(`Sitzung beendet (${x.geraet})`, x.wer, 'Sitzung') }) }));
+    const arten = ['Alle', 'Rolle', 'Recht', 'Einladung', 'Zugang', 'Sitzung', 'Einstellung', 'Integration'];
+    const personen = ['Alle', 'Alex', 'Mia', 'Jonas', 'Lena', 'Sarah', 'System'];
+    const pq = s.pSuche.trim().toLowerCase();
+    const protokoll = s.protokoll.filter((p) => (s.filterPerson === 'Alle' || p.wer === s.filterPerson) && (s.filterArt === 'Alle' || p.art === s.filterArt) && (!pq || `${p.was} ${p.ziel} ${p.wer}`.toLowerCase().includes(pq))).map((p) => ({ ...p, zeitFarbe: p.neu ? 'var(--tx)' : 'var(--mu)' }));
+    const pFilterZahl = (s.filterPerson !== 'Alle' ? 1 : 0) + (s.filterArt !== 'Alle' ? 1 : 0);
+
+    // Einstellungen
+    const integrationen = s.integrationen.map((g) => { const an = g.status === 'verbunden'; return { ...g, punkt: an ? 'var(--tx)' : 'transparent', knopf: an ? 'Trennen' : 'Verbinden', umschalten: () => this.setState({ integrationen: this.state.integrationen.map((x) => x.id === g.id ? { ...x, status: an ? 'getrennt' : 'verbunden' } : x), protokoll: this.log(an ? 'Integration getrennt' : 'Integration verbunden', g.name, 'Integration') }) }; });
+    const feld = (k) => (e) => this.setState({ [k]: e.target.value, gespeichert: '' });
+
+    // Offboarding
+    const off = leute.find((m) => m.id === s.offId);
+    const offPunkte = [['sitzungen', 'Alle Sitzungen beenden', 'sofort abgemeldet'], ['aufgaben', 'Offene Aufgaben übergeben', 'an Person unten'], ['kanaele', 'Kanäle verlassen', 'Chat bleibt lesbar']];
+    const kipp = (k) => () => this.setState({ offCheck: { ...this.state.offCheck, [k]: !this.state.offCheck[k] } });
+    const offListe = offPunkte.map(([k, name, info]) => ({ name, info, an: !!s.offCheck[k], umschalten: kipp(k) }));
+    const offDienste = off ? zgVon(off.id) : [];
+    const offZugaenge = offDienste.map((d) => { const eig = d.besitz === off.id; return { name: `${d.name} entziehen`, info: eig ? 'Besitzer:in – Konto zuerst übertragen' : `${d.z[off.id]} · im Dienst selbst entfernen`, gesperrt: eig, an: !eig && !!s.offCheck['z:' + d.id], umschalten: eig ? () => {} : kipp('z:' + d.id) }; });
+    const offBestaetigen = () => {
+      if (!off) return;
+      const c = this.state.offCheck;
+      const teile = offPunkte.filter(([k]) => c[k]).map(([k, n]) => k === 'aufgaben' ? 'Aufgaben an ' + this.state.offAn : n);
+      const weg = offDienste.filter((d) => c['z:' + d.id] && d.besitz !== off.id);
+      if (weg.length) teile.push('entzogen: ' + weg.map((d) => d.name).join(', '));
+      this.setState({
+        offId: null,
+        mitglieder: this.state.mitglieder.map((m) => m.id === off.id ? { ...m, status: 'entfernt' } : m),
+        sitzungen: c.sitzungen ? this.state.sitzungen.filter((x) => x.wer !== off.name) : this.state.sitzungen,
+        dienste: this.state.dienste.map((d) => c['z:' + d.id] && weg.includes(d) ? { ...d, weg: { ...d.weg, [off.id]: heuteText } } : d),
+        protokoll: this.log('Zugang entfernt' + (teile.length ? ': ' + teile.join(', ') : ''), off.name, 'Zugang'),
+      });
+    };
+
+    // Einladen
+    const invBereiche = Object.keys(s.invBereiche).map((n) => ({ name: n, an: s.invBereiche[n], umschalten: () => this.setState({ invBereiche: { ...this.state.invBereiche, [n]: !this.state.invBereiche[n] } }) }));
+    const invProjekte = Object.keys(s.invProjekte).map((n) => ({ name: n, an: s.invProjekte[n], umschalten: () => this.setState({ invProjekte: { ...this.state.invProjekte, [n]: !this.state.invProjekte[n] } }) }));
+    const invSenden = () => {
+      const st = this.state, mail = st.invMail.trim();
+      if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(mail)) { this.setState({ invFehler: 'Bitte eine gültige E-Mail-Adresse eingeben.' }); return; }
+      const b = Object.keys(st.invBereiche).filter((n) => st.invBereiche[n]);
+      const bis = st.invBefristen ? datum(st.invBis) : 'unbefristet';
+      this.setState({
+        einladen: false, invMail: '', invNachricht: '', invFehler: '', tab: 'mitglieder',
+        einladungen: [...st.einladungen, { id: 'e' + Date.now(), mail, rolle: st.invRolle, wann: 'eingeladen gerade eben', bis, bereiche: b.length === 8 ? 'alle Bereiche' : b.length + ' Bereiche' }],
+        protokoll: this.log(`Eingeladen als ${st.invRolle}${st.invBefristen ? ', befristet bis ' + bis : ''}`, mail, 'Einladung'),
+      });
+    };
+
+    const aktivZahl = aktiveLeute.length;
+    const satzTeile = hinweise.slice(0, 2).map((h) => h.kurz);
+    if (s.einladungen.length) satzTeile.push(`${s.einladungen.length} ${s.einladungen.length === 1 ? 'Einladung' : 'Einladungen'} offen`);
+    const w = (k) => (e) => this.setState({ [k]: e.target.value });
+    const um = (k) => () => this.setState({ [k]: !this.state[k] });
+    return {
+      ...s,
+      wurzel: s.dunkel ? 'hq dk' : 'hq',
+      dunkelText: s.dunkel ? 'Hell' : 'Dunkel', dunkelUm: um('dunkel'),
+      satz: `${aktivZahl} Personen aktiv` + (satzTeile.length ? ' · ' + satzTeile.join(' · ') + '.' : '. Alles in Ordnung.'),
+      tabs, istMitglieder: s.tab === 'mitglieder', istZugaenge: s.tab === 'zugaenge', istRollen: s.tab === 'rollen', istSicherheit: s.tab === 'sicherheit', istEinstellungen: s.tab === 'einstellungen',
+      mitglieder, einladungen, aktivZahl, offenZahl: s.einladungen.length, rollenWahl, rollenAlle: s.rollen,
+      zfaWarnung: !!sarah, zfaText: sarah ? `${sarah.name} hat noch keine Zwei-Faktor-Anmeldung im HQ. ${s.regeln.zfa ? 'Die Pflicht ist an: Beim nächsten Login muss sie 2FA einrichten.' : '2FA ist freiwillig, aber empfohlen.'}` : '',
+      zfaKnopf: s.zfaErinnert ? 'Erinnert' : 'Erinnerung schicken',
+      zfaErinnern: () => { if (this.state.zfaErinnert || !sarah) return; this.setState({ zfaErinnert: true, protokoll: this.log('Erinnerung: 2FA einrichten', sarah.name, 'Zugang') }); },
+      hinweise, hinweisZahl: hinweise.length, hatHinweise: hinweise.length > 0,
+      dienste, dienstZahl: s.dienste.length, dienstLeer: dienste.length === 0,
+      personKopf: leute.map((m) => ({ kurz: m.kurz, name: m.name })),
+      personFilter: [{ id: 'alle', name: 'Alle' }, ...leute.map((m) => ({ id: m.id, name: m.name }))],
+      zSucheTippen: w('zSuche'),
+      zFilterUm: um('zFilterAuf'), zFilterText: zFilterZahl ? `Filter (${zFilterZahl})` : 'Filter',
+      zPersonWaehlen: (e) => this.setState({ zPerson: e.target.value || 'alle' }),
+      zNurHinweisUm: um('zNurHinweis'),
+      zFilterWeg: () => this.setState({ zPerson: 'alle', zNurHinweis: false, zSuche: '' }),
+      gebenAuf: () => this.setState({ geben: true, gHinweis: '' }), gebenZu: () => this.setState({ geben: false }),
+      personWahl: aktiveLeute.map((m) => ({ id: m.id, name: m.name })), dienstWahl: s.dienste.map((d) => ({ id: d.id, name: d.name })),
+      gPWaehlen: (e) => this.setState({ gP: e.target.value, gHinweis: '' }), gDWaehlen: (e) => this.setState({ gD: e.target.value, gHinweis: '' }),
+      gSWaehlen: w('gS'),
+      gBefristenUm: um('gBefristen'), gBisAus: !s.gBefristen, gBisTippen: w('gBis'),
+      gHinweis: s.gHinweis || gHinweisAuto, gebenSpeichern,
+      ent: !!(eD && eP), entZu: () => this.setState({ ent: null, entCheck: {} }),
+      entTitel: eD && eP ? `${eP.name} · ${eD.name}` : '',
+      entInfo: eD && eP ? `${eD.z[eP.id] || '—'}${eD.bis[eP.id] ? ', befristet bis ' + datum(eD.bis[eP.id]) : ''} · Besitzer:in des Kontos: ${vollname(eD.besitz)}` : '',
+      entListe, entGesperrt, entBestaetigen,
+      entSperrText: istBesitz ? `${eP.name} ist Besitzer:in dieses Kontos. Zuerst das Konto an eine andere Person übertragen.` : (eD && !s.entCheck.dienst ? 'Erst abhaken, wenn die Person im Dienst selbst entfernt ist.' : ''),
+      entBg: entGesperrt ? 'var(--so)' : '#b91c1c', entFg: entGesperrt ? 'var(--mu)' : '#fff', entZeiger: entGesperrt ? 'not-allowed' : 'pointer',
+      vorschauWaehlen: w('vorschau'), menueVorschau,
+      matrixKopf, matrix, neueRolleTippen: w('neueRolle'), rolleAnlegen,
+      regeln, sitzungen, sitzungZahl: s.sitzungen.length,
+      personen, arten, protokoll, protZahl: protokoll.length, protLeer: protokoll.length === 0,
+      pSucheTippen: w('pSuche'),
+      pFilterUm: um('pFilterAuf'), pFilterText: pFilterZahl ? `Filter (${pFilterZahl})` : 'Filter',
+      pFilterWeg: () => this.setState({ filterPerson: 'Alle', filterArt: 'Alle', pSuche: '' }),
+      filterPersonWaehlen: w('filterPerson'), filterArtWaehlen: w('filterArt'),
+      firmaTippen: feld('firma'), zoneWaehlen: feld('zone'), spracheWaehlen: feld('sprache'),
+      vonTippen: feld('von'), bisTippen: feld('bisZeit'),
+      zusammenfassungUm: () => this.setState({ zusammenfassung: !s.zusammenfassung, gespeichert: '' }),
+      zsZeitTippen: feld('zsZeit'), aufbChatWaehlen: feld('aufbChat'), aufbProtWaehlen: feld('aufbProt'),
+      gespeichertText: s.gespeichert,
+      speichern: () => this.setState({ gespeichert: 'Gespeichert, steht im Protokoll.', protokoll: this.log(`Einstellungen gespeichert (${this.state.firma}, ${this.state.zone}, Zusammenfassung ${this.state.zusammenfassung ? this.state.zsZeit : 'aus'}, Chat ${this.state.aufbChat})`, 'Einstellungen', 'Einstellung') }),
+      integrationen, integrationStand: `${s.integrationen.filter((g) => g.status === 'verbunden').length} von ${s.integrationen.length} verbunden`,
+      einladenAuf: () => this.setState({ einladen: true, invFehler: '' }), einladenZu: () => this.setState({ einladen: false }),
+      stopp: (e) => e.stopPropagation(),
+      invMailTippen: (e) => this.setState({ invMail: e.target.value, invFehler: '' }),
+      invRolleWaehlen: w('invRolle'),
+      invBefristenUm: um('invBefristen'), invBisAus: !s.invBefristen, invBisTippen: w('invBis'),
+      invBereiche, invProjekte, invNachrichtTippen: w('invNachricht'), invSenden,
+      offen: !!off, offName: off ? off.name : '', offListe, offZugaenge, offKeineZugaenge: offZugaenge.length === 0, offAnWaehlen: w('offAn'),
+      offEmpfaenger: leute.filter((m) => off && m.id !== off.id && m.status !== 'entfernt' && m.rolle !== 'Extern').map((m) => m.name),
+      offZu: () => this.setState({ offId: null }), offBestaetigen,
+    };
+  }
+}
+</script>
+</body>
+</html>

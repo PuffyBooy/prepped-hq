@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Prepped HQ – Umfragen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.hq{--bg:#f2f2ec;--fl:#ffffff;--tx:#111111;--mu:#5c5c55;--ln:#dcdcd3;--so:#e9e9e1}
+.hq.dk{--bg:#0d0d0c;--fl:#171716;--tx:#f2f2ec;--mu:#a3a399;--ln:#2c2c29;--so:#232321}
+.kn{height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--ln);background:var(--fl);color:var(--tx);font:500 13px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;box-sizing:border-box}
+.kn:hover{border-color:var(--mu)}
+.kn.voll{background:#c6f432;border-color:#c6f432;color:#111}
+.kn.kl{height:28px;padding:0 9px;font-size:12px}
+.zt{font:600 11px Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mu)}
+a{color:var(--tx)}a:hover{color:var(--mu)}
+.eing{height:34px;border:1px solid var(--ln);border-radius:6px;padding:0 10px;font:400 13px Inter,sans-serif;background:var(--fl);color:var(--tx);box-sizing:border-box;width:100%}
+.qu{font-size:12px;color:var(--mu)}
+.ov{position:fixed;inset:0;background:rgba(17,17,17,.35);z-index:40;display:flex;align-items:flex-start;justify-content:center;padding-top:6vh}
+.td{padding:0 10px;border-bottom:1px solid var(--ln);vertical-align:middle;height:52px;text-align:left}
+.lb{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--mu)}
+</style>
+</helmet>
+<div class="{{wurzel}}" style="display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--bg); color: var(--tx); font-family: Inter, sans-serif; font-size: 13px">
+  <dc-import name="Nav" aktiv="umfragen" hint-size="232px,900px"></dc-import>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 24px; border-bottom: 1px solid var(--ln); background: var(--fl)">
+      <nav aria-label="Brotkrume" style="font-size: 13px; color: var(--mu)">HQ <span aria-hidden="true">/</span> <strong style="color: var(--tx); font-weight: 600">Umfragen</strong></nav>
+      <div style="flex: 1"></div>
+      <button class="kn" onClick="{{dunkelUm}}" aria-label="Hell oder dunkel">{{dunkelText}}</button>
+      <button class="kn voll" onClick="{{neuAuf}}">Neue Umfrage</button>
+    </header>
+
+    <div style="max-width: 1180px; width: 100%; box-sizing: border-box; padding: 20px 24px 40px; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <h1 style="margin: 0; font: 700 22px 'Inter Tight', sans-serif; letter-spacing: -0.01em">Umfragen</h1>
+        <span>{{zusammenfassung}}</span>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 14px; background: var(--fl); border: 1px solid var(--ln); border-radius: 8px; font-size: 12px; color: var(--mu)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+        <span><strong style="color: var(--tx); font-weight: 600">Nur mit Zustimmung</strong> (Einstellung „Kurze Umfragen“ im Prepped-Konto)</span>
+        <span aria-hidden="true">·</span>
+        <span><strong style="color: var(--tx); font-weight: 600">Nie unter 14</strong> – Konten unter 14 werden technisch ausgeschlossen</span>
+        <span aria-hidden="true">·</span>
+        <span><strong style="color: var(--tx); font-weight: 600">Anonym</strong>, Namen werden herausgefiltert, Löschung nach 12 Monaten</span>
+      </div>
+
+      <section aria-label="Alle Umfragen" style="background: var(--fl); border: 1px solid var(--ln); border-radius: 8px">
+        <div role="tablist" aria-label="Status" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 10px; border-bottom: 1px solid var(--ln)">
+          <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+            <button role="tab" aria-selected="{{t.an}}" onClick="{{t.waehlen}}" style="height: 30px; padding: 0 10px; border: 0; border-radius: 6px; background: {{t.bg}}; color: var(--tx); font: {{t.font}} 13px Inter, sans-serif; cursor: pointer; display: inline-flex; align-items: center; gap: 6px">{{t.name}} <span style="font-size: 12px; color: var(--mu)">{{t.zahl}}</span></button>
+          </sc-for>
+        </div>
+        <div style="overflow-x: auto">
+          <table style="width: 100%; min-width: 860px; border-collapse: separate; border-spacing: 0">
+            <thead>
+              <tr>
+                <th scope="col" class="zt td" style="width: 30%; height: 36px">Umfrage · Auslöser</th>
+                <th scope="col" class="zt td" style="height: 36px">Zielgruppe</th>
+                <th scope="col" class="zt td" style="height: 36px">Antworten</th>
+                <th scope="col" class="zt td" style="height: 36px">Rücklauf</th>
+                <th scope="col" class="zt td" style="height: 36px">Zeitraum</th>
+                <th scope="col" class="zt td" style="height: 36px">Status</th>
+                <th scope="col" class="zt td" style="height: 36px">Aktionen</th>
+              </tr>
+            </thead>
+            <tbody>
+              <sc-for list="{{zeilen}}" as="u" hint-placeholder-count="5">
+                <tr style="background: {{u.bg}}">
+                  <td class="td" style="border-left: 3px solid {{u.strich}}">
+                    <button onClick="{{u.waehlen}}" aria-pressed="{{u.an}}" style="display: flex; flex-direction: column; gap: 2px; border: 0; background: transparent; color: var(--tx); padding: 6px 0; text-align: left; cursor: pointer; font: 600 13px Inter, sans-serif">
+                      <span>{{u.name}}</span>
+                      <span style="font-weight: 400; font-size: 12px; color: var(--mu)">{{u.unter}}</span>
+                    </button>
+                  </td>
+                  <td class="td"><span>{{u.ziel}}</span></td>
+                  <td class="td"><span style="font: 500 12px 'JetBrains Mono', monospace">{{u.antw}}</span></td>
+                  <td class="td"><span style="font: 500 12px 'JetBrains Mono', monospace">{{u.quote}}</span></td>
+                  <td class="td"><span style="font-size: 12px">{{u.zeitraum}}</span></td>
+                  <td class="td"><span style="display: inline-flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; border: 1px solid {{u.rand}}; background: {{u.punkt}}"></span>{{u.status}}</span></td>
+                  <td class="td">
+                    <div style="display: flex; flex-wrap: wrap; gap: 6px">
+                      <sc-if value="{{u.kannStart}}" hint-placeholder-val="{{ false }}"><button class="kn kl" onClick="{{u.starten}}">{{u.startText}}</button></sc-if>
+                      <sc-if value="{{u.kannPause}}" hint-placeholder-val="{{ true }}"><button class="kn kl" onClick="{{u.pausieren}}">Pausieren</button></sc-if>
+                      <sc-if value="{{u.kannEnde}}" hint-placeholder-val="{{ true }}"><button class="kn kl" onClick="{{u.beenden}}">Beenden</button></sc-if>
+                      <sc-if value="{{u.vorbei}}" hint-placeholder-val="{{ false }}"><span class="qu">abgeschlossen</span></sc-if>
+                    </div>
+                  </td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+        <sc-if value="{{listeLeer}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px"><span style="flex: 1; color: var(--mu)">{{leerText}}</span><button class="kn" onClick="{{neuAuf}}">Neue Umfrage</button></div>
+        </sc-if>
+      </section>
+
+      <section aria-label="Ergebnisse" style="background: var(--fl); border: 1px solid var(--ln); border-radius: 8px">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 14px; border-bottom: 1px solid var(--ln)">
+          <div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 3px; min-width: 0">
+            <span class="zt">Ergebnisse</span>
+            <h2 style="margin: 0; font: 700 17px 'Inter Tight', sans-serif">{{sel.name}}</h2>
+            <span class="qu">{{sel.meta}}</span>
+          </div>
+          <sc-if value="{{rollenWahl}}" hint-placeholder-val="{{ true }}">
+            <div role="group" aria-label="Nach Rolle" style="display: flex; gap: 2px; padding: 2px; border: 1px solid var(--ln); border-radius: 7px">
+              <sc-for list="{{rollen}}" as="r" hint-placeholder-count="3">
+                <button aria-pressed="{{r.an}}" onClick="{{r.waehlen}}" style="height: 28px; padding: 0 10px; border: 0; border-radius: 5px; background: {{r.bg}}; color: var(--tx); font: 500 12px Inter, sans-serif; cursor: pointer">{{r.name}} <span style="color: var(--mu)">{{r.zahl}}</span></button>
+              </sc-for>
+            </div>
+          </sc-if>
+          <sc-if value="{{rollenFix}}" hint-placeholder-val="{{ false }}"><span class="qu">{{rollenFixText}}</span></sc-if>
+        </div>
+
+        <sc-if value="{{hatErgebnis}}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; flex-wrap: wrap">
+            <div style="flex: 1 1 380px; min-width: 0; padding: 4px 14px 14px; box-sizing: border-box">
+              <sc-for list="{{fragenErg}}" as="f" hint-placeholder-count="2">
+                <div style="padding: 12px 0; border-bottom: 1px solid var(--ln); display: flex; flex-direction: column; gap: 8px">
+                  <div style="display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap">
+                    <strong style="flex: 1 1 220px; font-weight: 600">{{f.titel}}</strong>
+                    <span class="qu">{{f.typ}}</span>
+                    <sc-if value="{{f.schnitt}}" hint-placeholder-val="{{ true }}"><strong style="font: 700 15px 'Inter Tight', sans-serif">{{f.schnitt}}</strong></sc-if>
+                  </div>
+                  <sc-for list="{{f.balken}}" as="b" hint-placeholder-count="4">
+                    <div style="display: flex; align-items: center; gap: 10px">
+                      <span style="width: 150px; flex: none; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{b.label}}</span>
+                      <span aria-hidden="true" style="flex: 1; height: 10px; background: var(--so); border-radius: 3px; overflow: hidden"><span style="display: block; height: 100%; width: {{b.breite}}; background: var(--tx); opacity: {{b.dichte}}"></span></span>
+                      <span style="width: 40px; text-align: right; font: 500 12px 'JetBrains Mono', monospace">{{b.pct}}</span>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-for>
+            </div>
+
+            <div style="flex: 1 1 360px; min-width: 0; padding: 4px 14px 14px; box-sizing: border-box; border-left: 1px solid var(--ln)">
+              <div style="display: flex; flex-direction: column; gap: 2px; padding: 12px 0 8px; border-bottom: 1px solid var(--ln)">
+                <strong style="font-weight: 600">{{freiTitel}}</strong>
+                <span class="qu">{{freiInfo}}</span>
+              </div>
+              <sc-for list="{{freitexte}}" as="a" hint-placeholder-count="4">
+                <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 12px; padding: 10px 0; border-bottom: 1px solid var(--ln)">
+                  <div style="flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+                    <span style="line-height: 1.45">„{{a.text}}“</span>
+                    <span class="qu">{{a.meta}}</span>
+                  </div>
+                  <sc-if value="{{a.offen}}" hint-placeholder-val="{{ true }}"><button class="kn kl" onClick="{{a.wunsch}}">Zu Wunsch machen</button></sc-if>
+                  <sc-if value="{{a.erledigt}}" hint-placeholder-val="{{ false }}"><a href="Roadmap.dc.html" class="kn kl">Wunsch ansehen</a></sc-if>
+                </div>
+              </sc-for>
+              <sc-if value="{{freiLeer}}" hint-placeholder-val="{{ false }}"><p class="qu" style="margin: 12px 0 0">Keine Freitext-Antworten für diese Rolle.</p></sc-if>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{keinErgebnis}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px"><span style="flex: 1 1 300px; color: var(--mu)">{{leerErgebnis}}</span><sc-if value="{{leerKnopf}}" hint-placeholder-val="{{ true }}"><button class="kn" onClick="{{leerAktion}}">{{leerKnopf}}</button></sc-if></div>
+        </sc-if>
+      </section>
+    </div>
+  </main>
+
+  <sc-if value="{{neuOffen}}" hint-placeholder-val="{{ false }}">
+    <div class="ov" onClick="{{neuZu}}">
+      <div role="dialog" aria-label="Neue Umfrage" onClick="{{stopp}}" style="width: 860px; max-width: 94vw; max-height: 88vh; overflow-y: auto; background: var(--fl); color: var(--tx); border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.25); padding: 18px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; align-items: center; gap: 10px"><strong style="flex: 1; font: 700 16px 'Inter Tight', sans-serif">Neue Umfrage</strong><button class="kn" onClick="{{neuZu}}" aria-label="Dialog schließen">Abbrechen</button></div>
+        <div style="display: flex; flex-wrap: wrap; gap: 20px">
+          <div style="flex: 1 1 400px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+            <label class="lb">Name (nur intern)
+              <input class="eing" value="{{n.name}}" onChange="{{nameTippen}}" placeholder="z. B. Feedback Lernpfad Mathematik">
+            </label>
+            <div style="display: flex; flex-direction: column">
+              <span class="zt" style="padding-bottom: 6px">Fragen {{fragenZahl}} von 3</span>
+              <sc-for list="{{nFragen}}" as="q" hint-placeholder-count="1">
+                <div style="display: flex; flex-direction: column; gap: 8px; padding: 10px 0; border-top: 1px solid var(--ln)">
+                  <div style="display: flex; gap: 8px; align-items: flex-end">
+                    <label class="lb" style="flex: 1">{{q.nr}}
+                      <input class="eing" value="{{q.text}}" onChange="{{q.tippen}}" placeholder="Frage, wie sie in Prepped erscheint">
+                    </label>
+                    <label class="lb" style="width: 130px">Typ
+                      <select class="eing" value="{{q.typ}}" onChange="{{q.typWaehlen}}">
+                        <option value="skala">Skala 1–5</option>
+                        <option value="auswahl">Auswahl</option>
+                        <option value="frei">Freitext</option>
+                      </select>
+                    </label>
+                    <sc-if value="{{q.loeschbar}}" hint-placeholder-val="{{ false }}"><button class="kn" onClick="{{q.weg}}" aria-label="{{q.wegText}}">×</button></sc-if>
+                  </div>
+                  <sc-if value="{{q.istAuswahl}}" hint-placeholder-val="{{ false }}">
+                    <label class="lb">Antworten, mit Komma getrennt (2–5)
+                      <input class="eing" value="{{q.opt}}" onChange="{{q.optTippen}}">
+                    </label>
+                  </sc-if>
+                </div>
+              </sc-for>
+              <sc-if value="{{kannMehr}}" hint-placeholder-val="{{ true }}"><button class="kn" onClick="{{frageDazu}}" style="align-self: flex-start">+ Frage hinzufügen</button></sc-if>
+              <sc-if value="{{nichtMehr}}" hint-placeholder-val="{{ false }}"><span class="qu">Maximal 3 Fragen, damit die Umfrage unter 30 Sekunden bleibt.</span></sc-if>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px">
+              <label class="lb">Auslöser
+                <select class="eing" value="{{n.ausl}}" onChange="{{auslWaehlen}}">
+                  <option value="nach erster Lernseite">nach erster Lernseite</option>
+                  <option value="nach Tutor-Chat">nach Tutor-Chat</option>
+                  <option value="nach 7 Tagen">nach 7 Tagen</option>
+                  <option value="beim Abmelden">beim Abmelden</option>
+                </select>
+              </label>
+              <label class="lb">Zielgruppe
+                <select class="eing" value="{{n.ziel}}" onChange="{{zielWaehlen}}">
+                  <option value="Schüler:innen ab 14">Schüler:innen ab 14</option>
+                  <option value="Lehrkräfte">Lehrkräfte</option>
+                  <option value="Alle ab 14">Alle ab 14</option>
+                </select>
+              </label>
+              <label class="lb">Max. Anteil Nutzer
+                <select class="eing" value="{{n.anteil}}" onChange="{{anteilWaehlen}}">
+                  <option value="10 %">10 %</option>
+                  <option value="20 %">20 %</option>
+                  <option value="50 %">50 %</option>
+                  <option value="100 %">100 %</option>
+                </select>
+              </label>
+              <label class="lb">Laufzeit
+                <select class="eing" value="{{n.laufzeit}}" onChange="{{laufzeitWaehlen}}">
+                  <option value="1 Woche">1 Woche</option>
+                  <option value="2 Wochen">2 Wochen</option>
+                  <option value="4 Wochen">4 Wochen</option>
+                </select>
+              </label>
+            </div>
+            <span class="qu" style="line-height: 1.5">Schüler:innen unter 14 bekommen nie eine Umfrage, auch nicht bei „Alle“. Gezeigt wird nur, wer „Kurze Umfragen“ zugestimmt hat, und höchstens eine Umfrage pro Person in 14 Tagen.</span>
+          </div>
+
+          <div style="flex: 0 1 260px; display: flex; flex-direction: column; gap: 8px; align-items: center">
+            <span class="zt" style="align-self: flex-start">Vorschau in Prepped</span>
+            <div aria-label="Vorschau, wie die Umfrage am Handy aussieht" role="img" style="width: 240px; border: 1px solid var(--ln); border-radius: 26px; padding: 10px; background: var(--so); box-sizing: border-box">
+              <div style="height: 6px; width: 60px; margin: 2px auto 10px; border-radius: 3px; background: var(--ln)"></div>
+              <div style="background: var(--fl); border: 1px solid var(--ln); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+                <div style="display: flex; align-items: center; justify-content: space-between"><span style="font: 700 13px 'Inter Tight', sans-serif">prepped</span><span class="qu">{{vorschauSchritt}}</span></div>
+                <sc-for list="{{vorschau}}" as="v" hint-placeholder-count="1">
+                  <div style="display: flex; flex-direction: column; gap: 8px">
+                    <span style="font: 600 13px/1.35 Inter, sans-serif">{{v.text}}</span>
+                    <sc-if value="{{v.istSkala}}" hint-placeholder-val="{{ true }}">
+                      <div style="display: flex; justify-content: space-between"><sc-for list="{{v.stufen}}" as="z" hint-placeholder-count="5"><span style="width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--ln); display: flex; align-items: center; justify-content: center; font-size: 12px">{{z.z}}</span></sc-for></div>
+                    </sc-if>
+                    <sc-if value="{{v.istAuswahl}}" hint-placeholder-val="{{ false }}">
+                      <div style="display: flex; flex-direction: column; gap: 5px"><sc-for list="{{v.opts}}" as="o" hint-placeholder-count="3"><span style="border: 1px solid var(--ln); border-radius: 8px; padding: 6px 9px; font-size: 12px">{{o.o}}</span></sc-for></div>
+                    </sc-if>
+                    <sc-if value="{{v.istFrei}}" hint-placeholder-val="{{ false }}">
+                      <span style="height: 48px; border: 1px solid var(--ln); border-radius: 8px; padding: 6px 9px; font-size: 12px; color: var(--mu); box-sizing: border-box">Deine Antwort (ohne Namen)</span>
+                    </sc-if>
+                  </div>
+                </sc-for>
+                <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 4px"><span class="qu">Überspringen</span><span style="background: #111; color: #f2f2ec; border-radius: 8px; padding: 6px 12px; font: 600 12px Inter, sans-serif">Senden</span></div>
+              </div>
+              <div style="font-size: 11px; color: var(--mu); text-align: center; padding: 8px 4px 2px; line-height: 1.4">Anonym · jederzeit in den Einstellungen abschaltbar</div>
+            </div>
+            <span class="qu" style="text-align: center; line-height: 1.45">{{vorschauInfo}}</span>
+          </div>
+        </div>
+        <sc-if value="{{fehler}}" hint-placeholder-val="{{ false }}"><span role="alert" style="color: #b91c1c">{{fehler}}</span></sc-if>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; border-top: 1px solid var(--ln); padding-top: 14px">
+          <button class="kn" onClick="{{alsEntwurf}}">Als Entwurf speichern</button>
+          <button class="kn" onClick="{{jetztStarten}}" style="background: #111; color: #f2f2ec; border-color: #111">Starten</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{frageOffen}}" hint-placeholder-val="{{ false }}">
+    <div class="ov" onClick="{{frageZu}}">
+      <div role="dialog" aria-label="Umfrage beenden" onClick="{{stopp}}" style="width: 460px; max-width: 92vw; background: var(--fl); color: var(--tx); border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.25); padding: 18px; display: flex; flex-direction: column; gap: 12px">
+        <strong style="font: 700 15px 'Inter Tight', sans-serif">{{frageTitel}}</strong>
+        <p style="margin: 0; line-height: 1.5">Sie wird sofort niemandem mehr gezeigt und kann nicht neu gestartet werden. Die bisherigen Antworten bleiben anonym gespeichert und werden nach 12 Monaten gelöscht.</p>
+        <div style="display: flex; gap: 8px; justify-content: flex-end"><button class="kn" onClick="{{frageZu}}">Abbrechen</button><button class="kn" onClick="{{frageOk}}" style="background: #111; color: #f2f2ec; border-color: #111">Beenden</button></div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{toastDa}}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position: fixed; right: 24px; bottom: 24px; z-index: 50; display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 14px; background: #111111; color: #f2f2ec; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.2); max-width: 90vw">
+      <span>{{toastText}}</span>
+      <sc-if value="{{toastLink}}" hint-placeholder-val="{{ false }}"><a href="Roadmap.dc.html" style="color: #c6f432">In Roadmap &amp; Wünsche</a></sc-if>
+      <button onClick="{{toastZu}}" aria-label="Hinweis schließen" style="border: 0; background: transparent; color: #f2f2ec; cursor: pointer; font-size: 16px">×</button>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const F = (text, r, alter, datum, name) => ({ text, r, alter, datum, name: !!name });
+    this.state = {
+      dunkel: false, tab: 'alle', sel: 'u1', rolle: 'alle', neu: null, fehler: '', frage: null, toast: null, wunsch: {}, nr: 6,
+      umfragen: [
+        { id: 'u1', name: 'Lernseite hilfreich?', ausl: 'nach erster Lernseite', ziel: 'Schüler:innen ab 14', anteil: '20 %', status: 'laufend', von: '1.12.', bis: '31.12.2026', antworten: 486, gezeigt: 1620, woche: 214, rollen: ['S'],
+          fragen: [
+            { typ: 'skala', text: 'Wie hilfreich war diese Lernseite?', w: { alle: [3, 4, 10, 31, 52] } },
+            { typ: 'auswahl', text: 'Was hat dir am meisten geholfen?', opts: ['Erklärungen', 'Übungsfragen', 'Zusammenfassung', 'Etwas anderes'], w: { alle: [41, 33, 18, 8] } },
+            { typ: 'frei', text: 'Was sollen wir besser machen?' },
+          ],
+          frei: [F('Die Erklärung zu Integralen war super, aber die Übungsfragen könnten schwieriger sein.', 'S', '17–18', '16.12.'), F('Bitte eine dunkle Ansicht für Lernseiten, abends ist es sehr hell.', 'S', '14–16', '16.12.'), F('Mein Lehrer [Name entfernt] hat uns Prepped empfohlen, die Zusammenfassung am Ende hilft voll.', 'S', '14–16', '15.12.', 1), F('Mehr Beispiele aus der Matura, so wie sie wirklich kommt.', 'S', '17–18', '15.12.'), F('Am Handy springt die Seite nach oben, wenn ich eine Antwort tippe.', 'S', '14–16', '14.12.')] },
+        { id: 'u2', name: 'Erster Tutor-Chat', ausl: 'nach Tutor-Chat', ziel: 'Alle ab 14', anteil: '15 %', status: 'laufend', von: '8.12.', bis: '7.1.2027', antworten: 231, gezeigt: 940, woche: 98, rollen: ['S', 'L'], nach: { S: 196, L: 35 },
+          fragen: [
+            { typ: 'skala', text: 'Wie gut hat dir der Tutor weitergeholfen?', w: { alle: [2, 4, 10, 34, 50], S: [2, 4, 9, 33, 52], L: [3, 6, 14, 40, 37] } },
+            { typ: 'auswahl', text: 'Würdest du den Tutor wieder fragen?', opts: ['Ja', 'Vielleicht', 'Nein'], w: { alle: [71, 22, 7], S: [74, 20, 6], L: [54, 34, 12] } },
+            { typ: 'frei', text: 'Was hat dir gefehlt?' },
+          ],
+          frei: [F('Der Tutor erklärt gut, aber manchmal zu lang. Kürzere Antworten wären besser.', 'S', '14–16', '16.12.'), F('Ich würde gern sehen, welche Quellen der Tutor nutzt, bevor ich ihn im Unterricht empfehle.', 'L', '', '15.12.'), F('Meine Chemie-Frage hat er erst beim dritten Mal verstanden.', 'S', '17–18', '14.12.'), F('Für die Klasse wäre ein Modus gut, in dem der Tutor nicht gleich die Lösung verrät.', 'L', '', '12.12.'), F('Fotos von Aufgaben hochladen wäre praktisch.', 'S', '14–16', '11.12.')] },
+        { id: 'u3', name: 'Lehrkräfte: Prepped im Unterricht', ausl: 'nach 7 Tagen', ziel: 'Lehrkräfte', anteil: '50 %', status: 'geplant', von: '7.1.', bis: '28.1.2027', antworten: 0, gezeigt: 0, woche: 0, rollen: ['L'],
+          fragen: [{ typ: 'skala', text: 'Wie gut passt Prepped zu Ihrem Unterricht?' }, { typ: 'frei', text: 'Was bräuchten Sie für Ihre Klasse?' }], frei: [] },
+        { id: 'u4', name: 'Abmelde-Grund', ausl: 'beim Abmelden', ziel: 'Alle ab 14', anteil: '100 %', status: 'beendet', von: '1.11.', bis: '30.11.2026', antworten: 64, gezeigt: 213, woche: 0, rollen: ['S', 'L'], nach: { S: 52, L: 12 },
+          fragen: [
+            { typ: 'auswahl', text: 'Warum meldest du dich ab?', opts: ['Brauche es nicht mehr', 'Nur ausprobiert', 'Zu kompliziert', 'Andere App'], w: { alle: [38, 31, 17, 14], S: [40, 30, 15, 15], L: [25, 34, 33, 8] } },
+            { typ: 'frei', text: 'Was hätten wir besser machen können?' },
+          ],
+          frei: [F('Nach der Matura brauche ich es nicht mehr. Danke!', 'S', '17–18', '28.11.'), F('Für meine Fächer (Musik, BE) gibt es noch kaum Inhalte.', 'L', '', '20.11.'), F('Wir nutzen schon eine andere App von der Schule.', 'S', '14–16', '9.11.')] },
+        { id: 'u5', name: 'Plus-Abo: was wäre es dir wert?', ausl: 'nach 7 Tagen', ziel: 'Schüler:innen ab 14', anteil: '10 %', status: 'entwurf', von: '', bis: '', laufzeit: '2 Wochen', antworten: 0, gezeigt: 0, woche: 0, rollen: ['S'],
+          fragen: [{ typ: 'auswahl', text: 'Welche Plus-Funktion wäre dir am wichtigsten?', opts: ['Mehr Tutor-Fragen', 'Lern-Podcasts', 'Matura-Probetests'] }, { typ: 'frei', text: 'Was fehlt dir in der Gratis-Version?' }], frei: [] },
+      ],
+    };
+  }
+  leer() { return { name: '', fragen: [{ text: '', typ: 'skala', opt: 'Ja, Vielleicht, Nein' }], ausl: 'nach erster Lernseite', ziel: 'Schüler:innen ab 14', anteil: '20 %', laufzeit: '2 Wochen' }; }
+  aendern(id, x) { this.setState({ umfragen: this.state.umfragen.map((u) => (u.id === id ? { ...u, ...x } : u)) }); }
+  bisFuer(l) { return { '1 Woche': '23.12.2026', '2 Wochen': '30.12.2026', '4 Wochen': '13.1.2027' }[l] || '30.12.2026'; }
+  speichern(start) {
+    const n = this.state.neu;
+    if (!n.name.trim()) return this.setState({ fehler: 'Bitte einen Namen eingeben.' });
+    if (n.fragen.some((q) => !q.text.trim())) return this.setState({ fehler: 'Jede Frage braucht einen Text.' });
+    if (n.fragen.some((q) => q.typ === 'auswahl' && q.opt.split(',').filter((o) => o.trim()).length < 2)) return this.setState({ fehler: 'Auswahl-Fragen brauchen mindestens 2 Antworten.' });
+    const id = 'u' + this.state.nr;
+    const u = { id, name: n.name.trim(), ausl: n.ausl, ziel: n.ziel, anteil: n.anteil, laufzeit: n.laufzeit, status: start ? 'laufend' : 'entwurf', von: start ? '16.12.' : '', bis: start ? this.bisFuer(n.laufzeit) : '', antworten: 0, gezeigt: 0, woche: 0,
+      rollen: n.ziel === 'Lehrkräfte' ? ['L'] : n.ziel === 'Alle ab 14' ? ['S', 'L'] : ['S'], frei: [],
+      fragen: n.fragen.map((q) => ({ typ: q.typ, text: q.text.trim(), opts: q.typ === 'auswahl' ? q.opt.split(',').map((o) => o.trim()).filter(Boolean) : undefined })) };
+    this.setState({ umfragen: [u, ...this.state.umfragen], nr: this.state.nr + 1, neu: null, fehler: '', sel: id, rolle: 'alle', tab: 'alle',
+      toast: { text: start ? '„' + u.name + '“ läuft ab jetzt, ' + n.ausl + ', bei max. ' + n.anteil + '.' : '„' + u.name + '“ als Entwurf gespeichert.' } });
+  }
+  renderVals() {
+    const s = this.state;
+    const set = (x) => this.setState(x);
+    const pct = (x) => Math.round(x) + ' %';
+    const komma = (x) => x.toFixed(1).replace('.', ',');
+    const RN = { S: 'Schüler:innen', L: 'Lehrkräfte' };
+    const ST = { laufend: ['Läuft', 'var(--tx)', 'var(--tx)'], pausiert: ['Pausiert', '#b45309', '#b45309'], geplant: ['Geplant', 'transparent', 'var(--mu)'], entwurf: ['Entwurf', 'transparent', 'var(--mu)'], beendet: ['Beendet', 'var(--mu)', 'var(--mu)'] };
+    const gruppe = { laufend: 'laufend', pausiert: 'laufend', geplant: 'geplant', entwurf: 'geplant', beendet: 'beendet' };
+    const U = s.umfragen;
+    const schnitt = (w) => w.reduce((a, x, i) => a + x * (i + 1), 0) / (w.reduce((a, x) => a + x, 0) || 1);
+
+    const laufen = U.filter((u) => u.status === 'laufend').length;
+    const woche = U.reduce((a, u) => a + u.woche, 0);
+    const mitSkala = U.filter((u) => u.woche > 0 && u.fragen[0].typ === 'skala' && u.fragen[0].w);
+    const gew = mitSkala.reduce((a, u) => a + u.antworten, 0) || 1;
+    const zufr = mitSkala.reduce((a, u) => a + schnitt(u.fragen[0].w.alle) * u.antworten, 0) / gew;
+    const pausiert = U.filter((u) => u.status === 'pausiert').length;
+
+    const tabs = [['alle', 'Alle'], ['laufend', 'Laufend'], ['geplant', 'Geplant & Entwürfe'], ['beendet', 'Beendet']].map(([id, name]) => ({
+      name, an: s.tab === id, zahl: U.filter((u) => id === 'alle' || gruppe[u.status] === id).length,
+      bg: s.tab === id ? 'var(--so)' : 'transparent', font: s.tab === id ? '600' : '400', waehlen: () => set({ tab: id }),
+    }));
+    const sichtbar = U.filter((u) => s.tab === 'alle' || gruppe[u.status] === s.tab);
+    const zeilen = sichtbar.map((u) => {
+      const st = ST[u.status];
+      const kannStart = ['pausiert', 'geplant', 'entwurf'].includes(u.status);
+      return {
+        name: u.name, unter: u.ausl + ' · max. ' + u.anteil + ' · ' + u.fragen.length + (u.fragen.length === 1 ? ' Frage' : ' Fragen'), ziel: u.ziel,
+        antw: u.antworten ? u.antworten.toLocaleString('de-AT') : '–', quote: u.gezeigt ? pct(u.antworten / u.gezeigt * 100) : '–',
+        zeitraum: u.von ? u.von + '–' + u.bis : (u.laufzeit ? 'noch offen · ' + u.laufzeit : 'noch offen'),
+        status: st[0], punkt: st[1], rand: st[2], an: s.sel === u.id,
+        bg: s.sel === u.id ? 'var(--so)' : 'transparent', strich: s.sel === u.id ? '#c6f432' : 'transparent',
+        waehlen: () => set({ sel: u.id, rolle: 'alle' }),
+        kannStart, startText: u.status === 'pausiert' ? 'Fortsetzen' : 'Starten',
+        kannPause: u.status === 'laufend', kannEnde: u.status === 'laufend' || u.status === 'pausiert', vorbei: u.status === 'beendet',
+        starten: () => {
+          const x = u.status === 'pausiert' ? { status: 'laufend' } : { status: 'laufend', von: '16.12.', bis: u.bis || this.bisFuer(u.laufzeit) };
+          this.aendern(u.id, x);
+          set({ sel: u.id, toast: { text: '„' + u.name + '“ ' + (u.status === 'pausiert' ? 'läuft wieder.' : 'läuft ab jetzt, ' + u.ausl + '.') } });
+        },
+        pausieren: () => { this.aendern(u.id, { status: 'pausiert' }); set({ toast: { text: '„' + u.name + '“ pausiert. Bis zum Fortsetzen wird sie niemandem gezeigt.' } }); },
+        beenden: () => set({ frage: u.id }),
+      };
+    });
+
+    const sel = U.find((u) => u.id === s.sel) || U[0];
+    const rolle = sel.rollen.includes(s.rolle) ? s.rolle : 'alle';
+    const nRolle = rolle === 'alle' ? sel.antworten : (sel.nach ? sel.nach[rolle] : sel.antworten);
+    const fragenErg = sel.fragen.filter((f) => f.typ !== 'frei' && f.w).map((f) => {
+      const w = f.w[rolle] || f.w.alle;
+      const max = Math.max(...w);
+      const reihen = f.typ === 'skala' ? [4, 3, 2, 1, 0].map((i) => [(i + 1) + (i === 4 ? ' · sehr gut' : i === 0 ? ' · gar nicht' : ''), w[i]]) : f.opts.map((o, i) => [o, w[i]]);
+      return {
+        titel: f.text, typ: f.typ === 'skala' ? 'Skala 1–5 · Ø' : 'Auswahl', schnitt: f.typ === 'skala' ? komma(schnitt(w)) : '',
+        balken: reihen.map(([label, v]) => ({ label, pct: pct(v), breite: v + '%', dichte: v === max ? '1' : '0.45' })),
+      };
+    });
+    const freiFrage = sel.fragen.find((f) => f.typ === 'frei');
+    const freiListe = sel.frei.filter((a) => rolle === 'alle' || a.r === rolle);
+    const gefiltert = sel.frei.filter((a) => a.name).length;
+    const freitexte = freiListe.map((a, i) => {
+      const key = sel.id + '-' + sel.frei.indexOf(a);
+      return {
+        text: a.text, meta: (a.r === 'S' ? 'Schüler:in' + (a.alter ? ', ' + a.alter : '') : 'Lehrkraft') + ' · ' + a.datum + (a.name ? ' · Name automatisch entfernt' : ''),
+        offen: !s.wunsch[key], erledigt: !!s.wunsch[key],
+        wunsch: () => set({ wunsch: { ...this.state.wunsch, [key]: true }, toast: { text: 'Wunsch angelegt: „' + a.text.slice(0, 48) + (a.text.length > 48 ? '…' : '') + '“ (Quelle: Umfrage ' + sel.name + ').', link: true } }),
+      };
+    });
+    const hatErgebnis = sel.antworten > 0;
+    const leerErgebnis = sel.status === 'laufend' ? 'Läuft seit heute. Erste Antworten kommen meist innerhalb einer Stunde.'
+      : sel.status === 'pausiert' ? 'Pausiert, bevor Antworten eingegangen sind.'
+      : sel.status === 'geplant' ? 'Geplant ab ' + sel.von + ' – Ergebnisse erscheinen, sobald die ersten Antworten da sind.'
+      : 'Entwurf, noch nicht gestartet.';
+    const selZeile = zeilen.find((z) => z.an) || null;
+    const rollen = [{ id: 'alle', name: 'Alle', zahl: sel.antworten }].concat(sel.rollen.map((r) => ({ id: r, name: RN[r], zahl: sel.nach ? sel.nach[r] : sel.antworten })));
+
+    const n = s.neu || this.leer();
+    const setN = (x) => set({ neu: { ...this.state.neu, ...x }, fehler: '' });
+    const setQ = (i, x) => setN({ fragen: this.state.neu.fragen.map((q, j) => (j === i ? { ...q, ...x } : q)) });
+    const fu = s.frage ? U.find((u) => u.id === s.frage) : null;
+    const zielText = n.ziel === 'Lehrkräfte' ? 'der Lehrkräfte' : n.ziel === 'Alle ab 14' ? 'aller Nutzer:innen ab 14' : 'der Schüler:innen ab 14';
+
+    return {
+      wurzel: s.dunkel ? 'hq dk' : 'hq',
+      dunkelText: s.dunkel ? 'Hell' : 'Dunkel', dunkelUm: () => set({ dunkel: !s.dunkel }),
+      zusammenfassung: laufen + (laufen === 1 ? ' Umfrage läuft' : ' laufen') + (pausiert ? ', ' + pausiert + ' pausiert' : '') + ', ' + woche + ' Antworten diese Woche, Zufriedenheit ' + komma(zufr) + ' von 5.',
+      tabs, zeilen, listeLeer: zeilen.length === 0, leerText: 'In diesem Bereich gibt es gerade keine Umfrage.',
+      sel: { name: sel.name, meta: ST[sel.status][0] + ' · ' + sel.ausl + ' · ' + sel.ziel + ' · max. ' + sel.anteil + (sel.antworten ? ' · ' + nRolle + ' Antworten' + (rolle !== 'alle' ? ' von ' + (rolle === 'S' ? 'Schüler:innen' : 'Lehrkräften') : '') + ' · Rücklauf ' + pct(sel.antworten / sel.gezeigt * 100) : '') },
+      rollenWahl: hatErgebnis && sel.rollen.length > 1, rollenFix: hatErgebnis && sel.rollen.length === 1, rollenFixText: 'Nur ' + RN[sel.rollen[0]] + (sel.rollen[0] === 'S' ? ' ab 14' : ''),
+      rollen: rollen.map((r) => ({ name: r.name, zahl: r.zahl, an: rolle === r.id, bg: rolle === r.id ? 'var(--so)' : 'transparent', waehlen: () => set({ rolle: r.id }) })),
+      hatErgebnis, keinErgebnis: !hatErgebnis, leerErgebnis,
+      leerKnopf: selZeile && selZeile.kannStart ? selZeile.startText : '', leerAktion: selZeile && selZeile.kannStart ? selZeile.starten : () => {},
+      fragenErg,
+      freiTitel: freiFrage ? freiFrage.text : 'Freitext',
+      freiInfo: freiListe.length + ' von ' + sel.frei.length + ' neuesten Antworten · anonym' + (gefiltert ? ' · ' + gefiltert + ' Name herausgefiltert' : '') + ' · gelöscht nach 12 Monaten',
+      freitexte, freiLeer: freiListe.length === 0,
+
+      neuOffen: !!s.neu, neuAuf: () => set({ neu: this.leer(), fehler: '' }), neuZu: () => set({ neu: null, fehler: '' }), stopp: (e) => e.stopPropagation(),
+      n, fragenZahl: n.fragen.length,
+      nameTippen: (e) => setN({ name: e.target.value }),
+      nFragen: n.fragen.map((q, i) => ({
+        nr: 'Frage ' + (i + 1), text: q.text, typ: q.typ, opt: q.opt, istAuswahl: q.typ === 'auswahl', loeschbar: n.fragen.length > 1, wegText: 'Frage ' + (i + 1) + ' entfernen',
+        tippen: (e) => setQ(i, { text: e.target.value }), typWaehlen: (e) => setQ(i, { typ: e.target.value }), optTippen: (e) => setQ(i, { opt: e.target.value }),
+        weg: () => setN({ fragen: this.state.neu.fragen.filter((x, j) => j !== i) }),
+      })),
+      kannMehr: n.fragen.length < 3, nichtMehr: n.fragen.length >= 3,
+      frageDazu: () => setN({ fragen: [...this.state.neu.fragen, { text: '', typ: 'auswahl', opt: 'Ja, Vielleicht, Nein' }] }),
+      auslWaehlen: (e) => setN({ ausl: e.target.value }), zielWaehlen: (e) => setN({ ziel: e.target.value }),
+      anteilWaehlen: (e) => setN({ anteil: e.target.value }), laufzeitWaehlen: (e) => setN({ laufzeit: e.target.value }),
+      vorschauSchritt: n.fragen.length + (n.fragen.length === 1 ? ' Frage' : ' Fragen') + ' · ca. ' + (n.fragen.length * 10) + ' Sek.',
+      vorschau: n.fragen.map((q) => ({
+        text: q.text.trim() || 'Deine Frage erscheint hier', istSkala: q.typ === 'skala', istAuswahl: q.typ === 'auswahl', istFrei: q.typ === 'frei',
+        stufen: [1, 2, 3, 4, 5].map((z) => ({ z })), opts: q.opt.split(',').map((o) => o.trim()).filter(Boolean).slice(0, 5).map((o) => ({ o })),
+      })),
+      vorschauInfo: 'Erscheint ' + n.ausl + ' bei höchstens ' + n.anteil + ' ' + zielText + ' mit Zustimmung, ' + n.laufzeit + ' lang.',
+      fehler: s.fehler,
+      alsEntwurf: () => this.speichern(false), jetztStarten: () => this.speichern(true),
+
+      frageOffen: !!fu, frageTitel: fu ? '„' + fu.name + '“ beenden?' : '', frageZu: () => set({ frage: null }),
+      frageOk: () => { const id = this.state.frage; this.aendern(id, { status: 'beendet', bis: '16.12.2026' }); set({ frage: null, toast: { text: 'Umfrage beendet. Ergebnisse bleiben hier sichtbar.' } }); },
+      toastDa: !!s.toast, toastText: s.toast ? s.toast.text : '', toastLink: s.toast ? !!s.toast.link : false, toastZu: () => set({ toast: null }),
+    };
+  }
+}
+</script>
+</body>
+</html>

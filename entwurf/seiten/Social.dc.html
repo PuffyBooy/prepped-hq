@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Prepped HQ – Social Media</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.hq{--bg:#f2f2ec;--fl:#ffffff;--tx:#111111;--mu:#5c5c55;--ln:#dcdcd3;--so:#e9e9e1}
+.hq.dk{--bg:#0d0d0c;--fl:#171716;--tx:#f2f2ec;--mu:#a3a399;--ln:#2c2c29;--so:#232321}
+.kn{height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--ln);background:var(--fl);color:var(--tx);font:500 13px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.kn:hover{border-color:var(--mu)}
+.kn.voll{background:#c6f432;border-color:#c6f432;color:#111}
+.zt{font:600 11px Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mu)}
+a{color:var(--tx)}a:hover{color:var(--mu)}
+.eing{height:34px;border:1px solid var(--ln);border-radius:6px;padding:0 10px;font:400 13px Inter,sans-serif;background:var(--fl);color:var(--tx);box-sizing:border-box;width:100%}
+.ta{border:1px solid var(--ln);border-radius:6px;padding:8px;font:400 13px/1.45 Inter,sans-serif;background:var(--fl);color:var(--tx);resize:vertical;box-sizing:border-box;width:100%}
+.fl{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--mu)}
+.kt{background:var(--fl);border:1px solid var(--ln);border-radius:8px}
+.mono{font:500 11px 'JetBrains Mono',monospace;color:var(--mu)}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.th{padding:8px;border-bottom:1px solid var(--ln);text-align:right}
+.td{padding:8px;border-bottom:1px solid var(--ln)}
+.h2{margin:0;font:700 14px 'Inter Tight',sans-serif}
+.fs{border:1px solid var(--ln);border-radius:6px;padding:6px 10px 8px;margin:0;display:flex;flex-wrap:wrap;gap:6px 14px}
+.hq td, .hq [class*="karte"], .hq [class*="post"] { overflow-wrap: anywhere; }
+</style>
+</helmet>
+<div class="{{wurzel}}" style="display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--bg); color: var(--tx); font-family: Inter, sans-serif; font-size: 13px">
+ <dc-import name="Nav" aktiv="social" hint-size="232px,900px"></dc-import>
+ <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 24px; border-bottom: 1px solid var(--ln); background: var(--fl)">
+   <nav aria-label="Brotkrume" style="font-size: 13px; color: var(--mu)">HQ <span aria-hidden="true">/</span> <strong style="color: var(--tx); font-weight: 600">Social Media</strong></nav>
+   <div style="flex: 1"></div>
+   <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--mu)">Ansehen als<select class="eing" value="{{rolle}}" onChange="{{rolleWaehlen}}" style="width: auto; height: 30px; font-size: 12px"><option value="alex">Alex (Owner)</option><option value="mia">Mia (Social Media)</option><option value="sarah">Sarah (Extern)</option></select></label>
+   <button class="kn" onClick="{{dunkelUm}}" aria-label="Hell oder dunkel">{{dunkelText}}</button>
+   <sc-if value="{{darfAnlegen}}" hint-placeholder-val="{{ true }}">
+    <button class="kn" onClick="{{neuIdee}}">+ Idee</button>
+    <button class="kn voll" onClick="{{neuPost}}">+ Post</button>
+   </sc-if>
+  </header>
+
+  <div style="padding: 20px 24px 0; display: flex; flex-direction: column; gap: 4px">
+   <h1 style="margin: 0; font: 700 22px 'Inter Tight', sans-serif; letter-spacing: -0.01em">Social Media</h1>
+   <span style="color: var(--mu)">{{unterzeile}}</span>
+  </div>
+  <sc-if value="{{istSarah}}" hint-placeholder-val="{{ false }}">
+   <p role="note" style="margin: 8px 24px 0; font-size: 12px; color: var(--mu)"><strong style="color: var(--tx); font-weight: 600">Ansicht als Sarah (Extern):</strong> nur dir zugewiesene Posts · Grafiken hochladen und kommentieren · Zugang bis 31.1.2027</p>
+  </sc-if>
+
+  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 12px 24px 0; border-bottom: 1px solid var(--ln)">
+   <div role="tablist" aria-label="Bereiche" style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+     <button role="tab" aria-selected="{{t.aktiv}}" onClick="{{t.waehlen}}" style="height: 34px; padding: 0 12px; border: 0; border-bottom: 2px solid {{t.linie}}; background: transparent; color: {{t.fg}}; font: 600 13px Inter, sans-serif; cursor: pointer">{{t.name}}<span class="mono" style="margin-left: 6px">{{t.zahl}}</span></button>
+    </sc-for>
+   </div>
+   <a href="Marke.dc.html" style="font-size: 12px; padding: 0 4px 8px">Marken-Ordner (Regeln &amp; Marke) →</a>
+  </div>
+
+  <div style="padding: 16px 24px 40px">
+   <sc-if value="{{istPlaner}}" hint-placeholder-val="{{ true }}">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px">
+     <button class="kn" onClick="{{zurueck}}" aria-label="Vorige Woche">‹</button>
+     <button class="kn" onClick="{{dieseWoche}}">Diese Woche</button>
+     <button class="kn" onClick="{{weiter}}" aria-label="Nächste Woche">›</button>
+     <strong style="font: 700 15px 'Inter Tight', sans-serif; margin-left: 4px">{{wocheTitel}}</strong>
+     <div style="flex: 1"></div>
+     <sc-for list="{{legende}}" as="l" hint-placeholder-count="5"><span style="display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--mu)"><span style="width: 6px; height: 6px; border-radius: 50%; background: {{l.farbe}}; border: 1px solid var(--mu)"></span>{{l.name}}</span></sc-for>
+    </div>
+    <section class="kt" aria-label="Wochenplaner" style="overflow-x: auto">
+     <div style="min-width: 860px">
+      <div style="display: grid; grid-template-columns: 112px repeat(7, minmax(0, 1fr)); border-bottom: 1px solid var(--ln)">
+       <div class="zt" style="padding: 8px 10px">Kanal</div>
+       <sc-for list="{{tage}}" as="d" hint-placeholder-count="7">
+        <div style="padding: 8px; border-left: 1px solid var(--ln)"><span class="zt">{{d.wt}}</span> <strong style="padding: 1px 5px; border-radius: 4px; background: {{d.nrBg}}; color: {{d.nrFg}}">{{d.nr}}</strong></div>
+       </sc-for>
+      </div>
+      <sc-for list="{{reihen}}" as="r" hint-placeholder-count="4">
+       <div style="display: grid; grid-template-columns: 112px repeat(7, minmax(0, 1fr)); border-bottom: 1px solid var(--ln)">
+        <div style="padding: 10px; display: flex; flex-direction: column; gap: 2px"><strong style="font-weight: 600">{{r.name}}</strong><span class="mono">{{r.info}}</span></div>
+        <sc-for list="{{r.zellen}}" as="z" hint-placeholder-count="7">
+         <div onDragOver="{{z.ueber}}" onDragEnter="{{z.rein}}" onDrop="{{z.drop}}" style="border-left: 1px solid var(--ln); padding: 5px; min-height: 92px; display: flex; flex-direction: column; gap: 5px; background: {{z.bg}}">
+          <sc-for list="{{z.posts}}" as="c" hint-placeholder-count="1">
+           <div draggable="{{c.ziehbar}}" onDragStart="{{c.start}}" onDragEnd="{{c.ende}}" style="cursor: {{c.cursor}}">
+            <button onClick="{{c.oeffnen}}" aria-label="{{c.label}}" style="width: 100%; text-align: left; border: 0; border-radius: 5px; background: var(--so); color: var(--tx); padding: 5px 6px; cursor: inherit; display: flex; flex-direction: column; gap: 2px; font: 400 12px Inter, sans-serif">
+             <span style="display: flex; align-items: center; gap: 5px; width: 100%"><span style="width: 6px; height: 6px; border-radius: 50%; background: {{c.punkt}}; border: 1px solid var(--mu); flex: 0 0 auto"></span><span class="mono" style="flex: 1">{{c.zeit}}</span><span style="font-size: 11px; color: var(--mu)">{{c.format}}</span></span>
+             <span style="font-weight: 500; line-height: 1.3">{{c.titel}}</span>
+            </button>
+           </div>
+          </sc-for>
+         </div>
+        </sc-for>
+       </div>
+      </sc-for>
+     </div>
+    </section>
+    <p style="margin: 8px 2px 0; font-size: 12px; color: var(--mu)">{{planerHinweis}}</p>
+   </sc-if>
+
+   <sc-if value="{{istPipeline}}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start">
+     <sc-for list="{{spalten}}" as="s" hint-placeholder-count="5">
+      <section class="kt" style="flex: 1 1 200px; min-width: 0">
+       <div style="display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--ln)"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{s.farbe}}; border: 1px solid var(--mu)"></span><h2 style="margin: 0; flex: 1; font: 700 13px 'Inter Tight', sans-serif">{{s.name}}</h2><span class="mono">{{s.zahl}}</span></div>
+       <div style="display: flex; flex-direction: column">
+        <sc-for list="{{s.posts}}" as="c" hint-placeholder-count="2">
+         <div style="border-bottom: 1px solid var(--ln); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px">
+          <button onClick="{{c.oeffnen}}" style="border: 0; background: transparent; padding: 0; text-align: left; color: var(--tx); cursor: pointer; display: flex; flex-direction: column; gap: 4px; font: 400 12px Inter, sans-serif">
+           <span style="font-weight: 600; font-size: 13px; line-height: 1.3">{{c.titel}}</span>
+           <span style="font-size: 12px; color: var(--mu)">{{c.meta}}</span>
+          </button>
+          <sc-if value="{{c.kannFreigeben}}" hint-placeholder-val="{{ false }}">
+           <div style="display: flex; flex-wrap: wrap; gap: 6px"><button class="kn" onClick="{{c.freigeben}}" style="height: 28px; font-weight: 600">Freigeben</button><button class="kn" onClick="{{c.aendern}}" style="height: 28px">Änderung anfordern</button></div>
+          </sc-if>
+          <sc-if value="{{c.kannSchicken}}" hint-placeholder-val="{{ false }}"><button class="kn" onClick="{{c.schicken}}" style="height: 28px; align-self: flex-start">Zur Freigabe schicken</button></sc-if>
+          <sc-if value="{{c.kannEntwurf}}" hint-placeholder-val="{{ false }}"><button class="kn" onClick="{{c.zuEntwurf}}" style="height: 28px; align-self: flex-start">In Entwurf</button></sc-if>
+          <sc-if value="{{c.wartet}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; color: #b45309; font-weight: 500">Wartet auf Freigabe durch Alex</span></sc-if>
+         </div>
+        </sc-for>
+        <sc-if value="{{s.leer}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; color: var(--mu); padding: 10px 12px">Nichts hier.</span></sc-if>
+       </div>
+      </section>
+     </sc-for>
+    </div>
+   </sc-if>
+
+   <sc-if value="{{istIdeen}}" hint-placeholder-val="{{ false }}">
+    <section class="kt" style="max-width: 880px">
+     <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--ln)">
+      <h2 class="h2" style="flex: 1">Ideen ({{ideenZahl}})</h2>
+      <span style="font-size: 12px; color: var(--mu)">sortiert nach Stimmen</span>
+     </div>
+     <sc-for list="{{ideen}}" as="i" hint-placeholder-count="6">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--ln)">
+       <button onClick="{{i.voten}}" aria-pressed="{{i.gevotet}}" aria-label="{{i.voteLabel}}" style="width: 44px; height: 44px; border-radius: 6px; border: 1px solid var(--ln); background: {{i.bg}}; color: {{i.fg}}; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; font: 700 13px Inter, sans-serif"><span aria-hidden="true" style="font-size: 10px">▲</span>{{i.stimmen}}</button>
+       <span style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 3px"><span style="font-weight: 500">{{i.text}}</span><span style="font-size: 12px; color: var(--mu)">{{i.quelle}} · von {{i.von}}</span></span>
+       <button class="kn" onClick="{{i.umwandeln}}">In Entwurf umwandeln</button>
+      </div>
+     </sc-for>
+     <div style="display: flex; gap: 8px; padding: 10px 12px">
+      <label class="vh" for="ideeSchnell">Neue Idee</label>
+      <input id="ideeSchnell" class="eing" value="{{schnellIdee}}" onChange="{{schnellTippen}}" placeholder="Neue Idee in einem Satz …">
+      <button class="kn" onClick="{{schnellSpeichern}}">Hinzufügen</button>
+     </div>
+    </section>
+   </sc-if>
+
+   <sc-if value="{{istAuswertung}}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px">
+     <sc-for list="{{zeitraeume}}" as="z" hint-placeholder-count="2"><button onClick="{{z.waehlen}}" aria-pressed="{{z.aktiv}}" style="height: 28px; padding: 0 12px; border-radius: 5px; border: 1px solid var(--ln); cursor: pointer; font: 600 12px Inter, sans-serif; background: {{z.bg}}; color: {{z.fg}}">{{z.name}}</button></sc-for>
+     <span style="color: var(--mu); font-size: 12px">{{summe}}</span>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+     <section class="kt" style="flex: 3 1 560px; min-width: 0">
+      <div style="padding: 10px 12px; border-bottom: 1px solid var(--ln)"><h2 class="h2">Letzte veröffentlichte Posts</h2></div>
+      <div style="overflow-x: auto">
+       <table style="width: 100%; min-width: 720px; border-collapse: separate; border-spacing: 0; font-size: 12px">
+        <thead>
+         <tr>
+          <th scope="col" class="th" style="width: 32%; text-align: left; padding: 8px 12px"><span class="zt">Post</span></th>
+          <th scope="col" class="th" style="width: 12%; text-align: left"><span class="zt">Kanal</span></th>
+          <th scope="col" class="th" style="width: 8%; text-align: left"><span class="zt">Datum</span></th>
+          <th scope="col" class="th" style="width: 11%"><span class="zt">Reichweite</span></th>
+          <th scope="col" class="th" style="width: 8%"><span class="zt">Saves</span></th>
+          <th scope="col" class="th" style="width: 8%"><span class="zt">Shares</span></th>
+          <th scope="col" class="th" style="width: 10%"><span class="zt">Klicks</span></th>
+          <th scope="col" class="th" style="width: 11%; padding: 8px 12px"><span class="zt">Registr.</span></th>
+         </tr>
+        </thead>
+        <tbody>
+         <sc-for list="{{tabelle}}" as="z" hint-placeholder-count="10">
+          <tr>
+           <td class="td" style="padding: 8px 12px"><button onClick="{{z.oeffnen}}" style="border: 0; background: transparent; padding: 0; color: var(--tx); font: 500 12px Inter, sans-serif; cursor: pointer; text-align: left; text-decoration: underline; text-decoration-color: var(--ln)">{{z.titel}}</button></td>
+           <td class="td"><span>{{z.kanal}}</span></td>
+           <td class="td"><span class="mono">{{z.datum}}</span></td>
+           <td class="td" style="text-align: right"><span class="mono" style="color: var(--tx)">{{z.reich}}</span></td>
+           <td class="td" style="text-align: right"><span class="mono">{{z.saves}}</span></td>
+           <td class="td" style="text-align: right"><span class="mono">{{z.shares}}</span></td>
+           <td class="td" style="text-align: right"><span class="mono">{{z.klicks}}</span></td>
+           <td class="td" style="padding: 8px 12px; text-align: right"><strong style="font: 600 12px 'JetBrains Mono', monospace">{{z.reg}}</strong></td>
+          </tr>
+         </sc-for>
+        </tbody>
+       </table>
+      </div>
+      <p style="margin: 0; padding: 8px 12px; font-size: 11px; color: var(--mu)">Klicks auf prepped.at und Registrierungen über UTM-Links (utm_source = Kanal). Keine Daten über einzelne Nutzer:innen.</p>
+     </section>
+     <section class="kt" style="flex: 1 1 260px; min-width: 0; padding: 12px; display: flex; flex-direction: column; gap: 12px">
+      <h2 class="h2">Pro Kanal</h2>
+      <sc-for list="{{balken}}" as="b" hint-placeholder-count="4">
+       <div style="display: flex; flex-direction: column; gap: 4px">
+        <span style="display: flex; font-size: 12px"><strong style="flex: 1; font-weight: 600">{{b.name}}</strong><span class="mono">{{b.reich}} · {{b.reg}} Reg.</span></span>
+        <span aria-hidden="true" style="height: 10px; border-radius: 3px; background: var(--so); overflow: hidden"><span style="display: block; height: 100%; width: {{b.breite}}; background: var(--tx)"></span></span>
+        <span aria-hidden="true" style="height: 6px; border-radius: 3px; background: var(--so); overflow: hidden"><span style="display: block; height: 100%; width: {{b.regBreite}}; background: #c6f432"></span></span>
+       </div>
+      </sc-for>
+      <span style="font-size: 11px; color: var(--mu)">Dunkler Balken: Reichweite · Limette: Registrierungen</span>
+     </section>
+    </div>
+   </sc-if>
+
+  </div>
+ </main>
+
+ <sc-if value="{{detailOffen}}" hint-placeholder-val="{{ false }}">
+  <div onClick="{{detailZu}}" style="position: fixed; inset: 0; background: rgba(17,17,17,.3); z-index: 40; display: flex; justify-content: flex-end">
+   <aside role="dialog" aria-label="Post bearbeiten" onClick="{{stopp}}" style="width: 760px; max-width: 100vw; height: 100%; overflow-y: auto; box-sizing: border-box; background: var(--fl); color: var(--tx); border-left: 1px solid var(--ln); padding: 18px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; align-items: center; gap: 10px">
+     <span style="display: inline-flex; align-items: center; gap: 6px; font-weight: 600"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{p.statusPunkt}}; border: 1px solid var(--mu)"></span>{{p.statusName}}</span>
+     <span class="mono" style="flex: 1">{{p.id}}</span>
+     <button class="kn" onClick="{{detailZu}}" aria-label="Schließen">×</button>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start">
+     <div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+      <label class="fl">Titel<input class="eing" value="{{p.titel}}" onChange="{{pTitel}}" disabled="{{nurLesen}}" style="font-weight: 600"></label>
+      <fieldset class="fs">
+       <legend style="font-size: 12px; color: var(--mu); padding: 0 4px">Kanäle</legend>
+       <sc-for list="{{pKanaele}}" as="k" hint-placeholder-count="4"><label style="display: flex; align-items: center; gap: 6px; cursor: pointer"><input type="checkbox" checked="{{k.an}}" onChange="{{k.umschalten}}" disabled="{{nurLesen}}" style="accent-color: #111">{{k.name}}</label></sc-for>
+      </fieldset>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px">
+       <label class="fl" style="flex: 1 1 110px">Format<select class="eing" value="{{p.format}}" onChange="{{pFormat}}" disabled="{{nurLesen}}"><option value="Reel">Reel</option><option value="Story">Story</option><option value="Karussell">Karussell</option><option value="Post">Post</option><option value="Short">Short</option></select></label>
+       <label class="fl" style="flex: 1 1 130px">Datum<input class="eing" type="date" value="{{p.datum}}" onChange="{{pDatum}}" disabled="{{nurLesen}}"></label>
+       <label class="fl" style="flex: 1 1 90px">Uhrzeit<input class="eing" type="time" value="{{p.zeit}}" onChange="{{pZeit}}" disabled="{{nurLesen}}"></label>
+      </div>
+      <label class="fl">Text / Caption<textarea class="ta" rows="6" value="{{p.caption}}" onChange="{{pCaption}}" disabled="{{nurLesen}}"></textarea></label>
+      <div style="display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: -6px">
+       <sc-for list="{{zaehler}}" as="z" hint-placeholder-count="2"><span class="mono" style="color: {{z.farbe}}">{{z.text}}</span></sc-for>
+      </div>
+      <label class="fl">Hashtags<input class="eing" value="{{p.hashtags}}" onChange="{{pHashtags}}" disabled="{{nurLesen}}"></label>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px">
+       <label class="fl" style="flex: 1 1 150px">Zuständig<select class="eing" value="{{p.wer}}" onChange="{{pWer}}" disabled="{{nurLesen}}"><option value="MB">Mia Berger</option><option value="AH">Alex Hoebe</option><option value="JL">Jonas Leitner</option></select></label>
+       <label style="flex: 1 1 180px; display: flex; align-items: center; gap: 8px; font-size: 12px; padding-top: 18px; cursor: pointer"><input type="checkbox" checked="{{p.sarah}}" onChange="{{pSarah}}" disabled="{{nurLesen}}" style="accent-color: #111">Grafik an Sarah (extern)</label>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+       <div style="display: flex; align-items: center; gap: 8px"><span class="zt" style="flex: 1">Medien ({{medienZahl}})</span>
+        <label class="kn" style="height: 28px; position: relative">Grafik hochladen<input class="vh" type="file" accept="image/*,video/*" onChange="{{hochladen}}"></label>
+       </div>
+       <sc-for list="{{medien}}" as="m" hint-placeholder-count="2">
+        <div style="display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--ln); border-radius: 6px"><span aria-hidden="true" style="width: 26px; height: 26px; border-radius: 4px; background: var(--so); display: flex; align-items: center; justify-content: center; font: 600 9px Inter, sans-serif; color: var(--mu)">{{m.typ}}</span><span style="flex: 1; min-width: 0; font: 500 12px 'JetBrains Mono', monospace; overflow: hidden; text-overflow: ellipsis">{{m.name}}</span><span style="font-size: 11px; color: var(--mu)">{{m.info}}</span></div>
+       </sc-for>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 2px">
+       <span class="zt">Checkliste ({{checkStand}})</span>
+       <sc-for list="{{checkliste}}" as="c" hint-placeholder-count="5"><label style="display: flex; align-items: center; gap: 8px; padding: 4px 0; cursor: pointer"><input type="checkbox" checked="{{c.an}}" onChange="{{c.umschalten}}" disabled="{{nurLesen}}" style="width: 15px; height: 15px; accent-color: #111">{{c.name}}</label></sc-for>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 12px"><span class="zt">Verknüpfte Aufgabe</span><a href="Aufgaben.dc.html">{{p.aufgabe}}</a></div>
+     </div>
+
+     <div style="flex: 0 1 236px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+      <span class="zt">Vorschau · {{vorschauKanal}}</span>
+      <div aria-label="Vorschau des Posts" style="width: 220px; border: 6px solid #111111; border-radius: 28px; background: var(--fl); overflow: hidden; display: flex; flex-direction: column">
+       <div style="display: flex; align-items: center; gap: 6px; padding: 10px 10px 8px"><span style="width: 22px; height: 22px; border-radius: 50%; background: #c6f432; color: #111; font: 800 11px 'Inter Tight', sans-serif; display: flex; align-items: center; justify-content: center">P</span><strong style="font-size: 12px">prepped.at</strong></div>
+       <div style="height: {{vorschauHoehe}}; background: #111111; color: #f2f2ec; display: flex; flex-direction: column; justify-content: flex-end; padding: 10px; box-sizing: border-box; gap: 4px">
+        <span style="font: 600 10px Inter, sans-serif; color: #c6f432">{{p.format}}</span>
+        <span style="font: 700 15px 'Inter Tight', sans-serif; line-height: 1.2">{{p.titel}}</span>
+        <span style="font: 500 10px 'JetBrains Mono', monospace; color: #a3a399">{{vorschauDatei}}</span>
+       </div>
+       <div style="padding: 8px 10px 12px; font-size: 11.5px; line-height: 1.4"><strong>prepped.at</strong> {{vorschauText}} <span style="color: var(--mu)">{{p.hashtags}}</span></div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+       <span class="zt">Kommentare ({{kommentarZahl}})</span>
+       <sc-for list="{{kommentare}}" as="k" hint-placeholder-count="2">
+        <div style="display: flex; flex-direction: column; gap: 2px; font-size: 12px; padding: 6px 8px; border-radius: 6px; background: var(--so)"><span><strong style="font-weight: 600">{{k.wer}}</strong> <span style="color: var(--mu)">{{k.wann}}</span></span><span>{{k.text}}</span></div>
+       </sc-for>
+       <label class="vh" for="kommentarFeld">Kommentar schreiben</label>
+       <textarea id="kommentarFeld" class="ta" rows="2" value="{{kommentarEntwurf}}" onChange="{{kommentarTippen}}" placeholder="Kommentar …"></textarea>
+       <button class="kn" onClick="{{kommentieren}}" style="align-self: flex-start; height: 28px">Kommentieren</button>
+      </div>
+     </div>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid var(--ln)">
+     <sc-if value="{{d.kannFreigeben}}" hint-placeholder-val="{{ false }}"><button class="kn voll" onClick="{{d.freigeben}}">Freigeben</button><button class="kn" onClick="{{d.aendern}}">Änderung anfordern</button></sc-if>
+     <sc-if value="{{d.kannSchicken}}" hint-placeholder-val="{{ false }}"><button class="kn voll" onClick="{{d.schicken}}">Zur Freigabe schicken</button></sc-if>
+     <sc-if value="{{d.kannEntwurf}}" hint-placeholder-val="{{ false }}"><button class="kn" onClick="{{d.zuEntwurf}}">In Entwurf</button></sc-if>
+     <sc-if value="{{d.wartet}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; color: #b45309; font-weight: 500">Wartet auf Freigabe durch Alex</span></sc-if>
+     <sc-if value="{{d.kannZurueck}}" hint-placeholder-val="{{ false }}"><button class="kn" onClick="{{d.zuEntwurf}}">Planung zurückziehen</button></sc-if>
+     <sc-if value="{{nurLesen}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; color: var(--mu)">Extern: Du kannst Grafiken hochladen und kommentieren.</span></sc-if>
+     <span style="flex: 1"></span>
+     <span style="font-size: 12px; color: {{checkFarbe}}">{{checkHinweis}}</span>
+    </div>
+    <sc-if value="{{d.aendernOffen}}" hint-placeholder-val="{{ false }}">
+     <label class="fl">Was soll Mia ändern?<textarea class="ta" rows="3" value="{{aendernText}}" onChange="{{aendernTippen}}"></textarea></label>
+     <div style="display: flex; gap: 6px"><button class="kn" onClick="{{aendernSenden}}">Zurück an Entwurf</button><button class="kn" onClick="{{aendernAbbrechen}}">Abbrechen</button></div>
+    </sc-if>
+   </aside>
+  </div>
+ </sc-if>
+
+ <sc-if value="{{neu}}" hint-placeholder-val="{{ false }}">
+  <div onClick="{{neuZu}}" style="position: fixed; inset: 0; background: rgba(17,17,17,.35); z-index: 45; display: flex; align-items: flex-start; justify-content: center; padding-top: 12vh">
+   <div role="dialog" aria-label="Neu anlegen" onClick="{{stopp}}" style="width: 480px; max-width: 92vw; background: var(--fl); color: var(--tx); border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.25); padding: 18px; display: flex; flex-direction: column; gap: 12px">
+    <div style="display: flex; align-items: center"><strong style="flex: 1; font: 700 15px 'Inter Tight', sans-serif">{{neuTitel}}</strong><button class="kn" onClick="{{neuZu}}">Abbrechen</button></div>
+    <label class="fl">{{neuLabel}}<input class="eing" value="{{nf.titel}}" onChange="{{nfTitel}}" placeholder="{{neuPlatzhalter}}"></label>
+    <sc-if value="{{neuIstPost}}" hint-placeholder-val="{{ true }}">
+     <div style="display: flex; flex-wrap: wrap; gap: 10px">
+      <label class="fl" style="flex: 1 1 110px">Format<select class="eing" value="{{nf.format}}" onChange="{{nfFormat}}"><option value="Reel">Reel</option><option value="Story">Story</option><option value="Karussell">Karussell</option><option value="Post">Post</option><option value="Short">Short</option></select></label>
+      <label class="fl" style="flex: 1 1 130px">Datum<input class="eing" type="date" value="{{nf.datum}}" onChange="{{nfDatum}}"></label>
+      <label class="fl" style="flex: 1 1 90px">Uhrzeit<input class="eing" type="time" value="{{nf.zeit}}" onChange="{{nfZeit}}"></label>
+     </div>
+     <fieldset class="fs">
+      <legend style="font-size: 12px; color: var(--mu); padding: 0 4px">Kanäle</legend>
+      <sc-for list="{{nfKanaele}}" as="k" hint-placeholder-count="4"><label style="display: flex; align-items: center; gap: 6px; cursor: pointer"><input type="checkbox" checked="{{k.an}}" onChange="{{k.umschalten}}" style="accent-color: #111">{{k.name}}</label></sc-for>
+     </fieldset>
+    </sc-if>
+    <sc-if value="{{nfFehlerDa}}" hint-placeholder-val="{{ false }}"><span role="alert" style="color: #b91c1c; font-size: 12px; font-weight: 500">{{nfFehler}}</span></sc-if>
+    <button class="kn voll" onClick="{{anlegen}}" style="justify-content: center; height: 36px">{{neuKnopf}}</button>
+   </div>
+  </div>
+ </sc-if>
+
+ <sc-if value="{{toastDa}}" hint-placeholder-val="{{ false }}">
+  <div role="status" style="position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60; background: #111111; color: #f2f2ec; border-radius: 8px; padding: 10px 16px; font-size: 13px; box-shadow: 0 10px 30px rgba(0,0,0,.25)">{{toast}}</div>
+ </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const ck = (u, s, t, r, k) => ({ untertitel: u, sound: s, ton: t, rechte: r, kinder: k });
+    const P = (id, titel, kanaele, format, datum, zeit, status, x) => ({ id, titel, kanaele, format, datum, zeit, status, wer: 'MB', sarah: false, caption: '', hashtags: '#lernen #matura', medien: [], check: ck(false, false, false, false, true), kommentare: [], aufgabe: 'PRE-141 Wochenplan Social', ...(x || {}) });
+    const V = (id, titel, k, format, datum, st) => P(id, titel, [k], format, datum, '18:00', 'veroeffentlicht', { check: ck(true, true, true, true, true), stats: st });
+    this.state = {
+      dunkel: false, tab: 'planer', woche: 0, rolle: 'alex', zeitraum: '7', gewaehlt: null,
+      ziehen: null, ueber: '', aendernFuer: null, aendernText: '', kommentarEntwurf: '', toast: '',
+      neu: null, nf: { titel: '', format: 'Reel', datum: '', zeit: '', kanaele: [] }, nfFehler: '', schnellIdee: '', nr: 230,
+      posts: [
+        P('SM-212', 'Reel „Vergessenskurve“', ['ig', 'tt'], 'Reel', '2026-12-18', '18:00', 'freigabe', { sarah: true,
+          caption: 'Nach 24 Stunden ist mehr als die Hälfte wieder weg. Außer du wiederholst richtig. So funktioniert die Vergessenskurve – und so trickst du sie aus.',
+          hashtags: '#lernen #matura #lerntipps', medien: [{ name: 'reel-vergessenskurve-v2.mp4', typ: 'MP4', info: '48 MB · Mia' }, { name: 'cover.png', typ: 'PNG', info: '1080×1920 · Sarah' }],
+          check: ck(true, true, false, true, true), kommentare: [{ wer: 'Sarah', text: 'Cover v2: größere Schrift, Limette nur als Akzent.', wann: 'gestern 16:20' }, { wer: 'Mia', text: 'Fertig geschnitten. @Alex bitte freigeben, Ton prüfe ich noch.', wann: 'heute 09:41' }] }),
+        P('SM-213', 'Story „Matura-Countdown“', ['ig'], 'Story', '2026-12-16', '18:00', 'geplant', { caption: 'Noch 140 Tage bis zur schriftlichen Matura. Was lernst du heute?', check: ck(true, false, true, true, true) }),
+        P('SM-214', 'Warum wir Lernseiten selbst bauen lassen', ['li'], 'Post', '2026-12-17', '08:30', 'freigabe', { wer: 'MB', caption: 'Wer selbst zusammenfasst, merkt sich mehr. Deshalb erstellt Prepped keine fertigen Lernzettel, sondern hilft Schüler:innen, ihre eigene Lernseite zu bauen. Ein paar Zahlen aus 3 Monaten Startphase …', hashtags: '#edtech #bildung #startup', check: ck(true, true, true, true, true) }),
+        P('SM-215', 'Karussell „5 Lernmythen“', ['ig'], 'Karussell', '2026-12-20', '11:00', 'entwurf', { sarah: true, caption: 'Mythos 1: Markieren hilft beim Lernen. Leider nein. Wisch für die anderen 4.', medien: [{ name: 'lernmythen-slide-1-5.fig', typ: 'FIG', info: 'Sarah · v1' }], kommentare: [{ wer: 'Mia', text: '@Sarah Slide 3 bitte ohne Schulbuch-Cover (Rechte).', wann: 'Mo 14:02' }] }),
+        P('SM-216', 'Short „Vergessenskurve in 30 Sek“', ['yt'], 'Short', '2026-12-19', '12:00', 'entwurf', { caption: 'Vergessenskurve in 30 Sekunden erklärt', medien: [{ name: 'short-vergessenskurve.mp4', typ: 'MP4', info: '22 MB · Mia' }] }),
+        P('SM-217', 'Story „Support in den Ferien“', ['ig'], 'Story', '2026-12-23', '10:00', 'idee', {}),
+        P('SM-218', 'TikTok „Lernen in den Ferien?“', ['tt'], 'Reel', '2026-12-27', '17:00', 'entwurf', { caption: 'Ferien = Pause. Wirklich. Hier ist der 15-Minuten-Plan für alle, die trotzdem dranbleiben wollen.' }),
+        P('SM-219', 'Reel „Lernvorsätze 2027“', ['ig', 'tt'], 'Reel', '2027-01-01', '12:00', 'entwurf', { sarah: true, medien: [{ name: 'vorsaetze-moodboard.png', typ: 'PNG', info: 'Sarah' }] }),
+        P('SM-220', 'Danke für 2026', ['li'], 'Post', '2026-12-30', '09:00', 'idee', { wer: 'AH' }),
+        P('SM-221', 'Story „Schulstart nach den Ferien“', ['ig'], 'Story', '2027-01-07', '07:30', 'geplant', { check: ck(true, false, true, true, true) }),
+        V('SM-201', 'TikTok „Matura-Countdown: 150 Tage“', 'tt', 'Reel', '2026-12-15', [18400, 620, 340, 210, 19]),
+        V('SM-200', 'Reel „Lernplan in 60 Sekunden“', 'ig', 'Reel', '2026-12-14', [12900, 980, 410, 260, 23]),
+        V('SM-199', 'Short „Bruchrechnen-Trick“', 'yt', 'Short', '2026-12-13', [7300, 120, 60, 85, 6]),
+        V('SM-198', '2.900 Konten – was wir gelernt haben', 'li', 'Post', '2026-12-11', [4100, 45, 38, 140, 4]),
+        V('SM-197', 'Karussell „Pomodoro richtig“', 'ig', 'Karussell', '2026-12-10', [9800, 1240, 290, 190, 15]),
+        V('SM-196', 'Short „Prüfungsangst: 3 Tipps“', 'yt', 'Short', '2026-12-09', [5200, 90, 70, 60, 3]),
+        V('SM-195', 'TikTok „Schularbeit in 3 Tagen“', 'tt', 'Reel', '2026-12-06', [26100, 1500, 880, 320, 31]),
+        V('SM-194', 'Story-Umfrage „Wann lernst du?“', 'ig', 'Story', '2026-12-04', [3100, 0, 12, 40, 2]),
+        V('SM-193', 'Warum gratis bis August', 'li', 'Post', '2026-11-27', [5600, 60, 52, 210, 9]),
+        V('SM-192', 'Reel „Vergessen ist normal“', 'ig', 'Reel', '2026-11-20', [15400, 1120, 520, 240, 17]),
+      ],
+      ideen: [
+        { id: 'i1', text: 'Vorher/Nachher: Mitschrift wird in 20 Sek zur Lernseite', quelle: 'Tagesmappe 16.12.', von: 'Mia', stimmen: 6, gevotet: false },
+        { id: 'i2', text: 'Gründer-Alltag: Schule bis 17 Uhr, danach Startup (nur LinkedIn)', quelle: 'aus #ideas', von: 'Alex', stimmen: 5, gevotet: false },
+        { id: 'i3', text: 'Lehrkräfte reagieren auf KI-Lernseiten (mit Einwilligung)', quelle: 'aus #ideas', von: 'Jonas', stimmen: 4, gevotet: false },
+        { id: 'i4', text: 'Matura-Countdown als wöchentliche Serie', quelle: 'aus #social', von: 'Mia', stimmen: 3, gevotet: true },
+        { id: 'i5', text: 'Umfrage-Story: Welches Fach nervt am meisten?', quelle: 'Kommentar unter SM-200', von: 'Mia', stimmen: 2, gevotet: false },
+        { id: 'i6', text: 'Lernmythos der Woche (Karussell-Reihe)', quelle: 'Tagesmappe 15.12.', von: 'Sarah', stimmen: 1, gevotet: false },
+      ],
+    };
+  }
+  componentWillUnmount() { clearTimeout(this._tt); }
+  zeige(msg) { this.setState({ toast: msg }); clearTimeout(this._tt); this._tt = setTimeout(() => this.setState({ toast: '' }), 2800); }
+  upd(id, patch) { this.setState({ posts: this.state.posts.map((p) => (p.id === id ? { ...p, ...(typeof patch === 'function' ? patch(p) : patch) } : p)) }); }
+  key(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  renderVals() {
+    const s = this.state;
+    const K = { ig: { name: 'Instagram', limit: 2200, info: '@prepped.at' }, tt: { name: 'TikTok', limit: 4000, info: '@prepped.at' }, li: { name: 'LinkedIn', limit: 3000, info: 'Unternehmensseite' }, yt: { name: 'YouTube Shorts', limit: 100, info: 'Titel max. 100' } };
+    const ST = { idee: ['Idee', 'var(--fl)'], entwurf: ['Entwurf', 'var(--mu)'], freigabe: ['Zur Freigabe', '#b45309'], geplant: ['Geplant', '#c6f432'], veroeffentlicht: ['Veröffentlicht', 'var(--tx)'] };
+    const WER = { AH: ['Alex'], MB: ['Mia'], JL: ['Jonas'] };
+    const ROLLE = { alex: 'Alex', mia: 'Mia', sarah: 'Sarah' }[s.rolle];
+    const WT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+    const HEUTE = '2026-12-16';
+    const istSarah = s.rolle === 'sarah';
+    const n = (x) => x.toLocaleString('de-DE');
+    const kurz = (k) => { const [, m, d] = k.split('-'); return +d + '.' + +m + '.'; };
+    const sichtbar = istSarah ? s.posts.filter((p) => p.sarah) : s.posts;
+    const offen = (p) => () => this.setState({ gewaehlt: p.id, aendernFuer: null, kommentarEntwurf: '' });
+    const status = (p, st, msg) => { this.upd(p.id, { status: st }); if (msg) this.zeige(msg); };
+    const kom = (p, text) => ({ kommentare: [...p.kommentare, { wer: ROLLE, text, wann: 'jetzt' }] });
+    const aktionen = (p) => ({
+      kannFreigeben: s.rolle === 'alex' && p.status === 'freigabe',
+      kannSchicken: !istSarah && p.status === 'entwurf',
+      kannEntwurf: !istSarah && p.status === 'idee',
+      kannZurueck: !istSarah && p.status === 'geplant',
+      wartet: s.rolle === 'mia' && p.status === 'freigabe',
+      aendernOffen: s.aendernFuer === p.id,
+      freigeben: () => { this.upd(p.id, (x) => ({ status: 'geplant', ...kom(x, 'Freigegeben.') })); this.zeige('Freigegeben · an Buffer übergeben (simuliert)'); },
+      aendern: () => this.setState({ gewaehlt: p.id, aendernFuer: p.id, aendernText: '' }),
+      schicken: () => status(p, 'freigabe', 'An Alex zur Freigabe geschickt'),
+      zuEntwurf: () => status(p, 'entwurf', 'Zurück in Entwurf'),
+    });
+
+    // Planer
+    const mo = new Date(2026, 11, 14 + 7 * s.woche);
+    const tageRoh = [0, 1, 2, 3, 4, 5, 6].map((i) => { const d = new Date(mo.getFullYear(), mo.getMonth(), mo.getDate() + i); return { d, k: this.key(d) }; });
+    const kwD = new Date(Date.UTC(mo.getFullYear(), mo.getMonth(), mo.getDate() + 3));
+    const kw = Math.ceil(((kwD - new Date(Date.UTC(kwD.getUTCFullYear(), 0, 1))) / 86400000 + 1) / 7);
+    const so = tageRoh[6].d;
+    const tage = tageRoh.map(({ d, k }) => ({ wt: WT[d.getDay()], nr: d.getDate() + '.' + (d.getMonth() + 1) + '.', nrBg: k === HEUTE ? '#c6f432' : 'transparent', nrFg: k === HEUTE ? '#111' : 'var(--tx)' }));
+    const reihen = Object.keys(K).map((kid) => ({ name: K[kid].name, info: K[kid].info, zellen: tageRoh.map(({ d, k }) => {
+      const zk = kid + '|' + k;
+      return {
+        bg: s.ueber === zk ? 'var(--so)' : 'transparent',
+        ueber: (e) => e.preventDefault(),
+        rein: (e) => { e.preventDefault(); if (this.state.ueber !== zk) this.setState({ ueber: zk }); },
+        drop: (e) => { e.preventDefault(); const id = this.state.ziehen || e.dataTransfer.getData('text/plain'); this.setState({ ziehen: null, ueber: '' }); if (!id || istSarah) return; this.upd(id, { datum: k }); this.zeige(`Verschoben auf ${WT[d.getDay()]} ${kurz(k)}`); },
+        posts: sichtbar.filter((p) => p.datum === k && p.kanaele.includes(kid)).sort((a, b) => a.zeit.localeCompare(b.zeit)).map((p) => ({
+          titel: p.titel, zeit: p.zeit, format: p.format, punkt: ST[p.status][1], label: `${p.titel}, ${p.zeit}, ${p.format}, ${ST[p.status][0]}`, oeffnen: offen(p),
+          ziehbar: istSarah ? 'false' : 'true', cursor: istSarah ? 'pointer' : 'grab',
+          start: (e) => { e.dataTransfer.setData('text/plain', p.id); e.dataTransfer.effectAllowed = 'move'; this.setState({ ziehen: p.id }); },
+          ende: () => this.setState({ ziehen: null, ueber: '' }),
+        })),
+      };
+    }) }));
+
+    // Pipeline
+    const spalten = Object.keys(ST).map((st) => {
+      let ps = sichtbar.filter((p) => p.status === st).sort((a, b) => (st === 'veroeffentlicht' ? b.datum.localeCompare(a.datum) : a.datum.localeCompare(b.datum)));
+      const zahl = ps.length;
+      if (st === 'veroeffentlicht') ps = ps.slice(0, 4);
+      return { name: ST[st][0], farbe: ST[st][1], zahl, leer: zahl === 0, posts: ps.map((p) => {
+        const ok = Object.values(p.check).filter(Boolean).length;
+        return { titel: p.titel, meta: [p.kanaele.map((k) => K[k].name).join(' + '), p.format, kurz(p.datum) + ' ' + p.zeit, WER[p.wer][0], `Check ${ok}/5`, `${p.kommentare.length} Komm.`].join(' · '), oeffnen: offen(p), ...aktionen(p) };
+      }) };
+    });
+
+    // Ideen
+    const ideen = s.ideen.slice().sort((a, b) => b.stimmen - a.stimmen).map((i) => ({ ...i, gevotet: i.gevotet ? 'true' : 'false', bg: i.gevotet ? '#c6f432' : 'var(--fl)', fg: i.gevotet ? '#111' : 'var(--tx)', voteLabel: `Stimme für „${i.text}“ ${i.gevotet ? 'zurücknehmen' : 'geben'}`,
+      voten: () => this.setState({ ideen: this.state.ideen.map((x) => (x.id === i.id ? { ...x, gevotet: !x.gevotet, stimmen: x.stimmen + (x.gevotet ? -1 : 1) } : x)) }),
+      umwandeln: () => { const id = 'SM-' + this.state.nr; this.setState({ nr: this.state.nr + 1, ideen: this.state.ideen.filter((x) => x.id !== i.id), posts: [...this.state.posts, { id, titel: i.text, kanaele: ['ig'], format: 'Reel', datum: '2026-12-21', zeit: '18:00', status: 'entwurf', wer: 'MB', sarah: false, caption: '', hashtags: '', medien: [], check: { untertitel: false, sound: false, ton: false, rechte: false, kinder: true }, kommentare: [{ wer: ROLLE, text: 'Aus Idee erstellt (' + i.quelle + ').', wann: 'jetzt' }], aufgabe: 'PRE-141 Wochenplan Social' }] }); this.zeige(`Entwurf ${id} angelegt · Mo 21.12. in der Pipeline`); },
+    }));
+    const neueIdee = (text, quelle) => { this.setState({ ideen: [...this.state.ideen, { id: 'i' + Date.now(), text, quelle, von: ROLLE, stimmen: 1, gevotet: true }] }); this.zeige('Idee gespeichert'); };
+
+    // Auswertung
+    const pub = s.posts.filter((p) => p.status === 'veroeffentlicht' && p.stats && (s.zeitraum === '30' ? p.datum >= '2026-11-16' : p.datum >= '2026-12-09')).sort((a, b) => b.datum.localeCompare(a.datum)).slice(0, 10);
+    const tabelle = pub.map((p) => ({ titel: p.titel, kanal: K[p.kanaele[0]].name, datum: kurz(p.datum), reich: n(p.stats[0]), saves: n(p.stats[1]), shares: n(p.stats[2]), klicks: n(p.stats[3]), reg: p.stats[4], oeffnen: offen(p) }));
+    const proK = Object.keys(K).map((k) => { const xs = pub.filter((p) => p.kanaele[0] === k); return { k, r: xs.reduce((a, p) => a + p.stats[0], 0), g: xs.reduce((a, p) => a + p.stats[4], 0) }; });
+    const maxR = Math.max(1, ...proK.map((x) => x.r)), maxG = Math.max(1, ...proK.map((x) => x.g));
+    const sumR = proK.reduce((a, x) => a + x.r, 0), sumG = proK.reduce((a, x) => a + x.g, 0);
+
+    // Detail
+    const p = s.posts.find((x) => x.id === s.gewaehlt);
+    const leer = { id: '', titel: '', kanaele: [], format: 'Reel', datum: '', zeit: '', status: 'idee', wer: 'MB', sarah: false, caption: '', hashtags: '', medien: [], check: {}, kommentare: [], aufgabe: '' };
+    const q = p || leer;
+    const pf = (feld) => (e) => this.upd(q.id, { [feld]: e.target.value });
+    const CK = [['untertitel', 'Untertitel eingebrannt'], ['sound', 'Trend-Sound gewählt'], ['ton', 'Ton geprüft'], ['rechte', 'Rechte geprüft (Musik, Bilder)'], ['kinder', 'Keine Kaufaufforderung an Kinder']];
+    const okZahl = CK.filter(([c]) => q.check[c]).length;
+    const kommentieren = () => { const t = this.state.kommentarEntwurf.trim(); if (!t || !p) return; this.upd(p.id, (x) => kom(x, t)); this.setState({ kommentarEntwurf: '' }); };
+    const aendernSenden = () => { const id = this.state.aendernFuer; const t = this.state.aendernText.trim() || 'Bitte überarbeiten.'; this.upd(id, (x) => ({ status: 'entwurf', ...kom(x, 'Änderung angefordert: ' + t) })); this.setState({ aendernFuer: null, aendernText: '' }); this.zeige('Zurück an Mia (Entwurf)'); };
+
+    // Neu
+    const nf = s.nf || {};
+    const anlegen = () => {
+      const x = this.state.nf; const t = (x.titel || '').trim();
+      if (!t) return this.setState({ nfFehler: 'Bitte einen Titel eingeben.' });
+      if (this.state.neu === 'idee') { this.setState({ neu: null, tab: 'ideen' }); return neueIdee(t, 'manuell'); }
+      if (!x.kanaele.length) return this.setState({ nfFehler: 'Mindestens einen Kanal wählen.' });
+      if (!x.datum || !x.zeit) return this.setState({ nfFehler: 'Bitte Datum und Uhrzeit wählen.' });
+      const id = 'SM-' + this.state.nr;
+      this.setState({ nr: this.state.nr + 1, neu: null, tab: 'planer', woche: Math.floor(Math.round((new Date(+x.datum.slice(0, 4), +x.datum.slice(5, 7) - 1, +x.datum.slice(8, 10)) - new Date(2026, 11, 14)) / 86400000) / 7), gewaehlt: id,
+        posts: [...this.state.posts, { id, titel: t, kanaele: x.kanaele, format: x.format, datum: x.datum, zeit: x.zeit, status: 'entwurf', wer: this.state.rolle === 'alex' ? 'AH' : 'MB', sarah: false, caption: '', hashtags: '#lernen', medien: [], check: { untertitel: false, sound: false, ton: false, rechte: false, kinder: true }, kommentare: [], aufgabe: 'PRE-141 Wochenplan Social' }] });
+      this.zeige(`Post ${id} als Entwurf angelegt`);
+    };
+    const setRolle = (r) => () => this.setState({ rolle: r, gewaehlt: null, aendernFuer: null, tab: r === 'sarah' && ['ideen', 'auswertung'].includes(this.state.tab) ? 'planer' : this.state.tab });
+    const TABS = [['planer', 'Planer'], ['pipeline', 'Pipeline'], ['ideen', 'Ideen'], ['auswertung', 'Auswertung']].filter(([id]) => !istSarah || !['ideen', 'auswertung'].includes(id));
+    const zahlen = { pipeline: sichtbar.filter((x) => x.status === 'freigabe').length || '' };
+    const nPosts = sichtbar.filter((x) => x.status !== 'veroeffentlicht').length;
+    const naechster = sichtbar.filter((x) => ['geplant', 'freigabe'].includes(x.status) && x.datum + x.zeit >= HEUTE + '10:00').sort((a, b) => (a.datum + a.zeit).localeCompare(b.datum + b.zeit))[0];
+    const wann = naechster ? 'nächster Post ' + (naechster.datum === HEUTE ? 'heute' : WT[new Date(+naechster.datum.slice(0, 4), +naechster.datum.slice(5, 7) - 1, +naechster.datum.slice(8, 10)).getDay()] + ' ' + kurz(naechster.datum)) + ' ' + naechster.zeit : 'kein Post geplant';
+    const nFrei = sichtbar.filter((x) => x.status === 'freigabe').length;
+    const unterzeile = istSarah ? `${nPosts} dir zugewiesene Posts · ${wann}` : `${nFrei} ${nFrei === 1 ? 'Post wartet' : 'Posts warten'} auf Freigabe · ${wann}`;
+
+    return {
+      wurzel: s.dunkel ? 'hq dk' : 'hq',
+      dunkelText: s.dunkel ? 'Hell' : 'Dunkel', dunkelUm: () => this.setState({ dunkel: !s.dunkel }),
+      rolle: s.rolle, rolleWaehlen: (e) => setRolle(e.target.value)(),
+      darfAnlegen: !istSarah, istSarah, nurLesen: istSarah,
+      unterzeile,
+      tabs: TABS.map(([id, name]) => ({ name, zahl: zahlen[id] || '', aktiv: s.tab === id ? 'true' : 'false', linie: s.tab === id ? 'var(--tx)' : 'transparent', fg: s.tab === id ? 'var(--tx)' : 'var(--mu)', waehlen: () => this.setState({ tab: id }) })),
+      istPlaner: s.tab === 'planer', istPipeline: s.tab === 'pipeline', istIdeen: s.tab === 'ideen' && !istSarah, istAuswertung: s.tab === 'auswertung' && !istSarah,
+      zurueck: () => this.setState({ woche: s.woche - 1 }), weiter: () => this.setState({ woche: s.woche + 1 }), dieseWoche: () => this.setState({ woche: 0 }),
+      wocheTitel: `KW ${kw} · ${tage[0].nr} – ${so.getDate()}.${so.getMonth() + 1}.${so.getFullYear()}`,
+      legende: Object.keys(ST).map((k) => ({ name: ST[k][0], farbe: ST[k][1] })), tage, reihen,
+      planerHinweis: istSarah ? 'Du siehst nur Posts, bei denen dir eine Grafik zugewiesen ist. Verschieben ist für Externe gesperrt.' : 'Posts per Drag & Drop auf einen anderen Tag ziehen, um das Datum zu ändern. Klick öffnet die Details.',
+      spalten,
+      ideen, ideenZahl: s.ideen.length, schnellIdee: s.schnellIdee, schnellTippen: (e) => this.setState({ schnellIdee: e.target.value }),
+      schnellSpeichern: () => { const t = this.state.schnellIdee.trim(); if (!t) return; this.setState({ schnellIdee: '' }); neueIdee(t, 'manuell'); },
+      zeitraeume: [['7', 'Letzte 7 Tage'], ['30', 'Letzte 30 Tage']].map(([id, name]) => ({ name, aktiv: s.zeitraum === id ? 'true' : 'false', bg: s.zeitraum === id ? '#111' : 'var(--fl)', fg: s.zeitraum === id ? '#f2f2ec' : 'var(--tx)', waehlen: () => this.setState({ zeitraum: id }) })),
+      summe: `${pub.length} Posts · ${n(sumR)} Reichweite · ${sumG} Registrierungen über UTM`,
+      tabelle, balken: proK.map((x) => ({ name: K[x.k].name, reich: n(x.r), reg: x.g, breite: Math.round(x.r / maxR * 100) + '%', regBreite: Math.round(x.g / maxG * 100) + '%' })),
+      detailOffen: !!p, p: { ...q, statusName: ST[q.status][0], statusPunkt: ST[q.status][1] }, d: aktionen(q),
+      detailZu: () => this.setState({ gewaehlt: null, aendernFuer: null }), stopp: (e) => e.stopPropagation(),
+      pTitel: pf('titel'), pFormat: pf('format'), pDatum: pf('datum'), pZeit: pf('zeit'), pCaption: pf('caption'), pHashtags: pf('hashtags'), pWer: pf('wer'),
+      pSarah: () => this.upd(q.id, { sarah: !q.sarah }),
+      pKanaele: Object.keys(K).map((k) => ({ name: K[k].name, an: q.kanaele.includes(k), umschalten: () => this.upd(q.id, (x) => ({ kanaele: x.kanaele.includes(k) ? x.kanaele.filter((y) => y !== k) : [...x.kanaele, k] })) })),
+      zaehler: q.kanaele.map((k) => ({ text: `${K[k].name} ${n(q.caption.length)}/${n(K[k].limit)}`, farbe: q.caption.length > K[k].limit ? '#b91c1c' : 'var(--mu)' })),
+      medien: q.medien, medienZahl: q.medien.length,
+      hochladen: (e) => { const f = e.target.files && e.target.files[0]; const name = f ? f.name : 'grafik.png'; this.upd(q.id, (x) => ({ medien: [...x.medien, { name, typ: (name.split('.').pop() || '').toUpperCase().slice(0, 4), info: (f ? Math.max(1, Math.round(f.size / 1024)) + ' KB · ' : '') + ROLLE + ' · neu' }] })); this.zeige(`${name} hochgeladen`); e.target.value = ''; },
+      checkliste: CK.map(([c, name]) => ({ name, an: !!q.check[c], umschalten: () => this.upd(q.id, (x) => ({ check: { ...x.check, [c]: !x.check[c] } })) })),
+      checkStand: okZahl + '/5', checkHinweis: okZahl === 5 ? 'Checkliste vollständig' : `Checkliste ${okZahl}/5 – vor Freigabe prüfen`, checkFarbe: okZahl === 5 ? 'var(--mu)' : '#b45309',
+      vorschauKanal: q.kanaele.length ? K[q.kanaele[0]].name : 'kein Kanal', vorschauHoehe: ['Reel', 'Story', 'Short'].includes(q.format) ? '300px' : '200px',
+      vorschauDatei: q.medien.length ? q.medien[0].name : 'noch keine Medien', vorschauText: q.caption.length > 120 ? q.caption.slice(0, 120) + ' … mehr' : q.caption,
+      kommentare: q.kommentare, kommentarZahl: q.kommentare.length, kommentarEntwurf: s.kommentarEntwurf, kommentarTippen: (e) => this.setState({ kommentarEntwurf: e.target.value }), kommentieren,
+      aendernText: s.aendernText, aendernTippen: (e) => this.setState({ aendernText: e.target.value }), aendernSenden, aendernAbbrechen: () => this.setState({ aendernFuer: null }),
+      neu: !!s.neu, neuIstPost: s.neu === 'post', neuTitel: s.neu === 'idee' ? 'Neue Idee' : 'Neuer Post', neuLabel: s.neu === 'idee' ? 'Idee' : 'Titel', neuKnopf: s.neu === 'idee' ? 'Idee speichern' : 'Post als Entwurf anlegen',
+      neuPlatzhalter: s.neu === 'idee' ? 'z. B. Lerntipp-Serie mit Lehrkräften' : 'z. B. Reel „3 Fehler beim Vokabellernen“',
+      neuPost: () => this.setState({ neu: 'post', nfFehler: '', nf: { titel: '', format: 'Reel', datum: '2026-12-21', zeit: '18:00', kanaele: ['ig'] } }),
+      neuIdee: () => this.setState({ neu: 'idee', nfFehler: '', nf: { titel: '', format: 'Reel', datum: '', zeit: '', kanaele: [] } }),
+      neuZu: () => this.setState({ neu: null }), nf,
+      nfTitel: (e) => this.setState({ nf: { ...this.state.nf, titel: e.target.value } }), nfFormat: (e) => this.setState({ nf: { ...this.state.nf, format: e.target.value } }),
+      nfDatum: (e) => this.setState({ nf: { ...this.state.nf, datum: e.target.value } }), nfZeit: (e) => this.setState({ nf: { ...this.state.nf, zeit: e.target.value } }),
+      nfKanaele: Object.keys(K).map((k) => ({ name: K[k].name, an: (nf.kanaele || []).includes(k), umschalten: () => { const ks = this.state.nf.kanaele; this.setState({ nf: { ...this.state.nf, kanaele: ks.includes(k) ? ks.filter((y) => y !== k) : [...ks, k] } }); } })),
+      nfFehlerDa: !!s.nfFehler, nfFehler: s.nfFehler, anlegen,
+      toastDa: !!s.toast, toast: s.toast,
+    };
+  }
+}
+</script>
+</body>
+</html>

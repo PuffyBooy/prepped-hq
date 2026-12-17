@@ -1,0 +1,268 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Aufgaben.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Aufgaben",
+      "w": 1440,
+      "x": 3040,
+      "y": 0
+    },
+    "AufgabenB.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Chat: Aufgaben im Kanal (Reiter)",
+      "w": 1440,
+      "x": 1520,
+      "y": 4480
+    },
+    "Bericht.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Wochenbericht",
+      "w": 1440,
+      "x": 3040,
+      "y": 2240
+    },
+    "Chat.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Chat",
+      "w": 1440,
+      "x": 1520,
+      "y": 0
+    },
+    "Claude.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "KI verbinden",
+      "w": 1440,
+      "x": 0,
+      "y": 4480
+    },
+    "Foerderungen.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Förderungen & Fristen",
+      "w": 1440,
+      "x": 0,
+      "y": 3360
+    },
+    "Kalender.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Kalender",
+      "w": 1440,
+      "x": 4560,
+      "y": 0
+    },
+    "Login.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Login",
+      "w": 1440,
+      "x": -1832,
+      "y": 0
+    },
+    "Main.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Heute",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    },
+    "Marke.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Marken-Ordner",
+      "w": 1440,
+      "x": 1520,
+      "y": 1120
+    },
+    "Nav.dc.html": {
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Menü (Baustein)",
+      "w": 232,
+      "x": -312,
+      "y": 0
+    },
+    "Nutzer.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Prepped-Nutzer",
+      "w": 1440,
+      "x": 1520,
+      "y": 3360
+    },
+    "Plan.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Plan & Architektur",
+      "w": 1440,
+      "x": 4560,
+      "y": 3360
+    },
+    "Postfach.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Postfach",
+      "w": 1440,
+      "x": 3040,
+      "y": 1120
+    },
+    "Releases.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Releases",
+      "w": 1440,
+      "x": 4560,
+      "y": 2240
+    },
+    "Schulen.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Schulen",
+      "w": 1440,
+      "x": 4560,
+      "y": 1120
+    },
+    "Social.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Social Media",
+      "w": 1440,
+      "x": 0,
+      "y": 1120
+    },
+    "Team.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Team & Zugänge",
+      "w": 1440,
+      "x": 3040,
+      "y": 3360
+    },
+    "Wissen.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Wissen",
+      "w": 1440,
+      "x": 0,
+      "y": 2240
+    },
+    "Zahlen.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Zahlen",
+      "w": 1440,
+      "x": 1520,
+      "y": 2240
+    },
+    "Roadmap.dc.html": {
+      "x": 3040,
+      "y": 5600,
+      "w": 1440,
+      "h": 1000,
+      "title": "Roadmap & Wünsche",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Meldungen.dc.html": {
+      "x": 4560,
+      "y": 5600,
+      "w": 1440,
+      "h": 1000,
+      "title": "Meldungen",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Server.dc.html": {
+      "x": 0,
+      "y": 6720,
+      "w": 1440,
+      "h": 1000,
+      "title": "Server & Status",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Umfragen.dc.html": {
+      "x": 1520,
+      "y": 6720,
+      "w": 1440,
+      "h": 1000,
+      "title": "Umfragen",
+      "expand": "fill",
+      "is_interactive": true
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-12-16T11:45:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "file": "Main.dc.html",
+    "view": "focused"
+  },
+  "notes": {
+    "titel": {
+      "kind": "title1",
+      "maxW": 6300,
+      "text": "Prepped HQ · team.prepped.at",
+      "w": 240,
+      "x": -312,
+      "y": -300
+    }
+  },
+  "order": [
+    "Nav.dc.html",
+    "Login.dc.html",
+    "Main.dc.html",
+    "Chat.dc.html",
+    "Aufgaben.dc.html",
+    "AufgabenB.dc.html",
+    "Kalender.dc.html",
+    "Social.dc.html",
+    "Marke.dc.html",
+    "Postfach.dc.html",
+    "Schulen.dc.html",
+    "Wissen.dc.html",
+    "Zahlen.dc.html",
+    "Claude.dc.html",
+    "Bericht.dc.html",
+    "Roadmap.dc.html",
+    "Releases.dc.html",
+    "Foerderungen.dc.html",
+    "Nutzer.dc.html",
+    "Team.dc.html",
+    "Plan.dc.html",
+    "Meldungen.dc.html",
+    "Server.dc.html",
+    "Umfragen.dc.html"
+  ],
+  "pages": [],
+  "title": "Prepped HQ – klickbarer Entwurf"
+}

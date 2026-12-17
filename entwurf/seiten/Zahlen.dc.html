@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Prepped HQ – Zahlen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.hq{--bg:#f2f2ec;--fl:#ffffff;--tx:#111111;--mu:#5c5c55;--ln:#dcdcd3;--so:#e9e9e1}
+.hq.dk{--bg:#0d0d0c;--fl:#171716;--tx:#f2f2ec;--mu:#a3a399;--ln:#2c2c29;--so:#232321}
+.kn{height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--ln);background:var(--fl);color:var(--tx);font:500 13px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.kn:hover{border-color:var(--mu)}
+.kn.voll{background:#c6f432;border-color:#c6f432;color:#111}
+.zt{font:600 11px Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mu)}
+a{color:var(--tx)}a:hover{color:var(--mu)}
+.eing{height:34px;border:1px solid var(--ln);border-radius:6px;padding:0 10px;font:400 13px Inter,sans-serif;background:var(--fl);color:var(--tx);box-sizing:border-box;width:100%}
+.bx{background:var(--fl);border:1px solid var(--ln);border-radius:8px;min-width:0}
+.bk{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--ln)}
+.h2{margin:0;flex:1;font:700 14px 'Inter Tight',sans-serif}
+.tb{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+.tb th{text-align:left;font:600 11px Inter,sans-serif;color:var(--mu);padding:8px 12px;border-bottom:1px solid var(--ln);white-space:nowrap}
+.tb td{padding:8px 12px;border-bottom:1px solid var(--ln);vertical-align:middle}
+.tb .r{text-align:right}
+.mo{font:500 12px 'JetBrains Mono',monospace}
+.nb{font-size:12px;color:var(--mu)}
+.lb{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu)}
+.sp{flex:1;height:8px;background:var(--so);border-radius:3px;position:relative}
+.fu{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+.gz{font:700 16px 'Inter Tight',sans-serif}
+</style>
+</helmet>
+<div class="{{wurzel}}" style="display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--bg); color: var(--tx); font-family: Inter, sans-serif; font-size: 13px">
+  <dc-import name="Nav" aktiv="zahlen" hint-size="232px,900px"></dc-import>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 24px; border-bottom: 1px solid var(--ln); background: var(--fl)">
+      <nav aria-label="Brotkrume" style="font-size: 13px; color: var(--mu)">HQ <span aria-hidden="true">/</span> <strong style="color: var(--tx); font-weight: 600">Zahlen</strong></nav>
+      <div style="flex: 1"></div>
+      <span style="color: var(--mu); font-size: 12px">Stand: {{stand}}</span>
+      <button class="kn" onClick="{{dunkelUm}}" aria-label="Hell oder dunkel">{{dunkelText}}</button>
+      <button class="kn voll" onClick="{{aktualisieren}}">Aktualisieren</button>
+    </header>
+
+    <div style="padding: 18px 24px 0; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+      <div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 4px">
+        <h1 style="margin: 0; font: 700 22px 'Inter Tight', sans-serif; letter-spacing: -0.01em">Zahlen</h1>
+        <span style="color: var(--mu)">{{satz}}</span>
+      </div>
+      <div role="group" aria-label="Zeitraum" style="display: flex; gap: 2px; padding: 3px; border: 1px solid var(--ln); border-radius: 7px; background: var(--fl)">
+        <sc-for list="{{zeitraeume}}" as="z" hint-placeholder-count="4">
+          <button onClick="{{z.waehlen}}" aria-pressed="{{z.an}}" style="height: 26px; padding: 0 10px; border-radius: 5px; border: 0; cursor: pointer; font: 600 12px Inter, sans-serif; background: {{z.bg}}; color: {{z.fg}}">{{z.name}}</button>
+        </sc-for>
+      </div>
+    </div>
+    <div role="tablist" aria-label="Bereiche" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 10px 24px 0; border-bottom: 1px solid var(--ln)">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+        <button role="tab" aria-selected="{{t.an}}" onClick="{{t.waehlen}}" style="height: 34px; padding: 0 12px; border: 0; background: transparent; cursor: pointer; font: 600 13px Inter, sans-serif; color: {{t.fg}}; border-bottom: 2px solid {{t.linie}}; margin-bottom: -1px">{{t.name}}</button>
+      </sc-for>
+    </div>
+
+    <div style="padding: 16px 24px 32px; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch">
+        <sc-if value="{{tabUeber}}" hint-placeholder-val="{{ true }}">
+          <section class="bx" aria-label="North Star Metric" style="flex: 1 1 280px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px">
+            <span class="zt">North Star Metric</span>
+            <strong style="font: 700 15px 'Inter Tight', sans-serif">Wöchentlich Lernende mit Übung aus eigenem Stoff</strong>
+            <span style="display: flex; align-items: baseline; gap: 10px"><span style="font: 800 44px 'Inter Tight', sans-serif; letter-spacing: -0.02em">{{ns.wert}}</span><span class="mo" style="background: #c6f432; color: #111; padding: 2px 6px; border-radius: 4px">{{ns.trend}}</span></span>
+            <span style="color: var(--mu); font-size: 12px">{{ns.info}}</span>
+            <p style="margin: 0; line-height: 1.5">Zählt Personen, die in einer Woche mindestens eine Übung aus ihrem eigenen hochgeladenen Stoff beantwortet haben. Registrierungen allein sagen das nicht.</p>
+          </section>
+        </sc-if>
+        <sc-if value="{{tabKi}}" hint-placeholder-val="{{ false }}">
+          <section class="bx" style="flex: 1 1 300px">
+            <div class="bk"><h2 class="h2">Wochenbudget KI</h2><span class="nb">rollierende 7 Tage</span></div>
+            <div style="padding: 14px; display: flex; flex-direction: column; gap: 10px">
+              <span style="display: flex; align-items: baseline; gap: 8px"><strong style="font: 700 26px 'Inter Tight', sans-serif">38,20 €</strong><span style="color: var(--mu)">von {{budgetText}}</span><span class="mo" style="margin-left: auto; color: {{budget.farbe}}">{{budget.pct}}</span></span>
+              <div role="progressbar" aria-label="Budget verbraucht" aria-valuenow="{{budget.zahl}}" aria-valuemin="0" aria-valuemax="100" style="position: relative; height: 12px; background: var(--so); border-radius: 4px"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{budget.breite}}%; background: {{budget.farbe}}; border-radius: 4px"></span><span style="position: absolute; top: -3px; bottom: -3px; left: {{budget.warnPos}}%; width: 2px; background: #b45309"></span></div>
+              <sc-if value="{{budget.warnung}}" hint-placeholder-val="{{ true }}"><span style="color: {{budget.farbe}}; font-size: 12px; font-weight: 500">{{budget.meldung}}</span></sc-if>
+              <div style="display: flex; gap: 10px; flex-wrap: wrap">
+                <label class="lb" style="flex: 1 1 110px">Budget pro Woche (€)<input class="eing" type="number" min="1" step="1" value="{{budgetEing}}" onChange="{{budgetTippen}}"></label>
+                <label class="lb" style="flex: 1 1 110px">Warnschwelle (%)<input class="eing" type="number" min="10" max="100" step="5" value="{{warnEing}}" onChange="{{warnTippen}}"></label>
+              </div>
+            </div>
+          </section>
+        </sc-if>
+        <sc-for list="{{diagramme}}" as="d" hint-placeholder-count="2">
+          <section class="bx" style="flex: {{d.flex}}">
+            <div class="bk"><h2 class="h2">{{d.titel}}</h2><strong class="gz">{{d.summe}}</strong></div>
+            <div style="padding: 12px 14px">
+              <div style="display: flex; gap: 14px; font-size: 12px; color: var(--mu); margin-bottom: 8px; flex-wrap: wrap">
+                <sc-for list="{{d.leg}}" as="l" hint-placeholder-count="2"><span><span style="display: inline-block; width: {{l.w}}px; height: {{l.h}}px; background: {{l.bg}}; border-top: {{l.rand}}; vertical-align: middle"></span> {{l.name}}</span></sc-for>
+              </div>
+              <div style="position: relative; padding-left: 44px">
+                <sc-for list="{{d.gitter}}" as="g" hint-placeholder-count="3"><span class="mo" style="position: absolute; left: 0; top: {{g.y}}px; transform: translateY(-50%); width: 38px; text-align: right; font-size: 11px; color: var(--mu)">{{g.txt}}</span></sc-for>
+                <svg width="100%" height="160" viewBox="0 0 600 160" preserveAspectRatio="none" role="img" aria-label="{{d.aria}}" style="display: block"><path d="{{d.netz}}" fill="none" stroke="{{d.netzFarbe}}" stroke-width="1" vector-effect="non-scaling-stroke"></path><path d="{{d.balken}}" fill="{{d.ink}}"></path><path d="{{d.rot}}" fill="#b91c1c"></path><polygon points="{{d.flaeche}}" fill="{{d.ink}}" fill-opacity="0.06"></polygon><polyline points="{{d.vgl}}" fill="none" stroke="{{d.grau}}" stroke-width="1.5" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"></polyline><polyline points="{{d.linie}}" fill="none" stroke="{{d.ink}}" stroke-width="2" vector-effect="non-scaling-stroke"></polyline><path d="{{d.hi}}" fill="#c6f432" stroke="{{d.ink}}" stroke-width="1" vector-effect="non-scaling-stroke"></path><path d="{{d.grenze}}" fill="none" stroke="#b45309" stroke-width="1.5" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"></path></svg>
+                <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--mu); padding-top: 4px"><span>{{d.x0}}</span><span>{{d.x1}}</span><span>{{d.x2}}</span></div>
+              </div>
+            </div>
+          </section>
+        </sc-for>
+      </div>
+
+      <sc-if value="{{tabUeber}}" hint-placeholder-val="{{ true }}">
+        <section class="bx" aria-label="Kennzahlen">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr))">
+            <sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+              <div style="display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-right: 1px solid var(--ln); border-bottom: 1px solid var(--ln)">
+                <span style="color: var(--mu); font-size: 12px">{{k.name}}</span>
+                <span style="display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap"><strong style="font: 600 19px 'Inter Tight', sans-serif">{{k.wert}}</strong><span class="mo" style="font-size: 11px; color: {{k.tf}}">{{k.trend}}</span></span>
+                <svg width="100%" height="24" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><polyline points="{{k.punkte}}" fill="none" stroke="{{k.linie}}" stroke-width="1.6" vector-effect="non-scaling-stroke"></polyline></svg>
+                <span class="nb">{{k.info}}</span>
+              </div>
+            </sc-for>
+          </div>
+          <div style="padding: 8px 14px"><button class="kn" onClick="{{alleUm}}" aria-expanded="{{alleKpis}}">{{alleText}}</button></div>
+        </section>
+        <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; font-size: 12px; color: var(--mu)">
+          <span style="flex: 1 1 320px">Quellen: Prepped-Datenbank (Registrierungen, Lernseiten, KI-Kosten) · PostHog (Nutzung, nur ab 14 mit Zustimmung) · Sentry (Fehler)</span>
+          <a class="kn" href="Bericht.dc.html" style="text-decoration: none">Zum Wochenbericht <span aria-hidden="true">→</span></a>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{tabWachstum}}" hint-placeholder-val="{{ false }}">
+        <section class="bx">
+          <div class="bk"><h2 class="h2">Onboarding-Trichter</h2><span class="nb">{{trichterInfo}}</span></div>
+          <div style="padding: 8px 14px 12px; display: flex; flex-direction: column; gap: 8px">
+            <sc-for list="{{trichter}}" as="t" hint-placeholder-count="6">
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+                <span style="width: 170px; font-weight: 500">{{t.name}}</span>
+                <span style="flex: 1 1 160px; height: 18px; background: var(--so); border-radius: 4px; position: relative"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{t.breite}}%; background: {{t.bg}}; border-radius: 4px"></span></span>
+                <span class="mo" style="width: 64px; text-align: right">{{t.anzahl}}</span>
+                <span class="mo" style="width: 48px; text-align: right; color: var(--mu)">{{t.pct}}</span>
+                <span class="mo" style="width: 64px; text-align: right; color: {{t.abFarbe}}">{{t.abbruch}}</span>
+              </div>
+            </sc-for>
+            <p style="margin: 6px 0 0; font-size: 12px; color: var(--mu)">{{trichterHinweis}} · <a href="Aufgaben.dc.html">Projekt Onboarding Redesign</a> · Quelle PostHog, nur mit Zustimmung, nie unter 14</p>
+          </div>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{tabKi}}" hint-placeholder-val="{{ false }}">
+        <section class="bx">
+          <div class="bk"><h2 class="h2">Kosten pro Funktion</h2><span class="nb">{{kiZeitraum}} · Summe {{kiSumme}}</span></div>
+          <div style="overflow-x: auto">
+            <table class="tb">
+              <thead><tr><th scope="col" style="width: 26%">Funktion</th><th scope="col" class="r">Aufrufe</th><th scope="col" class="r">Ø pro Aufruf</th><th scope="col" class="r">Summe</th><th scope="col" style="width: 18%">Anteil</th><th scope="col" class="r">Trend</th><th scope="col" class="r">p50 / p95</th><th scope="col" class="r">Fehlerrate</th></tr></thead>
+              <tbody>
+                <sc-for list="{{funktionen}}" as="f" hint-placeholder-count="6">
+                  <tr><td><span style="font-weight: 500">{{f.name}}</span></td><td class="r"><span class="mo">{{f.aufrufe}}</span></td><td class="r"><span class="mo">{{f.schnitt}}</span></td><td class="r"><span class="mo" style="font-weight: 600">{{f.summe}}</span></td>
+                    <td><span style="display: flex; align-items: center; gap: 8px"><span class="sp"><span class="fu" style="width: {{f.breite}}%; background: {{f.bg}}"></span></span><span class="mo" style="width: 40px; text-align: right">{{f.anteil}}</span></span></td>
+                    <td class="r"><span class="mo" style="color: {{f.tf}}">{{f.trend}}</span></td><td class="r"><span class="mo">{{f.zeit}}</span></td><td class="r"><span class="mo" style="color: {{f.ff}}">{{f.fehler}}</span></td></tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section class="bx" aria-label="KI-Budget mit Grenzen">
+          <div class="bk"><h2 class="h2">KI-Budget mit Grenzen</h2><span class="nb">{{grenzen.info}}</span></div>
+          <div style="overflow-x: auto">
+            <table class="tb">
+              <thead><tr><th scope="col" style="width: 30%">Funktion</th><th scope="col" class="r">Heute</th><th scope="col">7 Tage</th><th scope="col">Tageslimit (€)</th><th scope="col">Verbraucht</th><th scope="col">Zustand</th><th scope="col" class="r">Aktion</th></tr></thead>
+              <tbody>
+                <sc-for list="{{grenzen.zeilen}}" as="g" hint-placeholder-count="5">
+                  <tr><td><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 500">{{g.name}}</span><span style="font-size: 12px; color: {{g.hinweisFarbe}}">{{g.hinweis}}</span></span></td>
+                    <td class="r"><span class="mo" style="font-weight: 600">{{g.heute}}</span></td>
+                    <td><svg width="84" height="22" viewBox="0 0 84 22" role="img" aria-label="{{g.aria}}" style="display: block"><path d="{{g.vorher}}" fill="{{g.grau}}"></path><path d="{{g.heuteBalken}}" fill="{{g.farbe}}"></path><path d="{{g.limitLinie}}" fill="none" stroke="#b45309" stroke-width="1" stroke-dasharray="2 2"></path></svg></td>
+                    <td><input class="eing mo" type="number" min="0.1" step="0.1" value="{{g.limit}}" onChange="{{g.limitTippen}}" aria-label="{{g.limitAria}}" style="width: 84px"></td>
+                    <td><span style="display: flex; align-items: center; gap: 8px; min-width: 120px"><span class="sp"><span class="fu" style="width: {{g.breite}}%; background: {{g.farbe}}"></span></span><span class="mo" style="width: 42px; text-align: right; color: {{g.textFarbe}}">{{g.pct}}</span></span></td>
+                    <td><span style="display: inline-flex; align-items: center; gap: 6px; white-space: nowrap"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{g.punkt}}"></span><span style="font-weight: 600; color: {{g.textFarbe}}">{{g.zustand}}</span></span></td>
+                    <td class="r"><sc-if value="{{g.zeigeKnopf}}" hint-placeholder-val="{{ true }}"><button class="kn" style="height: 26px; font-size: 12px" onClick="{{g.drosseln}}">{{g.knopf}}</button></sc-if></td></tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+          <div style="padding: 10px 14px; border-bottom: 1px solid var(--ln); font-size: 12px; color: {{grenzen.wocheFarbe}}">{{grenzen.woche}}</div>
+          <div style="display: flex; flex-wrap: wrap; gap: 14px 32px; padding: 12px 14px; align-items: flex-start">
+            <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px">
+              <legend class="zt" style="padding: 0; margin-bottom: 6px">Alarm an</legend>
+              <sc-for list="{{alarmWer}}" as="a" hint-placeholder-count="2"><label style="display: flex; align-items: center; gap: 8px"><input type="checkbox" checked="{{a.an}}" onChange="{{a.umschalten}}">{{a.name}}</label></sc-for>
+            </fieldset>
+            <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px">
+              <legend class="zt" style="padding: 0; margin-bottom: 6px">Kanal</legend>
+              <sc-for list="{{alarmKanal}}" as="a" hint-placeholder-count="2"><label style="display: flex; align-items: center; gap: 8px"><input type="checkbox" checked="{{a.an}}" onChange="{{a.umschalten}}">{{a.name}}</label></sc-for>
+            </fieldset>
+            <fieldset style="border: 0; margin: 0; padding: 0; flex: 1 1 280px; display: flex; flex-direction: column; gap: 6px">
+              <legend class="zt" style="padding: 0; margin-bottom: 6px">Automatik</legend>
+              <label style="display: flex; align-items: center; gap: 8px; font-weight: 500"><input type="checkbox" role="switch" checked="{{autoDrosseln}}" onChange="{{autoUm}}">Bei Überschreitung automatisch drosseln (Tageslimit pro Person halbieren)</label>
+              <span class="nb">{{autoInfo}}</span>
+            </fieldset>
+          </div>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{tabTechnik}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+          <section class="bx" style="flex: 3 1 440px">
+            <div class="bk"><h2 class="h2">Status</h2><span class="nb">geprüft {{geprueft}}</span><button class="kn" onClick="{{pruefen}}">Jetzt prüfen</button></div>
+            <sc-for list="{{dienste}}" as="d" hint-placeholder-count="7">
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid var(--ln)">
+                <span style="width: 8px; height: 8px; border-radius: 50%; background: {{d.punkt}}; flex: 0 0 auto"></span>
+                <span style="flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span class="mo" style="font-size: 13px">{{d.name}}</span><span class="nb">{{d.info}}</span></span>
+                <span class="mo" style="color: var(--mu)">{{d.ms}}</span>
+                <span style="font-weight: 600; color: {{d.farbe}}; width: 64px; text-align: right">{{d.status}}</span>
+              </div>
+            </sc-for>
+          </section>
+          <section class="bx" style="flex: 2 1 300px">
+            <div class="bk"><h2 class="h2">Uptime</h2><strong class="gz">{{uptime.wert}}</strong></div>
+            <div style="padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+              <div style="display: flex; gap: 2px; height: 26px" role="img" aria-label="{{uptime.aria}}">
+                <sc-for list="{{uptime.tage}}" as="u" hint-placeholder-count="30"><span style="flex: 1; border-radius: 2px; background: {{u.bg}}"></span></sc-for>
+              </div>
+              <span class="nb">{{uptime.info}}</span>
+            </div>
+          </section>
+        </div>
+        <section class="bx">
+          <div class="bk"><h2 class="h2">Fehler aus Sentry – Top 5</h2><span class="nb">{{kiZeitraum}}</span></div>
+          <div style="overflow-x: auto">
+            <table class="tb">
+              <thead><tr><th scope="col" style="width: 46%">Problem</th><th scope="col" class="r">Ereignisse</th><th scope="col" class="r">Betroffene</th><th scope="col">Zuletzt</th><th scope="col">Aufgabe</th></tr></thead>
+              <tbody>
+                <sc-for list="{{sentry}}" as="e" hint-placeholder-count="5">
+                  <tr><td><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">{{e.titel}}</span><span class="mo" style="font-size: 11px; color: var(--mu)">{{e.ort}}</span></span></td><td class="r"><span class="mo" style="color: {{e.farbe}}; font-weight: 600">{{e.anzahl}}</span></td><td class="r"><span class="mo">{{e.nutzer}}</span></td><td><span style="color: var(--mu)">{{e.zuletzt}}</span></td>
+                    <td><sc-if value="{{e.hatTicket}}" hint-placeholder-val="{{ true }}"><a href="Aufgaben.dc.html" class="mo">{{e.ticket}}</a></sc-if><sc-if value="{{e.ohneTicket}}" hint-placeholder-val="{{ false }}"><button class="kn" style="height: 26px; font-size: 12px" onClick="{{e.anlegen}}">Aufgabe anlegen</button></sc-if></td></tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{tabFinanzen}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid var(--ln); border-radius: 8px; background: var(--fl); font-size: 12px">
+          <span style="width: 8px; height: 8px; border-radius: 50%; background: #b45309"></span>
+          <strong style="color: #b45309; font-size: 13px">Bezahlen ist aus (gratis bis 31.8.2027)</strong>
+          <span style="flex: 1 1 200px; color: var(--mu)">Stripe verbunden, aber deaktiviert. Alles außer Ausgaben ist Simulation.</span>
+          <a class="kn" href="https://dashboard.stripe.com" target="_blank" rel="noopener noreferrer" aria-label="Stripe-Dashboard öffnen (externe Seite, neues Fenster)" style="text-decoration: none">Stripe-Dashboard <span aria-hidden="true">↗</span></a>
+        </div>
+        <section class="bx" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr))">
+          <sc-for list="{{finKpis}}" as="k" hint-placeholder-count="4">
+            <div style="padding: 12px 14px; border-right: 1px solid var(--ln); display: flex; flex-direction: column; gap: 4px"><span class="nb">{{k.name}}</span><strong class="gz" style="font-size: 20px">{{k.wert}}</strong><span class="nb">{{k.info}}</span></div>
+          </sc-for>
+        </section>
+        <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+          <section class="bx" style="flex: 3 1 420px">
+            <div class="bk"><h2 class="h2">Ausgaben pro Monat</h2><span class="nb">Spalte rechts: {{kiZeitraum}}</span></div>
+            <div style="overflow-x: auto">
+              <table class="tb">
+                <thead><tr><th scope="col" style="width: 30%">Posten</th><th scope="col">Anbieter / Art</th><th scope="col" class="r">pro Monat</th><th scope="col" class="r">im Zeitraum</th></tr></thead>
+                <tbody>
+                  <sc-for list="{{ausgaben}}" as="a" hint-placeholder-count="9">
+                    <tr><td><span style="font-weight: {{a.gewicht}}">{{a.name}}</span></td><td><span style="color: var(--mu)">{{a.info}}</span></td><td class="r"><span class="mo" style="font-weight: {{a.gewicht}}">{{a.monat}}</span></td><td class="r"><span class="mo" style="font-weight: {{a.gewicht}}">{{a.zeitraum}}</span></td></tr>
+                  </sc-for>
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <section class="bx" style="flex: 2 1 320px">
+            <div class="bk"><h2 class="h2">Forecast-Simulation</h2><span class="nb">ab Sept 2027</span></div>
+            <div style="padding: 14px; display: flex; flex-direction: column; gap: 12px">
+              <label class="lb"><span style="display: flex"><span style="flex: 1">Konten im Sept 2027</span><strong class="mo" style="color: var(--tx)">{{fc.kontenText}}</strong></span><input type="range" min="3000" max="30000" step="500" value="{{fcKonten}}" onChange="{{kontenSchieben}}" style="accent-color: #111"></label>
+              <label class="lb"><span style="display: flex"><span style="flex: 1">zahlende Konten (%)</span><strong class="mo" style="color: var(--tx)">{{fc.pctText}}</strong></span><input type="range" min="0.5" max="15" step="0.5" value="{{fcPct}}" onChange="{{pctSchieben}}" style="accent-color: #111"></label>
+              <span class="nb">Preis {{fc.preis}} und KI-Kosten aus dem Plus-Rechner (KI-Kosten › Mehr Details) · 60 % der Konten aktiv</span>
+              <sc-for list="{{fc.zeilen}}" as="z" hint-placeholder-count="5">
+                <div style="display: flex; padding: 6px 0; border-bottom: 1px solid var(--ln)"><span style="flex: 1">{{z.name}}</span><strong class="mo" style="color: {{z.farbe}}; background: {{z.bg}}; padding: 1px 6px; border-radius: 4px">{{z.wert}}</strong></div>
+              </sc-for>
+            </div>
+          </section>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{hatMehr}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <button class="kn" onClick="{{mehrUm}}" aria-expanded="{{mehrOffen}}">{{mehrText}}</button>
+          <span class="nb">{{mehrInhalt}}</span>
+        </div>
+      </sc-if>
+      <sc-if value="{{mehrOffen}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+          <sc-for list="{{listen}}" as="L" hint-placeholder-count="3">
+            <section class="bx" style="flex: 1 1 260px">
+              <div class="bk"><h2 class="h2">{{L.titel}}</h2><span class="nb">{{L.info}}</span></div>
+              <div style="padding: 10px 14px; display: flex; flex-direction: column; gap: 8px">
+                <sc-for list="{{L.zeilen}}" as="b" hint-placeholder-count="5">
+                  <div style="display: flex; align-items: center; gap: 10px"><span style="width: 110px; font-size: 12px">{{b.name}}</span><span class="sp"><span class="fu" style="width: {{b.breite}}%; background: {{b.bg}}"></span></span><span class="mo" style="min-width: 52px; text-align: right">{{b.wert}}</span></div>
+                </sc-for>
+                <span class="nb">{{L.notiz}}</span>
+              </div>
+            </section>
+          </sc-for>
+        </div>
+
+        <sc-if value="{{tabWachstum}}" hint-placeholder-val="{{ false }}">
+          <section class="bx">
+            <div class="bk"><h2 class="h2">Kohorten: wer kommt wieder?</h2><span class="nb">{{koh.info}}</span></div>
+            <div style="overflow-x: auto">
+              <table class="tb">
+                <thead><tr><th scope="col" style="width: 22%">{{koh.zeile}}</th><th scope="col" class="r">Konten</th><th scope="col" class="r">{{koh.k1}}</th><th scope="col" class="r">{{koh.k2}}</th><th scope="col" class="r">{{koh.k3}}</th><th scope="col" class="r">{{koh.k4}}</th><th scope="col" class="r">{{koh.k5}}</th><th scope="col" class="r">{{koh.k6}}</th></tr></thead>
+                <tbody>
+                  <sc-for list="{{kohorten}}" as="r" hint-placeholder-count="6">
+                    <tr><td><span style="font-weight: 500">{{r.name}}</span></td><td class="r"><span class="mo">{{r.n}}</span></td>
+                      <td class="r" style="background: {{r.c1.bg}}; color: {{r.c1.fg}}"><span class="mo">{{r.c1.t}}</span></td>
+                      <td class="r" style="background: {{r.c2.bg}}; color: {{r.c2.fg}}"><span class="mo">{{r.c2.t}}</span></td>
+                      <td class="r" style="background: {{r.c3.bg}}; color: {{r.c3.fg}}"><span class="mo">{{r.c3.t}}</span></td>
+                      <td class="r" style="background: {{r.c4.bg}}; color: {{r.c4.fg}}"><span class="mo">{{r.c4.t}}</span></td>
+                      <td class="r" style="background: {{r.c5.bg}}; color: {{r.c5.fg}}"><span class="mo">{{r.c5.t}}</span></td>
+                      <td class="r" style="background: {{r.c6.bg}}; color: {{r.c6.fg}}"><span class="mo">{{r.c6.t}}</span></td></tr>
+                  </sc-for>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </sc-if>
+
+        <sc-if value="{{tabKi}}" hint-placeholder-val="{{ false }}">
+          <section class="bx">
+            <div class="bk"><h2 class="h2">Fehlgeschlagene Generierungen</h2><span class="mo" style="color: #b91c1c">{{fehlZahl}}</span></div>
+            <sc-for list="{{fehlListe}}" as="f" hint-placeholder-count="5">
+              <div style="display: flex; gap: 10px; padding: 8px 14px; border-bottom: 1px solid var(--ln); font-size: 12px; align-items: center"><span class="mo" style="color: var(--mu); width: 82px">{{f.zeit}}</span><span style="flex: 1; min-width: 0"><strong style="font-weight: 600">{{f.fn}}</strong> · {{f.grund}}</span><span style="color: {{f.farbe}}; font-weight: 600">{{f.ergebnis}}</span></div>
+            </sc-for>
+          </section>
+          <section class="bx">
+            <div class="bk"><h2 class="h2">Rechner: Lohnt sich Plus?</h2><span class="nb">Plus-Nutzer verbrauchen 4× so viel KI</span></div>
+            <div style="display: flex; flex-wrap: wrap">
+              <div style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 10px; padding: 14px">
+                <label class="lb">Preis pro Monat (€, brutto)<input class="eing" type="number" step="0.5" min="0" value="{{preisEing}}" onChange="{{preisTippen}}"></label>
+                <label class="lb">Anteil zahlende aktive Nutzer (%)<input class="eing" type="number" step="0.5" min="0" max="100" value="{{anteilEing}}" onChange="{{anteilTippen}}"></label>
+                <label class="lb">Ø KI-Kosten pro aktivem Nutzer / Monat (€)<input class="eing" type="number" step="0.01" min="0" value="{{kostenEing}}" onChange="{{kostenTippen}}"></label>
+              </div>
+              <div style="flex: 2 1 360px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border-left: 1px solid var(--ln)">
+                <sc-for list="{{plusWerte}}" as="p" hint-placeholder-count="6">
+                  <div style="padding: 12px 14px; border-right: 1px solid var(--ln); border-bottom: 1px solid var(--ln); display: flex; flex-direction: column; gap: 4px; background: {{p.bg}}"><span style="font-size: 12px; color: {{p.mu}}">{{p.name}}</span><strong style="font: 700 20px 'Inter Tight', sans-serif; color: {{p.fg}}">{{p.wert}}</strong><span style="font-size: 12px; color: {{p.mu}}">{{p.info}}</span></div>
+                </sc-for>
+              </div>
+            </div>
+          </section>
+        </sc-if>
+
+        <sc-if value="{{tabTechnik}}" hint-placeholder-val="{{ false }}">
+          <section class="bx">
+            <div class="bk"><h2 class="h2">Warteschlange</h2><span class="nb">14 wartend · 3 laufend · <span style="color: #b91c1c">2 fehlgeschlagen (24 h)</span> · Ø 48 s</span></div>
+            <sc-for list="{{jobs}}" as="j" hint-placeholder-count="4"><div style="display: flex; gap: 10px; padding: 8px 14px; font-size: 12px; border-bottom: 1px solid var(--ln)"><span style="flex: 1">{{j.name}}</span><span class="mo" style="color: var(--mu)">{{j.werte}}</span></div></sc-for>
+          </section>
+          <section class="bx">
+            <div class="bk"><h2 class="h2">Letzte Deploys</h2><span class="nb">{{deployInfo}}</span><a href="Releases.dc.html" style="font-size: 12px">Releases</a></div>
+            <div style="overflow-x: auto">
+              <table class="tb">
+                <thead><tr><th scope="col" style="width: 22%">Version</th><th scope="col">Zeit</th><th scope="col">PR</th><th scope="col">Inhalt</th><th scope="col">Status</th></tr></thead>
+                <tbody>
+                  <sc-for list="{{deploys}}" as="d" hint-placeholder-count="5">
+                    <tr><td><span class="mo">{{d.version}}</span></td><td><span style="color: var(--mu)">{{d.zeit}}</span></td><td><span class="mo">{{d.pr}}</span></td><td><span>{{d.inhalt}}</span></td><td><span style="font-weight: 600; color: {{d.farbe}}">{{d.status}}</span></td></tr>
+                  </sc-for>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </sc-if>
+      </sc-if>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { dunkel: false, tab: 'ueber', zr: 1, stand: 'heute 11:40', geprueft: 'vor 2 Min', budget: '45', warn: '85', preis: '6.99', anteil: '5', kosten: '0.08', fcKonten: 12000, fcPct: 4, tickets: {}, mehr: {}, alleKpis: false, limits: {}, gedrosselt: {}, alarm: { alex: true, jonas: true }, kanal: { bugs: true, mail: false }, auto: true };
+  }
+  renderVals() {
+    const s = this.state, pi = s.zr, dk = s.dunkel;
+    const ink = dk ? '#f2f2ec' : '#111111', grau = dk ? '#6b6b63' : '#a3a399', netzF = dk ? '#2c2c29' : '#e4e4dc';
+    const zahl = (v, d = 0) => v.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const eur = (v, d = 2) => zahl(v, d) + ' €';
+    const num = (x) => { const n = parseFloat(String(x).replace(',', '.')); return isNaN(n) ? 0 : n; };
+    const P = [
+      { k: '7 T', n: 7, f: 1, tage: 7, x: ['Do 10.12.', 'So 13.12.', 'heute'], vgl: 'Vorwoche', lang: 'letzte 7 Tage' },
+      { k: '30 T', n: 30, f: 3.95, tage: 30, x: ['17.11.', '1.12.', 'heute'], vgl: 'Vormonat', lang: 'letzte 30 Tage' },
+      { k: '90 T', n: 13, f: 8.2, tage: 90, x: ['KW 39', 'KW 45', 'KW 51'], vgl: 'Quartal davor', lang: 'letzte 90 Tage (je Woche)' },
+      { k: '12 M', n: 12, f: 17.5, tage: 365, x: ['Jän', 'Jul', 'Dez'], vgl: 'Plan', lang: 'letzte 12 Monate (je Monat)' },
+    ];
+    const p = P[pi];
+    const welle = (n, a, b, w, seed) => Array.from({ length: n }, (_, i) => { const t = n === 1 ? 1 : i / (n - 1); return Math.max(0, a + (b - a) * Math.pow(t, 1.4) + w * Math.sin(i * 1.9 + seed) + w * 0.5 * Math.cos(i * 0.7 + seed * 2)); });
+    const W = 600, H = 160, oben = 10, unten = 150;
+    const nett = (m) => { const e = Math.pow(10, Math.floor(Math.log10(m || 1))); return Math.ceil(m / e * 2) / 2 * e; };
+    const yv = (v, mx) => unten - v / mx * (unten - oben);
+    const diagramm = (o) => {
+      const alle = [...o.werte, ...(o.vgl || []), o.grenze || 0];
+      const mx = nett(Math.max(...alle));
+      const n = o.werte.length, xp = (i) => (n === 1 ? W : i / (n - 1) * W);
+      const pkt = (arr) => arr.map((v, i) => xp(i).toFixed(1) + ',' + yv(v, mx).toFixed(1)).join(' ');
+      const d = { ...o, ink, grau, netzFarbe: netzF, x0: p.x[0], x1: p.x[1], x2: p.x[2], linie: '', vgl: '', flaeche: '', balken: '', rot: '', hi: '', grenze: '', summe: o.summe || '' };
+      d.leg = o.art === 'linie' ? [{ name: o.l1, w: 14, h: 2, bg: ink, rand: '0' }, { name: o.l2, w: 14, h: 0, bg: 'transparent', rand: '2px dashed ' + grau }] : [{ name: o.l1, w: 10, h: 10, bg: ink, rand: '0' }, { name: o.l2, w: 10, h: 10, bg: o.f2, rand: '0' }];
+      d.netz = [0, 0.5, 1].map((t) => { const y = (unten - t * (unten - oben)).toFixed(1); return `M0 ${y}H${W}`; }).join('');
+      d.gitter = [0, 0.5, 1].map((t) => ({ y: unten - t * (unten - oben), txt: o.fmt(mx * t) }));
+      if (o.art === 'linie') {
+        d.linie = pkt(o.werte); d.flaeche = `0,${unten} ${d.linie} ${W},${unten}`;
+        if (o.vgl) d.vgl = pkt(o.vgl);
+        const lx = xp(n - 1) - 4, ly = yv(o.werte[n - 1], mx) - 4; d.hi = `M${lx} ${ly}h8v8h-8Z`;
+      } else {
+        const bw = W / n; let a = '', r = '';
+        o.werte.forEach((v, i) => { const x = i * bw + bw * 0.18, w = bw * 0.64, y = yv(v, mx); const st = `M${x.toFixed(1)} ${unten}V${y.toFixed(1)}H${(x + w).toFixed(1)}V${unten}Z`; if (o.grenze && v > o.grenze) r += st; else a += st; });
+        d.balken = a; d.rot = r;
+        if (o.grenze) { const g = yv(o.grenze, mx).toFixed(1); d.grenze = `M0 ${g}H${W}`; }
+      }
+      return d;
+    };
+    const ganz = (v) => zahl(Math.round(v));
+    const tabsDef = [['ueber', 'Überblick'], ['wachstum', 'Wachstum & Nutzung'], ['ki', 'KI-Kosten'], ['technik', 'Technik'], ['finanzen', 'Finanzen']];
+
+    // Überblick
+    const nsW = [612, 571, 448, 236][pi];
+    const nsReihe = welle(p.n, [520, 380, 120, 0][pi], nsW, [22, 30, 20, 25][pi], 1);
+    const nsDiagramm = [diagramm({ art: 'linie', werte: nsReihe, vgl: nsReihe.map((v, i) => v * 0.82 + 8 * Math.sin(i)), fmt: ganz, titel: 'Verlauf · ' + p.lang, flex: '2 1 380px', l1: 'aktuell', l2: p.vgl, aria: 'Verlauf North Star Metric' })];
+    const kDef = [
+      ['Konten gesamt', ['2.904', '2.904', '2.904', '2.904'], ['+287', '+1.120', '+2.150', '+2.904'], 1, 'Stand heute, inkl. Schul-Konten', [2617, 1784, 754, 0]],
+      ['DAU / WAU / MAU', ['340 / 1.210 / 2.050', '340 / 1.210 / 2.050', '340 / 1.210 / 2.050', '340 / 1.210 / 2.050'], ['+8 %', '+19 %', '+64 %', 'neu'], 1, 'Stickiness DAU/MAU 17 %', [290, 210, 90, 0]],
+      ['Neue Registrierungen', ['287', '1.120', '2.150', '2.904'], ['+12 %', '+21 %', '+48 %', 'neu'], 1, '41 heute', [30, 20, 60, 20]],
+      ['Retention W4', ['31 %', '29 %', '27 %', '24 %'], ['+2 Pp', '+3 Pp', '+5 Pp', 'neu'], 1, 'Anteil aktiv in Woche 4', [27, 24, 18, 10]],
+      ['Lernseiten gebaut', ['420', '1.690', '4.310', '9.820'], ['+19 %', '+24 %', '+71 %', 'neu'], 1, 'Ø 2,1 Cent KI pro Seite', [45, 40, 150, 50]],
+      ['Übungen beantwortet', ['18.400', '71.200', '162.500', '388.000'], ['+16 %', '+27 %', '+80 %', 'neu'], 1, 'Ø 15 pro aktivem Konto', [2100, 1900, 5000, 3000]],
+      ['KI-Kosten / aktivem Nutzer', ['3,2 Cent', '7,4 Cent', '15,3 Cent', '32,6 Cent'], ['+9 %', '+6 %', '+4 %', 'neu'], 2, 'KI-Kosten im Zeitraum ÷ aktive Konten', [2.6, 6.5, 13, 20]],
+      ['Upload → erste Übung', ['6,8 min', '6,0 min', '7,1 min', '9,4 min'], ['+0,8 min', '−0,9 min', '−2,1 min', 'neu'], pi === 0 ? 0 : 1, 'Median, ohne PDFs über 20 MB', [6, 7, 9, 14]],
+    ];
+    const spark = (w) => { const mx = Math.max(...w), mn = Math.min(...w); return w.map((v, i) => `${(i / (w.length - 1) * 100).toFixed(1)},${(21 - (v - mn) / ((mx - mn) || 1) * 18).toFixed(1)}`).join(' '); };
+    const kpis = kDef.map((k, i) => { const gut = k[3] !== 0, neutral = k[3] === 2; const end = parseFloat(k[1][pi].replace(/\./g, '').replace(',', '.')) || 300; return { name: k[0], wert: k[1][pi], trend: k[2][pi], info: k[4], tf: neutral ? 'var(--mu)' : gut ? (dk ? '#c6f432' : '#3f6212') : '#b91c1c', linie: gut ? ink : '#b91c1c', punkte: spark(welle(Math.max(p.n, 7), k[5][pi], end, end * 0.05, i + 2)) }; });
+
+    // Wachstum
+    const aktEnde = [340, 340, 1210, 2050][pi], aktStart = [300, 230, 640, 40][pi];
+    const akt = welle(p.n, aktStart, aktEnde, aktEnde * 0.04, 3);
+    const regEnde = [41, 45, 300, 520][pi], regStart = [33, 22, 90, 30][pi];
+    const reg = welle(p.n, regStart, regEnde, regEnde * 0.12, 5);
+    const aktName = ['Aktive Nutzer pro Tag', 'Aktive Nutzer pro Tag', 'Aktive Nutzer pro Woche', 'Aktive Nutzer pro Monat'][pi];
+    const regD = diagramm({ art: 'balken', werte: reg, fmt: ganz, titel: 'Registrierungen', summe: ['287', '1.120', '2.150', '2.904'][pi], flex: '1 1 360px', f2: '#c6f432', l1: 'neue Konten', l2: 'heute hervorgehoben', aria: 'Balkendiagramm Registrierungen' });
+    const rb = W / reg.length, rx = (reg.length - 1) * rb + rb * 0.18, rmx = nett(Math.max(...reg));
+    regD.hi = `M${rx.toFixed(1)} ${unten}V${yv(reg[reg.length - 1], rmx).toFixed(1)}H${(rx + rb * 0.64).toFixed(1)}V${unten}Z`;
+    const wDiagramme = [diagramm({ art: 'linie', werte: akt, vgl: akt.map((v, i) => v * 0.78 + 6 * Math.cos(i)), fmt: ganz, titel: aktName, summe: zahl(aktEnde), flex: '1 1 360px', l1: 'aktuell', l2: p.vgl, aria: 'Liniendiagramm aktive Nutzer' }), regD];
+    const start = [287, 1120, 2150, 2904][pi];
+    const quote = [1, 0.86, 0.61, 0.52, 0.44, 0.29 * [1.03, 1, 0.96, 0.9][pi]];
+    const tNamen = ['Registriert', 'Fach gewählt', 'Stoff hochgeladen', 'Lernseite gebaut', 'Erste Übung', 'Nach 7 Tagen wieder da'];
+    const abfall = quote.map((q, i) => (i ? (quote[i - 1] - q) / quote[i - 1] : 0));
+    const maxAb = Math.max(...abfall), maxI = abfall.indexOf(maxAb);
+    const trichter = tNamen.map((n, i) => ({ name: n, anzahl: zahl(Math.round(start * quote[i])), pct: Math.round(quote[i] * 100) + ' %', breite: quote[i] * 100, bg: i === 5 ? '#c6f432' : ink, abbruch: i ? '−' + Math.round(abfall[i] * 100) + ' %' : 'Abbruch', abFarbe: i === maxI ? '#b91c1c' : 'var(--mu)' }));
+    const trichterHinweis = `Größter Abbruch: ${tNamen[maxI - 1]} → ${tNamen[maxI]} (−${Math.round(maxAb * 100)} %)`;
+    const dauerW = [[18, 34, 27, 14, 7], [20, 36, 26, 12, 6], [17, 33, 27, 15, 8], [13, 29, 28, 19, 11]][pi];
+    const dauerL = { titel: 'Upload bis erste Übung', info: 'Median ' + ['6,8 min', '6 min', '7,1 min', '9,4 min'][pi], notiz: 'Ziel: 80 % unter 10 Minuten. Lange Wartezeiten fast nur bei PDFs über 20 MB (PRE-138).', zeilen: ['< 2 min', '2–5 min', '5–10 min', '10–30 min', '> 30 min'].map((n, i) => ({ name: n, wert: dauerW[i] + ' %', breite: dauerW[i] / 40 * 100, bg: i === 4 ? '#b91c1c' : ink })) };
+    const kohZeilen = [['KW 45', 'KW 46', 'KW 47', 'KW 48', 'KW 49', 'KW 50'], ['KW 45', 'KW 46', 'KW 47', 'KW 48', 'KW 49', 'KW 50'], ['KW 36', 'KW 39', 'KW 42', 'KW 45', 'KW 48', 'KW 50'], ['Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov']][pi];
+    const kohN = [[198, 214, 236, 251, 266, 287], [198, 214, 236, 251, 266, 287], [72, 110, 160, 198, 251, 287], [90, 140, 310, 640, 720, 680]][pi];
+    const zelle = (v) => { if (v === null) return { t: '–', bg: 'transparent', fg: 'var(--mu)' }; const a = Math.min(0.92, v / 68); return { t: v + ' %', bg: dk ? `rgba(242,242,236,${a.toFixed(2)})` : `rgba(17,17,17,${a.toFixed(2)})`, fg: dk ? (a > 0.35 ? '#111' : '#f2f2ec') : (a > 0.55 ? '#f2f2ec' : '#111') }; };
+    const kohorten = kohZeilen.map((name, r) => { const o = { name, n: kohN[r] }; const w1 = 56 + r * 1.6 - pi * 2; for (let c = 0; c < 6; c++) o['c' + (c + 1)] = zelle(c > 5 - r ? null : Math.round(w1 * Math.pow(0.86, c) - c * 1.2)); return o; });
+    const koh = pi === 3 ? { zeile: 'Registriert im Monat', k1: 'M1', k2: 'M2', k3: 'M3', k4: 'M4', k5: 'M5', k6: 'M6', info: 'Anteil aktiv im Monat nach Registrierung' } : { zeile: 'Registrierungswoche', k1: 'W1', k2: 'W2', k3: 'W3', k4: 'W4', k5: 'W5', k6: 'W6', info: 'Anteil aktiv in Woche 1–6 nach Registrierung' };
+    const liste = (titel, info, daten, fmt, hiErster, notiz) => { const mx = Math.max(...daten.map((d) => d[1])); return { titel, info, notiz: notiz || '', zeilen: daten.map((d, i) => ({ name: d[0], wert: fmt(d[1]), breite: d[1] / mx * 100, bg: hiErster && i === 0 ? '#c6f432' : ink })) }; };
+    const f = p.f;
+    const balkenListen = [
+      liste('Top-Funktionen', 'Nutzungen', [['Lernseite lesen', 9800 * f], ['Übungen', 4100 * f], ['Tutor-Fragen', 2588 * f], ['Lernseite bauen', 420 * f], ['Karteikarten', 380 * f], ['Probe-Matura', 38 * f]], ganz, true),
+      liste('Geräte', 'Anteil Sitzungen', [['Handy', 71 - pi], ['Computer', 24 + pi], ['Tablet', 5]], (v) => v + ' %', false),
+      liste('Quellen', 'Anteil neue Konten', [['Google', 31 - pi], ['Instagram', 24], ['TikTok', 19 + pi], ['direkt', 14 - pi], ['Schule', 12 + pi]], (v) => v + ' %', false, 'Quelle PostHog · nur Personen mit Zustimmung, nie unter 14'),
+    ];
+
+    // KI-Kosten
+    const fDef = [['Lernseite bauen', 420, 2.1, 'g', '18 s / 41 s', 2.8, [264, 41, 58, null]], ['Übungen erzeugen', 1450, 0.8, 's', '3,1 s / 7,9 s', 0.4, [14, 22, 35, null]], ['Tutor', 2588, 0.4, 's', '2,4 s / 6,2 s', 0.6, [10, 18, 44, null]], ['Probe-Matura', 38, 6.5, 'g', '52 s / 95 s', 1.9, [9, 15, 120, null]], ['Podcast / Stimme', 52, 4.8, 'e', '24 s / 48 s', 3.4, [-5, 12, 30, null]], ['Bilder prüfen', 820, 0.3, 's', '1,2 s / 3,0 s', 0.2, [4, 9, 16, null]]];
+    const fRoh = fDef.map((d) => ({ d, auf: d[1] * f, sum: d[1] * f * d[2] / 100 }));
+    const kiGesamt = fRoh.reduce((a, x) => a + x.sum, 0);
+    const maxSum = Math.max(...fRoh.map((x) => x.sum));
+    const funktionen = fRoh.map(({ d, auf, sum }) => { const t = d[6][pi]; return { name: d[0], aufrufe: ganz(auf), schnitt: zahl(d[2], 1) + ' Cent', summe: eur(sum), anteil: Math.round(sum / kiGesamt * 100) + ' %', breite: sum / maxSum * 100, bg: sum === maxSum ? '#c6f432' : ink, trend: t === null ? 'neu' : (t > 0 ? '+' : '−') + Math.abs(t) + ' %', tf: t !== null && t > 50 ? '#b91c1c' : 'var(--mu)', zeit: d[4], fehler: zahl(d[5], 1) + ' %', ff: d[5] >= 2.5 ? '#b91c1c' : 'var(--tx)' }; });
+    const mDef = { g: ['Großes Modell', 'Lernseite bauen, Probe-Matura · Claude, ausführlich'], s: ['Schnelles Modell', 'Übungen, Tutor, Bilder prüfen · Claude, kurz'], e: ['ElevenLabs Stimme', 'Podcast / Vorlesen'] };
+    const mSum = { g: 0, s: 0, e: 0 }; fRoh.forEach((x) => { mSum[x.d[3]] += x.sum; });
+    const mMax = Math.max(...Object.values(mSum));
+    const modelleL = { titel: 'Kosten pro Modell', info: p.lang, notiz: Object.keys(mDef).map((k) => mDef[k][0] + ': ' + mDef[k][1]).join(' · '), zeilen: Object.keys(mDef).map((k) => ({ name: mDef[k][0], wert: eur(mSum[k]) + ' · ' + Math.round(mSum[k] / kiGesamt * 100) + ' %', breite: mSum[k] / mMax * 100, bg: ink })) };
+    const budgetW = Math.max(1, num(s.budget)), warnW = Math.min(100, Math.max(1, num(s.warn)));
+    const pct = 38.2 / budgetW * 100, pctR = Math.round(pct);
+    const budget = { pct: pctR + ' %', zahl: pctR, breite: Math.min(100, pct), warnPos: warnW, warnung: pctR >= warnW, farbe: pctR >= 100 ? '#b91c1c' : pctR >= warnW ? '#b45309' : ink, meldung: pctR >= 100 ? `Budget überschritten um ${eur(38.2 - budgetW)}. Teure Funktionen drosseln oder Budget anheben.` : `Warnung: ${pctR} % verbraucht (Schwelle ${warnW} %). Noch ${eur(budgetW - 38.2)} übrig. Treiber: Lernseite bauen.` };
+    const tagesGrenze = [budgetW / 7, budgetW / 7, budgetW, budgetW * 4.33][pi];
+    const kReihe = welle(p.n, kiGesamt / p.n * 0.55, kiGesamt / p.n * 1.35, kiGesamt / p.n * 0.15, 7);
+    if (pi === 0) kReihe[4] = 9.1;
+    const kDiagramm = [diagramm({ art: 'balken', werte: kReihe, grenze: tagesGrenze, fmt: (v) => eur(v, 0), titel: ['KI-Kosten pro Tag', 'KI-Kosten pro Tag', 'KI-Kosten pro Woche', 'KI-Kosten pro Monat'][pi], summe: eur(kiGesamt), flex: '2 1 420px', f2: '#b91c1c', l1: 'im Budget', l2: 'über anteiligem Budget (Linie)', aria: 'Balkendiagramm KI-Kosten' })];
+    const fehlZahl = [23, 88, 190, 410][pi] + ' im Zeitraum';
+    const fehlListe = [['heute 10:52', 'Lernseite bauen', 'PDF über 20 MB, Zeitüberschreitung', 'fehlgeschlagen', 1], ['heute 09:17', 'Podcast / Stimme', 'Stimme: Rate-Limit erreicht', 'erneut ok', 0], ['heute 08:40', 'Lernseite bauen', 'Upload abgebrochen (PRE-138)', 'fehlgeschlagen', 1], ['gestern 21:05', 'Probe-Matura', 'Antwort unvollständig', 'erneut ok', 0], ['gestern 19:33', 'Übungen erzeugen', 'Inhaltsfilter: kein Lernstoff erkannt', 'abgelehnt', 0]].map((x) => ({ zeit: x[0], fn: x[1], grund: x[2], ergebnis: x[3], farbe: x[4] ? '#b91c1c' : 'var(--mu)' }));
+    const preis = num(s.preis), anteil = num(s.anteil), kost = num(s.kosten), mau = 2050, fix = 140.1;
+    const netto = preis / 1.2, gebuehr = preis * 0.015 + 0.25, db = netto - gebuehr - kost * 4;
+    const kostenAlle = fix + mau * kost;
+    const be = db > 0 ? Math.ceil(kostenAlle / db) : null;
+    const abos = Math.round(mau * anteil / 100), erg = abos * db - kostenAlle;
+    const pw = (name, wert, info, hi, rot) => ({ name, wert, info, bg: hi ? '#c6f432' : 'transparent', fg: rot ? '#b91c1c' : (hi ? '#111' : 'var(--tx)'), mu: hi ? '#3a3a36' : 'var(--mu)' });
+    const plusWerte = [
+      pw('Netto pro Abo', eur(netto), 'nach 20 % USt'),
+      pw('Zahlungsgebühr', '−' + eur(gebuehr), 'Stripe ca. 1,5 % + 0,25 €'),
+      pw('Deckungsbeitrag pro Abo', eur(db), 'minus KI eines Plus-Nutzers', true, db <= 0),
+      pw('Break-even', be === null ? 'nie' : zahl(be) + ' Abos', `deckt Fixkosten ${eur(fix, 0)} + KI aller ${zahl(mau)} aktiven`, false, be === null),
+      pw('Abos bei ' + zahl(anteil, 1) + ' %', zahl(abos), 'von ' + zahl(mau) + ' aktiven Nutzern'),
+      pw('Ergebnis pro Monat', (erg < 0 ? '−' : '+') + eur(Math.abs(erg)), erg < 0 ? 'noch Verlust' : 'trägt sich', erg >= 0, erg < 0),
+    ];
+
+    // KI-Budget mit Grenzen (Tageslimits pro Funktion, Warnung ab 80 %)
+    const gDef = [['lern', 'Lernseiten bauen', 2.76, 3, [2.1, 2.4, 1.9, 2.6, 2.9, 2.3]], ['tutor', 'KI-Tutor', 1.08, 1.8, [1.3, 1.5, 1.2, 1.6, 1.4, 1.1]], ['warum', 'Erklärungen „Warum falsch?“', 0.33, 0.6, [0.3, 0.4, 0.35, 0.42, 0.38, 0.29]], ['podcast', 'Podcast / Hörfassung', 0.41, 0.6, [0.5, 0.3, 0.55, 0.48, 0.6, 0.35]], ['web', 'Tutor-Websuche', 0.21, 0.4, [0.12, 0.18, 0.15, 0.2, 0.22, 0.17]]];
+    const wer = [['alex', 'Alex Hoebe'], ['jonas', 'Jonas Leitner']], kanaele = [['bugs', '#bugs'], ['mail', 'Mail']];
+    const werAn = wer.filter((w) => s.alarm[w[0]]).map((w) => w[1].split(' ')[0]), kanalAn = kanaele.filter((k) => s.kanal[k[0]]).map((k) => k[1]);
+    const alarmZiel = werAn.length && kanalAn.length ? `Alarm an ${werAn.join(', ')} über ${kanalAn.join(' + ')}` : 'kein Alarm eingestellt';
+    const okF = dk ? '#c6f432' : '#3f6212';
+    let limSumme = 0, heuteSumme = 0;
+    const gZeilen = gDef.map(([id, name, heute, std, vor]) => {
+      const lRoh = s.limits[id] !== undefined ? s.limits[id] : String(std), lim = Math.max(0.01, num(lRoh));
+      limSumme += lim; heuteSumme += heute;
+      const pz = Math.round(heute / lim * 100), voll = pz >= 100, warn = pz >= 80 && !voll;
+      const hand = s.gedrosselt[id], gedr = hand !== undefined ? hand : voll && s.auto;
+      const farbe = voll ? '#b91c1c' : warn ? '#b45309' : ink;
+      const mx = Math.max(lim, heute, ...vor) * 1.1, bh = (v) => Math.max(1, v / mx * 20);
+      const bar = (v, i) => `M${i * 12 + 2} 22V${(22 - bh(v)).toFixed(1)}h8V22Z`;
+      const ly = (22 - bh(lim)).toFixed(1);
+      return {
+        name, heute: eur(heute), limit: lRoh, limitAria: 'Tageslimit ' + name + ' in Euro', pct: pz + ' %', breite: Math.min(100, pz), farbe, grau: dk ? '#4a4a45' : '#c9c9c0',
+        vorher: vor.map(bar).join(''), heuteBalken: bar(heute, 6), limitLinie: `M0 ${ly}H84`, aria: `Kosten letzte 7 Tage, heute ${eur(heute)}`,
+        punkt: gedr || voll ? '#b91c1c' : warn ? '#b45309' : okF, textFarbe: voll || gedr ? '#b91c1c' : warn ? '#b45309' : 'var(--tx)',
+        zustand: gedr ? 'Gedrosselt' : voll ? 'Grenze erreicht' : warn ? 'Warnung' : 'ok',
+        hinweis: gedr ? 'Pro Person halbes Tageslimit bis 24:00' + (hand === undefined ? ' (automatisch)' : '') : voll ? 'Grenze erreicht · ' + alarmZiel : warn ? `Warnung: ${pz} % des Tageslimits seit 10:41 · ${alarmZiel}` : 'Ø 7 Tage ' + eur(vor.reduce((a, b) => a + b, 0) / 6),
+        hinweisFarbe: warn ? '#b45309' : voll || gedr ? '#b91c1c' : 'var(--mu)',
+        zeigeKnopf: pz >= 80 || gedr, knopf: gedr ? 'Drosselung aufheben' : 'Funktion drosseln',
+        drosseln: () => this.setState({ gedrosselt: { ...this.state.gedrosselt, [id]: !gedr } }),
+        limitTippen: (e) => this.setState({ limits: { ...this.state.limits, [id]: e.target.value } }),
+      };
+    });
+    const proWoche = limSumme * 7, ueber = proWoche > budgetW;
+    const grenzen = {
+      info: `heute bis ${s.stand.replace('heute ', '')} · ${eur(heuteSumme)} von ${eur(limSumme)} · Warnung ab 80 %`, zeilen: gZeilen,
+      woche: `Tageslimits zusammen ${eur(limSumme)} → ${eur(proWoche)} pro Woche · Wochenbudget oben ${eur(budgetW, 0)}` + (ueber ? ': liegt darüber, Limits senken oder Budget anheben.' : ': passt ins Budget.'),
+      wocheFarbe: ueber ? '#b45309' : 'var(--mu)',
+    };
+    const alarmWer = wer.map(([id, name]) => ({ name, an: !!s.alarm[id], umschalten: () => this.setState({ alarm: { ...this.state.alarm, [id]: !this.state.alarm[id] } }) }));
+    const alarmKanal = kanaele.map(([id, name]) => ({ name, an: !!s.kanal[id], umschalten: () => this.setState({ kanal: { ...this.state.kanal, [id]: !this.state.kanal[id] } }) }));
+    const autoInfo = s.auto ? 'An: Erreicht eine Funktion 100 %, bekommt jede Person für diese Funktion bis 24:00 nur noch das halbe Tageslimit. ' + alarmZiel + '.' : 'Aus: Bei 100 % gibt es nur den Alarm, gedrosselt wird von Hand.';
+
+    // Technik
+    const ok = { punkt: dk ? '#c6f432' : '#3f6212', farbe: 'var(--tx)', status: 'Läuft' }, warnS = { punkt: '#b45309', farbe: '#b45309', status: 'Langsam' };
+    const dienste = [['prepped.at', 'Next.js 16 · Docker + Caddy · Auto-Update alle 2 Min', '182 ms', ok], ['sacrecoeur.prepped.at', 'Schul-Instanz · gleiche Version', '205 ms', ok], ['team.prepped.at', 'HQ · eigenes Login, eigene Datenbank', '140 ms', ok], ['Datenbank', 'Postgres · Drizzle, RLS · 38 Verbindungen', '6 ms', ok], ['Worker / Hintergrund-Jobs', '3 Worker · PDF-Jobs brauchen bis 4 Min', '48 s', warnS], ['Mail-Versand', '1.284 Mails in 24 h · Zustellrate 99,2 %', '1,1 s', ok], ['Backups', 'letztes Backup heute 03:00 ok · 7 täglich + 4 wöchentlich', '03:00', ok]].map((d) => ({ name: d[0], info: d[1], ms: d[2], ...d[3] }));
+    const upAus = [[], [16], [5], [3, 10]][pi];
+    const uptime = { wert: ['100 %', '99,96 %', '99,93 %', '99,89 %'][pi], aria: 'Uptime-Verlauf', info: ['Keine Ausfälle in den letzten 7 Tagen.', '1 Vorfall: 2.12. 17 Min nicht erreichbar (Update hing).', '1 Vorfall in KW 44 (Server-Neustart, 41 Min).', '2 Vorfälle: März (DNS) und Okt (Server-Neustart).'][pi], tage: Array.from({ length: p.n }, (_, i) => ({ bg: upAus.includes(i) ? '#b45309' : ink })) };
+    const jobs = [['PDF zerlegen', '9 wartend · 1 läuft'], ['Lernseite bauen', '3 wartend · 1 läuft'], ['Podcast vertonen', '2 wartend · 1 läuft'], ['Mails', '0 wartend']].map((j) => ({ name: j[0], werte: j[1] }));
+    const speicherL = { titel: 'Speicher', info: 'belegt', notiz: 'Uploads bleiben verschlüsselt und sind im HQ nie einsehbar.', zeilen: [['Uploads', 38, 160, 'GB'], ['Datenbank', 4.2, 40, 'GB'], ['Backups', 61, 250, 'GB']].map((m) => ({ name: m[0], wert: `${zahl(m[1], m[1] % 1 ? 1 : 0)} von ${m[2]} ${m[3]}`, breite: m[1] / m[2] * 100, bg: ink })) };
+    const sDef = [['PDF-Upload abgebrochen (Datei über 20 MB)', 'upload/route.ts · prepped.at', 214, 61, 'vor 4 Min', 'PRE-138'], ['Tutor: Zeitüberschreitung bei Antwort', 'tutor/stream.ts', 61, 40, 'vor 22 Min', ''], ['TypeError in Karteikarten-Ansicht (iOS 17)', 'karteikarten/Deck.tsx', 38, 19, 'vor 1 Std', ''], ['Passkey-Anmeldung abgebrochen (Safari)', 'auth/passkey.ts', 22, 17, 'heute 08:02', ''], ['Mail-Webhook 429 Too Many Requests', 'jobs/mail.ts · Worker', 9, 0, 'gestern', '']];
+    const sentry = sDef.map((e, i) => { const t = e[5] || s.tickets[i] || ''; return { titel: e[0], ort: e[1], anzahl: ganz(e[2] * f * (i === 0 ? 0.8 : 1)), nutzer: ganz(e[3] * Math.sqrt(f)), zuletzt: e[4], farbe: i === 0 ? '#b91c1c' : 'var(--tx)', ticket: t, hatTicket: !!t, ohneTicket: !t, anlegen: () => this.setState({ tickets: { ...this.state.tickets, [i]: 'PRE-' + (151 + Object.keys(this.state.tickets).length) } }) }; });
+    const deploys = [['v2026.12.16.2', 'heute 07:02', '#412', 'Hinweis bei zu großen PDFs', 'Live', 0], ['v2026.12.15.4', 'gestern 18:40', '#409', 'Tutor-Limit pro Woche einstellbar', 'Live', 0], ['v2026.12.15.3', 'gestern 18:10', '#408', 'Neues Upload-Verfahren', 'Zurückgerollt', 1], ['v2026.12.14.1', 'Mo 10:22', '#404', 'Karteikarten: Wischen auf iOS', 'Live', 0], ['v2026.12.12.2', 'Sa 12.12. 09:15', '#401', 'Datenexport (DSGVO) im Admin', 'Live', 0]].map((d) => ({ version: d[0], zeit: d[1], pr: d[2], inhalt: d[3], status: d[4], farbe: d[5] ? '#b91c1c' : 'var(--tx)' }));
+
+    // Finanzen
+    const aDef = [['Server', '2 Maschinen, Docker + Caddy', 46.4], ['Backup-Speicher', 'Objektspeicher, 250 GB', 6.9], ['KI', 'Anthropic + ElevenLabs, nutzungsabhängig', null], ['Mail-Versand', 'Transaktions-Mails', 15], ['Domains', 'prepped.at + 3 weitere', 3.2], ['Sentry', 'Team-Plan', 26], ['PostHog', 'Gratis-Kontingent', 0], ['Buffer', 'Social-Planung', 15], ['Google Workspace', '4 Plätze', 27.6]];
+    const kiMonat = kiGesamt / f * 3.95;
+    const ausgabenRoh = aDef.map((a) => ({ name: a[0], info: a[1], m: a[2] === null ? kiMonat : a[2], z: a[2] === null ? kiGesamt : a[2] * p.tage / 30 }));
+    const sumM = ausgabenRoh.reduce((x, a) => x + a.m, 0), sumZ = ausgabenRoh.reduce((x, a) => x + a.z, 0);
+    const ausgaben = [...ausgabenRoh.map((a) => ({ name: a.name, info: a.info, monat: eur(a.m), zeitraum: eur(a.z), gewicht: 400 })), { name: 'Summe', info: '', monat: eur(sumM), zeitraum: eur(sumZ), gewicht: 700 }];
+    const finKpis = [{ name: 'MRR', wert: '0 €', info: 'Bezahlen aus' }, { name: 'Zahlende Konten', wert: '0', info: 'Plus-Abo 6,99 € geplant' }, { name: 'Ausgaben pro Monat', wert: eur(sumM, 0), info: 'davon KI ' + eur(kiMonat, 0) }, { name: 'Ausgaben ' + p.k, wert: eur(sumZ, 0), info: p.lang }];
+    const fk = s.fcKonten, fp = s.fcPct, fAbos = Math.round(fk * fp / 100), mrr = fAbos * preis, fAktiv = fk * 0.6;
+    const fKosten = fix + fk * 0.01 + fAktiv * kost + fAbos * (gebuehr + kost * 3);
+    const fErg = mrr / 1.2 - fKosten;
+    const zl = (name, wert, hi, rot) => ({ name, wert, bg: hi ? '#c6f432' : 'transparent', farbe: rot ? '#b91c1c' : (hi ? '#111' : 'var(--tx)') });
+    const fc = { kontenText: zahl(fk), pctText: zahl(fp, 1) + ' %', preis: eur(preis), zeilen: [zl('Zahlende Konten', zahl(fAbos)), zl('Erwarteter MRR (brutto)', eur(mrr)), zl('ARR', eur(mrr * 12, 0)), zl('Kosten pro Monat', eur(fKosten)), zl('Ergebnis pro Monat (netto)', (fErg < 0 ? '−' : '+') + eur(Math.abs(fErg)), fErg >= 0, fErg < 0)] };
+
+    const mehrInhalt = { wachstum: 'Upload-Dauer, Top-Funktionen, Geräte, Quellen, Kohorten', ki: 'Kosten pro Modell, Fehlgeschlagene Generierungen, Plus-Rechner', technik: 'Speicher, Warteschlange, Deploys' };
+    return {
+      wurzel: dk ? 'hq dk' : 'hq', dunkelText: dk ? 'Hell' : 'Dunkel', dunkelUm: () => this.setState({ dunkel: !dk }),
+      stand: s.stand, aktualisieren: () => { const d = new Date(); this.setState({ stand: 'heute ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') }); },
+      zeitraeume: P.map((x, i) => ({ name: x.k, an: i === pi, bg: i === pi ? '#111' : 'transparent', fg: i === pi ? '#f2f2ec' : 'var(--mu)', waehlen: () => this.setState({ zr: i }) })),
+      tabs: tabsDef.map((t) => ({ name: t[1], an: s.tab === t[0], fg: s.tab === t[0] ? 'var(--tx)' : 'var(--mu)', linie: s.tab === t[0] ? '#c6f432' : 'transparent', waehlen: () => this.setState({ tab: t[0] }) })),
+      satz: `${zahl(nsW)} Lernende mit eigener Übung (${['+14 %', '+22 %', '+61 %', 'seit Feb'][pi]}), KI-Budget zu ${budget.pct} verbraucht, Upload-Fehler PRE-138 noch offen.`,
+      diagramme: { ueber: nsDiagramm, wachstum: wDiagramme, ki: kDiagramm }[s.tab] || [],
+      kpis: s.alleKpis ? kpis : kpis.slice(0, 4), alleKpis: s.alleKpis, alleText: s.alleKpis ? 'Weniger Kennzahlen' : `Alle Kennzahlen (${kpis.length})`, alleUm: () => this.setState({ alleKpis: !this.state.alleKpis }),
+      hatMehr: !!mehrInhalt[s.tab], mehrOffen: !!mehrInhalt[s.tab] && !!s.mehr[s.tab], mehrText: s.mehr[s.tab] ? 'Weniger Details' : 'Mehr Details', mehrInhalt: mehrInhalt[s.tab] || '',
+      mehrUm: () => this.setState({ mehr: { ...this.state.mehr, [s.tab]: !this.state.mehr[s.tab] } }),
+      listen: { wachstum: [dauerL, ...balkenListen], ki: [modelleL], technik: [speicherL] }[s.tab] || [],
+      tabUeber: s.tab === 'ueber', tabWachstum: s.tab === 'wachstum', tabKi: s.tab === 'ki', tabTechnik: s.tab === 'technik', tabFinanzen: s.tab === 'finanzen',
+      ns: { wert: zahl(nsW), trend: ['+14 %', '+22 %', '+61 %', 'seit Feb'][pi], info: ['diese Woche', 'Ø pro Woche, letzte 30 Tage', 'Ø pro Woche, letzte 13 Wochen', 'Ø pro Woche, 2026'][pi] },
+      trichter, trichterHinweis, trichterInfo: `${zahl(start)} Registrierungen · ${p.lang}`, koh, kohorten, balkenListen,
+      kiZeitraum: p.lang, kiSumme: eur(kiGesamt), funktionen, fehlZahl, fehlListe, 
+      budget, budgetText: eur(budgetW, 0), budgetEing: s.budget, warnEing: s.warn,
+      grenzen, alarmWer, alarmKanal, autoDrosseln: s.auto, autoUm: () => this.setState({ auto: !this.state.auto }), autoInfo,
+      budgetTippen: (e) => this.setState({ budget: e.target.value }), warnTippen: (e) => this.setState({ warn: e.target.value }),
+      preisEing: s.preis, anteilEing: s.anteil, kostenEing: s.kosten, plusWerte,
+      preisTippen: (e) => this.setState({ preis: e.target.value }), anteilTippen: (e) => this.setState({ anteil: e.target.value }), kostenTippen: (e) => this.setState({ kosten: e.target.value }),
+      geprueft: s.geprueft, pruefen: () => this.setState({ geprueft: 'gerade eben' }), dienste, uptime, jobs, sentry, deploys, deployInfo: ['9', '38', '102', '410'][pi] + ' Deploys · ' + p.lang,
+      finKpis, ausgaben, fc, fcKonten: fk, fcPct: fp,
+      kontenSchieben: (e) => this.setState({ fcKonten: Number(e.target.value) }), pctSchieben: (e) => this.setState({ fcPct: Number(e.target.value) }),
+    };
+  }
+}
+</script>
+</body>
+</html>

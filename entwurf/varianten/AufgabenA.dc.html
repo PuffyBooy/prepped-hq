@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Prepped HQ – Aufgaben (Entwurf A)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.hq{--bg:#f2f2ec;--fl:#ffffff;--tx:#111111;--mu:#5c5c55;--ln:#dcdcd3;--so:#e9e9e1}
+.hq.dk{--bg:#0d0d0c;--fl:#171716;--tx:#f2f2ec;--mu:#a3a399;--ln:#2c2c29;--so:#232321}
+.kn{height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--ln);background:var(--fl);color:var(--tx);font:500 13px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.kn:hover{border-color:var(--mu)}
+.kn.voll{background:#c6f432;border-color:#c6f432;color:#111}
+.zt{font:600 11px Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mu)}
+a{color:var(--tx)}a:hover{color:var(--mu)}
+.eing{height:34px;border:1px solid var(--ln);border-radius:6px;padding:0 10px;font:400 13px Inter,sans-serif;background:var(--fl);color:var(--tx);box-sizing:border-box;width:100%}
+.ch{display:flex;align-items:center;gap:7px;width:100%;height:26px;padding:0 8px;border:0;border-radius:5px;background:transparent;color:var(--tx);font:400 13px Inter,sans-serif;cursor:pointer;text-align:left}
+.ch:hover,.nz:hover,.kt:hover{background:var(--so)}
+.ab{display:flex;align-items:center;gap:6px;flex:1;height:24px;padding:0 4px;border:0;background:transparent;cursor:pointer;font:600 11px Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mu);text-align:left}
+.ik{width:28px;height:28px;flex:0 0 auto;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--mu);font:600 13px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.ik:hover{border-color:var(--ln);color:var(--tx)}.ik[aria-pressed=true]{background:var(--so);color:var(--tx)}
+.nz .hk{opacity:.45}.nz:hover .hk,.hk:focus,.hk[aria-pressed=true]{opacity:1}
+.hk{width:18px;height:18px;flex:0 0 auto;margin-top:5px;padding:0;border-radius:50%;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.tl{border:0;background:transparent;padding:0;color:var(--tx);font:600 13px Inter,sans-serif;cursor:pointer;text-align:left}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.zr{display:flex;align-items:center}.nb{font-size:12px;color:var(--mu)}
+.se{flex:1;height:26px;border:1px solid var(--ln);border-radius:5px;background:var(--fl);color:var(--tx);font:400 12px Inter,sans-serif}.zp{min-width:18px;height:16px;padding:0 5px;box-sizing:border-box;border-radius:8px;font:700 11px/16px Inter,sans-serif;text-align:center}
+.mo{font:500 11px 'JetBrains Mono',monospace;color:var(--mu)}
+.pi{height:17px;padding:0 6px;border-radius:4px;background:var(--so);color:var(--mu);font:600 10px/17px Inter,sans-serif}
+.av{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;border-radius:6px;font:700 10px Inter,sans-serif;color:#111}
+.el{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
+</helmet>
+<div class="{{wurzel}}" style="display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--bg); color: var(--tx); font-family: Inter, sans-serif; font-size: 13px">
+  <dc-import name="Nav" aktiv="aufgaben" hint-size="232px,900px"></dc-import>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <header class="zr" style="flex-wrap: wrap; gap: 10px; padding: 7px 20px; border-bottom: 1px solid var(--ln); background: var(--fl)">
+      <nav aria-label="Brotkrume" style="font-size: 13px; color: var(--mu)">HQ <span aria-hidden="true">/</span> <strong style="color: var(--tx); font-weight: 600">Aufgaben (Entwurf A)</strong></nav>
+      <div style="flex: 1"></div>
+      <button class="kn" onClick="{{dunkelUm}}" aria-label="Hell oder dunkel" style="height: 30px">{{dunkelText}}</button>
+      <a class="kn" href="Aufgaben.dc.html" style="height: 30px; box-sizing: border-box">Bisherige Ansicht</a>
+    </header>
+
+    <sc-if value="{{toastDa}}" hint-placeholder-val="{{ false }}">
+      <div class="zr" role="status" style="position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 50; max-width: 90vw; gap: 12px; padding: 8px 10px 8px 14px; border-radius: 8px; background: #111111; color: #f2f2ec; font-size: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.2)">
+        <span style="min-width: 0">{{toastText}}</span>
+        <sc-if value="{{toastUndo}}" hint-placeholder-val="{{ true }}"><button onClick="{{rueckgaengig}}" style="border: 0; background: transparent; padding: 0; color: #c6f432; font: 600 12px Inter, sans-serif; cursor: pointer">Rückgängig</button></sc-if>
+        <button onClick="{{toastZu}}" aria-label="Meldung schließen" style="border: 0; background: transparent; color: #f2f2ec; cursor: pointer; font-size: 14px">×</button>
+      </div>
+    </sc-if>
+
+    <div style="display: flex; flex-wrap: wrap; flex: 1; min-height: 0; align-items: stretch">
+      <aside aria-label="Ansichten und Projekte" style="flex: 1 1 196px; max-width: 220px; box-sizing: border-box; border-right: 1px solid var(--ln); background: var(--fl); padding: 10px 8px; display: flex; flex-direction: column; gap: 1px">
+        <div class="zr" style="padding: 2px 0 0">
+          <button class="ab" onClick="{{ansichtenUm}}" aria-expanded="{{ansichtenOffen}}"><span aria-hidden="true" style="width: 10px">{{ansichtenPfeil}}</span>Ansichten</button>
+        </div>
+        <sc-if value="{{ansichtenOffen}}" hint-placeholder-val="{{ true }}">
+          <sc-for list="{{ansichten}}" as="c" hint-placeholder-count="4">
+            <button class="ch" onClick="{{c.waehlen}}" aria-current="{{c.aktuell}}" style="background: {{c.bg}}; font-weight: {{c.fw}}">
+              <span aria-hidden="true" style="width: 11px; text-align: center; color: var(--mu); font-weight: 400">{{c.zeichen}}</span>
+              <span class="el">{{c.name}}</span>
+              <span class="vh">{{c.hinweis}}</span>
+              <sc-if value="{{c.hatZahl}}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" class="zp" style="background: {{c.zBg}}; color: {{c.zFg}}">{{c.zahl}}</span></sc-if>
+            </button>
+          </sc-for>
+        </sc-if>
+
+        <div class="zr" style="padding: 10px 0 0">
+          <button class="ab" onClick="{{projekteUm}}" aria-expanded="{{projekteOffen}}"><span aria-hidden="true" style="width: 10px">{{projektePfeil}}</span>Projekte</button>
+        </div>
+        <sc-for list="{{projekte}}" as="c" hint-placeholder-count="8">
+          <button class="ch" onClick="{{c.waehlen}}" aria-current="{{c.aktuell}}" style="background: {{c.bg}}; color: {{c.fg}}; font-weight: {{c.fw}}">
+            <span aria-hidden="true" style="width: 11px; text-align: center; color: var(--mu); font-weight: 400">#</span>
+            <span class="el">{{c.name}}</span>
+            <span class="vh">{{c.hinweis}}</span>
+            <sc-if value="{{c.hatZahl}}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" class="zp" style="background: {{c.zBg}}; color: {{c.zFg}}">{{c.zahl}}</span></sc-if>
+          </button>
+        </sc-for>
+      </aside>
+
+      <section aria-label="Aufgabenliste" style="flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column">
+        <div class="zr" style="position: sticky; top: 0; z-index: 15; flex-wrap: wrap; gap: 6px; min-height: 42px; padding: 4px 10px 4px 20px; box-sizing: border-box; border-bottom: 1px solid var(--ln); background: var(--fl)">
+          <h1 style="margin: 0; font: 700 16px 'Inter Tight', sans-serif; letter-spacing: -0.01em; white-space: nowrap">{{kopfTitel}} <span style="font-weight: 600; color: var(--mu)">· {{offenText}}</span></h1>
+          <span aria-hidden="true" style="width: 1px; height: 14px; background: var(--ln); margin: 0 4px"></span>
+          <span class="el" style="color: var(--mu); font-size: 12px; flex-basis: 120px">{{kopfThema}}</span>
+          <sc-if value="{{sucheOffen}}" hint-placeholder-val="{{ false }}">
+            <label class="zr" style="gap: 6px; width: 200px; height: 28px; padding: 0 8px; box-sizing: border-box; border: 1px solid var(--ln); border-radius: 6px; background: var(--bg)">
+              <span class="vh">In {{kopfTitel}} suchen</span>
+              <input value="{{suche}}" onChange="{{sucheTippen}}" placeholder="Titel oder PRE-Nummer …" style="flex: 1; min-width: 0; border: 0; background: transparent; color: var(--tx); font: 400 12px Inter, sans-serif; outline: none">
+            </label>
+          </sc-if>
+          <button class="ik" onClick="{{leuteAuf}}" aria-label="Personen: {{leuteZahl}}" style="width: auto; padding: 0 6px">
+            <span class="zr" aria-hidden="true"><sc-for list="{{kopfLeute}}" as="k" hint-placeholder-count="3"><span class="av" style="width: 18px; height: 18px; border-radius: 4px; border: 2px solid var(--fl); margin-left: {{k.ml}}; background: {{k.bg}}; font-size: 7px">{{k.kurz}}</span></sc-for></span>
+            <span style="font: 500 12px Inter, sans-serif">{{leuteZahl}}</span>
+          </button>
+          <button class="ik" onClick="{{sucheUm}}" aria-pressed="{{sucheOffen}}" aria-label="In dieser Liste suchen"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+          <span class="zr" role="group" aria-label="Darstellung" style="gap: 0">
+            <button class="ik" onClick="{{alsListe}}" aria-pressed="{{istListe}}" aria-label="Als Liste"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1"/></svg></button>
+            <button class="ik" onClick="{{alsBoard}}" aria-pressed="{{istBoard}}" aria-label="Als Board"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="10" rx="1"/><rect x="17" y="4" width="4" height="13" rx="1"/></svg></button>
+          </span>
+          <button class="ik" onClick="{{panelUm}}" aria-pressed="{{panelDa}}" aria-label="Seitenleiste ein- oder ausblenden"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
+        </div>
+
+        <sc-if value="{{istListe}}" hint-placeholder-val="{{ true }}">
+          <div style="flex: 1; padding: 0 0 8px">
+            <sc-for list="{{zeilen}}" as="n" hint-placeholder-count="12">
+              <sc-if value="{{n.trenner}}" hint-placeholder-val="{{ false }}">
+                <div class="zr" role="separator" style="gap: 10px; padding: 10px 20px 4px"><span style="flex: 1; height: 1px; background: var(--ln)"></span><span class="zt" style="font-size: 10px; color: {{n.gFarbe}}">{{n.gruppe}} · {{n.gZahl}}</span><span style="flex: 1; height: 1px; background: var(--ln)"></span></div>
+              </sc-if>
+              <article class="nz" style="position: relative; display: flex; gap: 10px; padding: 5px 20px 5px 14px; background: {{n.bg}}; opacity: {{n.op}}">
+                <button class="hk" onClick="{{n.haken}}" aria-pressed="{{n.fertig}}" aria-label="{{n.hakenText}}" style="border: 1.5px solid {{n.kRand}}; background: {{n.kBg}}; color: #111">
+                  <sc-if value="{{n.fertig}}" hint-placeholder-val="{{ false }}"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg></sc-if>
+                </button>
+                <span class="av" aria-hidden="true" style="width: 28px; height: 28px; margin-top: 1px; background: {{n.abg}}">{{n.kurz}}</span>
+                <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                  <div class="zr" style="flex-wrap: wrap; gap: 6px; line-height: 17px">
+                    <button class="tl" onClick="{{n.waehlen}}" aria-expanded="{{n.gewaehlt}}" style="text-decoration: {{n.deko}}">{{n.titel}}</button>
+                    <span class="mo">{{n.id}}</span>
+                    <span style="font: 500 11px 'JetBrains Mono', monospace; color: {{n.fFarbe}}">{{n.faelligText}}</span>
+                    <span class="pi">{{n.status}}</span>
+                  </div>
+                  <div class="zr nb" style="flex-wrap: wrap; gap: 10px; font-size: 11px">
+                    <span>{{n.wer}}</span>
+                    <sc-if value="{{n.hatUnter}}" hint-placeholder-val="{{ true }}"><span class="zr" style="gap: 3px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12l3 3 5-6"/></svg>{{n.unterText}}</span></sc-if>
+                    <sc-if value="{{n.hatKom}}" hint-placeholder-val="{{ true }}"><span class="zr" style="gap: 3px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>{{n.komText}}</span></sc-if>
+                    <sc-if value="{{n.zeigeProjekt}}" hint-placeholder-val="{{ false }}"><span>#{{n.projekt}}</span></sc-if>
+                  </div>
+                </div>
+              </article>
+            </sc-for>
+            <sc-if value="{{leer}}" hint-placeholder-val="{{ false }}"><div style="padding: 40px 20px; color: var(--mu); text-align: center">{{leerText}}</div></sc-if>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{istBoard}}" hint-placeholder-val="{{ false }}">
+          <div style="flex: 1; display: flex; flex-wrap: wrap; gap: 12px; padding: 12px 20px; align-items: flex-start">
+            <sc-for list="{{spalten}}" as="sp" hint-placeholder-count="4">
+              <section aria-label="{{sp.name}}" style="flex: 1 1 180px; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+                <div class="zt" style="padding: 2px 4px 4px">{{sp.name}} · {{sp.zahl}}</div>
+                <sc-for list="{{sp.karten}}" as="c" hint-placeholder-count="3">
+                  <button class="kt" onClick="{{c.waehlen}}" style="display: flex; gap: 8px; padding: 7px 8px; border: 1px solid {{c.rand}}; border-radius: 6px; background: var(--fl); color: var(--tx); font: 400 12px Inter, sans-serif; text-align: left; cursor: pointer; opacity: {{c.op}}">
+                    <span class="av" aria-hidden="true" style="width: 20px; height: 20px; border-radius: 5px; background: {{c.abg}}; font-size: 8px">{{c.kurz}}</span>
+                    <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; line-height: 1.35">{{c.titel}}</span><span class="mo" style="color: {{c.fFarbe}}">{{c.id}} · {{c.faelligText}}</span></span>
+                  </button>
+                </sc-for>
+              </section>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <div style="position: sticky; bottom: 0; z-index: 10; background: var(--bg); padding: 6px 20px 12px">
+          <div style="border: 1px solid var(--ln); border-radius: 8px; background: var(--fl)">
+            <div class="zr" style="gap: 4px; padding: 4px">
+              <label class="vh" for="aufgabe-eingabe">Neue Aufgabe</label>
+              <input id="aufgabe-eingabe" class="eing" value="{{entwurf}}" onChange="{{tippen}}" onKeyDown="{{enter}}" placeholder="{{platzhalter}}" style="border: 0; flex: 1; height: 32px">
+              <button class="ik" onClick="{{mentionUm}}" aria-label="Person zuweisen" aria-expanded="{{mentionOffen}}">@</button>
+              <button class="kn voll" onClick="{{anlegen}}" style="height: 30px">Anlegen</button>
+            </div>
+            <sc-if value="{{mentionOffen}}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; flex-wrap: wrap; gap: 6px; padding: 0 8px 8px">
+                <sc-for list="{{mentionListe}}" as="m" hint-placeholder-count="5"><button class="kn" onClick="{{m.einfuegen}}" style="height: 26px; font-size: 12px">@{{m.name}}</button></sc-for>
+              </div>
+            </sc-if>
+            <sc-if value="{{vorschauDa}}" hint-placeholder-val="{{ false }}"><div class="nb" style="padding: 0 12px 7px; font-size: 11px">{{vorschau}}</div></sc-if>
+          </div>
+        </div>
+      </section>
+
+      <sc-if value="{{panelDa}}" hint-placeholder-val="{{ true }}">
+        <aside aria-label="{{panelTitel}}" style="flex: 1 1 260px; max-width: 320px; box-sizing: border-box; border-left: 1px solid var(--ln); background: var(--fl); display: flex; flex-direction: column">
+          <div class="zr" style="gap: 6px; min-height: 42px; padding: 0 8px 0 14px; box-sizing: border-box; border-bottom: 1px solid var(--ln)">
+            <h2 style="margin: 0; font: 700 14px 'Inter Tight', sans-serif">{{panelTitel}}</h2>
+            <span class="el nb">{{panelOrt}}</span>
+            <button class="ik" onClick="{{panelZu}}" aria-label="{{panelZuText}}">×</button>
+          </div>
+
+          <sc-if value="{{detailDa}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--ln)">
+              <button class="hk" onClick="{{d.haken}}" aria-pressed="{{d.fertig}}" aria-label="{{d.hakenText}}" style="margin-top: 2px; border: 1.5px solid {{d.kRand}}; background: {{d.kBg}}; color: #111">
+                <sc-if value="{{d.fertig}}" hint-placeholder-val="{{ false }}"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg></sc-if>
+              </button>
+              <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+                <h3 style="margin: 0; font: 700 15px/1.3 'Inter Tight', sans-serif; text-decoration: {{d.deko}}">{{d.titel}}</h3>
+                <sc-if value="{{d.hatBeschr}}" hint-placeholder-val="{{ true }}"><p style="margin: 0; line-height: 1.45; font-size: 12px; color: var(--mu)">{{d.beschr}}</p></sc-if>
+              </div>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 4px; padding: 8px 14px; border-bottom: 1px solid var(--ln)">
+              <label class="zr" style="gap: 8px"><span class="nb" style="width: 74px">Zuständig</span>
+                <select value="{{d.wer}}" onChange="{{d.werWahl}}" class="se"><sc-for list="{{werOpt}}" as="o" hint-placeholder-count="5"><option value="{{o.v}}">{{o.t}}</option></sc-for></select>
+              </label>
+              <label class="zr" style="gap: 8px"><span class="nb" style="width: 74px">Fällig</span>
+                <select value="{{d.faellig}}" onChange="{{d.faelligWahl}}" class="se" style="color: {{d.fFarbe}}"><sc-for list="{{faelligOpt}}" as="o" hint-placeholder-count="6"><option value="{{o.v}}">{{o.t}}</option></sc-for></select>
+              </label>
+              <label class="zr" style="gap: 8px"><span class="nb" style="width: 74px">Status</span>
+                <select value="{{d.status}}" onChange="{{d.statusWahl}}" class="se"><sc-for list="{{statusOpt}}" as="o" hint-placeholder-count="4"><option value="{{o.v}}">{{o.t}}</option></sc-for></select>
+              </label>
+              <label class="zr" style="gap: 8px"><span class="nb" style="width: 74px">Projekt</span>
+                <select value="{{d.projekt}}" onChange="{{d.projektWahl}}" class="se"><sc-for list="{{projektOpt}}" as="o" hint-placeholder-count="8"><option value="{{o.v}}">{{o.t}}</option></sc-for></select>
+              </label>
+            </div>
+            <sc-if value="{{d.hatUnter}}" hint-placeholder-val="{{ true }}">
+              <div class="zt" style="padding: 8px 14px 2px">Unteraufgaben · {{d.unterText}}</div>
+              <sc-for list="{{d.unter}}" as="u" hint-placeholder-count="3">
+                <label class="zr" style="gap: 8px; padding: 3px 14px; cursor: pointer; font-size: 12px"><input type="checkbox" checked="{{u.f}}" onChange="{{u.um}}" style="accent-color: #111; margin: 0"><span style="text-decoration: {{u.deko}}; color: {{u.fg}}">{{u.t}}</span></label>
+              </sc-for>
+            </sc-if>
+            <div class="zt" style="padding: 10px 14px 2px">Aktivität · {{d.komText}}</div>
+            <sc-for list="{{d.log}}" as="r" hint-placeholder-count="4">
+              <sc-if value="{{r.sys}}" hint-placeholder-val="{{ false }}">
+                <div class="nb" style="padding: 3px 14px 3px 44px; font-size: 11px; line-height: 1.4">{{r.text}} · <span class="mo">{{r.wann}}</span></div>
+              </sc-if>
+              <sc-if value="{{r.msg}}" hint-placeholder-val="{{ true }}">
+                <div style="display: flex; gap: 8px; padding: 5px 14px">
+                  <span class="av" aria-hidden="true" style="width: 22px; height: 22px; border-radius: 5px; background: {{r.bg}}; font-size: 9px">{{r.kurz}}</span>
+                  <div style="flex: 1; min-width: 0">
+                    <div><strong style="font-weight: 600">{{r.name}}</strong> <span class="mo">{{r.wann}}</span></div>
+                    <p style="margin: 1px 0 0; line-height: 1.45">{{r.text}}</p>
+                  </div>
+                </div>
+              </sc-if>
+            </sc-for>
+            <div style="display: flex; gap: 6px; padding: 10px 14px 14px">
+              <label class="vh" for="kommentar-eingabe">Kommentar schreiben</label>
+              <input id="kommentar-eingabe" class="eing" value="{{kommentar}}" onChange="{{komTippen}}" onKeyDown="{{komEnter}}" placeholder="Antworten …" style="height: 32px">
+              <button class="kn" onClick="{{komSenden}}">Senden</button>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{infoDa}}" hint-placeholder-val="{{ true }}">
+            <div style="padding: 8px 8px 14px; display: flex; flex-direction: column; gap: 2px">
+              <div class="zr"><button class="ab" onClick="{{baldKlapp}}" aria-expanded="{{baldOffen}}"><span aria-hidden="true" style="width: 10px">{{baldPfeil}}</span>Fällig bald ({{baldZahl}})</button></div>
+              <sc-if value="{{baldOffen}}" hint-placeholder-val="{{ true }}">
+                <sc-for list="{{bald}}" as="b" hint-placeholder-count="4">
+                  <button class="ch" onClick="{{b.waehlen}}" style="height: auto; padding: 5px 8px; flex-direction: column; align-items: flex-start; gap: 1px"><span style="font-size: 11px; font: 500 11px 'JetBrains Mono', monospace; color: {{b.fFarbe}}">{{b.id}} · {{b.faelligText}} · {{b.wer}}</span><span style="font-size: 12px; line-height: 1.35">{{b.titel}}</span></button>
+                </sc-for>
+                <sc-if value="{{keinBald}}" hint-placeholder-val="{{ false }}"><div class="nb" style="padding: 2px 8px 6px">Nichts fällig. Ruhige Woche.</div></sc-if>
+              </sc-if>
+              <div class="zr" style="padding-top: 6px"><button class="ab" onClick="{{leuteKlapp}}" aria-expanded="{{leuteOffen}}"><span aria-hidden="true" style="width: 10px">{{leutePfeil}}</span>Personen · {{leuteZahl}}</button><a href="Team.dc.html" style="font-size: 11px; color: var(--mu); padding-right: 6px">Team</a></div>
+              <sc-if value="{{leuteOffen}}" hint-placeholder-val="{{ true }}">
+                <sc-for list="{{leuteListe}}" as="u" hint-placeholder-count="4">
+                  <div class="zr" style="gap: 8px; padding: 3px 8px">
+                    <span class="av" aria-hidden="true" style="width: 22px; height: 22px; border-radius: 5px; background: {{u.bg}}; font-size: 8px">{{u.kurz}}</span>
+                    <span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span class="el" style="font-size: 12px; font-weight: 500">{{u.name}}</span><span class="el nb" style="font-size: 11px">{{u.info}}</span></span>
+                    <sc-if value="{{u.extern}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; color: #b45309">extern</span></sc-if>
+                  </div>
+                </sc-for>
+              </sc-if>
+            </div>
+          </sc-if>
+        </aside>
+      </sc-if>
+    </div>
+  </main>
+</div>
+</x-dc>
+
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const U = (t) => (t ? t.split('|').map((x) => ({ t: x.replace(/^\+/, ''), f: x[0] === '+' })) : []);
+    const A = (id, titel, status, wer, faellig, proj, x) => {
+      const o = x || {};
+      return { id, titel, status, wer, faellig, proj, beschr: o.b || '', unter: U(o.u), log: (o.l || []).map(([w, wann, text]) => ({ wer: w, wann, text })) };
+    };
+    this.state = {
+      dunkel: false, ort: 'p:social', ansicht: 'liste', panel: true, sel: null, suche: '', sucheOffen: false,
+      entwurf: '', kommentar: '', mention: false, toast: null, nr: 159,
+      offen: { ansichten: true, projekte: true, bald: true, leute: true },
+      aufgaben: [
+        A('PRE-129', 'Datenschutz-Text für Bezahlen fertig machen', 'In Arbeit', 'Alex', '2026-12-14', 'pricing', { b: 'Datenschutzerklärung um Stripe ergänzen, vor dem Einschalten von Plus.', u: '+Entwurf vom Anwalt|+Abschnitt Stripe|Im Checkout verlinken', l: [['Jonas', 'gestern 17:12', 'Checkout-Link ist vorbereitet, braucht nur noch die finale URL.'], ['Alex', 'heute 08:30', 'Anwalt meldet sich bis Donnerstag.']] }),
+        A('PRE-133', 'TikTok-Konto verifizieren', 'Offen', 'Mia', '2026-12-15', 'social', { b: 'Business-Konto mit Firmenbuchauszug + DNS-Nachweis.', u: '+Firmenbuchauszug hochladen|Domain-Nachweis per DNS|Antwort von TikTok abwarten', l: [['', 'Fr 11.12.', 'Mia hat die Aufgabe angelegt'], ['Mia', 'gestern 15:02', 'TikTok will einen DNS-Eintrag. @Jonas kannst du den setzen?']] }),
+        A('PRE-138', 'Bug: Upload bricht bei großen PDFs (>20 MB) ab', 'In Arbeit', 'Jonas', '2026-12-17', 'ki-tutor', { b: 'Uploads über 20 MB brechen nach 30 s ab (Sentry: 14× in 1 Std).', u: '+Fehler nachstellen|+Proxy-Timeout prüfen|+Upload in Teilen|Test mit 80-MB-PDF', l: [['', 'gestern 18:02', 'Alex hat die Aufgabe aus #bugs angelegt'], ['Jonas', 'heute 09:22', 'Kann ich nachstellen, Timeout liegt bei 30 s.'], ['Jonas', 'heute 09:51', 'Fix geht um 12:00 mit dem Auto-Update raus.']] }),
+        A('PRE-141', 'Wochenplan Social KW 52', 'Review', 'Mia', '2026-12-18', 'social', { b: '7 Posts, heute 15:30 gemeinsam durchgehen.', u: '+Themen sammeln|+Texte schreiben|+In Buffer einplanen|Freigabe Alex', l: [['', 'heute 09:41', 'Mia hat Status geändert: In Arbeit → Review'], ['Mia', 'heute 09:41', 'Reel „Vergessenskurve“ ist für Do 18:00 eingeplant.']] }),
+        A('PRE-142', 'Onboarding-Mail Schritt 2 freigeben', 'Review', 'Alex', '2026-12-17', 'onboarding', { b: '„So baust du deine erste Lernseite“. Text Mia, Layout Sarah.', u: '+Text|+Layout|Freigabe', l: [['', 'gestern 11:20', 'Mia hat Status geändert: In Arbeit → Review']] }),
+        A('PRE-117', 'Antwort an aws (Preseed-Förderung, Frist 18.12.)', 'Offen', 'Alex', '2026-12-18', 'hq', { b: 'Rückfragen zum Finanzplan beantworten.', u: '+Nutzerzahlen exportieren|KI-Kosten pro Konto erklären|Finanzplan 2027 anpassen' }),
+        A('PRE-150', 'HQ-Entwurf durchklicken und Feedback geben', 'Offen', 'Alex', '2026-12-19', 'hq'),
+        A('PRE-120', 'Wöchentlicher Social-Report (jeden Montag)', 'Offen', 'Mia', '2026-12-21', 'social', { l: [['', 'Mo 14.12.', 'System hat die Aufgabe für Mo 21.12. erzeugt']] }),
+        A('PRE-145', 'Reel „Vergessenskurve“ schneiden + Untertitel', 'Review', 'Mia', '2026-12-18', 'social', { u: '+Schnitt|+Untertitel|Cover', l: [['Sarah', 'heute 10:05', 'Cover kommt heute Nachmittag.']] }),
+        A('PRE-144', 'Karussell „5 Lernmythen“ gestalten', 'In Arbeit', 'Sarah', '2026-12-19', 'social', { u: '+Textvorlage von Mia|Slides 1–5|Export 1080×1350', l: [['Mia', 'gestern 16:00', 'Sarah, schaffst du bis Freitag 5 Slides?'], ['Sarah', 'gestern 16:20', 'Ja, erster Entwurf kommt Donnerstag.']] }),
+        A('PRE-139', 'Passkey-Login auf iOS zeigt Fehler', 'Offen', 'Jonas', '2026-12-19', 'mobile', { b: 'Bricht auf dem iPhone mit „Unbekannter Fehler“ ab.', l: [['', 'gestern 14:12', 'Lena hat die Aufgabe aus Ticket #4512 angelegt']] }),
+        A('PRE-135', 'Lernseiten-Übersicht mobil als Bottom-Sheet', 'In Arbeit', 'Jonas', '2027-01-08', 'mobile', { u: '+Entwurf von Sarah|Komponente bauen|Test auf Android' }),
+        A('PRE-131', 'Fächerwahl in 1 Schritt statt 3', 'Erledigt', 'Jonas', '2026-12-15', 'onboarding'),
+        A('PRE-147', 'Matura-Fahrplan Mathe AHS als Lernpfad', 'Offen', 'Alex', '2027-01-15', 'matura'),
+        A('PRE-127', 'KI-Kosten pro Lernseite um 20 % senken', 'Review', 'Jonas', '2026-12-18', 'ki-tutor', { b: 'Prompt-Caching für lange PDFs.' }),
+        A('PRE-130', 'Stripe-Testmodus einrichten', 'Erledigt', 'Jonas', '2026-12-15', 'pricing'),
+        A('PRE-143', 'Rückruf BRG Wien 19: Schul-Zugang für 3 Klassen', 'In Arbeit', 'Alex', '2026-12-16', 'schulen', { l: [['Lena', 'gestern 15:52', 'Direktorin ist ab 13:00 erreichbar.']] }),
+        A('PRE-149', 'Support-Makros für Passkey- und 2FA-Fragen', 'In Arbeit', 'Lena', '2026-12-18', 'hq'),
+        A('PRE-134', 'Rückstand in support@ abbauen (12 Mails)', 'In Arbeit', 'Lena', '2026-12-17', 'hq', { u: '+Upload-Fragen beantworten|Löschanfragen|Schulanfragen weiterleiten' }),
+        A('PRE-128', 'TikTok: erste 5 Videos vorproduzieren', 'Offen', 'Mia', '2027-01-09', 'social'),
+        A('PRE-151', 'Story „Matura-Countdown“ für heute 18:00 freigeben', 'Review', 'Alex', '2026-12-16', 'social', { b: '4 Slides, geht 18:00 über Buffer raus.', u: '+Slides von Sarah|+Text von Mia|Freigabe Alex', l: [['Mia', 'heute 10:12', 'Liegt in Buffer, braucht nur noch dein OK.'], ['Alex', 'heute 10:20', 'Mach ich nach dem Mittag.']] }),
+        A('PRE-153', 'LinkedIn-Post „Warum wir Lernseiten selbst bauen lassen“', 'In Arbeit', 'Mia', '2026-12-17', 'social', { u: '+Entwurf|Zitat Alex einholen|Grafik' }),
+        A('PRE-124', 'Buffer mit TikTok-Konto verbinden', 'Offen', 'Mia', '', 'social'),
+        A('PRE-158', 'Bug: Formeln fehlen im PDF-Export der Lernseite', 'Offen', 'Jonas', '', 'ki-tutor', { b: 'Brüche und Wurzeln kommen als Rohtext.' }),
+        A('PRE-140', 'Instagram-Highlights neu ordnen + Cover', 'Erledigt', 'Sarah', '2026-12-15', 'social'),
+      ],
+    };
+  }
+  renderVals() {
+    const s = this.state;
+    const HEUTE = '2026-12-16', WE = '2026-12-20';
+    const WT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+    const dat = (iso) => { const p = iso.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); };
+    const tagText = (iso) => { if (!iso) return 'ohne Datum'; const d = dat(iso); return WT[d.getDay()] + ' ' + d.getDate() + '.' + (d.getMonth() + 1) + '.'; };
+    const plus = (n) => { const d = new Date(2026, 11, 16 + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+    const L = {
+      Alex: { voll: 'Alex Hoebe', kurz: 'AH', bg: '#c6f432' }, Mia: { voll: 'Mia Berger', kurz: 'MB', bg: '#fde68a' },
+      Jonas: { voll: 'Jonas Leitner', kurz: 'JL', bg: '#bfdbfe' }, Lena: { voll: 'Lena Kraus', kurz: 'LK', bg: '#fecaca' },
+      Sarah: { voll: 'Sarah Wimmer', kurz: 'SW', bg: '#ddd6fe', extern: true },
+    };
+    const PROJ = {
+      social: 'Launch Jänner + TikTok-Start', mobile: 'Prepped Mobile Experience', onboarding: 'Onboarding Redesign',
+      matura: 'Matura 2027', 'ki-tutor': 'KI-Tutor verbessern', pricing: 'Neues Pricing', schulen: 'Schulkooperationen', hq: 'HQ, Support, Förderungen',
+    };
+    const VIEWS = { meine: ['Meine', '@', (a) => a.wer === 'Alex'], heute: ['Heute', '○', (a) => !!a.faellig && a.faellig <= HEUTE], ueber: ['Überfällig', '!', (a) => !!a.faellig && a.faellig < HEUTE], alle: ['Alle', '≡', () => true] };
+    const fertig = (a) => a.status === 'Erledigt';
+    const ueberf = (a) => !fertig(a) && !!a.faellig && a.faellig < HEUTE;
+    const [art, key] = s.ort.split(':');
+    const istProjekt = art === 'p';
+    const imOrt = (a) => (istProjekt ? a.proj === key : VIEWS[key][2](a) && (!fertig(a) || key === 'meine' || key === 'alle' || a.neuErl));
+    const fText = (a) => { if (!a.faellig) return 'ohne Datum'; if (a.faellig < HEUTE) return 'seit ' + tagText(a.faellig); if (a.faellig === HEUTE) return 'heute'; if (a.faellig === plus(1)) return 'morgen'; return 'bis ' + tagText(a.faellig); };
+    const fFarbe = (a) => (ueberf(a) ? '#b91c1c' : (!fertig(a) && a.faellig === HEUTE ? '#b45309' : 'var(--mu)'));
+    const gruppe = (a) => { if (fertig(a)) return 'Erledigt'; if (!a.faellig || a.faellig > WE) return 'Später'; if (a.faellig < HEUTE) return 'Überfällig'; return a.faellig === HEUTE ? 'Heute' : 'Diese Woche'; };
+    const GR = ['Überfällig', 'Heute', 'Diese Woche', 'Später', 'Erledigt'];
+    const sortiert = (xs) => xs.slice().sort((a, b) => (a.faellig || '9').localeCompare(b.faellig || '9') || a.id.localeCompare(b.id));
+    const ort = (o) => () => this.setState({ ort: o, sel: null, suche: '', sucheOffen: false, mention: false });
+    const waehle = (id) => () => this.setState({ sel: this.state.sel === id ? null : id, panel: true, kommentar: '' });
+    const aendere = (id, fn, log) => this.setState({ aufgaben: this.state.aufgaben.map((a) => (a.id !== id ? a : log ? { ...fn(a), log: [...a.log, { wer: '', wann: 'jetzt', text: 'Alex ' + log }] } : fn(a))) });
+    const haken = (id) => () => {
+      const a = this.state.aufgaben.find((x) => x.id === id); const war = fertig(a);
+      aendere(id, (x) => ({ ...x, status: war ? (x.vorher || 'Offen') : 'Erledigt', vorher: war ? x.vorher : x.status, neuErl: !war }), war ? 'hat die Aufgabe wieder geöffnet' : 'hat die Aufgabe erledigt');
+      this.setState({ toast: war ? null : { text: id + ' erledigt · nach unten verschoben', undo: id } });
+    };
+    const q = s.suche.trim().toLowerCase();
+    const imOrtListe = s.aufgaben.filter(imOrt);
+    const liste = q ? imOrtListe.filter((a) => (a.id + ' ' + a.titel).toLowerCase().includes(q)) : imOrtListe;
+
+    const zeilen = [];
+    GR.forEach((g) => {
+      const xs = sortiert(liste.filter((a) => gruppe(a) === g));
+      xs.forEach((a, i) => {
+        const f = fertig(a); const sel = s.sel === a.id; const ud = a.unter.filter((u) => u.f).length; const k = a.log.filter((r) => r.wer).length;
+        zeilen.push({
+          trenner: i === 0, gruppe: g, gZahl: xs.length, gFarbe: g === 'Überfällig' ? '#b91c1c' : 'var(--mu)',
+          id: a.id, titel: a.titel, status: a.status, wer: L[a.wer].voll, kurz: L[a.wer].kurz, abg: L[a.wer].bg, projekt: a.proj, zeigeProjekt: !istProjekt,
+          faelligText: fText(a), fFarbe: fFarbe(a), fertig: f, op: f ? '0.55' : '1', deko: f ? 'line-through' : 'none',
+          bg: sel ? 'var(--so)' : 'transparent', gewaehlt: sel ? 'true' : 'false',
+          kRand: f ? '#c6f432' : 'var(--mu)', kBg: f ? '#c6f432' : 'transparent', hakenText: (f ? 'Wieder öffnen: ' : 'Erledigt: ') + a.id,
+          hatUnter: a.unter.length > 0, unterText: ud + '/' + a.unter.length, hatKom: k > 0, komText: k === 1 ? '1 Kommentar' : k + ' Kommentare',
+          haken: haken(a.id), waehlen: waehle(a.id),
+        });
+      });
+    });
+    const spalten = ['Offen', 'In Arbeit', 'Review', 'Erledigt'].map((st) => {
+      const xs = sortiert(liste.filter((a) => a.status === st));
+      return { name: st, zahl: xs.length, karten: xs.map((a) => ({ id: a.id, titel: a.titel, kurz: L[a.wer].kurz, abg: L[a.wer].bg, faelligText: fText(a), fFarbe: fFarbe(a), op: fertig(a) ? '0.55' : '1', rand: s.sel === a.id ? 'var(--tx)' : 'var(--ln)', waehlen: waehle(a.id) })) };
+    });
+
+    const offenIn = (fn) => s.aufgaben.filter((a) => !fertig(a) && fn(a));
+    const zeile = (an) => ({ aktuell: an ? 'page' : 'false', bg: an ? 'var(--so)' : 'transparent' });
+    const zahl = (xs, an) => { const u = xs.filter(ueberf).length; return { hatZahl: xs.length > 0 && !an, zahl: xs.length, zBg: u ? 'var(--tx)' : 'transparent', zFg: u ? 'var(--fl)' : 'var(--tx)', hinweis: xs.length + ' offen' + (u ? ', ' + u + ' überfällig' : '') }; };
+    const ansichten = Object.keys(VIEWS).map((k) => { const an = s.ort === 'v:' + k; const xs = offenIn(VIEWS[k][2]); return { name: VIEWS[k][0], zeichen: VIEWS[k][1], ...zeile(an), fw: an ? '600' : '400', ...zahl(k === 'alle' ? [] : xs, an), waehlen: ort('v:' + k) }; });
+    const projekte = Object.keys(PROJ).filter((k) => s.offen.projekte || s.ort === 'p:' + k).map((k) => {
+      const an = s.ort === 'p:' + k; const xs = offenIn((a) => a.proj === k); const dringend = xs.some((a) => a.faellig && a.faellig <= WE);
+      return { name: k, ...zeile(an), fg: xs.length ? 'var(--tx)' : 'var(--mu)', fw: dringend || an ? '600' : '400', ...zahl(xs, an), waehlen: ort('p:' + k) };
+    });
+
+    const offenOrt = imOrtListe.filter((a) => !fertig(a));
+    const leuteK = Object.keys(L).filter((n) => imOrtListe.some((a) => a.wer === n));
+    const kopfTitel = istProjekt ? '# ' + key : VIEWS[key][0];
+    const sel = s.aufgaben.find((a) => a.id === s.sel);
+    const panelDa = s.panel || !!sel;
+
+    const parse = (t) => {
+      let wer = 'Alex'; let f = ''; let titel = t;
+      const m = t.match(/@([A-Za-zÄÖÜäöüß]+)/);
+      if (m) { const n = Object.keys(L).find((x) => x.toLowerCase() === m[1].toLowerCase()); if (n) wer = n; titel = titel.replace(m[0], ''); }
+      const b = t.match(/\bbis\s+(heute|morgen|mo|di|mi|do|fr|sa|so|\d{1,2}\.\d{1,2}\.?)(?=\s|,|$)/i);
+      if (b) {
+        const w = b[1].toLowerCase(); const OFF = { heute: 0, morgen: 1, mi: 0, do: 1, fr: 2, sa: 3, so: 4, mo: 5, di: 6 };
+        if (w in OFF) f = plus(OFF[w]);
+        else { const [d, mo] = w.split('.').map(Number); if (d && mo) f = (mo === 12 ? '2026' : '2027') + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0'); }
+        titel = titel.replace(b[0], '');
+      }
+      return { wer, f, titel: titel.replace(/\s+/g, ' ').replace(/^[\s,]+|[\s,(]+$/g, '').trim() };
+    };
+    const zielProj = istProjekt ? key : 'hq';
+    const pz = parse(s.entwurf);
+    const anlegen = () => {
+      const st = this.state; const p = parse(st.entwurf.trim()); if (!p.titel) return;
+      const f = p.f || (st.ort === 'v:heute' ? HEUTE : '');
+      const id = 'PRE-' + st.nr;
+      const neu = { id, titel: p.titel, status: 'Offen', wer: p.wer, faellig: f, proj: zielProj, beschr: '', unter: [], log: [{ wer: '', wann: 'jetzt', text: 'Alex hat die Aufgabe angelegt' + (p.wer !== 'Alex' ? ' und ' + p.wer + ' zugewiesen' : '') }] };
+      this.setState({ aufgaben: [...st.aufgaben, neu], nr: st.nr + 1, entwurf: '', mention: false, toast: { text: id + ' angelegt · ' + L[p.wer].voll + ' · ' + tagText(f) + ' · #' + zielProj } });
+    };
+    const einfuegen = (txt) => () => this.setState({ entwurf: (this.state.entwurf ? this.state.entwurf.replace(/\s*$/, ' ') : '') + txt + ' ', mention: false });
+
+    const komSenden = () => { const t = this.state.kommentar.trim(); if (!t || !this.state.sel) return; this.setState({ kommentar: '' }); aendere(this.state.sel, (a) => ({ ...a, log: [...a.log, { wer: 'Alex', wann: 'jetzt', text: t }] })); };
+    const feld = (f, name, fmt) => (e) => { const v = e.target.value; const a = this.state.aufgaben.find((x) => x.id === this.state.sel); if (!a || a[f] === v) return; aendere(a.id, (x) => ({ ...x, [f]: v, neuErl: f === 'status' ? v === 'Erledigt' : x.neuErl }), 'hat ' + name + ' geändert: ' + fmt(a[f]) + ' → ' + fmt(v)); };
+    const id0 = (x) => x;
+    const d = (() => {
+      const x = sel || { id: '', titel: '', beschr: '', wer: '', faellig: '', status: '', proj: '', unter: [], log: [] };
+      const f = fertig(x); const ud = x.unter.filter((u) => u.f).length; const k = x.log.filter((r) => r.wer).length;
+      return {
+        titel: x.titel, beschr: x.beschr, hatBeschr: !!x.beschr, fertig: f, deko: f ? 'line-through' : 'none',
+        kRand: f ? '#c6f432' : 'var(--mu)', kBg: f ? '#c6f432' : 'transparent', hakenText: (f ? 'Wieder öffnen: ' : 'Erledigt: ') + x.id, haken: haken(x.id),
+        wer: x.wer, faellig: x.faellig, status: x.status, projekt: x.proj, fFarbe: fFarbe(x),
+        werWahl: feld('wer', 'Zuständig', id0), faelligWahl: feld('faellig', 'Fälligkeit', tagText), statusWahl: feld('status', 'Status', id0), projektWahl: feld('proj', 'Projekt', (x) => '#' + x),
+        hatUnter: x.unter.length > 0, unterText: ud + '/' + x.unter.length,
+        unter: x.unter.map((u, i) => ({ t: u.t, f: u.f, deko: u.f ? 'line-through' : 'none', fg: u.f ? 'var(--mu)' : 'var(--tx)', um: () => aendere(x.id, (a) => ({ ...a, unter: a.unter.map((x, j) => (j === i ? { ...x, f: !x.f } : x)) })) })),
+        komText: k === 1 ? '1 Kommentar' : k + ' Kommentare',
+        log: x.log.map((r) => ({ sys: !r.wer, msg: !!r.wer, text: r.text, wann: r.wann, name: r.wer ? L[r.wer].voll : '', kurz: r.wer ? L[r.wer].kurz : '', bg: r.wer ? L[r.wer].bg : 'transparent' })),
+      };
+    })();
+    const fOpt = ['', HEUTE, plus(1), plus(2), plus(3), plus(5), plus(6), '2027-01-08', '2027-01-15'];
+    if (sel && sel.faellig && !fOpt.includes(sel.faellig)) fOpt.push(sel.faellig);
+    fOpt.sort((a, b) => (a || '0').localeCompare(b || '0'));
+
+    const bald = sortiert(offenOrt.filter((a) => a.faellig && a.faellig <= plus(6))).slice(0, 6).map((a) => ({ id: a.id, titel: a.titel, faelligText: fText(a), fFarbe: fFarbe(a), wer: a.wer, waehlen: waehle(a.id) }));
+    const leuteListe = leuteK.map((n) => { const xs = offenOrt.filter((a) => a.wer === n); const u = xs.filter(ueberf).length; return { name: L[n].voll, kurz: L[n].kurz, bg: L[n].bg, extern: !!L[n].extern, info: xs.length + ' offen' + (u ? ' · ' + u + ' überfällig' : ''), n: xs.length }; }).sort((a, b) => b.n - a.n);
+    const klapp = (f) => () => this.setState({ offen: { ...this.state.offen, [f]: !this.state.offen[f] } });
+    const pfeil = (an) => (an ? '▾' : '▸');
+    return {
+      wurzel: s.dunkel ? 'hq dk' : 'hq', dunkelText: s.dunkel ? 'Hell' : 'Dunkel', dunkelUm: () => this.setState({ dunkel: !s.dunkel }),
+      toastDa: !!s.toast, toastText: s.toast ? s.toast.text : '', toastUndo: !!(s.toast && s.toast.undo), toastZu: () => this.setState({ toast: null }),
+      rueckgaengig: () => { const id = this.state.toast && this.state.toast.undo; if (id) { haken(id)(); this.setState({ toast: null }); } },
+      ansichten, projekte, ansichtenOffen: s.offen.ansichten, ansichtenPfeil: pfeil(s.offen.ansichten), ansichtenUm: klapp('ansichten'),
+      projekteOffen: s.offen.projekte, projektePfeil: pfeil(s.offen.projekte), projekteUm: klapp('projekte'),
+      kopfTitel, offenText: offenOrt.length + ' offen', kopfThema: istProjekt ? PROJ[key] : (key === 'meine' ? 'Alles, was Alex zugewiesen ist' : key === 'alle' ? 'Alle Projekte' : 'Projektübergreifend, nach Fälligkeit'),
+      kopfLeute: leuteK.slice(0, 3).map((n, i) => ({ kurz: L[n].kurz, bg: L[n].bg, ml: i ? '-6px' : '0' })), leuteZahl: leuteK.length,
+      leuteAuf: () => this.setState({ panel: true, sel: null, offen: { ...this.state.offen, leute: true } }),
+      sucheOffen: s.sucheOffen, suche: s.suche, sucheTippen: (e) => this.setState({ suche: e.target.value }), sucheUm: () => this.setState({ sucheOffen: !s.sucheOffen, suche: '' }),
+      istListe: s.ansicht === 'liste', istBoard: s.ansicht === 'board', alsListe: () => this.setState({ ansicht: 'liste' }), alsBoard: () => this.setState({ ansicht: 'board' }),
+      panelDa, panelUm: () => this.setState({ panel: !panelDa, sel: null }),
+      zeilen, spalten, leer: zeilen.length === 0, leerText: q ? 'Keine Aufgabe mit „' + s.suche.trim() + '“.' : 'Hier ist nichts offen. Leg unten eine Aufgabe an.',
+      entwurf: s.entwurf, tippen: (e) => this.setState({ entwurf: e.target.value }), enter: (e) => { if (e.key === 'Enter') anlegen(); }, anlegen,
+      platzhalter: 'Neue Aufgabe in #' + zielProj + ' … (@Person, bis Fr)',
+      mentionOffen: s.mention, mentionUm: () => this.setState({ mention: !s.mention }),
+      mentionListe: Object.keys(L).map((n) => ({ name: n, einfuegen: einfuegen('@' + n) })),
+      vorschauDa: !!pz.titel, vorschau: 'Wird angelegt: „' + pz.titel + '“ · ' + L[pz.wer].voll + ' · ' + tagText(pz.f || (s.ort === 'v:heute' ? HEUTE : '')) + ' · #' + zielProj + ' · Enter oder Anlegen',
+      panelTitel: sel ? sel.id : 'In ' + kopfTitel.replace('# ', '#'), panelOrt: sel ? '#' + sel.proj + ' · ' + sel.status : offenOrt.length + ' offen',
+      panelZu: () => (sel ? this.setState({ sel: null }) : this.setState({ panel: false })), panelZuText: sel ? 'Aufgabe schließen' : 'Seitenleiste schließen',
+      detailDa: !!sel, infoDa: !sel, d,
+      werOpt: Object.keys(L).map((n) => ({ v: n, t: L[n].voll + (L[n].extern ? ' (extern)' : '') })),
+      faelligOpt: fOpt.map((v) => ({ v, t: tagText(v) })),
+      statusOpt: ['Offen', 'In Arbeit', 'Review', 'Erledigt'].map((v) => ({ v, t: v })),
+      projektOpt: Object.keys(PROJ).map((v) => ({ v, t: '#' + v })),
+      kommentar: s.kommentar, komTippen: (e) => this.setState({ kommentar: e.target.value }), komEnter: (e) => { if (e.key === 'Enter') komSenden(); }, komSenden,
+      bald, baldZahl: bald.length, keinBald: bald.length === 0, baldOffen: s.offen.bald, baldPfeil: pfeil(s.offen.bald), baldKlapp: klapp('bald'),
+      leuteListe, leuteOffen: s.offen.leute, leutePfeil: pfeil(s.offen.leute), leuteKlapp: klapp('leute'),
+    };
+  }
+}
+</script>
+</body>
+</html>

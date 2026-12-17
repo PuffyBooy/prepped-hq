@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Prepped HQ – Wissen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.hq{--bg:#f2f2ec;--fl:#ffffff;--tx:#111111;--mu:#5c5c55;--ln:#dcdcd3;--so:#e9e9e1}
+.hq.dk{--bg:#0d0d0c;--fl:#171716;--tx:#f2f2ec;--mu:#a3a399;--ln:#2c2c29;--so:#232321}
+.kn{height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--ln);background:var(--fl);color:var(--tx);font:500 13px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.kn:hover{border-color:var(--mu)}
+.kn.voll{background:#c6f432;border-color:#c6f432;color:#111}
+.kn.kl{height:28px;padding:0 9px;font-size:12px}
+.zt{font:600 11px Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mu)}
+a{color:var(--tx)}a:hover{color:var(--mu)}
+.eing{height:34px;border:1px solid var(--ln);border-radius:6px;padding:0 10px;font:400 13px Inter,sans-serif;background:var(--fl);color:var(--tx);box-sizing:border-box;width:100%}
+.bm{display:flex;align-items:center;gap:6px;width:100%;min-height:28px;padding:3px 8px;border:0;border-radius:6px;font:500 13px Inter,sans-serif;cursor:pointer;text-align:left;color:var(--tx)}
+.vk{border:0;background:none;padding:0;font:inherit;color:var(--tx);text-decoration:underline;text-decoration-color:#c6f432;text-decoration-thickness:2px;text-underline-offset:3px;cursor:pointer}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.ta{width:100%;box-sizing:border-box;border:1px solid var(--ln);border-radius:6px;padding:8px 10px;font:400 13px/1.55 Inter,sans-serif;background:var(--fl);color:var(--tx);resize:vertical}
+</style>
+</helmet>
+<div class="{{wurzel}}" style="display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--bg); color: var(--tx); font-family: Inter, sans-serif; font-size: 13px">
+ <dc-import name="Nav" aktiv="wissen" hint-size="232px,900px"></dc-import>
+ <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 24px; border-bottom: 1px solid var(--ln); background: var(--fl)">
+   <nav aria-label="Brotkrume" style="font-size: 13px; color: var(--mu)">HQ <span aria-hidden="true">/</span> <strong style="color: var(--tx); font-weight: 600">Wissen</strong></nav>
+   <div style="flex: 1"></div>
+   <button class="kn" onClick="{{dunkelUm}}" aria-label="Hell oder dunkel">{{dunkelText}}</button>
+   <button class="kn voll" onClick="{{neuAuf}}">+ Seite</button>
+  </header>
+
+  <div style="padding: 20px 24px 0; display: flex; flex-direction: column; gap: 4px">
+   <h1 style="margin: 0; font: 700 22px 'Inter Tight', sans-serif; letter-spacing: -0.01em">Wissen</h1>
+   <span style="color: var(--mu)">{{unterzeile}}</span>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 16px; padding: 16px 24px 32px; align-items: flex-start">
+   <aside aria-label="Seitenbaum" style="flex: 1 1 210px; max-width: 250px; display: flex; flex-direction: column; gap: 1px">
+    <label class="vh" for="wiSuche">Suche in Titel und Inhalt</label>
+    <input id="wiSuche" class="eing" value="{{suche}}" onChange="{{sucheTippen}}" placeholder="Suchen, z. B. Passkey …" style="margin-bottom: 8px">
+    <sc-if value="{{sucht}}" hint-placeholder-val="{{ false }}">
+     <span style="padding: 4px 8px; font-size: 12px; color: var(--mu)">{{trefferText}}</span>
+     <sc-for list="{{treffer}}" as="t" hint-placeholder-count="3">
+      <button class="bm" onClick="{{t.oeffnen}}" style="flex-direction: column; align-items: flex-start; gap: 2px; padding: 6px 8px; background: transparent"><span>{{t.titel}}</span><span style="font-size: 12px; color: var(--mu); font-weight: 400">{{t.bereich}} · {{t.ausschnitt}}</span></button>
+     </sc-for>
+    </sc-if>
+    <sc-if value="{{nichtSucht}}" hint-placeholder-val="{{ true }}">
+     <sc-for list="{{favoriten}}" as="f" hint-placeholder-count="2">
+      <button class="bm" onClick="{{f.oeffnen}}" style="background: {{f.bg}}"><span aria-hidden="true" style="width: 12px; color: var(--mu)">★</span>{{f.titel}}</button>
+     </sc-for>
+     <div style="height: 1px; background: var(--ln); margin: 8px 8px"></div>
+     <sc-for list="{{baum}}" as="b" hint-placeholder-count="8">
+      <button class="bm" onClick="{{b.umschalten}}" aria-expanded="{{b.offen}}" style="background: transparent; color: var(--mu)"><span aria-hidden="true" style="width: 12px">{{b.pfeil}}</span><span style="flex: 1">{{b.name}}</span></button>
+      <sc-if value="{{b.offen}}" hint-placeholder-val="{{ true }}">
+       <sc-for list="{{b.seiten}}" as="p" hint-placeholder-count="3">
+        <button class="bm" onClick="{{p.oeffnen}}" aria-current="{{p.aktuell}}" style="padding-left: 26px; font-weight: 400; background: {{p.bg}}; box-shadow: inset 2px 0 0 {{p.marke}}"><span style="flex: 1">{{p.titel}}</span><span style="font-size: 11px; color: var(--mu)">{{p.schloss}}</span></button>
+       </sc-for>
+       <sc-if value="{{b.markenLink}}" hint-placeholder-val="{{ false }}">
+        <a class="bm" href="Marke.dc.html" style="padding-left: 26px; font-weight: 400; text-decoration: none; color: var(--mu)">Marken-Ordner →</a>
+       </sc-if>
+      </sc-if>
+     </sc-for>
+    </sc-if>
+   </aside>
+
+   <article style="flex: 3 1 520px; min-width: 0; background: var(--fl); border: 1px solid var(--ln); border-radius: 8px">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--ln)">
+     <span style="font-size: 12px; color: var(--mu); flex: 1">{{s.bereich}} <span aria-hidden="true">/</span> {{s.titel}}</span>
+     <button class="kn kl" onClick="{{favUm}}" aria-label="{{favLabel}}" aria-pressed="{{s.fav}}"><span aria-hidden="true" style="color: {{favFarbe}}">★</span>{{favText}}</button>
+     <button class="kn kl" onClick="{{kommentareAuf}}">Kommentare ({{kommentarZahl}})</button>
+     <button class="kn kl" onClick="{{verlaufAuf}}">Verlauf</button>
+     <sc-if value="{{lesemodus}}" hint-placeholder-val="{{ true }}"><button class="kn kl" onClick="{{bearbeiten}}">Bearbeiten</button></sc-if>
+    </div>
+
+    <sc-if value="{{altAnsicht}}" hint-placeholder-val="{{ false }}">
+     <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; background: #111111; color: #f2f2ec">
+      <span style="flex: 1">Du siehst eine alte Fassung: {{altLabel}}</span>
+      <button class="kn kl" onClick="{{wiederherstellen}}">Wiederherstellen</button>
+      <button class="kn kl" onClick="{{zurAktuellen}}">Zur aktuellen Fassung</button>
+     </div>
+    </sc-if>
+
+    <div style="max-width: 760px; margin: 0 auto; padding: 24px 28px 36px; box-sizing: border-box">
+     <sc-if value="{{lesemodus}}" hint-placeholder-val="{{ true }}">
+      <h2 style="margin: 0 0 6px; font: 700 26px/1.2 'Inter Tight', sans-serif; letter-spacing: -0.015em">{{s.titel}}</h2>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 12px; color: var(--mu); padding-bottom: 16px; margin-bottom: 18px; border-bottom: 1px solid var(--ln)">
+       <span>{{s.autor}} · zuletzt geändert {{s.geaendert}}</span>
+       <span style="flex: 1"></span>
+       <label style="display: flex; align-items: center; gap: 6px">Sichtbar für<select class="eing" value="{{s.sicht}}" onChange="{{sichtAendern}}" style="height: 28px; width: auto; font-size: 12px"><option>Alle im Team</option><option>Nur Owner &amp; Admin</option><option>Extern sichtbar</option></select></label>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 12px; font-size: 14px; line-height: 1.65">
+       <sc-for list="{{bloecke}}" as="b" hint-placeholder-count="8">
+        <sc-if value="{{b.istH}}" hint-placeholder-val="{{ false }}"><h3 style="margin: 14px 0 0; font: 700 17px 'Inter Tight', sans-serif">{{b.text}}</h3></sc-if>
+        <sc-if value="{{b.istP}}" hint-placeholder-val="{{ true }}"><p style="margin: 0"><sc-for list="{{b.teile}}" as="t" hint-placeholder-count="1"><sc-if value="{{t.istText}}" hint-placeholder-val="{{ true }}">{{t.text}}</sc-if><sc-if value="{{t.istLink}}" hint-placeholder-val="{{ false }}"><button class="vk" onClick="{{t.oeffnen}}">{{t.text}}</button></sc-if></sc-for></p></sc-if>
+        <sc-if value="{{b.istLi}}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 10px; padding-left: 4px"><span aria-hidden="true" style="color: var(--mu)">–</span><span><sc-for list="{{b.teile}}" as="t" hint-placeholder-count="1"><sc-if value="{{t.istText}}" hint-placeholder-val="{{ true }}">{{t.text}}</sc-if><sc-if value="{{t.istLink}}" hint-placeholder-val="{{ false }}"><button class="vk" onClick="{{t.oeffnen}}">{{t.text}}</button></sc-if></sc-for></span></div></sc-if>
+        <sc-if value="{{b.istCheck}}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: flex-start; gap: 10px"><input type="checkbox" checked="{{b.fertig}}" onChange="{{b.umschalten}}" aria-label="{{b.roh}}" style="width: 16px; height: 16px; margin-top: 4px; accent-color: #111"><span style="text-decoration: {{b.strich}}; color: {{b.farbe}}"><sc-for list="{{b.teile}}" as="t" hint-placeholder-count="1"><sc-if value="{{t.istText}}" hint-placeholder-val="{{ true }}">{{t.text}}</sc-if><sc-if value="{{t.istLink}}" hint-placeholder-val="{{ false }}"><button class="vk" onClick="{{t.oeffnen}}">{{t.text}}</button></sc-if></sc-for></span></div></sc-if>
+        <sc-if value="{{b.istHinweis}}" hint-placeholder-val="{{ false }}"><div role="note" style="padding: 10px 14px; border-radius: 6px; background: var(--so)"><sc-for list="{{b.teile}}" as="t" hint-placeholder-count="1"><sc-if value="{{t.istText}}" hint-placeholder-val="{{ true }}">{{t.text}}</sc-if><sc-if value="{{t.istLink}}" hint-placeholder-val="{{ false }}"><button class="vk" onClick="{{t.oeffnen}}">{{t.text}}</button></sc-if></sc-for></div></sc-if>
+        <sc-if value="{{b.istTab}}" hint-placeholder-val="{{ false }}">
+         <div style="overflow-x: auto">
+          <table style="width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; line-height: 1.45">
+           <thead><tr><sc-for list="{{b.kopf}}" as="k" hint-placeholder-count="3"><th scope="col" style="width: {{k.breite}}; text-align: left; padding: 7px 10px 7px 0; border-bottom: 1px solid var(--tx)"><span class="zt">{{k.text}}</span></th></sc-for></tr></thead>
+           <tbody><sc-for list="{{b.zeilen}}" as="z" hint-placeholder-count="3"><tr><sc-for list="{{z.zellen}}" as="c" hint-placeholder-count="3"><td style="padding: 7px 10px 7px 0; border-bottom: 1px solid var(--ln); vertical-align: top"><span>{{c.text}}</span></td></sc-for></tr></sc-for></tbody>
+          </table>
+         </div>
+        </sc-if>
+       </sc-for>
+       <sc-if value="{{leereSeite}}" hint-placeholder-val="{{ false }}"><div style="color: var(--mu); display: flex; flex-direction: column; align-items: flex-start; gap: 10px">Diese Seite ist noch leer.<button class="kn kl" onClick="{{bearbeiten}}">Jetzt schreiben</button></div></sc-if>
+      </div>
+     </sc-if>
+
+     <sc-if value="{{editmodus}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 10px">
+       <label style="font-size: 12px; color: var(--mu)">Titel<input class="eing" value="{{eTitel}}" onChange="{{eTitelTippen}}" style="font: 700 18px 'Inter Tight', sans-serif; height: 40px"></label>
+       <label style="font-size: 12px; color: var(--mu)">Inhalt<textarea class="ta" value="{{eText}}" onChange="{{eTextTippen}}" rows="18" style="font-family: 'JetBrains Mono', monospace; font-size: 12px"></textarea></label>
+       <span style="font-size: 12px; color: var(--mu)">## Überschrift · - [ ] Checkliste · - Liste · &gt; Hinweis · | Tabelle | Spalte | · [[Seitentitel]] verknüpft</span>
+       <div style="display: flex; gap: 8px; justify-content: flex-end"><button class="kn" onClick="{{abbrechen}}">Abbrechen</button><button class="kn" onClick="{{speichern}}" style="background: var(--tx); color: var(--bg); border-color: var(--tx)">Speichern</button></div>
+      </div>
+     </sc-if>
+    </div>
+   </article>
+  </div>
+ </main>
+
+ <sc-if value="{{panelOffen}}" hint-placeholder-val="{{ false }}">
+  <div onClick="{{panelZu}}" style="position: fixed; inset: 0; background: rgba(17,17,17,.3); z-index: 40; display: flex; justify-content: flex-end">
+   <aside role="dialog" aria-label="{{panelTitel}}" onClick="{{stopp}}" style="width: 380px; max-width: 100vw; height: 100%; overflow-y: auto; box-sizing: border-box; background: var(--fl); color: var(--tx); border-left: 1px solid var(--ln); display: flex; flex-direction: column">
+    <div style="display: flex; align-items: center; gap: 8px; padding: 14px; border-bottom: 1px solid var(--ln)"><h2 style="margin: 0; flex: 1; font: 700 15px 'Inter Tight', sans-serif">{{panelTitel}}</h2><button class="kn kl" onClick="{{panelZu}}" aria-label="Schließen">×</button></div>
+    <span style="padding: 8px 14px; font-size: 12px; color: var(--mu); border-bottom: 1px solid var(--ln)">{{s.titel}}</span>
+    <sc-if value="{{zeigtVerlauf}}" hint-placeholder-val="{{ false }}">
+     <sc-for list="{{versionen}}" as="v" hint-placeholder-count="4">
+      <button onClick="{{v.zeigen}}" style="display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 14px; border: 0; border-bottom: 1px solid var(--ln); background: {{v.bg}}; color: var(--tx); font: 400 13px Inter, sans-serif; text-align: left; cursor: pointer"><span style="flex: 1">{{v.label}}</span><span style="font-size: 12px; color: var(--mu)">{{v.info}}</span></button>
+     </sc-for>
+    </sc-if>
+    <sc-if value="{{zeigtKommentare}}" hint-placeholder-val="{{ true }}">
+     <sc-for list="{{kommentare}}" as="k" hint-placeholder-count="2">
+      <div style="padding: 10px 14px; border-bottom: 1px solid var(--ln); line-height: 1.5"><div style="display: flex; gap: 6px; margin-bottom: 2px; font-size: 12px"><strong style="font-weight: 600">{{k.wer}}</strong><span style="color: var(--mu)">{{k.wann}}</span></div>{{k.text}}</div>
+     </sc-for>
+     <sc-if value="{{keineKommentare}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 14px; color: var(--mu)">Noch keine Kommentare zu dieser Seite.</p></sc-if>
+     <div style="padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+      <label><span class="zt" style="display: block; margin-bottom: 4px">Neuer Kommentar</span><textarea class="ta" value="{{kEntwurf}}" onChange="{{kTippen}}" rows="3" placeholder="Frage oder Hinweis zur Seite …"></textarea></label>
+      <button class="kn kl" onClick="{{kommentieren}}" style="align-self: flex-end; font-weight: 600">Kommentieren</button>
+     </div>
+    </sc-if>
+   </aside>
+  </div>
+ </sc-if>
+
+ <sc-if value="{{neu}}" hint-placeholder-val="{{ false }}">
+  <div onClick="{{neuZu}}" style="position: fixed; inset: 0; background: rgba(17,17,17,.35); z-index: 40; display: flex; align-items: flex-start; justify-content: center; padding-top: 12vh">
+   <div role="dialog" aria-label="Neue Seite" onClick="{{stopp}}" style="width: 480px; max-width: 92vw; background: var(--fl); color: var(--tx); border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.25); padding: 18px; display: flex; flex-direction: column; gap: 12px">
+    <div style="display: flex; align-items: center"><strong style="flex: 1; font: 700 15px 'Inter Tight', sans-serif">Neue Seite</strong><button class="kn" onClick="{{neuZu}}">Abbrechen</button></div>
+    <span class="zt">Vorlage</span>
+    <div style="display: flex; flex-wrap: wrap; gap: 6px">
+     <sc-for list="{{vorlagen}}" as="v" hint-placeholder-count="5"><button onClick="{{v.waehlen}}" style="height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--ln); cursor: pointer; font: 600 12px Inter, sans-serif; background: {{v.bg}}; color: {{v.fg}}">{{v.name}}</button></sc-for>
+    </div>
+    <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--mu)">Titel<input class="eing" value="{{nTitel}}" onChange="{{nTitelTippen}}"></label>
+    <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--mu)">Bereich<select class="eing" value="{{nBereich}}" onChange="{{nBereichAendern}}"><option>Firma</option><option>Produkt</option><option>Technik</option><option>Marketing</option><option>Support</option><option>Team</option><option>Besprechungen</option><option>Berichte</option></select></label>
+    <button class="kn voll" onClick="{{anlegen}}" style="justify-content: center; height: 36px">Seite anlegen und bearbeiten</button>
+   </div>
+  </div>
+ </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    let n = 0;
+    const P = (bereich, titel, autor, text, o) => {
+      o = o || {};
+      const vers = o.vers || [[autor, o.wann || '2.12.']];
+      const z = text.split('\n');
+      const versionen = vers.map(([wer, wann], i) => ({ nr: i + 1, wer, wann, text: z.slice(0, Math.max(1, z.length - (vers.length - 1 - i) * 2)).join('\n') }));
+      return { id: ++n, bereich, titel, autor, geaendert: vers[vers.length - 1][1] + ' von ' + vers[vers.length - 1][0], text, versionen, sicht: o.sicht || 'Alle im Team', fav: !!o.fav, kommentare: o.kom || [] };
+    };
+    const seiten = [
+      P('Firma', 'Strategie 2027', 'Alex', '## Ziel 2027\n10.000 aktive Schüler:innen und 30 Partnerschulen bis Ende 2027.\n## Schwerpunkte\n- Matura 2027 als erster großer Moment\n- Schulkooperationen statt teurer Werbung\n- Bezahlen erst ab 1.9.2027 (siehe [[Entscheidungen-Log]])', { sicht: 'Nur Owner & Admin', wann: '1.12.' }),
+      P('Firma', 'Entscheidungen-Log', 'Alex', 'Hier landet jede Entscheidung, die später jemand verstehen muss. Neueste oben.\n| Datum | Entscheidung | Warum | Wer |\n| 10.12.2026 | HQ als eigene App unter team.prepped.at | Trennung von Schülerdaten, eigenes Login | Alex, Jonas |\n| 2.12.2026 | Bezahlen bleibt bis 31.8.2027 aus | Erst Nutzung und Schulen aufbauen | Alex |\n| 18.11.2026 | PostHog nur mit Zustimmung, nie unter 14 | DSGVO Art. 8, Vertrauen der Eltern | Alex, Jonas |\n| 4.11.2026 | KI-Tutor über Anthropic, nicht selbst betrieben | Qualität vor Kosten, 0,4 Cent pro Frage | Jonas |\n| 20.10.2026 | Lernseiten bleiben privat, auch für Lehrkräfte | Schüler:innen sollen frei üben können | Alex |\n> Neue Einträge mit der Vorlage „Entscheidung“ anlegen und hier eintragen.\nHintergrund: [[Strategie 2027]]', { vers: [['Alex', '20.10.'], ['Jonas', '4.11.'], ['Alex', '18.11.'], ['Alex', '10.12.']], fav: true }),
+      P('Firma', 'Förderungen', 'Alex', '| Programm | Status | Frist |\n| aws Preseed | Rückfrage offen (PRE-117) | 18.12.2026 |\n| Wirtschaftsagentur Wien | Idee | März 2027 |', { sicht: 'Nur Owner & Admin', wann: '15.12.' }),
+      P('Produkt', 'Produktprinzipien', 'Alex', '- Schüler:innen zuerst: jede Funktion muss beim Lernen helfen, nicht beim Wachsen.\n- Privat ist der Standard. Teilen ist immer eine bewusste Entscheidung.\n- Lieber eine Sache sehr gut als fünf halb.\n- Erklären statt vorsagen: der KI-Tutor gibt Hinweise, keine fertigen Lösungen.', { wann: '3.11.' }),
+      P('Produkt', 'Roadmap-Notizen', 'Jonas', 'Jänner: Upload für große PDFs, Dark Mode in Lernseiten prüfen (viele Wünsche im Postfach).\nFebruar: Zusammen lernen Beta. Siehe [[Konzept: Zusammen lernen]].', { wann: '11.12.' }),
+      P('Produkt', 'Konzept: Zusammen lernen', 'Mia', '## Idee\nZwei bis fünf Schüler:innen teilen eine Lernseite und üben gemeinsam mit Karteikarten.\n## Offene Fragen\n- [ ] Wer darf einladen, ab welchem Alter?\n- [ ] Moderation bei Chat-Funktion', { wann: '27.11.' }),
+      P('Produkt', 'Konzept: HTL/HAK-Ausbau', 'Alex', 'Fächer wie Elektrotechnik und Rechnungswesen ergänzen. Erste Anfrage: HTL Mödling (Postfach).', { wann: '14.12.' }),
+      P('Technik', 'Architektur', 'Jonas', 'Next.js 16, Postgres mit Drizzle und Row-Level-Security, better-auth mit Passkey und Pflicht-2FA. HQ läuft getrennt mit eigener Datenbank.\nBetrieb: [[Betrieb & Server]]', { wann: '10.12.' }),
+      P('Technik', 'Betrieb & Server', 'Jonas', 'Eigener Server mit Docker und Caddy. Auto-Update alle 2 Minuten aus dem main-Zweig. Fehler und Uptime über Sentry.', { wann: '9.12.' }),
+      P('Technik', 'Notfall-Handbuch', 'Jonas', '> Erst Ruhe, dann Kanal #bugs, dann handeln. Jonas hat Bereitschaft Mo–Fr, Alex am Wochenende.\n## 1. prepped.at ist nicht erreichbar\n- [ ] Sentry-Uptime-Monitor prüfen: wirklich weg oder nur eine Region?\n- [ ] Auf dem Server Docker-Container und Caddy prüfen\n- [ ] Letztes Auto-Update zurückrollen\n- [ ] Statusmeldung in #announcements posten\n## 2. Datenpanne oder falscher Zugriff\n- [ ] Alex sofort anrufen, nicht nur schreiben\n- [ ] Betroffene Sitzungen in better-auth beenden\n- [ ] Protokoll anlegen: was, wann, wer, welche Daten\n- [ ] Meldung an die Datenschutzbehörde binnen 72 h prüfen\n## Kontakte\n| Was | Wer | Erreichbar |\n| Server & Deploy | Jonas | Telefon, siehe Team |\n| Entscheidung & Behörden | Alex | Telefon, siehe Team |\n| Hoster | Ticket im Kundenportal | rund um die Uhr |\nDetails: [[Betrieb & Server]] · [[Datenschutz-Technik]]', { vers: [['Jonas', '2.10.'], ['Alex', '5.11.'], ['Jonas', '9.12.']], fav: true, kom: [{ wer: 'Alex', wann: '9.12.', text: 'Bitte einmal im Jänner als Übung durchspielen.' }] }),
+      P('Technik', 'Datenschutz-Technik', 'Jonas', '> Private Lernseiten, Tutor-Chats und Uploads sind im HQ nie sichtbar. Notfall-Einsicht nur durch den Owner, mit Grund und Protokoll.\nPostHog nur mit Zustimmung und nie unter 14 Jahren.', { sicht: 'Nur Owner & Admin', wann: '18.11.' }),
+      P('Marketing', 'Markenleitfaden', 'Mia', '## Kurz gesagt\nPrepped klingt wie eine ältere Schwester, die schon maturiert hat: ehrlich, konkret, nie von oben herab. Wir duzen Schüler:innen und siezen Eltern und Schulen.\n> Nie mit Angst werben („Du fällst durch!“). Wir zeigen, wie Lernen leichter wird.\n## Farben\n| Name | Wert | Einsatz |\n| Limette | #c6f432 | Akzent und Knöpfe, höchstens 10 % der Fläche |\n| Ink | #111111 | Text, dunkle Flächen |\n| Papier | #f2f2ec | Hintergrund |\n## Schrift\nÜberschriften in Inter Tight, fett und eng. Fließtext in Inter. Keine Verläufe, keine Emojis in Grafiken.\n## Logo\n- [x] Logo-Dateien in der Ablage unter Marke\n- [x] Mindestabstand = Höhe des „P“\n- [ ] Version für dunkle Hintergründe (Sarah, bis 20.12.)\nFür Posts gelten zusätzlich die [[Social-Regeln]] und die [[Hashtag-Regeln]].', { vers: [['Alex', '3.11.'], ['Sarah', '20.11.'], ['Mia', '14.12.'], ['Mia', 'gestern']], sicht: 'Extern sichtbar', fav: true, kom: [{ wer: 'Sarah', wann: 'gestern', text: 'Dunkle Logo-Version kommt Freitag, dann hake ich ab.' }, { wer: 'Mia', wann: 'heute 09:12', text: 'Danke! Bitte auch als SVG.' }] }),
+      P('Marketing', 'Social-Regeln', 'Mia', '## Grundsätze\nJeder Post braucht eine Freigabe durch Alex oder Mia, bevor er in Buffer eingeplant wird.\n> Keine erkennbaren Schüler:innen ohne schriftliche Einwilligung, unter 14 auch der Eltern.\n## Vor dem Posten\n- [x] Fakten geprüft, Quelle in der Aufgabe vermerkt\n- [ ] Untertitel bei jedem Video\n- [ ] Alt-Text bei Bildern\n- [ ] Keine Noten, Namen oder Schulen echter Nutzer:innen\n## Kanäle\n| Kanal | Rhythmus | Zuständig |\n| Instagram | 4 Posts und tägliche Story | Mia |\n| TikTok | 3 Videos pro Woche | Mia |\n| LinkedIn | 1 Post pro Woche | Alex |\n| YouTube Shorts | Zweitverwertung von TikTok | Mia |\n## Kommentare & DMs\nInnerhalb von 24 h antworten. Fragen zu Konto oder Datenschutz nie öffentlich klären, sondern auf support@prepped.at verweisen, siehe [[Antwortvorlagen]].', { vers: [['Mia', '5.11.'], ['Alex', '30.11.'], ['Mia', '14.12.']], sicht: 'Extern sichtbar' }),
+      P('Marketing', 'Hashtag-Regeln', 'Mia', '- Höchstens 5 Hashtags, davon 1 Marke (#prepped) und 1 Fach.\n- Keine Trend-Hashtags, die nichts mit Lernen zu tun haben.', { sicht: 'Extern sichtbar', vers: [['Mia', '1.12.'], ['Mia', 'gestern']] }),
+      P('Marketing', 'Content-Säulen', 'Mia', '| Säule | Anteil |\n| Lerntipps mit Wissenschaft | 40 % |\n| Matura-Countdown | 30 % |\n| Hinter den Kulissen | 20 % |\n| Produkt-Neuigkeiten | 10 % |', { sicht: 'Extern sichtbar', wann: '25.11.' }),
+      P('Support', 'Antwortvorlagen', 'Lena', 'Die Vorlagen liegen direkt im Postfach: Passwort zurücksetzen, Schulzugang Infos, Datenschutz Eltern, Danke für Feedback.', { wann: '15.12.' }),
+      P('Support', 'Umgang mit Minderjährigen', 'Lena', '> Private Lernseiten, Tutor-Chats und Uploads sind im HQ nie sichtbar. Nur Alex kann im Notfall mit Grund und Protokoll Einsicht nehmen.\n- Schüler:innen nur mit Vornamen ansprechen, nie nach Schule oder Alter fragen.\n- Bei Löschwunsch die Bestätigung von der Konto-Adresse einholen.\n- Hinweise auf Gefährdung sofort an Alex, nicht selbst antworten.', { wann: '28.11.' }),
+      P('Team', 'Onboarding neuer Leute', 'Alex', 'Willkommen bei Prepped! Diese Liste geht die neue Person in der ersten Woche gemeinsam mit Alex durch.\n## Tag 1\n- [x] HQ-Konto mit Passkey und 2FA einrichten\n- [x] Vorstellung in #general\n- [ ] [[Produktprinzipien]] und [[Markenleitfaden]] lesen\n- [ ] Eigenes Test-Konto auf prepped.at anlegen, nie echte Schülerkonten verwenden\n## Woche 1\n- [ ] [[Umgang mit Minderjährigen]] lesen und bestätigen\n- [ ] Rolle prüfen laut [[Rollen & Zugänge]]\n- [ ] Erstes Wochenmeeting, Montag 10:00\n- [ ] Eine kleine Aufgabe selbst abschließen\n> Externe und befristete Zugänge immer mit Ablaufdatum vergeben.', { vers: [['Alex', '2.10.'], ['Lena', '6.11.'], ['Alex', '1.12.']] }),
+      P('Team', 'Rollen & Zugänge', 'Alex', '| Person | Rolle | Zugang bis |\n| Alex | Owner | – |\n| Jonas | Admin, Entwicklung | – |\n| Mia | Social Media | – |\n| Lena | Support | – |\n| Sarah | Extern, nur Social | 31.1.2027 |', { sicht: 'Nur Owner & Admin', wann: '1.12.' }),
+      P('Team', 'Offboarding-Checkliste', 'Alex', '- [ ] HQ-Zugang sperren und Passkeys entfernen\n- [ ] Buffer- und Social-Zugänge entziehen\n- [ ] Offene Aufgaben neu zuweisen', { wann: '1.12.' }),
+      P('Besprechungen', 'Wochenmeeting 15.12.', 'Mia', 'Mo 15.12.2026 · 10:00–10:45 · Alex, Mia, Jonas, Lena\n## Stand\nWoche 50: 165 neue Registrierungen, 420 Lernseiten, KI-Kosten +31 %. Der Upload-Bug bei großen PDFs betrifft rund 3 % der Uploads.\n## Beschlüsse\n- Fix für PRE-138 hat Vorrang vor neuen Funktionen.\n- Reel „Vergessenskurve“ geht Do 18:00 live, wenn Alex freigibt.\n- BRG Wien 19 bekommt einen Pilot-Zugang, Alex führt den Call.\n## Aufgaben\n- [ ] PRE-138 Upload-Fix einspielen (Jonas, Mi)\n- [ ] PRE-141 Wochenplan Social (Mia, Mi)\n- [x] Vorlage „Datenschutz Eltern“ überarbeiten (Lena)\n- [ ] PRE-117 Antwort an aws (Alex, bis 18.12.)\nVorherige Woche: [[Wochenmeeting 8.12.]]', { vers: [['Mia', '15.12. 10:50'], ['Mia', '15.12. 11:20']], kom: [{ wer: 'Jonas', wann: '15.12.', text: 'Fix ist im Review, kommt morgen früh.' }] }),
+      P('Besprechungen', 'Wochenmeeting 8.12.', 'Mia', '## Beschlüsse\n- Neues Pricing erst nach der Matura besprechen.\n- [x] TikTok-Konto verifizieren starten (Mia)', { wann: '8.12.' }),
+      P('Berichte', 'Woche 50', 'Alex', '165 neue Registrierungen, 340 aktiv am Spitzentag, KI-Kosten 29,10 €.', { wann: '14.12.' }),
+      P('Berichte', 'Woche 51 (Entwurf)', 'Alex', '> Entwurf, noch nicht im Team geteilt.\nBisher 41 neue Registrierungen heute, KI-Kosten 38,20 € (+31 %).', { sicht: 'Nur Owner & Admin', wann: 'heute' }),
+    ];
+    this.state = {
+      dunkel: false, seiten, aktiv: 12, offen: { Marketing: true, Besprechungen: true }, suche: '',
+      edit: false, eTitel: '', eText: '', alt: null, kEntwurf: '', panel: null,
+      neu: false, nVorlage: 'Meeting-Protokoll', nTitel: 'Wochenmeeting 22.12.', nBereich: 'Besprechungen',
+    };
+  }
+  renderVals() {
+    const s = this.state;
+    const bereiche = ['Firma', 'Produkt', 'Technik', 'Marketing', 'Support', 'Team', 'Besprechungen', 'Berichte'];
+    const S = s.seiten;
+    const seite = S.find((x) => x.id === s.aktiv) || S[0];
+    const oeffne = (id) => () => { const z = this.state.seiten.find((x) => x.id === id); this.setState({ aktiv: id, edit: false, alt: null, suche: '', panel: null, offen: { ...this.state.offen, [z.bereich]: true } }); };
+    const setze = (patch) => this.setState({ seiten: this.state.seiten.map((x) => (x.id === seite.id ? { ...x, ...patch } : x)) });
+    const teile = (t) => t.split(/\[\[(.+?)\]\]/).map((st, i) => {
+      if (i % 2 === 0) return { istText: true, istLink: false, text: st, oeffnen: () => {} };
+      const ziel = S.find((x) => x.titel === st);
+      return ziel ? { istText: false, istLink: true, text: st, oeffnen: oeffne(ziel.id) } : { istText: true, istLink: false, text: st + ' (fehlt)', oeffnen: () => {} };
+    }).filter((x) => x.text);
+    const altV = s.alt ? seite.versionen.find((v) => v.nr === s.alt) : null;
+    const text = altV ? altV.text : seite.text;
+    const zeilen = text.split('\n');
+    const bloecke = []; const leer = { istH: false, istP: false, istLi: false, istCheck: false, istHinweis: false, istTab: false, text: '', teile: [], fertig: false, roh: '', strich: 'none', farbe: 'var(--tx)', umschalten: () => {}, kopf: [], zeilen: [] };
+    zeilen.forEach((z, i) => {
+      if (!z.trim()) return;
+      if (z.startsWith('| ')) {
+        const zellen = z.split('|').slice(1, -1).map((c) => ({ text: c.trim() }));
+        const vor = bloecke[bloecke.length - 1];
+        if (vor && vor.istTab) vor.zeilen.push({ zellen });
+        else bloecke.push({ ...leer, istTab: true, kopf: zellen.map((c, j) => ({ text: c.text, breite: j === 0 ? '16%' : Math.round(84 / Math.max(1, zellen.length - 1)) + '%' })), zeilen: [] });
+        return;
+      }
+      if (z.startsWith('## ')) return bloecke.push({ ...leer, istH: true, text: z.slice(3) });
+      const cm = z.match(/^- \[( |x)\] (.*)$/);
+      if (cm) {
+        const fertig = cm[1] === 'x';
+        return bloecke.push({ ...leer, istCheck: true, fertig, roh: cm[2].replace(/\[\[|\]\]/g, ''), teile: teile(cm[2]), strich: fertig ? 'line-through' : 'none', farbe: fertig ? 'var(--mu)' : 'var(--tx)',
+          umschalten: () => { if (this.state.alt) return; const zz = seite.text.split('\n'); zz[i] = '- [' + (fertig ? ' ' : 'x') + '] ' + cm[2]; setze({ text: zz.join('\n') }); } });
+      }
+      if (z.startsWith('- ')) return bloecke.push({ ...leer, istLi: true, teile: teile(z.slice(2)) });
+      if (z.startsWith('> ')) return bloecke.push({ ...leer, istHinweis: true, teile: teile(z.slice(2)) });
+      bloecke.push({ ...leer, istP: true, teile: teile(z) });
+    });
+    const q = s.suche.trim().toLowerCase();
+    const treffer = q ? S.filter((x) => (x.titel + ' ' + x.text).toLowerCase().includes(q)).map((x) => {
+      const flach = x.text.replace(/\[\[|\]\]|##|- \[.\]|\|/g, ' ').replace(/\s+/g, ' ');
+      const pos = flach.toLowerCase().indexOf(q);
+      return { titel: x.titel, bereich: x.bereich, ausschnitt: pos < 0 ? 'Treffer im Titel' : '…' + flach.slice(Math.max(0, pos - 24), pos + 40) + '…', oeffnen: oeffne(x.id) };
+    }) : [];
+    const schloss = { 'Alle im Team': '', 'Nur Owner & Admin': 'intern', 'Extern sichtbar': 'extern' };
+    const baum = bereiche.map((b) => { const offen = !!s.offen[b]; const ps = S.filter((x) => x.bereich === b);
+      return { name: b, offen, pfeil: offen ? '▾' : '▸', markenLink: b === 'Marketing', umschalten: () => this.setState({ offen: { ...this.state.offen, [b]: !offen } }),
+        seiten: ps.map((x) => ({ titel: x.titel, aktuell: x.id === seite.id ? 'page' : 'false', schloss: schloss[x.sicht], bg: x.id === seite.id ? 'var(--so)' : 'transparent', marke: x.id === seite.id ? '#c6f432' : 'transparent', oeffnen: oeffne(x.id) })) }; });
+    const letzte = seite.versionen[seite.versionen.length - 1].nr;
+    const vorlagenText = {
+      'Meeting-Protokoll': 'Datum · Uhrzeit · Teilnehmende\n## Stand\nWas ist seit dem letzten Mal passiert?\n## Beschlüsse\n- \n## Aufgaben\n- [ ] Aufgabe (Wer, bis wann)',
+      'Entscheidung': '| Datum | Entscheidung | Warum | Wer |\n| 16.12.2026 | | | |\n## Alternativen\n- \n> Danach im [[Entscheidungen-Log]] eintragen.',
+      'Konzept': '## Problem\nWelches Problem haben Schüler:innen genau?\n## Idee\nWie lösen wir es?\n## Offene Fragen\n- [ ] Datenschutz geprüft?',
+      'Checkliste': '- [ ] Erster Punkt\n- [ ] Zweiter Punkt',
+      'Leer': '',
+    };
+    const vorschlagTitel = { 'Meeting-Protokoll': 'Wochenmeeting 22.12.', 'Entscheidung': 'Entscheidung: ', 'Konzept': 'Konzept: ', 'Checkliste': 'Checkliste: ', 'Leer': 'Neue Seite' };
+    const vorschlagBereich = { 'Meeting-Protokoll': 'Besprechungen', 'Entscheidung': 'Firma', 'Konzept': 'Produkt', 'Checkliste': 'Team', 'Leer': this.state.nBereich };
+    const nKom = S.reduce((a, x) => a + x.kommentare.length, 0);
+    return {
+      wurzel: s.dunkel ? 'hq dk' : 'hq',
+      dunkelText: s.dunkel ? 'Hell' : 'Dunkel', dunkelUm: () => this.setState({ dunkel: !s.dunkel }),
+      unterzeile: `${S.length} Seiten in ${bereiche.length} Bereichen · ${nKom} Kommentare auf ${S.filter((x) => x.kommentare.length).length} Seiten`,
+      suche: s.suche, sucheTippen: (e) => this.setState({ suche: e.target.value }), sucht: !!q, nichtSucht: !q,
+      treffer, trefferText: treffer.length + ' Treffer' + (treffer.length ? '' : ' – anderes Wort probieren'),
+      favoriten: S.filter((x) => x.fav).map((x) => ({ titel: x.titel, bg: x.id === seite.id ? 'var(--so)' : 'transparent', oeffnen: oeffne(x.id) })),
+      baum,
+      s: seite,
+      panelOffen: !!s.panel, zeigtVerlauf: s.panel === 'verlauf', zeigtKommentare: s.panel === 'kommentare', panelTitel: s.panel === 'verlauf' ? 'Verlauf' : 'Kommentare (' + seite.kommentare.length + ')',
+      kommentareAuf: () => this.setState({ panel: 'kommentare' }), verlaufAuf: () => this.setState({ panel: 'verlauf' }), panelZu: () => this.setState({ panel: null }),
+      keineKommentare: seite.kommentare.length === 0,
+      favUm: () => setze({ fav: !seite.fav }), favLabel: seite.fav ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen',
+      favText: seite.fav ? 'Favorit' : 'Merken', favFarbe: seite.fav ? 'var(--tx)' : 'var(--mu)',
+      sichtAendern: (e) => setze({ sicht: e.target.value }),
+      lesemodus: !s.edit, editmodus: s.edit,
+      bearbeiten: () => this.setState({ edit: true, alt: null, panel: null, eTitel: seite.titel, eText: seite.text }),
+      eTitel: s.eTitel, eTitelTippen: (e) => this.setState({ eTitel: e.target.value }),
+      eText: s.eText, eTextTippen: (e) => this.setState({ eText: e.target.value }),
+      abbrechen: () => this.setState({ edit: false }),
+      speichern: () => {
+        const t = this.state.eTitel.trim() || seite.titel;
+        setze({ titel: t, text: this.state.eText, geaendert: 'gerade eben von Alex', autor: seite.autor, versionen: [...seite.versionen, { nr: letzte + 1, wer: 'Alex', wann: 'gerade eben', text: this.state.eText }] });
+        this.setState({ edit: false });
+      },
+      bloecke, leereSeite: bloecke.length === 0,
+      altAnsicht: !!altV, altLabel: altV ? 'Version ' + altV.nr + ' · ' + altV.wer + ' · ' + altV.wann : '',
+      zurAktuellen: () => this.setState({ alt: null }),
+      wiederherstellen: () => { if (!altV) return; setze({ text: altV.text, geaendert: 'gerade eben von Alex', versionen: [...seite.versionen, { nr: letzte + 1, wer: 'Alex', wann: 'gerade eben', text: altV.text }] }); this.setState({ alt: null }); },
+      versionen: [...seite.versionen].reverse().map((v) => ({ label: 'Version ' + v.nr + ' · ' + v.wer + ' · ' + v.wann, info: v.nr === letzte ? 'aktuell' : (s.alt === v.nr ? 'angezeigt' : 'ansehen'),
+        bg: (s.alt === v.nr || (!s.alt && v.nr === letzte)) ? 'var(--so)' : 'transparent', zeigen: () => this.setState({ alt: v.nr === letzte ? null : v.nr, edit: false, panel: null }) })),
+      kommentare: seite.kommentare, kommentarZahl: seite.kommentare.length,
+      kEntwurf: s.kEntwurf, kTippen: (e) => this.setState({ kEntwurf: e.target.value }),
+      kommentieren: () => { const t = this.state.kEntwurf.trim(); if (!t) return; setze({ kommentare: [...seite.kommentare, { wer: 'Alex', wann: 'jetzt', text: t }] }); this.setState({ kEntwurf: '' }); },
+      neu: s.neu, neuAuf: () => this.setState({ neu: true }), neuZu: () => this.setState({ neu: false }), stopp: (e) => e.stopPropagation(),
+      vorlagen: Object.keys(vorlagenText).map((name) => ({ name, bg: s.nVorlage === name ? '#111' : 'var(--fl)', fg: s.nVorlage === name ? '#f2f2ec' : 'var(--tx)',
+        waehlen: () => this.setState({ nVorlage: name, nTitel: vorschlagTitel[name], nBereich: vorschlagBereich[name] }) })),
+      nTitel: s.nTitel, nTitelTippen: (e) => this.setState({ nTitel: e.target.value }),
+      nBereich: s.nBereich, nBereichAendern: (e) => this.setState({ nBereich: e.target.value }),
+      anlegen: () => {
+        const t = this.state.nTitel.trim(); if (!t) return;
+        const id = Math.max(...this.state.seiten.map((x) => x.id)) + 1; const txt = vorlagenText[this.state.nVorlage];
+        const neu = { id, bereich: this.state.nBereich, titel: t, autor: 'Alex', geaendert: 'gerade eben von Alex', text: txt, versionen: [{ nr: 1, wer: 'Alex', wann: 'gerade eben', text: txt }], sicht: 'Alle im Team', fav: false, kommentare: [] };
+        this.setState({ seiten: [...this.state.seiten, neu], aktiv: id, neu: false, alt: null, edit: true, eTitel: t, eText: txt, offen: { ...this.state.offen, [this.state.nBereich]: true } });
+      },
+    };
+  }
+}
+</script>
+</body>
+</html>

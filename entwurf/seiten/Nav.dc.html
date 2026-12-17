@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Prepped HQ – Menü</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.nv-a{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:6px;color:#c9c9c0;text-decoration:none;font-size:13px;font-weight:500}
+.nv-a:hover{background:#1f1f1d;color:#f2f2ec}
+.nv-a.on{background:#262624;color:#f2f2ec}
+.nv-b{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:6px;border:0;background:transparent;color:#c9c9c0;font:500 13px Inter,sans-serif;cursor:pointer;width:100%;text-align:left}
+.nv-b:hover{background:#1f1f1d;color:#f2f2ec}
+.pl-a{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:6px;color:#111;text-decoration:none;font-size:13px}
+.pl-a:hover{background:#f2f2ec}
+.ov{position:fixed;inset:0;background:rgba(17,17,17,.35);z-index:50;display:flex;justify-content:center;align-items:flex-start;padding-top:12vh}
+</style>
+</helmet>
+<nav aria-label="Hauptmenü" style="width: {{breite}}; min-height: 100%; box-sizing: border-box; background: #111111; color: #f2f2ec; display: flex; flex-direction: column; gap: 4px; padding: 14px 10px; font-family: Inter, sans-serif; flex: 0 0 auto; align-self: stretch">
+  <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 4px 10px">
+    <a href="Main.dc.html" style="display: flex; align-items: center; gap: 8px; text-decoration: none; color: #f2f2ec">
+      <span style="width: 26px; height: 26px; border-radius: 6px; background: #c6f432; color: #111; display: flex; align-items: center; justify-content: center; font: 800 14px 'Inter Tight', sans-serif">P</span>
+      <sc-if value="{{offen}}" hint-placeholder-val="{{ true }}"><span style="font: 700 15px 'Inter Tight', sans-serif; letter-spacing: -0.01em">Prepped HQ</span></sc-if>
+    </a>
+    <button onClick="{{umschalten}}" aria-label="Seitenleiste ein- oder ausklappen" style="width: 28px; height: 28px; border: 0; border-radius: 6px; background: #1f1f1d; color: #c9c9c0; cursor: pointer; display: flex; align-items: center; justify-content: center">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+    </button>
+  </div>
+  <button class="nv-b" onClick="{{paletteAuf}}" style="background: #1f1f1d; margin-bottom: 8px">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <sc-if value="{{offen}}" hint-placeholder-val="{{ true }}"><span style="flex: 1">Suchen &amp; springen</span><span style="font: 500 11px 'JetBrains Mono', monospace; color: #8a8a80">⌘K</span></sc-if>
+  </button>
+  <sc-for list="{{gruppen}}" as="g" hint-placeholder-count="3">
+    <sc-if value="{{g.trenner}}" hint-placeholder-val="{{ false }}"><div style="height: 1px; background: #262624; margin: 6px 4px"></div></sc-if>
+    <sc-if value="{{g.kopfZeigen}}" hint-placeholder-val="{{ true }}">
+      <button onClick="{{g.umschalten}}" aria-expanded="{{g.auf}}" style="display: flex; align-items: center; gap: 6px; height: 26px; margin-top: 8px; padding: 0 10px; border: 0; background: transparent; color: #8a8a80; font: 600 11px Inter, sans-serif; text-transform: uppercase; letter-spacing: .06em; cursor: pointer; text-align: left">
+        <span style="flex: 1">{{g.name}}</span><span aria-hidden="true" style="font-size: 10px">{{g.pfeil}}</span>
+      </button>
+    </sc-if>
+    <sc-if value="{{g.auf}}" hint-placeholder-val="{{ true }}">
+      <sc-for list="{{g.punkte}}" as="p" hint-placeholder-count="4">
+        <a class="{{p.cls}}" href="{{p.href}}" title="{{p.name}}">
+          <span style="width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; color: {{p.farbe}}" aria-hidden="true">{{p.zeichen}}</span>
+          <sc-if value="{{offen}}" hint-placeholder-val="{{ true }}">
+            <span style="flex: 1">{{p.name}}</span>
+            <sc-if value="{{p.zahl}}" hint-placeholder-val="{{ false }}"><span style="min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #c6f432; color: #111; font: 600 11px Inter, sans-serif; display: flex; align-items: center; justify-content: center">{{p.zahl}}</span></sc-if>
+            <sc-if value="{{p.review}}" hint-placeholder-val="{{ false }}"><span style="font: 600 10px Inter, sans-serif; padding: 2px 6px; border-radius: 4px; background: {{p.reviewBg}}; color: #111">{{p.review}}</span></sc-if>
+          </sc-if>
+        </a>
+      </sc-for>
+    </sc-if>
+  </sc-for>
+  <button class="nv-b" onClick="{{glockeAuf}}">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+    <sc-if value="{{offen}}" hint-placeholder-val="{{ true }}"><span style="flex: 1">Benachrichtigungen</span><span style="min-width: 18px; height: 18px; border-radius: 9px; background: #b91c1c; color: #fff; font: 600 11px Inter, sans-serif; display: flex; align-items: center; justify-content: center">3</span></sc-if>
+  </button>
+  <button class="nv-b" onClick="{{reviewUm}}">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+    <sc-if value="{{offen}}" hint-placeholder-val="{{ true }}"><span style="flex: 1">Review-Modus</span><span style="font: 500 11px 'JetBrains Mono', monospace; color: {{reviewFarbe}}">{{reviewText}}</span></sc-if>
+  </button>
+  <div style="display: flex; align-items: center; gap: 10px; padding: 10px 6px 2px; border-top: 1px solid #262624; margin-top: 6px">
+    <span style="width: 28px; height: 28px; border-radius: 50%; background: #f2f2ec; color: #111; display: flex; align-items: center; justify-content: center; font: 700 12px Inter, sans-serif; flex: 0 0 auto">AH</span>
+    <sc-if value="{{offen}}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-direction: column; line-height: 1.25"><span style="font-size: 13px; font-weight: 600">Alex</span><span style="font-size: 11px; color: #8a8a80">Owner · online</span></div></sc-if>
+  </div>
+</nav>
+
+<sc-if value="{{palette}}" hint-placeholder-val="{{ false }}">
+  <div class="ov" onClick="{{zu}}">
+    <div role="dialog" aria-label="Suchen und springen" onClick="{{stopp}}" style="width: 560px; max-width: 92vw; background: #fff; border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.25); font-family: Inter, sans-serif; overflow: hidden">
+      <div style="display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid #e4e4dc">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5c5c55" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <label for="hq-suche" style="position: absolute; left: -9999px">Suche</label>
+        <input id="hq-suche" value="{{suche}}" onChange="{{tippen}}" placeholder="Seite, Aufgabe, Person, Kanal …" style="flex: 1; border: 0; outline: 0; font: 400 15px Inter, sans-serif; color: #111; background: transparent">
+        <span style="font: 500 11px 'JetBrains Mono', monospace; color: #8a8a80; border: 1px solid #e4e4dc; border-radius: 4px; padding: 2px 6px">esc</span>
+      </div>
+      <div style="padding: 8px; max-height: 380px; overflow: auto">
+        <sc-for list="{{treffer}}" as="t" hint-placeholder-count="6">
+          <sc-if value="{{t.kopf}}" hint-placeholder-val="{{ false }}"><div style="font-size: 11px; font-weight: 600; color: #6b6b63; text-transform: uppercase; letter-spacing: .04em; padding: 10px 12px 4px">{{t.kopf}}</div></sc-if>
+          <a class="pl-a" href="{{t.href}}"><span style="width: 20px; color: #6b6b63; font: 500 12px 'JetBrains Mono', monospace">{{t.zeichen}}</span><span style="flex: 1">{{t.name}}</span><span style="font-size: 12px; color: #6b6b63">{{t.wo}}</span></a>
+        </sc-for>
+        <sc-if value="{{keineTreffer}}" hint-placeholder-val="{{ false }}"><div style="padding: 24px 12px; color: #6b6b63; font-size: 13px">Nichts gefunden. Tipp: „social“, „bug“, „mia“ oder „kosten“.</div></sc-if>
+      </div>
+    </div>
+  </div>
+</sc-if>
+
+<sc-if value="{{glocke}}" hint-placeholder-val="{{ false }}">
+  <div class="ov" onClick="{{zu}}" style="justify-content: flex-start; padding: 0; background: rgba(17,17,17,.2)">
+    <div role="dialog" aria-label="Benachrichtigungen" onClick="{{stopp}}" style="margin: 0 0 0 {{breite}}; width: 360px; height: 100%; background: #fff; font-family: Inter, sans-serif; box-shadow: 8px 0 30px rgba(0,0,0,.12); display: flex; flex-direction: column">
+      <div style="display: flex; justify-content: space-between; align-items: center; padding: 16px; border-bottom: 1px solid #e4e4dc"><strong style="font: 700 15px 'Inter Tight', sans-serif">Benachrichtigungen</strong><button onClick="{{zu}}" style="border: 0; background: #f2f2ec; border-radius: 6px; padding: 6px 10px; font: 500 12px Inter, sans-serif; cursor: pointer">Schließen</button></div>
+      <sc-for list="{{meldungen}}" as="m" hint-placeholder-count="5">
+        <a href="{{m.href}}" style="display: flex; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #efefe8; text-decoration: none; color: #111">
+          <span style="width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; background: {{m.punkt}}; flex: 0 0 auto"></span>
+          <span style="display: flex; flex-direction: column; gap: 2px; font-size: 13px; line-height: 1.4"><span>{{m.text}}</span><span style="font-size: 12px; color: #6b6b63">{{m.zeit}}</span></span>
+        </a>
+      </sc-for>
+    </div>
+  </div>
+</sc-if>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"aktiv":{"editor":null,"default":"heute"},"$preview":{"width":232,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { offen: true, palette: false, glocke: false, assi: false, review: false, suche: '', verlauf: [], zu: {} }; }
+  renderVals() {
+    const s = this.state;
+    const aktiv = this.props.aktiv ?? 'heute';
+    const ziel = [
+      { id: 'heute', g: 'a', name: 'Heute', href: 'Main.dc.html', zeichen: '◐', rv: 'Neu' },
+      { id: 'chat', g: 'a', name: 'Chat', href: 'Chat.dc.html', zeichen: '#', zahl: 7, rv: 'Neu' },
+      { id: 'aufgaben', g: 'a', name: 'Aufgaben', href: 'Aufgaben.dc.html', zeichen: '▦', rv: 'Neu' },
+      { id: 'kalender', g: 'a', name: 'Kalender', href: 'Kalender.dc.html', zeichen: '▤', rv: 'Extern' },
+      { id: 'social', g: 'b', name: 'Social Media', href: 'Social.dc.html', zeichen: '✦', zahl: 2, rv: 'Neu' },
+      { id: 'marke', g: 'b', name: 'Marken-Ordner', href: 'Marke.dc.html', zeichen: '◆', rv: 'Neu' },
+      { id: 'postfach', g: 'b', name: 'Postfach', href: 'Postfach.dc.html', zeichen: '✉', zahl: 5, rv: 'Umgebaut' },
+      { id: 'meldungen', g: 'b', name: 'Meldungen', href: 'Meldungen.dc.html', zeichen: '⚑', zahl: 3, rv: 'Aus Prepped' },
+      { id: 'schulen', g: 'b', name: 'Schulen', href: 'Schulen.dc.html', zeichen: '⌂', rv: 'Neu' },
+      { id: 'wissen', g: 'b', name: 'Wissen', href: 'Wissen.dc.html', zeichen: '¶', rv: 'Neu' },
+      { id: 'zahlen', g: 'c', name: 'Zahlen', href: 'Zahlen.dc.html', zeichen: '↗', rv: 'Umgebaut' },
+      { id: 'server', g: 'c', name: 'Server & Status', href: 'Server.dc.html', zeichen: '▣', rv: 'Aus Prepped' },
+      { id: 'claude', g: 'c', name: 'KI verbinden', href: 'Claude.dc.html', zeichen: '✦', rv: 'Neu' },
+      { id: 'bericht', g: 'c', name: 'Wochenbericht', href: 'Bericht.dc.html', zeichen: '≡', rv: 'Neu' },
+      { id: 'roadmap', g: 'c', name: 'Roadmap & Wünsche', href: 'Roadmap.dc.html', zeichen: '→', rv: 'Neu' },
+      { id: 'umfragen', g: 'c', name: 'Umfragen', href: 'Umfragen.dc.html', zeichen: '?', rv: 'Aus Prepped' },
+      { id: 'releases', g: 'c', name: 'Releases', href: 'Releases.dc.html', zeichen: '↑', rv: 'Extern' },
+      { id: 'foerderungen', g: 'c', name: 'Förderungen & Fristen', href: 'Foerderungen.dc.html', zeichen: '€', rv: 'Neu' },
+      { id: 'prepped', g: 'c', name: 'Prepped-Nutzer', href: 'Nutzer.dc.html', zeichen: '◎', rv: 'Aus Prepped' },
+      { id: 'team', g: 'c', name: 'Team & Zugänge', href: 'Team.dc.html', zeichen: '⚿', rv: 'Neu' },
+      { id: 'plan', g: 'd', name: 'Plan & Architektur', href: 'Plan.dc.html', zeichen: '⌖', rv: 'Nur Besprechung' },
+    ];
+    const rvBg = { 'Neu': '#c6f432', 'Extern': '#bfdbfe', 'Umgebaut': '#fde68a', 'Aus Prepped': '#e7e5e4', 'Nur Besprechung': '#fecaca' };
+    const punkt = (p) => ({ ...p, cls: p.id === aktiv ? 'nv-a on' : 'nv-a', farbe: p.id === aktiv ? '#c6f432' : '#8a8a80', zahl: s.review ? 0 : (p.zahl || 0), review: s.review ? p.rv : '', reviewBg: rvBg[p.rv] });
+    const gName = { a: 'Arbeiten', b: 'Bereiche', c: 'Firma', d: 'Besprechung' };
+    const gruppen = ['a', 'b', 'c', 'd'].map((k, i) => {
+      const enthaeltAktiv = ziel.some((p) => p.g === k && p.id === aktiv);
+      const zu = s.zu[k] && !enthaeltAktiv;
+      return { name: gName[k], trenner: k === 'd', kopfZeigen: s.offen && k !== 'd', auf: !zu, pfeil: zu ? '▸' : '▾', umschalten: () => this.setState({ zu: { ...this.state.zu, [k]: !this.state.zu[k] } }), punkte: ziel.filter((p) => p.g === k).map(punkt) };
+    });
+    const alle = [
+      { kopf: 'Seiten' },
+      ...ziel.map((p) => ({ name: p.name, href: p.href, zeichen: '→', wo: 'Seite' })),
+      { kopf: 'Aufgaben & Kanäle' },
+      { name: 'PRE-142 Onboarding-Mail Schritt 2', href: 'Aufgaben.dc.html', zeichen: '▦', wo: 'Aufgabe · Mia' },
+      { name: 'PRE-138 Bug: Upload bricht bei 20 MB ab', href: 'Aufgaben.dc.html', zeichen: '▦', wo: 'Aufgabe · Jonas' },
+      { name: '#social', href: 'Chat.dc.html', zeichen: '#', wo: 'Kanal · 12 neu' },
+      { name: '#bugs', href: 'Chat.dc.html', zeichen: '#', wo: 'Kanal' },
+      { name: 'Reel „Vergessenskurve“ (Do 18:00)', href: 'Social.dc.html', zeichen: '✦', wo: 'Social · zur Freigabe' },
+      { kopf: 'Personen & Wissen' },
+      { name: 'Mia Berger', href: 'Team.dc.html', zeichen: '@', wo: 'Social Media' },
+      { name: 'Jonas Leitner', href: 'Team.dc.html', zeichen: '@', wo: 'Entwicklung' },
+      { name: 'Markenleitfaden', href: 'Wissen.dc.html', zeichen: '¶', wo: 'Wissen' },
+      { name: 'KI-Kosten pro Funktion', href: 'Zahlen.dc.html', zeichen: '↗', wo: 'Zahlen' },
+    ];
+    const q = s.suche.trim().toLowerCase();
+    let treffer = q ? alle.filter((t) => !t.kopf && (t.name + ' ' + t.wo).toLowerCase().includes(q)) : alle;
+    const zu = () => this.setState({ palette: false, glocke: false, assi: false });
+    const antworten = {
+      'Was ist seit gestern passiert?': ['Seit gestern 18:00:\n• 41 neue Registrierungen (+12 % zur Vorwoche)\n• 2 Posts zur Freigabe bei dir (Mia)\n• PRE-138 Upload-Bug von Jonas als „In Arbeit“ markiert\n• 5 neue Mails in support@, eine davon von einer Schule (BRG 19)', 'Zahlen, Social, Aufgaben, Postfach'],
+      'Welche Aufgaben sind überfällig?': ['2 überfällig:\n• PRE-129 Datenschutz-Text Bezahlen (Alex, seit Mo)\n• PRE-133 TikTok-Konto verifizieren (Mia, seit gestern)', 'Aufgaben'],
+      'Warum sind die KI-Kosten gestiegen?': ['KI-Kosten diese Woche 38,20 € statt 29,10 € (+31 %).\nHaupttreiber: „Lernseite bauen“ (+6,40 €) wegen 3 sehr langer PDF-Uploads am Montag. Tutor-Kosten pro Frage gleich geblieben (0,4 Cent).', 'Zahlen › KI-Kosten'],
+      'Schreib den Wochenbericht': ['Entwurf liegt bereit: „Woche 51“ in Wissen › Berichte. Soll ich ihn in #general posten? (Braucht deine Bestätigung.)', 'Zahlen, Aufgaben, Chat'],
+    };
+    const vorschlaege = Object.keys(antworten).map((frage) => ({ text: frage, fragen: () => this.setState({ verlauf: [...this.state.verlauf, { text: frage, seite: 'flex-end', bg: '#c6f432' }, { text: antworten[frage][0], quellen: antworten[frage][1], seite: 'flex-start', bg: '#f2f2ec' }] }) }));
+    return {
+      offen: s.offen, breite: s.offen ? '232px' : '60px', gruppen,
+      umschalten: () => this.setState({ offen: !s.offen }),
+      paletteAuf: () => this.setState({ palette: true, suche: '' }),
+      glockeAuf: () => this.setState({ glocke: true }),
+      assiAuf: () => this.setState({ assi: true }),
+      reviewUm: () => this.setState({ review: !s.review }),
+      reviewText: s.review ? 'an' : 'aus', reviewFarbe: s.review ? '#c6f432' : '#8a8a80',
+      palette: s.palette, glocke: s.glocke, assi: s.assi, zu, stopp: (e) => e.stopPropagation(),
+      suche: s.suche, tippen: (e) => this.setState({ suche: e.target.value }),
+      treffer, keineTreffer: treffer.length === 0,
+      meldungen: [
+        { text: 'Mia bittet um Freigabe: Reel „Vergessenskurve“', zeit: 'vor 12 Min · Social Media', punkt: '#c6f432', href: 'Social.dc.html' },
+        { text: 'Sentry: 14 Fehler „Upload abgebrochen“ in 1 Stunde', zeit: 'vor 40 Min · Technik', punkt: '#b91c1c', href: 'Zahlen.dc.html' },
+        { text: 'Jonas hat dich in #bugs erwähnt', zeit: 'vor 1 Std · Chat', punkt: '#c6f432', href: 'Chat.dc.html' },
+        { text: 'Neue Schulanfrage: BRG Wien 19', zeit: 'heute 08:14 · Postfach', punkt: '#8a8a80', href: 'Postfach.dc.html' },
+        { text: 'KI-Kosten über 80 % des Wochenbudgets', zeit: 'gestern · Zahlen', punkt: '#b45309', href: 'Zahlen.dc.html' },
+      ],
+      verlauf: s.verlauf.length ? s.verlauf : [{ text: 'Hallo Alex. Frag mich etwas über Team, Aufgaben, Zahlen oder Postfach.', seite: 'flex-start', bg: '#f2f2ec' }],
+      vorschlaege,
+    };
+  }
+}
+</script>
+</body>
+</html>

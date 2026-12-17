@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Prepped HQ – Server &amp; Status</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.hq{--bg:#f2f2ec;--fl:#ffffff;--tx:#111111;--mu:#5c5c55;--ln:#dcdcd3;--so:#e9e9e1}
+.hq.dk{--bg:#0d0d0c;--fl:#171716;--tx:#f2f2ec;--mu:#a3a399;--ln:#2c2c29;--so:#232321}
+.kn{height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--ln);background:var(--fl);color:var(--tx);font:500 13px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.kn:hover{border-color:var(--mu)}
+.kn.voll{background:#c6f432;border-color:#c6f432;color:#111}
+.kn:disabled{opacity:.45;cursor:not-allowed}
+.zt{font:600 11px Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mu)}
+a{color:var(--tx)}a:hover{color:var(--mu)}
+.eing{height:34px;border:1px solid var(--ln);border-radius:6px;padding:0 10px;font:400 13px Inter,sans-serif;background:var(--fl);color:var(--tx);box-sizing:border-box;width:100%}
+.ta{border:1px solid var(--ln);border-radius:6px;padding:8px 10px;font:400 13px/1.5 Inter,sans-serif;background:var(--fl);color:var(--tx);box-sizing:border-box;width:100%;resize:vertical}
+.qu{font-size:12px;color:var(--mu)}
+.mo{font:500 12px 'JetBrains Mono',monospace}
+.ab{background:var(--fl);border:1px solid var(--ln);border-radius:8px;min-width:0}
+.ak{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--ln)}
+.tb{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+.tb th{text-align:left;font:600 11px Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mu);padding:8px 14px;border-bottom:1px solid var(--ln)}
+.tb td{padding:9px 14px;border-bottom:1px solid var(--ln);vertical-align:middle}
+.ov{position:fixed;inset:0;background:rgba(17,17,17,.35);z-index:40;display:flex;align-items:flex-start;justify-content:center;padding-top:8vh}
+</style>
+</helmet>
+<div class="{{wurzel}}" style="display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--bg); color: var(--tx); font-family: Inter, sans-serif; font-size: 13px">
+  <dc-import name="Nav" aktiv="server" hint-size="232px,900px"></dc-import>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 24px; border-bottom: 1px solid var(--ln); background: var(--fl)">
+      <nav aria-label="Brotkrume" style="font-size: 13px; color: var(--mu)">HQ <span aria-hidden="true">/</span> <strong style="color: var(--tx); font-weight: 600">Server &amp; Status</strong></nav>
+      <div style="flex: 1"></div>
+      <button class="kn" onClick="{{dunkelUm}}" aria-label="Hell oder dunkel">{{dunkelText}}</button>
+      <button class="kn voll" onClick="{{allePruefen}}">Jetzt prüfen</button>
+    </header>
+
+    <div style="padding: 20px 24px 4px; display: flex; flex-direction: column; gap: 4px">
+      <h1 style="margin: 0; font: 700 22px 'Inter Tight', sans-serif; letter-spacing: -0.01em">Server &amp; Status</h1>
+      <span style="display: inline-flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: {{kopfPunkt}}"></span>{{zusammenfassung}}</span>
+      <span class="qu">oci-prepped-1 · Oracle Cloud Frankfurt · Ampere A1 (ARM), 4 OCPU, 24 GB RAM, 200 GB · Ubuntu 24.04 · Docker + Caddy</span>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 16px; padding: 16px 24px 40px">
+      <sc-if value="{{bannerLive}}" hint-placeholder-val="{{ false }}">
+        <div role="status" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid #b45309; border-radius: 8px; background: var(--fl)">
+          <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #b45309"></span>
+          <span style="flex: 1 1 300px"><strong style="font-weight: 600">Störungsmeldung ist live</strong> auf {{banner.ziel}} seit {{banner.seit}}: „{{banner.text}}“</span>
+          <button class="kn" onClick="{{bannerAus}}">Meldung entfernen</button>
+        </div>
+      </sc-if>
+
+      <section class="ab" aria-label="Installationen">
+        <div class="ak"><h2 style="margin: 0; flex: 1; font: 700 14px 'Inter Tight', sans-serif">Installationen</h2><span class="qu">Sentry-Uptime prüft /api/gesund alle 5 Min</span></div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr))">
+          <sc-for list="{{installationen}}" as="i" hint-placeholder-count="4">
+            <div style="display: flex; flex-direction: column; gap: 6px; padding: 14px; border-right: 1px solid var(--ln); border-bottom: 1px solid var(--ln)">
+              <button onClick="{{i.oeffnen}}" style="display: flex; align-items: center; gap: 8px; border: 0; background: transparent; padding: 0; color: var(--tx); cursor: pointer; font: 600 14px Inter, sans-serif; text-align: left">
+                <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; border: 1px solid {{i.rand}}; background: {{i.punkt}}"></span>{{i.name}}
+              </button>
+              <span class="qu">{{i.rolle}}</span>
+              <span style="font-size: 12px">{{i.status}}</span>
+              <span class="mo">{{i.version}}</span>
+              <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; padding-top: 4px">
+                <span style="display: flex; flex-direction: column"><span class="qu">Uptime 30 T</span><strong style="font-weight: 600">{{i.uptime}}</strong></span>
+                <span style="display: flex; flex-direction: column"><span class="qu">Antwort</span><strong style="font-weight: 600">{{i.antwort}}</strong></span>
+                <span style="display: flex; flex-direction: column"><span class="qu">Update</span><strong style="font-weight: 600">{{i.update}}</strong></span>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+        <section class="ab" aria-label="Server-Auslastung" style="flex: 1 1 300px">
+          <div class="ak"><h2 style="margin: 0; flex: 1; font: 700 14px 'Inter Tight', sans-serif">Auslastung</h2><span class="qu">letzte 24 Std</span></div>
+          <sc-for list="{{ressourcen}}" as="r" hint-placeholder-count="3">
+            <div style="display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-bottom: 1px solid var(--ln)">
+              <div style="display: flex; align-items: baseline; gap: 8px"><strong style="font-weight: 600; width: 44px">{{r.name}}</strong><span style="flex: 1">{{r.wert}}</span><span class="mo" style="color: {{r.farbe}}">{{r.prozent}}</span></div>
+              <div style="height: 6px; border-radius: 3px; background: var(--so)"><div style="height: 6px; border-radius: 3px; width: {{r.breite}}; background: {{r.balken}}"></div></div>
+              <svg width="100%" height="28" viewBox="0 0 100 28" preserveAspectRatio="none" role="img" aria-label="{{r.linieText}}"><polyline points="{{r.punkte}}" fill="none" stroke="var(--mu)" stroke-width="1.4" vector-effect="non-scaling-stroke"></polyline></svg>
+            </div>
+          </sc-for>
+          <div class="qu" style="padding: 10px 14px">Warnung ab 80 %, dann Nachricht in #development.</div>
+        </section>
+
+        <section class="ab" aria-label="Docker-Container" style="flex: 2 1 460px">
+          <div class="ak"><h2 style="margin: 0; flex: 1; font: 700 14px 'Inter Tight', sans-serif">Docker-Container</h2><span class="qu">{{containerZahl}}</span></div>
+          <div style="overflow-x: auto">
+            <table class="tb">
+              <thead><tr><th scope="col" style="width: 34%">Name</th><th scope="col">Status</th><th scope="col">RAM</th><th scope="col">Neustarts</th><th scope="col"><span style="position: absolute; left: -9999px">Aktion</span></th></tr></thead>
+              <tbody>
+                <sc-for list="{{container}}" as="c" hint-placeholder-count="9">
+                  <tr>
+                    <td><div style="display: flex; flex-direction: column"><span class="mo">{{c.name}}</span><span class="qu">{{c.bild}}</span></div></td>
+                    <td><span style="display: inline-flex; align-items: center; gap: 6px; white-space: nowrap"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; border: 1px solid {{c.rand}}; background: {{c.punkt}}"></span>{{c.status}}</span></td>
+                    <td><span class="mo">{{c.ram}}</span></td>
+                    <td><span class="mo">{{c.neustarts}}</span></td>
+                    <td><div style="text-align: right"><button class="kn" onClick="{{c.neustart}}" disabled="{{c.aus}}" aria-label="{{c.knopfLabel}}" style="height: 28px">Neustart</button></div></td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <section class="ab" aria-label="Auto-Update">
+        <div class="ak" style="flex-wrap: wrap">
+          <h2 style="margin: 0; font: 700 14px 'Inter Tight', sans-serif">Auto-Update</h2>
+          <span style="display: inline-flex; align-items: center; gap: 6px; flex: 1 1 260px"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: {{auPunkt}}"></span>{{auStatus}}</span>
+          <button class="kn" onClick="{{filterUm}}" aria-pressed="{{nurProbleme}}">{{filterText}}</button>
+        </div>
+        <div style="overflow-x: auto">
+          <table class="tb">
+            <thead><tr><th scope="col" style="width: 13%">Zeit</th><th scope="col">Stand</th><th scope="col">Änderung</th><th scope="col">Prüfungen</th><th scope="col">Dauer</th><th scope="col">Ergebnis</th></tr></thead>
+            <tbody>
+              <sc-for list="{{laeufe}}" as="l" hint-placeholder-count="6">
+                <tr>
+                  <td><div style="display: flex; flex-direction: column"><span>{{l.zeit}}</span><span class="qu">{{l.wo}}</span></div></td>
+                  <td><span class="mo" style="white-space: nowrap">{{l.von}} → {{l.nach}}</span></td>
+                  <td><div style="display: flex; flex-direction: column"><span><span class="mo">{{l.pr}}</span> {{l.titel}}</span><span class="qu" style="color: {{l.notizFarbe}}">{{l.notiz}}</span></div></td>
+                  <td><span class="qu" style="white-space: nowrap">{{l.pruef}}</span></td>
+                  <td><span class="mo">{{l.dauer}}</span></td>
+                  <td><div style="display: flex; align-items: center; gap: 8px; white-space: nowrap"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: {{l.punkt}}"></span><span style="color: {{l.farbe}}">{{l.ergebnis}}</span><button class="kn" onClick="{{l.log}}" style="height: 26px; padding: 0 8px; font-size: 12px">Log</button></div></td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+        <sc-if value="{{keineLaeufe}}" hint-placeholder-val="{{ false }}"><div style="padding: 14px; display: flex; gap: 12px; align-items: center"><span style="flex: 1">Keine Probleme in den letzten 7 Tagen.</span><button class="kn" onClick="{{filterUm}}">Alle Läufe zeigen</button></div></sc-if>
+        <div class="qu" style="padding: 10px 14px">Ablauf: GitHub-Tests grün → Backup → neues Image ziehen → Container tauschen → /api/gesund prüfen → sonst automatisch zurück.</div>
+      </section>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+        <section class="ab" aria-label="Backups" style="flex: 3 1 460px">
+          <div class="ak" style="flex-wrap: wrap">
+            <h2 style="margin: 0; flex: 1; font: 700 14px 'Inter Tight', sans-serif">Backups</h2>
+            <button class="kn" onClick="{{backupJetzt}}" disabled="{{backupLaeuft}}">{{backupKnopf}}</button>
+            <button class="kn" onClick="{{wiederAuf}}" style="color: #b91c1c">Wiederherstellen…</button>
+          </div>
+          <div style="overflow-x: auto">
+            <table class="tb">
+              <thead><tr><th scope="col" style="width: 30%">Datenbank</th><th scope="col">Letztes Backup</th><th scope="col">Größe</th><th scope="col">Offsite-Kopie</th></tr></thead>
+              <tbody>
+                <sc-for list="{{backups}}" as="b" hint-placeholder-count="3">
+                  <tr>
+                    <td><div style="display: flex; flex-direction: column"><strong style="font-weight: 600">{{b.name}}</strong><span class="qu">{{b.db}}</span></div></td>
+                    <td><div style="display: flex; flex-direction: column"><span>{{b.letztes}}</span><span class="qu">{{b.art}}</span></div></td>
+                    <td><span class="mo">{{b.groesse}}</span></td>
+                    <td><span style="display: inline-flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: var(--tx)"></span>{{b.offsite}}</span></td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+          <div class="qu" style="padding: 10px 14px">Jede Nacht 03:00 (pg_dump, verschlüsselt) + vor jedem Update · 14 Nächte und 30 Update-Stände bleiben · Offsite: Object Storage, anderer Standort.</div>
+        </section>
+
+        <section class="ab" aria-label="Störungsmeldung" style="flex: 2 1 340px">
+          <div class="ak">
+            <h2 style="margin: 0; flex: 1; font: 700 14px 'Inter Tight', sans-serif">Störungsmeldung</h2>
+            <label style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer"><input type="checkbox" role="switch" checked="{{entwurfAn}}" onChange="{{entwurfUm}}" style="width: 16px; height: 16px; accent-color: #111">Banner vorbereiten</label>
+          </div>
+          <sc-if value="{{entwurfZu}}" hint-placeholder-val="{{ true }}">
+            <div style="padding: 14px; display: flex; flex-direction: column; gap: 10px">
+              <span>Zeigt allen Nutzer:innen oben auf der Seite einen Hinweis, z. B. vor einer Wartung.</span>
+              <span class="qu">{{bannerZeile}}</span>
+            </div>
+          </sc-if>
+          <sc-if value="{{entwurfAn}}" hint-placeholder-val="{{ false }}">
+            <div style="padding: 14px; display: flex; flex-direction: column; gap: 10px">
+              <div style="display: flex; flex-wrap: wrap; gap: 10px">
+                <label style="flex: 1 1 140px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--mu)">Art
+                  <select class="eing" value="{{entwurf.art}}" onChange="{{artWaehlen}}"><option value="Wartung">Wartung</option><option value="Störung">Störung</option><option value="Info">Info</option></select>
+                </label>
+                <label style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--mu)">Wo
+                  <select class="eing" value="{{entwurf.ziel}}" onChange="{{zielWaehlen}}"><option value="prepped.at">prepped.at</option><option value="sacrecoeur.prepped.at">sacrecoeur.prepped.at</option><option value="beiden Installationen">beide Installationen</option></select>
+                </label>
+              </div>
+              <label for="bannertext" style="font-size: 12px; color: var(--mu)">Text ({{zeichen}} / 140 Zeichen)</label>
+              <textarea id="bannertext" class="ta" rows="2" value="{{entwurf.text}}" onChange="{{textTippen}}"></textarea>
+              <span class="zt">Vorschau</span>
+              <div style="display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 6px; background: {{vorschauBg}}; color: {{vorschauTx}}; font-size: 13px">
+                <strong style="font-weight: 700">{{entwurf.art}}</strong><span style="flex: 1">{{entwurf.text}}</span><span aria-hidden="true">×</span>
+              </div>
+              <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+                <span class="qu" style="flex: 1 1 180px">{{reichweite}}</span>
+                <button class="kn" onClick="{{bannerFragen}}" disabled="{{textLeer}}" style="background: #111; color: #f2f2ec; border-color: #111">Veröffentlichen…</button>
+              </div>
+            </div>
+          </sc-if>
+        </section>
+      </div>
+
+      <section class="ab" aria-label="Notfall" style="border-color: #b91c1c">
+        <div class="ak" style="flex-wrap: wrap; border-bottom: 0">
+          <div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 2px">
+            <h2 style="margin: 0; font: 700 14px 'Inter Tight', sans-serif; color: #b91c1c">Notfall</h2>
+            <span class="qu">Wenn ein Update Probleme macht: erst Auto-Update anhalten, dann die betroffene Funktion abschalten. Alles wird in #development protokolliert.</span>
+          </div>
+          <button class="kn" onClick="{{pauseFragen}}">{{pauseKnopf}}</button>
+          <button class="kn" onClick="{{schalterAuf}}">Funktion abschalten (Schalter)</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <sc-if value="{{panelOffen}}" hint-placeholder-val="{{ false }}">
+    <div class="ov" onClick="{{panelZu}}" style="justify-content: flex-end; padding-top: 0">
+      <aside role="dialog" aria-label="{{p.name}}" onClick="{{stopp}}" style="width: 420px; max-width: 94vw; height: 100vh; overflow-y: auto; background: var(--fl); color: var(--tx); border-left: 1px solid var(--ln); padding: 18px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; align-items: center; gap: 8px"><strong style="flex: 1; font: 700 16px 'Inter Tight', sans-serif">{{p.name}}</strong><button class="kn" onClick="{{panelZu}}">Schließen</button></div>
+        <span class="qu">{{p.rolle}} · {{p.version}}</span>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <span class="zt">Uptime 30 Tage · {{p.uptime}}</span>
+          <div role="img" aria-label="{{p.balkenText}}" style="display: flex; gap: 2px; height: 28px; align-items: stretch">
+            <sc-for list="{{p.tage}}" as="t" hint-placeholder-count="30"><span style="flex: 1; border-radius: 2px; background: {{t.farbe}}"></span></sc-for>
+          </div>
+          <div style="display: flex; justify-content: space-between" class="qu"><span>16.11.</span><span>heute</span></div>
+        </div>
+        <div style="display: flex; flex-direction: column">
+          <sc-for list="{{p.fakten}}" as="f" hint-placeholder-count="5">
+            <div style="display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--ln)"><span class="qu" style="width: 120px">{{f.k}}</span><span style="flex: 1">{{f.v}}</span></div>
+          </sc-for>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap"><button class="kn" onClick="{{p.pruefen}}" disabled="{{p.geplant}}">Monitor jetzt prüfen</button><a class="kn" href="Releases.dc.html" style="text-decoration: none">Releases ansehen</a></div>
+      </aside>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{logOffen}}" hint-placeholder-val="{{ false }}">
+    <div class="ov" onClick="{{logZu}}">
+      <div role="dialog" aria-label="Update-Log" onClick="{{stopp}}" style="width: 600px; max-width: 92vw; background: var(--fl); color: var(--tx); border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.25); padding: 18px; display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; align-items: center"><strong style="flex: 1; font: 700 15px 'Inter Tight', sans-serif">{{logTitel}}</strong><button class="kn" onClick="{{logZu}}">Schließen</button></div>
+        <div style="background: var(--so); border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px">
+          <sc-for list="{{logZeilen}}" as="z" hint-placeholder-count="8"><span class="mo" style="color: {{z.farbe}}">{{z.t}}</span></sc-for>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{wiederOffen}}" hint-placeholder-val="{{ false }}">
+    <div class="ov" onClick="{{wiederZu}}">
+      <div role="dialog" aria-label="Backup wiederherstellen" onClick="{{stopp}}" style="width: 480px; max-width: 92vw; background: var(--fl); color: var(--tx); border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.25); padding: 18px; display: flex; flex-direction: column; gap: 12px">
+        <strong style="font: 700 15px 'Inter Tight', sans-serif; color: #b91c1c">Backup wiederherstellen</strong>
+        <p style="margin: 0; line-height: 1.5">Die Datenbank wird auf den gewählten Stand zurückgesetzt. Alles, was danach passiert ist (neue Konten, Lernseiten, Antworten), geht verloren. Die Installation ist dafür ca. 5 Minuten offline, Auto-Update wird pausiert.</p>
+        <div style="padding: 8px 10px; border: 1px solid #b45309; border-radius: 6px; font-size: 12px">Nur Owner · braucht 2FA · wird protokolliert</div>
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--mu)">Installation
+          <select class="eing" value="{{w.ziel}}" onChange="{{wZiel}}"><option value="prepped.at">prepped.at</option><option value="sacrecoeur.prepped.at">sacrecoeur.prepped.at</option><option value="team.prepped.at">team.prepped.at</option></select>
+        </label>
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--mu)">Stand
+          <select class="eing" value="{{w.stand}}" onChange="{{wStand}}"><option value="heute 14:08 (vor Update #170)">heute 14:08 (vor Update #170)</option><option value="heute 03:00 (nächtlich)">heute 03:00 (nächtlich)</option><option value="gestern 16:42 (vor Update #168)">gestern 16:42 (vor Update #168)</option><option value="15.12. 03:00 (nächtlich)">15.12. 03:00 (nächtlich)</option></select>
+        </label>
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--mu)">Zum Bestätigen „{{w.ziel}}“ eintippen
+          <input class="eing" value="{{w.name}}" onChange="{{wName}}" autocomplete="off">
+        </label>
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--mu)">2FA-Code (6 Ziffern)
+          <input class="eing mo" inputmode="numeric" maxlength="6" value="{{w.code}}" onChange="{{wCode}}" autocomplete="one-time-code">
+        </label>
+        <div style="display: flex; gap: 8px; justify-content: flex-end"><button class="kn" onClick="{{wiederZu}}">Abbrechen</button><button class="kn" onClick="{{wiederOk}}" disabled="{{wGesperrt}}" style="background: #b91c1c; color: #fff; border-color: #b91c1c">Wiederherstellen</button></div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{schalterOffen}}" hint-placeholder-val="{{ false }}">
+    <div class="ov" onClick="{{schalterZu}}">
+      <div role="dialog" aria-label="Funktions-Schalter" onClick="{{stopp}}" style="width: 480px; max-width: 92vw; background: var(--fl); color: var(--tx); border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.25); padding: 18px; display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; align-items: center"><strong style="flex: 1; font: 700 15px 'Inter Tight', sans-serif">Funktion abschalten</strong><button class="kn" onClick="{{schalterZu}}">Fertig</button></div>
+        <span class="qu">Wirkt sofort auf prepped.at und sacrecoeur.prepped.at, ohne neues Update. Nutzer:innen sehen „Gerade nicht verfügbar“.</span>
+        <div style="display: flex; flex-direction: column">
+          <sc-for list="{{schalter}}" as="x" hint-placeholder-count="4">
+            <label style="display: flex; align-items: center; gap: 10px; min-height: 42px; border-bottom: 1px solid var(--ln); cursor: pointer">
+              <span style="flex: 1; display: flex; flex-direction: column"><span>{{x.name}}</span><span class="qu">{{x.info}}</span></span>
+              <span style="font-size: 12px; color: {{x.farbe}}">{{x.wort}}</span>
+              <input type="checkbox" role="switch" checked="{{x.an}}" onChange="{{x.um}}" style="width: 16px; height: 16px; accent-color: #111">
+            </label>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{frageOffen}}" hint-placeholder-val="{{ false }}">
+    <div class="ov" onClick="{{frageZu}}">
+      <div role="dialog" aria-label="Bestätigen" onClick="{{stopp}}" style="width: 460px; max-width: 92vw; background: var(--fl); color: var(--tx); border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.25); padding: 18px; display: flex; flex-direction: column; gap: 12px">
+        <strong style="font: 700 15px 'Inter Tight', sans-serif">{{frageTitel}}</strong>
+        <p style="margin: 0; line-height: 1.5">{{frageText}}</p>
+        <div style="display: flex; gap: 8px; justify-content: flex-end"><button class="kn" onClick="{{frageZu}}">Abbrechen</button><button class="kn" onClick="{{frageOk}}" style="background: #111; color: #f2f2ec; border-color: #111">{{frageKnopf}}</button></div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{toastDa}}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position: fixed; right: 24px; bottom: 24px; z-index: 50; display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 14px; background: #111111; color: #f2f2ec; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.2); max-width: 90vw">
+      <span>{{toastText}}</span>
+      <button onClick="{{toastZu}}" aria-label="Hinweis schließen" style="border: 0; background: transparent; color: #f2f2ec; cursor: pointer; font-size: 16px">×</button>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = {
+      dunkel: false, panel: null, log: null, frage: null, toast: null, nurProbleme: false,
+      pausiert: false, neustarts: {}, geprueft: '14:20',
+      backupLaeuft: false, manuell: null,
+      wieder: false, w: { ziel: 'prepped.at', stand: 'heute 14:08 (vor Update #170)', name: '', code: '' },
+      entwurfAn: false, entwurf: { art: 'Wartung', ziel: 'prepped.at', text: 'Wartung heute 22:00–22:30: Prepped ist kurz nicht erreichbar. Deine Lernseiten bleiben gespeichert.' },
+      banner: null, schalterOffen: false, aus: {},
+    };
+  }
+  componentWillUnmount() { clearTimeout(this.tt); clearTimeout(this.bt); }
+  toast(text) {
+    clearTimeout(this.tt);
+    this.setState({ toast: text });
+    this.tt = setTimeout(() => this.setState({ toast: null }), 4500);
+  }
+  daten() {
+    return {
+      inst: [
+        { id: 'p', name: 'prepped.at', rolle: 'Haupt-Installation · Branch main', status: 'Läuft', version: 'e5b0f44 · #170', uptime: '99,96 %', antwort: '184 ms', update: 'vor 14 Min', ok: 1, dip: 22,
+          fakten: [['Monitor', 'GET https://prepped.at/api/gesund · alle 5 Min'], ['Container', 'prepped-web, prepped-db'], ['Datenbank', 'Postgres 16 · 1,84 GB'], ['Letzter Ausfall', '15.12. 16:42, 4 Min (Update #168 zurückgerollt)'], ['Konten', '~2.900']] },
+        { id: 's', name: 'sacrecoeur.prepped.at', rolle: 'Schul-Installation Sacré Coeur · Branch main', status: 'Läuft', version: 'e5b0f44 · #170', uptime: '100 %', antwort: '142 ms', update: 'vor 13 Min', ok: 1,
+          fakten: [['Monitor', 'GET https://sacrecoeur.prepped.at/api/gesund · alle 5 Min'], ['Container', 'sacrecoeur-web, sacrecoeur-db'], ['Datenbank', 'Postgres 16 · 96 MB'], ['Letzter Ausfall', 'keiner in 30 Tagen'], ['Hinweis', 'Eigene Datenbank, gleiche Version wie prepped.at']] },
+        { id: 'h', name: 'team.prepped.at', rolle: 'Prepped HQ · eigenes Login', status: 'Läuft', version: '41d9a2c · HQ #12', uptime: '99,99 %', antwort: '121 ms', update: 'gestern 18:40', ok: 1, dip: 8,
+          fakten: [['Monitor', 'GET https://team.prepped.at/api/gesund · alle 5 Min'], ['Container', 'hq-web, hq-db'], ['Datenbank', 'Postgres 16 · 41 MB'], ['Letzter Ausfall', '8.12., 2 Min (Neustart)'], ['Zugang', 'nur Team, Passkey + 2FA']] },
+        { id: 'm', name: 'mail.prepped.at', rolle: 'Mailserver Stalwart · geplant', status: 'Geplant für Jänner', version: 'noch nicht installiert', uptime: '–', antwort: '–', update: '–', ok: 0,
+          fakten: [['Plan', 'Stalwart in Docker, eigener Container'], ['Adressen', 'support@, schulen@, presse@, alex@prepped.at'], ['Monitor', 'wird angelegt, sobald er läuft'], ['Backup', 'kommt in den nächtlichen Lauf']] },
+      ],
+      container: [
+        ['caddy', 'caddy:2 · Reverse Proxy, HTTPS', '41 T', '48 MB', 0], ['prepped-web', 'ghcr.io/prepped/web:e5b0f44', '14 Min', '612 MB', 0], ['prepped-db', 'postgres:16', '41 T', '2,1 GB', 0],
+        ['sacrecoeur-web', 'ghcr.io/prepped/web:e5b0f44', '13 Min', '388 MB', 0], ['sacrecoeur-db', 'postgres:16', '41 T', '640 MB', 0], ['hq-web', 'ghcr.io/prepped/hq:41d9a2c', '19 Std', '296 MB', 1],
+        ['hq-db', 'postgres:16', '41 T', '210 MB', 0], ['auto-update', 'prüft GitHub alle 2 Min', '41 T', '22 MB', 0], ['backup', 'pg_dump 03:00 + Offsite', '41 T', '18 MB', 0], ['stalwart', 'stalwartlabs/mail · geplant', '', '–', 0, 1],
+      ],
+      laeufe: [
+        ['heute 14:08', 'prepped.at + sacrecoeur', 'a3f9c1e', 'e5b0f44', '#170', 'Besser am Handy und iPad', 'Tests grün (412) · Backup ok', '1:52', 'ok'],
+        ['heute 09:31', 'prepped.at + sacrecoeur', '7b2e118', 'a3f9c1e', '#169', 'Onboarding-Mail: Tippfehler', 'Tests grün (412) · Backup ok', '1:38', 'ok'],
+        ['gestern 18:40', 'team.prepped.at', '9e07b3d', '41d9a2c', 'HQ #12', 'Wochenbericht Entwurf', 'Tests grün (96) · Backup ok', '1:05', 'ok'],
+        ['gestern 17:20', 'prepped.at + sacrecoeur', '8c21d07', '7b2e118', '#168', 'Lernräume: Einladungslink (Fix)', 'Tests grün (409) · Backup ok', '1:47', 'ok'],
+        ['gestern 16:42', 'prepped.at', '8c21d07', 'd1f0a55', '#168', 'Lernräume: Einladungslink', 'Tests grün (408) · Backup ok', '2:41', 'zurueck'],
+        ['14.12. 11:05', 'prepped.at + sacrecoeur', '5a19e6c', '8c21d07', '#155', 'Pflicht-2FA für heikle Admin-Aktionen', 'Tests grün (401) · Backup ok', '1:59', 'ok'],
+      ],
+      backups: [['prepped.at', 'prepped · Postgres 16', '1,84 GB', 'ok · 03:09'], ['sacrecoeur.prepped.at', 'sacrecoeur · Postgres 16', '96 MB', 'ok · 03:04'], ['team.prepped.at', 'hq · Postgres 16', '41 MB', 'ok · 03:03']],
+      schalter: [['ki', 'KI-Tutor-Chat', 'Anthropic · größter Kostenblock'], ['bau', 'Baukasten: Lernseiten bauen', 'KI schlägt Lernseiten vor'], ['up', 'Uploads (PDF, Bilder)', 'PRE-138: große PDFs brechen ab'], ['reg', 'Neue Registrierungen', 'Login bleibt möglich'], ['raum', 'Lernräume', 'seit #163']],
+    };
+  }
+  linie(werte) {
+    return werte.map((w, i) => (i / (werte.length - 1) * 100).toFixed(1) + ',' + (26 - w / 100 * 24).toFixed(1)).join(' ');
+  }
+  renderVals() {
+    const s = this.state;
+    const set = (x) => this.setState(x);
+    const D = this.daten();
+    const dot = (ok) => ok ? { punkt: 'var(--tx)', rand: 'var(--tx)' } : { punkt: 'transparent', rand: 'var(--mu)' };
+    const bannerLive = !!s.banner;
+    const ausZahl = Object.keys(s.aus).filter((k) => s.aus[k]).length;
+    const teile = [(s.pausiert || bannerLive || ausZahl) ? 'Läuft' : 'Alles läuft', 'letztes Update vor 14 Min', 'Backup heute 03:00 ok'];
+    if (s.pausiert) teile.push('Auto-Update pausiert');
+    if (bannerLive) teile.push('Störungsmeldung live');
+    if (ausZahl) teile.push(ausZahl + (ausZahl === 1 ? ' Funktion' : ' Funktionen') + ' abgeschaltet');
+
+    const installationen = D.inst.map((i) => ({ ...i, ...dot(i.ok), oeffnen: () => set({ panel: i.id }) }));
+    const pi = D.inst.find((i) => i.id === s.panel) || D.inst[0];
+    const tage = Array.from({ length: 30 }, (_, n) => ({ farbe: !pi.ok ? 'var(--so)' : (pi.dip === n ? '#b45309' : 'var(--mu)') }));
+
+    const res = [
+      ['CPU', '4 OCPU · Spitze 61 % um 14:08 (Update)', 23, [12, 10, 9, 8, 8, 9, 14, 18, 22, 25, 31, 28, 26, 30, 34, 29, 27, 24, 61, 22, 20, 19, 23, 23]],
+      ['RAM', '7,4 von 24 GB', 31, [28, 28, 27, 27, 27, 28, 29, 30, 30, 31, 32, 31, 31, 32, 33, 32, 31, 30, 36, 31, 31, 30, 31, 31]],
+      ['Disk', '86 von 200 GB · davon Backups 31 GB', 43, [41, 41, 41, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43]],
+    ];
+    const ressourcen = res.map(([name, wert, p, werte]) => ({ name, wert, prozent: p + ' %', breite: p + '%', balken: p >= 80 ? '#b91c1c' : 'var(--tx)', farbe: p >= 80 ? '#b91c1c' : 'var(--mu)', punkte: this.linie(werte), linieText: name + ' in den letzten 24 Stunden, aktuell ' + p + ' Prozent' }));
+
+    const container = D.container.map(([name, bild, seit, ram, n, geplant]) => {
+      const extra = s.neustarts[name] || 0;
+      return { name, bild, ram, neustarts: String(n + extra), aus: !!geplant, ...dot(!geplant),
+        status: geplant ? 'geplant' : (extra ? 'läuft · seit gerade' : 'läuft · seit ' + seit),
+        knopfLabel: name + ' neu starten',
+        neustart: () => set({ frage: { t: name + ' neu starten?', x: 'Der Container ' + name + ' wird gestoppt und wieder gestartet. ' + (name.endsWith('-db') ? 'Die Installation ist dabei ca. 20 Sekunden nicht erreichbar.' : 'Dauert ca. 10 Sekunden.'), k: 'Neu starten', ok: () => { set({ neustarts: { ...this.state.neustarts, [name]: (this.state.neustarts[name] || 0) + 1 } }); this.toast(name + ' neu gestartet · läuft wieder.'); } } }),
+      };
+    });
+
+    const laeufe = D.laeufe.filter((l) => !s.nurProbleme || l[8] !== 'ok').map(([zeit, wo, von, nach, pr, titel, pruef, dauer, erg]) => {
+      const zur = erg === 'zurueck';
+      const zeilen = zur ? [
+        ['16:40:02 GitHub: Tests für d1f0a55 grün (408/408)'], ['16:40:05 Backup prepped vor Update … ok (1,83 GB, 0:58)'], ['16:41:09 Image ghcr.io/prepped/web:d1f0a55 gezogen'],
+        ['16:41:31 prepped-web getauscht'], ['16:41:46 /api/gesund → 502', 1], ['16:42:01 /api/gesund → 502', 1], ['16:42:16 /api/gesund → 502', 1],
+        ['16:42:20 Zurück auf 8c21d07 … ok'], ['16:42:43 /api/gesund → 200 (190 ms) · Ausfall 4 Min · Nachricht in #bugs'],
+      ] : [
+        ['GitHub: Tests für ' + nach + ' grün'], ['Backup vor Update … ok'], ['Image ' + nach + ' gezogen'], ['Container getauscht'], ['/api/gesund → 200'], ['Fertig in ' + dauer + ' · Nachricht in #releases'],
+      ];
+      return { zeit, wo, von, nach, pr, titel, pruef, dauer,
+        notiz: zur ? 'Health-Check /api/gesund 3× 502 → automatisch zurück auf 8c21d07' : '', notizFarbe: '#b91c1c',
+        ergebnis: zur ? 'Zurückgerollt' : 'Eingespielt', farbe: zur ? '#b91c1c' : 'var(--tx)', punkt: zur ? '#b91c1c' : 'var(--tx)',
+        log: () => set({ log: { titel: pr + ' ' + titel + ' · ' + zeit, zeilen } }),
+      };
+    });
+
+    const bk = D.backups.map(([name, db, groesse, offsite]) => ({ name, db, groesse, offsite: 'Offsite ' + offsite,
+      letztes: s.manuell ? 'heute ' + s.manuell : 'heute 03:00', art: s.manuell ? 'manuell · davor nächtlich 03:00 ok' : 'nächtlich · vor Update 14:08 ok' }));
+
+    const e = s.entwurf;
+    const reich = { 'prepped.at': '~2.900 Konten', 'sacrecoeur.prepped.at': 'alle Konten der Schul-Installation', 'beiden Installationen': 'alle Konten auf beiden Installationen' };
+    const wd = s.w;
+    const frage = s.frage || { t: '', x: '', k: '' };
+
+    return {
+      wurzel: s.dunkel ? 'hq dk' : 'hq',
+      dunkelText: s.dunkel ? 'Hell' : 'Dunkel', dunkelUm: () => set({ dunkel: !s.dunkel }),
+      zusammenfassung: teile.join(' · '),
+      kopfPunkt: (s.pausiert || bannerLive || ausZahl) ? '#b45309' : 'var(--tx)',
+      allePruefen: () => { set({ geprueft: '14:23' }); this.toast('3 Monitore geprüft: alle antworten mit 200 (121–184 ms).'); },
+      bannerLive, banner: s.banner || { ziel: '', seit: '', text: '' },
+      bannerAus: () => set({ frage: { t: 'Störungsmeldung entfernen?', x: 'Der Banner verschwindet sofort für alle Nutzer:innen auf ' + (s.banner ? s.banner.ziel : '') + '.', k: 'Entfernen', ok: () => { set({ banner: null }); this.toast('Störungsmeldung entfernt.'); } } }),
+      installationen,
+      panelOffen: !!s.panel, panelZu: () => set({ panel: null }), stopp: (ev) => ev.stopPropagation(),
+      p: { name: pi.name, rolle: pi.rolle, version: pi.version, uptime: pi.uptime, tage, geplant: !pi.ok,
+        balkenText: 'Verfügbarkeit pro Tag der letzten 30 Tage für ' + pi.name,
+        fakten: pi.fakten.map(([k, v]) => ({ k, v })),
+        pruefen: () => this.toast(pi.name + '/api/gesund → 200 in ' + pi.antwort + '.') },
+      ressourcen,
+      container, containerZahl: '9 laufen · 1 geplant',
+      auPunkt: s.pausiert ? '#b45309' : 'var(--tx)',
+      auStatus: s.pausiert ? 'Pausiert seit ' + s.pausiert + ' · neue Versionen werden nicht eingespielt' : 'Aktiv · prüft GitHub alle 2 Min · zuletzt 14:22 · 12 Updates diese Woche',
+      nurProbleme: s.nurProbleme, filterText: s.nurProbleme ? 'Alle Läufe' : 'Nur Probleme', filterUm: () => set({ nurProbleme: !s.nurProbleme }),
+      laeufe, keineLaeufe: laeufe.length === 0,
+      logOffen: !!s.log, logTitel: s.log ? s.log.titel : '', logZeilen: s.log ? s.log.zeilen.map(([t, f]) => ({ t, farbe: f ? '#b91c1c' : 'var(--tx)' })) : [], logZu: () => set({ log: null }),
+      backups: bk, backupLaeuft: s.backupLaeuft, backupKnopf: s.backupLaeuft ? 'Backup läuft…' : 'Backup jetzt',
+      backupJetzt: () => {
+        set({ backupLaeuft: true });
+        this.bt = setTimeout(() => { this.setState({ backupLaeuft: false, manuell: '14:24' }); this.toast('3 Backups erstellt (1,98 GB) · Offsite-Kopie läuft.'); }, 1400);
+      },
+      wiederOffen: s.wieder, w: wd,
+      wiederAuf: () => set({ wieder: true, w: { ...s.w, name: '', code: '' } }), wiederZu: () => set({ wieder: false }),
+      wZiel: (ev) => set({ w: { ...this.state.w, ziel: ev.target.value, name: '' } }),
+      wStand: (ev) => set({ w: { ...this.state.w, stand: ev.target.value } }),
+      wName: (ev) => set({ w: { ...this.state.w, name: ev.target.value } }),
+      wCode: (ev) => set({ w: { ...this.state.w, code: ev.target.value.replace(/\D/g, '').slice(0, 6) } }),
+      wGesperrt: wd.name.trim() !== wd.ziel || wd.code.length !== 6,
+      wiederOk: () => { set({ wieder: false, pausiert: s.pausiert || '14:24' }); this.toast(wd.ziel + ' wird auf „' + wd.stand + '“ zurückgesetzt (simuliert). Auto-Update pausiert.'); },
+      entwurfAn: s.entwurfAn, entwurfZu: !s.entwurfAn, entwurfUm: () => set({ entwurfAn: !s.entwurfAn }),
+      bannerZeile: bannerLive ? 'Gerade live auf ' + s.banner.ziel + '.' : 'Gerade ist keine Meldung aktiv. Zuletzt: Wartung 2.12., 22:00–22:20.',
+      entwurf: e, zeichen: e.text.length, textLeer: !e.text.trim() || e.text.length > 140,
+      artWaehlen: (ev) => set({ entwurf: { ...this.state.entwurf, art: ev.target.value } }),
+      zielWaehlen: (ev) => set({ entwurf: { ...this.state.entwurf, ziel: ev.target.value } }),
+      textTippen: (ev) => set({ entwurf: { ...this.state.entwurf, text: ev.target.value } }),
+      vorschauBg: e.art === 'Störung' ? '#b91c1c' : (e.art === 'Wartung' ? '#111111' : 'var(--so)'),
+      vorschauTx: e.art === 'Info' ? 'var(--tx)' : '#ffffff',
+      reichweite: 'Geht an ' + reich[e.ziel] + ' · sichtbar bis zum Entfernen',
+      bannerFragen: () => set({ frage: { t: 'Störungsmeldung veröffentlichen?', x: '„' + e.text + '“ erscheint sofort oben auf ' + e.ziel + ' für ' + reich[e.ziel] + ', auch für Schüler:innen. Wird in #announcements protokolliert.', k: 'An alle veröffentlichen', ok: () => { set({ banner: { ...e, seit: '14:24' }, entwurfAn: false }); this.toast('Störungsmeldung ist live auf ' + e.ziel + '.'); } } }),
+      pauseKnopf: s.pausiert ? 'Auto-Update fortsetzen' : 'Auto-Update pausieren',
+      pauseFragen: () => s.pausiert
+        ? (set({ pausiert: false }), this.toast('Auto-Update läuft wieder · nächste Prüfung in 2 Min.'))
+        : set({ frage: { t: 'Auto-Update pausieren?', x: 'Neue Versionen aus GitHub werden nicht mehr eingespielt, bis du fortsetzt. Gilt für prepped.at, sacrecoeur.prepped.at und team.prepped.at. Jonas bekommt eine Nachricht in #development.', k: 'Pausieren', ok: () => { set({ pausiert: '14:24' }); this.toast('Auto-Update pausiert.'); } } }),
+      schalterOffen: s.schalterOffen, schalterAuf: () => set({ schalterOffen: true }), schalterZu: () => set({ schalterOffen: false }),
+      schalter: D.schalter.map(([id, name, info]) => ({ name, info, an: !s.aus[id], wort: s.aus[id] ? 'Aus' : 'An', farbe: s.aus[id] ? '#b91c1c' : 'var(--mu)',
+        um: () => { const aus = !this.state.aus[id]; set({ aus: { ...this.state.aus, [id]: aus } }); this.toast(name + (aus ? ' abgeschaltet · Hinweis in #development.' : ' wieder eingeschaltet.')); } })),
+      frageOffen: !!s.frage, frageTitel: frage.t, frageText: frage.x, frageKnopf: frage.k,
+      frageZu: () => set({ frage: null }),
+      frageOk: () => { const f = this.state.frage; set({ frage: null }); if (f && f.ok) f.ok(); },
+      toastDa: !!s.toast, toastText: s.toast || '', toastZu: () => set({ toast: null }),
+    };
+  }
+}
+</script>
+</body>
+</html>

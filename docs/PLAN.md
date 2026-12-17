@@ -1,0 +1,210 @@
+# Bauplan – Prepped HQ
+
+Stand 17.12.2026. Reihenfolge so gewählt, dass Alex nach jeder Etappe etwas Benutzbares hat. Jede Etappe = ein Branch
+`etappe-<nr>-<kurzname>` + ein PR. Eine Etappe ist erst fertig, wenn **alle** Punkte unter „Fertig, wenn“ stimmen.
+Inhalt der Seiten: `docs/SEITEN.md`. Technik: `docs/ARCHITEKTUR.md`. Aussehen: `entwurf/seiten/`.
+
+Für jede Etappe gilt zusätzlich (wird nicht jedes Mal wiederholt):
+- Hell und dunkel, Handybreite (390 px) ohne waagrechtes Scrollen, per Tastatur bedienbar.
+- Rechte am Server geprüft und für jede Rolle getestet. Jede Admin-Aktion im Protokoll.
+- Leerzustand, Ladezustand und Fehlerzustand für jede Liste.
+- `lint`, `typecheck` und Tests grün in GitHub Actions. Keine Geheimnisse im Diff.
+- Seed-Daten aus `entwurf/BRIEF.md`, damit man die Seite sofort sieht.
+
+---
+
+## Etappe 0 – Grundgerüst und Server
+
+- [ ] Next.js 16 + TypeScript + ESLint, `npm run dev/build/lint/typecheck/test`.
+- [ ] Docker Compose (`hq-app`, `hq-worker`, `hq-db`), Dockerfile (ARM + x86), `.env.example`, `.gitignore`.
+- [ ] Drizzle mit Migrationen, `npm run db:generate`, `npm run db:migrate`, `npm run seed`.
+- [ ] Design-Grundlage: CSS-Variablen hell/dunkel, Inter + Inter Tight selbst gehostet, Prepped-Logo aus
+      `lib/logo.ts` (Prepped-Repo) übernommen.
+- [ ] Bausteine in `components/`: Seitenrahmen mit Menü (3 Gruppen, einklappbar), Kopfzeile (Brotkrume, Hell/Dunkel,
+      eine Haupt-Aktion), H1 + Satz, Tabs (max. 5), Suchfeld + eingeklappter Filter, Tabelle, Seitenpanel, Dialog,
+      Leerzustand, Status (Punkt + Wort), Avatar.
+- [ ] `api/gesund` (prüft Datenbank).
+- [ ] GitHub Actions: Tests + Image nach `ghcr.io/puffybooy/prepped-hq` (ARM).
+- [ ] `docs/BETRIEB.md`: Server-Einrichtung Schritt für Schritt (Ordner `~/prepped-hq`, `.env`, erster Start,
+      Auto-Update alle 2 Min. wie Prepped, Backups 03:30).
+- [ ] **PR im Prepped-Repo:** `team` zu den festen Subdomains in `app/api/intern/tls-erlaubt/route.ts`, Block
+      `team.prepped.at → 127.0.0.1:3040` in `eingang/Caddyfile`. DNS-Eintrag `team` → Server (Alex).
+
+**Fertig, wenn:** `https://team.prepped.at` zeigt eine leere HQ-Seite mit Menü im Prepped-Look (hell und dunkel),
+`/api/gesund` antwortet 200, ein Push auf `main` ist nach wenigen Minuten automatisch live, und Prepped/Sacré Coeur
+laufen unverändert weiter.
+
+## Etappe 1 – Login, Team & Zugänge
+
+- [ ] better-auth: Passwort, Passkey, TOTP-2FA freiwillig (Hinweis nach Login), „Gerät 30 Tage vertrauen“,
+      Passwort vergessen (Mail über Brevo-Relay, bis der Mail-Bereich steht).
+- [ ] `npm run owner:erstellen` legt Alex als Owner an.
+- [ ] Einladungen (Link 7 Tage, Rolle, Bereiche, Ablaufdatum für Externe), Konto anlegen über Einladung.
+- [ ] Rollen + Rechte-Matrix (`lib/rechte.ts`), eigene Rollen, Vorschau „So sieht das Menü für diese Rolle aus“.
+- [ ] Seite Team & Zugänge mit Tabs: Team, Zugänge (Liste ohne Passwörter), Rechte, Sitzungen, Protokoll; dazu
+      Allgemein (Firmenname, Zeitzone, Arbeitszeit, 2FA-Pflicht ein/aus).
+- [ ] Externe Konten sperren sich am Ablaufdatum selbst (Worker-Job).
+
+**Fertig, wenn:** Alex lädt Mia (Social Media) und Sarah (Extern bis 31.1.2027) ein, beide können sich anmelden,
+Sarah sieht im Menü nur Social Media und Marken-Ordner und bekommt bei direktem Aufruf anderer Seiten „Kein Zugriff“,
+2FA lässt sich einrichten und vom Owner zur Pflicht machen, und jede dieser Aktionen steht im Protokoll.
+
+## Etappe 2 – Heute, Suche, Benachrichtigungen
+
+- [ ] Startseite Heute: Begrüßung, „Braucht dich“ (Freigaben, Erwähnungen, Alarme), Meine Aufgaben heute, Termine,
+      Team online, Kennzahlen-Leiste (vorerst Platzhalter bis Etappe 6), „+ Neu“-Dialog.
+- [ ] ⌘K-Suche über Seiten, Personen und (sobald vorhanden) Aufgaben, Kanäle, Wissen.
+- [ ] Glocke mit Benachrichtigungen, gelesen/ungelesen.
+- [ ] SSE-Echtzeit-Grundlage (`api/echtzeit`, `lib/echtzeit.ts`) inkl. Online-Punkte.
+
+**Fertig, wenn:** Heute lädt in unter 1 s, ⌘K findet „mia“ und „team“, eine neue Benachrichtigung erscheint ohne
+Neuladen bei der richtigen Person und nicht bei anderen.
+
+## Etappe 3 – Chat
+
+- [ ] Kanäle (öffentlich/privat), DMs, Threads, Erwähnungen mit @, Reaktionen, Anheften, Speichern, Dateien,
+      ungelesen-Zähler, Kanal anlegen/beitreten/verwalten, Suche über Nachrichten.
+- [ ] Externe sehen nur Kanäle, in die sie eingeladen sind.
+- [ ] Standard-Kanäle aus `entwurf/BRIEF.md` im Seed.
+
+**Fertig, wenn:** Zwei Personen schreiben sich in Echtzeit (unter 1 s), Thread-Antworten und Erwähnungen erzeugen
+Benachrichtigungen, die Suche findet Nachrichten, und ein privater Kanal ist für Nicht-Mitglieder auch per URL nicht
+lesbar.
+
+## Etappe 4 – Aufgaben (Entwurf C + B)
+
+- [ ] Aufgaben-Seite nach Entwurf C: Board im Chat-Look (Eingang, Geplant, In Arbeit, Review, Erledigt), Liste,
+      Projekte links, „Neu für dich“, Eingabezeile zum schnellen Anlegen mit `@person` und `#projekt`, Detail im
+      Seitenpanel (Status, Zuständig, Priorität, Fällig, Projekt, Kommentare, Unteraufgaben), Rückgängig.
+- [ ] PRE-Nummern fortlaufend (Start PRE-100).
+- [ ] Entwurf B im Chat: Reiter „Aufgaben“ in jedem Kanal, „Als Aufgabe“ an jeder Nachricht (Herkunft verlinkt).
+- [ ] Überfällige Aufgaben in Heute.
+
+**Fertig, wenn:** Aus einer Chat-Nachricht entsteht mit einem Klick PRE-xxx mit Link zurück zur Nachricht, Aufgaben
+lassen sich per Ziehen und per Tastatur verschieben, und die Person, der etwas zugewiesen wird, sieht es sofort unter
+„Neu für dich“.
+
+## Etappe 5 – Kalender, Förderungen & Fristen
+
+- [ ] Google-Kalender je Person verbinden (lesen + anlegen), Wochenansicht, Ebenen (Team-Termine, Meine, Deadlines,
+      Releases, Social-Posts, Marketing, Abwesenheiten), private Google-Termine nur als „beschäftigt“, Alex' Schulzeit
+      Mo–Fr bis 17:00 grau, Meeting-Notizen mit „Aufgabe aus Notiz“, Quartals-/Jahresansicht.
+- [ ] Förderungen & Fristen: Anträge mit Status, Unterlagen, Beträgen, Ideen-Liste, Fristen mit Erinnerung 7 und 1
+      Tag vorher (in Heute + Benachrichtigung), 90-Tage-Leiste.
+
+**Fertig, wenn:** Ein im HQ angelegter Termin steht in Google Kalender und umgekehrt (Sync höchstens 5 Min.), und eine
+Frist in 7 Tagen erscheint automatisch in Heute bei der zuständigen Person.
+
+## Etappe 6 – Anbindung an Prepped: Zahlen, Server & Status, Prepped-Nutzer
+
+- [ ] **PR im Prepped-Repo:** Lese-Schnittstelle `/api/intern/hq/…` mit Schlüssel (Admin → Sicherheit), Protokoll je
+      Zugriff, plus schmale Aktions-Schnittstelle (siehe `docs/ARCHITEKTUR.md`). Tests dort.
+- [ ] Zahlen: North Star, KI-Wochenbudget und Tagesgrenzen mit Alarm, Kosten je Funktion, Onboarding-Trichter und
+      Kohorten (PostHog, nur Summen), Sentry Top 5 mit „Aufgabe anlegen“, Ausgaben, Bezahlen-Simulation (Stripe aus).
+- [ ] Server & Status: Installationen, Uptime, Container, Auto-Update-Läufe, Backups, Störungsbanner vorbereiten
+      (Freigabe nötig), Notfall-Knöpfe nur als Verweis in den Prepped-Admin.
+- [ ] Prepped-Nutzer: Suche/Filter, Stammdaten + Nutzung nur als Zahlen, Support-Aktionen je Rolle, DSGVO-Anfragen mit
+      30-Tage-Frist, Notfall-Einsicht nur Owner mit Grund.
+- [ ] Kennzahlen in Heute echt.
+
+**Fertig, wenn:** Die Zahlen im HQ stimmen mit Prepped-Admin → Übersicht überein, ein Zugriff ohne gültigen Schlüssel
+wird abgewiesen und protokolliert, die Rolle Social Media sieht keine einzige Konto-Zeile, und im HQ ist an keiner
+Stelle ein Lerninhalt, Tutor-Chat oder Upload ohne Notfall-Einsicht zu sehen.
+
+## Etappe 7 – Postfach und Mail
+
+Alles nach `docs/MAIL.md`.
+
+- [ ] Stalwart-Container (`mail/`), Brevo als Relay, Ports und DNS nach Checkliste.
+- [ ] Postfach-Seite: ein Eingang für Mails aller freigegebenen Adressen + Feedback/„Fehler melden“/Wünsche aus Prepped,
+      Kategorien, Priorität, Zuständig, Status, Vorlagen, interne Notizen, „→ Aufgabe/Bug/Produktidee“, Eskalieren,
+      Person-Panel mit Prepped-Basisdaten.
+- [ ] Reiter „Adressen & Signaturen“ mit Assistent „Neue Adresse“ (Postfach in Stalwart, Absender bei Brevo, Signatur,
+      Einrichtungs-Mail, Apple-Mail-Profil, Spark-Anleitung, Team-Eintrag).
+- [ ] FAQ-Pflege (prepped.at/faq) nur, wenn Prepped dafür eine Schnittstelle hat, sonst Link.
+
+**Fertig, wenn:** Eine Mail an support@prepped.at erscheint im HQ und im IMAP-Postfach (Spark), eine Antwort aus dem HQ
+kommt bei Gmail ohne Spam-Ordner an (SPF, DKIM, DMARC bestanden), und eine neu angelegte Adresse ist in unter 2
+Minuten per IMAP in Spark verbindbar.
+
+## Etappe 8 – Meldungen, Schulen, Roadmap & Wünsche, Umfragen
+
+- [ ] Meldungen & Moderation: Liste aus Prepped, 24-h-Frist, Entscheidung (freigeben, ausblenden, löschen mit Grund,
+      verwarnen, an Prepped-Admin), Antwortvorlagen, Moderationsregeln, Notfall-Hinweis.
+- [ ] Schulen (Schul-CRM): Anfragen aus `schul_anfrage` (nur lesen) übernehmen, Board/Liste nach Status, Verlauf,
+      nächster Schritt mit Erinnerung, Schul-Zugänge (nur Summen, verlängern über Aktions-Schnittstelle).
+- [ ] Roadmap & Wünsche: Themen nach Zeitraum mit Fortschritt aus Aufgaben/PRs, Wünsche anonym mit Stimmen,
+      ablehnen mit Begründung, „live“ → Benachrichtigung in Prepped.
+- [ ] Umfragen: anlegen (max. 3 Fragen), Auslöser, Zielgruppe ab 14, Anteil, Laufzeit, Ergebnisse, „Zu Wunsch machen“.
+
+**Fertig, wenn:** Eine neue Schulanfrage auf prepped.at erscheint im HQ unter Schulen und im Postfach, eine Meldung
+lässt sich im HQ entscheiden und die Entscheidung steht in beiden Protokollen, und eine Umfrage kann technisch keine
+Konten unter 14 erreichen.
+
+## Etappe 9 – Social Media, Marken-Ordner, Wissen
+
+- [ ] Social: Wochenplan je Kanal, Ideen mit Stimmen, Entwurf → Freigabe durch Alex → über Buffer geplant, Änderung
+      anfordern, Grafik-Auftrag an Sarah (extern), Kennzahlen je Post (UTM, nur Summen), „Ansehen als“.
+- [ ] Marken-Ordner: Logo, Farben, Schriften, Tonalität, Hashtags, Vorlagen-Links, Fotos/Videos mit Lizenz und Freigabe.
+- [ ] Wissen: Seiten in Markdown mit Bereichen, Versionen + Wiederherstellen, `[[Verknüpfungen]]`, Sichtbarkeit (alle,
+      nur Owner & Admin, extern sichtbar), Kommentare, Vorlagen.
+
+**Fertig, wenn:** Kein Post geht ohne Freigabe zu Buffer, Sarah kann eine Grafik hochladen und kommentieren, aber nichts
+freigeben, und eine Wissen-Seite lässt sich auf eine alte Fassung zurücksetzen.
+
+## Etappe 10 – Releases und Wochenbericht
+
+- [ ] Releases: PRs/Tags aus GitHub, Bereich, Changelog-Text bearbeiten, „In #releases posten“, „Im Social posten“,
+      Vorschau prepped.at/neu (nur wenn Prepped das anbietet, sonst Text kopieren).
+- [ ] Wochenbericht: automatisch Mo 7:30 als Entwurf aus Zahlen, Aufgaben, Social, Postfach, Fristen; Alex prüft und
+      sendet (Mail an Team, #general, PDF). **Ohne eingebaute KI:** feste Vorlage mit Zahlen und Listen.
+- [ ] Danach im Prepped-Admin die Monatsbericht-Mail abschalten (Alex entscheidet).
+
+**Fertig, wenn:** Montag 7:30 liegt ein Bericht-Entwurf bereit, der nur Summen und keine Namen von Schüler:innen
+enthält, und ein neuer Merge in Prepped erscheint innerhalb von 10 Minuten unter Releases.
+
+## Etappe 11 – KI verbinden (MCP)
+
+- [ ] MCP-Endpunkt `/mcp` mit OAuth 2.1 (HQ-Konto), Werkzeuge je Bereich, Rechte = Rolle ∩ `ki_recht`.
+- [ ] Seite KI verbinden: Meine Verbindungen, Anleitung je KI (Claude, Claude Code, ChatGPT, andere), was meine KI
+      darf, feste Regeln, Bestätigungen, Owner-Einstellungen (wer darf verbinden, erlaubte KIs, Rechte je Rolle),
+      Protokoll.
+
+**Fertig, wenn:** Alex verbindet Claude mit `claude mcp add --transport http hq https://team.prepped.at/mcp`, Claude
+kann Aufgaben lesen und einen Aufgaben-Entwurf anlegen, eine Mail kann Claude nur als Entwurf anlegen, den ein Mensch
+bestätigt, und Trennen beendet den Zugriff sofort.
+
+## Etappe 12 – Feinschliff
+
+- [ ] Handy: alles benutzbar, HQ als PWA installierbar, Push für Erwähnungen (optional).
+- [ ] Barrierefreiheit prüfen (axe in Playwright), Ladezeiten (jede Seite unter 1 s am Server).
+- [ ] Backups einmal wirklich wiederherstellen (Test).
+- [ ] `docs/DATENSCHUTZ.md`: was das HQ speichert, wie lange, wer was sieht; Datenschutzhinweise für das Team.
+
+**Fertig, wenn:** Alex hat eine Woche nur mit dem HQ gearbeitet und die Liste „stört mich“ ist leer.
+
+---
+
+## Offene Fragen an Alex (vor der jeweiligen Etappe klären)
+
+1. Etappe 6: Ist die schmale **Aktions-Schnittstelle** (Passwort-Link, sperren, Meldung entscheiden …) ok, oder soll
+   das HQ bei Prepped-Nutzern nur lesen und alles andere im Prepped-Admin bleiben? Empfehlung: Aktions-Schnittstelle,
+   weil Lena sonst zwei Systeme braucht.
+2. Etappe 0: HQ auf demselben Server (Empfehlung, reicht laut RAM) oder einem zweiten kleinen?
+3. Etappe 1: Darf außer Alex jemand Notfall-Einsicht? Empfehlung: niemand.
+4. Etappe 3: Bleibt WhatsApp für Notfälle (Server down) erlaubt?
+5. Etappe 8: Wer pflegt das Schul-CRM, Alex allein oder auch Lena?
+6. Etappe 9: Reicht Buffer Essentials für 4 Kanäle?
+7. Etappe 10: Soll der Wochenbericht später per verbundener KI zusammengefasst werden (über MCP, nicht eingebaut)?
+
+## Bewusst nicht bauen
+
+Video-Calls (Google Meet), Buchhaltung, A/B-Tests, eigene Rechnungen (später Stripe), eigene Mobile-App vor Etappe 12,
+direkte TikTok-/Instagram-API (Buffer), eigenes Tracking (PostHog), Drive-Ersatz (nur kleiner Marken-Ordner),
+Passwort-Tresor (Passwort-Manager), Zeiterfassung/Urlaubsplanung, eingebaute KI.
+
+## Ideen für später (noch nicht gewählt)
+
+HQ am Handy mit eigener Startansicht, Ausgaben/Abos, Onboarding neuer Leute, Abwesenheit/Stunden,
+Dokumente/Verträge je Schule, Huddles, Schalter-Übersicht aus Prepped, Inhalte-Qualität, Audit-Export als CSV,
+mehrere Teams.

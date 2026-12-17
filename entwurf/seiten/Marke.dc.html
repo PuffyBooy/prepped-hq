@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Prepped HQ – Marken-Ordner</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.hq{--bg:#f2f2ec;--fl:#ffffff;--tx:#111111;--mu:#5c5c55;--ln:#dcdcd3;--so:#e9e9e1}
+.hq.dk{--bg:#0d0d0c;--fl:#171716;--tx:#f2f2ec;--mu:#a3a399;--ln:#2c2c29;--so:#232321}
+.kn{height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--ln);background:var(--fl);color:var(--tx);font:500 13px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;box-sizing:border-box}
+.kn:hover{border-color:var(--mu)}
+.kn.voll{background:#c6f432;border-color:#c6f432;color:#111}
+.zt{font:600 11px Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mu)}
+a{color:var(--tx)}a:hover{color:var(--mu)}
+.eing{height:34px;border:1px solid var(--ln);border-radius:6px;padding:0 10px;font:400 13px Inter,sans-serif;background:var(--fl);color:var(--tx);box-sizing:border-box;width:100%}
+.sek{background:var(--fl);border:1px solid var(--ln);border-radius:8px;min-width:0}
+.kopf{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--ln)}
+.h2{margin:0;font:700 14px 'Inter Tight',sans-serif}
+.zl{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:9px 14px;min-height:40px;box-sizing:border-box;border-bottom:1px solid var(--ln)}
+.raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.zelle{display:flex;flex-direction:column;gap:8px;padding:14px;border-right:1px solid var(--ln);border-bottom:1px solid var(--ln);min-width:0}
+.ne{font-size:12px;color:var(--mu)}
+.lb{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--mu)}
+.sr{position:absolute;left:-9999px}
+.pkt{display:inline-flex;align-items:center;gap:6px;font-size:12px}
+</style>
+</helmet>
+<div class="{{wurzel}}" style="display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--bg); color: var(--tx); font-family: Inter, sans-serif; font-size: 13px">
+  <dc-import name="Nav" aktiv="marke" hint-size="232px,900px"></dc-import>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 24px; border-bottom: 1px solid var(--ln); background: var(--fl)">
+      <nav aria-label="Brotkrume" style="font-size: 13px; color: var(--mu)">HQ <span aria-hidden="true">/</span> <strong style="color: var(--tx); font-weight: 600">Marken-Ordner</strong></nav>
+      <div style="flex: 1"></div>
+      <button class="kn" onClick="{{dunkelUm}}" aria-label="Hell oder dunkel">{{dunkelText}}</button>
+      <button class="kn voll" onClick="{{uploadAuf}}">+ Hochladen</button>
+    </header>
+
+    <div style="padding: 20px 24px 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px">
+      <h1 style="margin: 0; font: 700 22px 'Inter Tight', sans-serif; letter-spacing: -0.01em">Marken-Ordner</h1>
+      <span style="color: var(--mu)">{{satz}}</span>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; padding: 12px 24px 0; border-bottom: 1px solid var(--ln)">
+      <div role="tablist" aria-label="Bereiche" style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1">
+        <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+          <button role="tab" aria-selected="{{t.aktiv}}" onClick="{{t.waehlen}}" style="height: 36px; padding: 0 12px; border: 0; border-bottom: 2px solid {{t.linie}}; background: transparent; cursor: pointer; font: 600 13px Inter, sans-serif; color: {{t.fg}}">{{t.name}}</button>
+        </sc-for>
+      </div>
+      <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--mu); padding-bottom: 6px">Ansehen als<select class="eing" value="{{als}}" onChange="{{alsWaehlen}}" style="width: 170px; height: 28px; font-size: 12px"><option value="Alex">Alex (Owner)</option><option value="Mia">Mia (Social Media)</option><option value="Sarah">Sarah (extern)</option></select></label>
+    </div>
+
+    <div style="padding: 16px 24px 32px; display: flex; flex-direction: column; gap: 16px; max-width: 1240px; box-sizing: border-box; width: 100%">
+
+      <sc-if value="{{istLogo}}" hint-placeholder-val="{{ true }}">
+        <section class="sek">
+          <div class="kopf"><h2 class="h2" style="flex: 1">Logo</h2><span class="ne">Nur diese Dateien verwenden, nie nachbauen. Mindestgröße Zeichen 24 px.</span></div>
+          <div class="raster">
+            <sc-for list="{{logos}}" as="l" hint-placeholder-count="5">
+              <div class="zelle">
+                <div role="img" aria-label="{{l.alt}}" style="height: 120px; border-radius: 6px; border: 1px solid var(--ln); background: {{l.bg}}; display: flex; align-items: center; justify-content: center; gap: 10px">
+                  <span style="width: {{l.gr}}; height: {{l.gr}}; border-radius: {{l.radius}}; background: #c6f432; color: #111; display: flex; align-items: center; justify-content: center; font: 800 {{l.schrift}} 'Inter Tight', sans-serif">P</span>
+                  <sc-if value="{{l.wort}}" hint-placeholder-val="{{ false }}"><span style="font: 800 26px 'Inter Tight', sans-serif; letter-spacing: -0.02em; color: {{l.fg}}">Prepped</span></sc-if>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 2px"><strong style="font-weight: 600">{{l.name}}</strong><span class="ne">{{l.info}}</span></div>
+                <div style="display: flex; gap: 6px">
+                  <button class="kn" onClick="{{l.svg}}" aria-label="{{l.svgLabel}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>SVG</button>
+                  <button class="kn" onClick="{{l.png}}" aria-label="{{l.pngLabel}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>PNG</button>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+        </section>
+        <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+          <section class="sek" style="flex: 3 1 420px">
+            <div class="kopf"><h2 class="h2" style="flex: 1">Farben</h2><span class="ne">Limette nur als Akzent, höchstens ein Zehntel der Fläche</span></div>
+            <sc-for list="{{farben}}" as="f" hint-placeholder-count="6">
+              <div class="zl">
+                <span style="width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--ln); background: {{f.hex}}; flex: 0 0 auto"></span>
+                <span style="flex: 1; min-width: 160px; display: flex; flex-direction: column; gap: 1px"><strong style="font-weight: 600">{{f.name}}</strong><span class="ne">{{f.info}}</span></span>
+                <code style="font: 500 12px 'JetBrains Mono', monospace; width: 72px">{{f.hex}}</code>
+                <button class="kn" onClick="{{f.kopieren}}" aria-label="{{f.label}}" style="width: 92px; justify-content: center">{{f.knopf}}</button>
+              </div>
+            </sc-for>
+          </section>
+          <section class="sek" style="flex: 2 1 300px">
+            <div class="kopf"><h2 class="h2">Regeln</h2></div>
+            <sc-for list="{{regeln}}" as="r" hint-placeholder-count="6">
+              <div class="zl" style="flex-wrap: nowrap; align-items: flex-start">
+                <span class="pkt" style="width: 52px; flex: 0 0 auto; font-weight: 600"><span style="width: 7px; height: 7px; border-radius: 50%; background: {{r.punkt}}"></span>{{r.art}}</span>
+                <span style="line-height: 1.45">{{r.text}}</span>
+              </div>
+            </sc-for>
+          </section>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{istVorlagen}}" hint-placeholder-val="{{ false }}">
+        <section class="sek">
+          <div class="kopf"><h2 class="h2" style="flex: 1">Vorlagen ({{vorlagenZahl}})</h2><span class="ne">Liegen in Canva bzw. Figma im Team-Ordner „Prepped Marke“. Immer eine Kopie bearbeiten.</span></div>
+          <div class="raster" style="grid-template-columns: repeat(auto-fill, minmax(230px, 1fr))">
+            <sc-for list="{{vorlagen}}" as="v" hint-placeholder-count="5">
+              <div class="zelle">
+                <div role="img" aria-label="{{v.alt}}" style="height: 178px; border-radius: 6px; background: var(--so); display: flex; align-items: center; justify-content: center">
+                  <div style="position: relative; width: {{v.w}}; height: {{v.h}}; background: {{v.bg}}; border-radius: 4px; box-shadow: 0 1px 4px rgba(0,0,0,.18); overflow: hidden">
+                    <span style="position: absolute; left: 8%; top: 7%; width: 13px; height: 13px; border-radius: 3px; background: #c6f432; color: #111; font: 800 8px 'Inter Tight', sans-serif; display: flex; align-items: center; justify-content: center">P</span>
+                    <span style="position: absolute; left: 8%; right: 8%; top: {{v.oben}}; font: 800 {{v.gr}} 'Inter Tight', sans-serif; line-height: 1.05; letter-spacing: -0.01em; color: {{v.fg}}">{{v.titel}}</span>
+                    <span style="position: absolute; left: 8%; right: 30%; top: {{v.zeile}}; height: 3px; border-radius: 2px; background: {{v.fg}}; opacity: .35"></span>
+                    <span style="position: absolute; left: 8%; bottom: 8%; width: {{v.balken}}; height: 7px; border-radius: 3px; background: #c6f432"></span>
+                    <span style="position: absolute; right: 7%; bottom: 6%; font: 600 6px Inter, sans-serif; color: {{v.fg}}">{{v.fuss}}</span>
+                  </div>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 2px"><strong style="font-weight: 600">{{v.name}}</strong><span class="ne">{{v.format}}</span><span class="ne">{{v.wo}}</span></div>
+                <div style="display: flex; flex-wrap: wrap; gap: 6px">
+                  <button class="kn" onClick="{{v.oeffnen}}">Vorlage öffnen</button>
+                  <a class="kn" href="Social.dc.html">Als Post starten</a>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{istFotos}}" hint-placeholder-val="{{ false }}">
+        <section class="sek">
+          <div class="kopf">
+            <label style="flex: 1 1 240px; display: flex"><span class="sr">Fotos und Videos durchsuchen</span><input class="eing" type="search" value="{{suche}}" onChange="{{sucheTippen}}" placeholder="Suchen: Motiv, Kanal, Person …"></label>
+            <button class="kn" onClick="{{filterUm}}" aria-expanded="{{filterAuf}}">{{filterText}}</button>
+            <span class="ne">{{trefferText}}</span>
+          </div>
+          <sc-if value="{{filterAuf}}" hint-placeholder-val="{{ false }}">
+            <div class="kopf" style="align-items: flex-end">
+              <label class="lb" style="width: 150px">Art<select class="eing" value="{{fArt}}" onChange="{{fArtWaehlen}}"><option value="Alle">Alle</option><option value="Foto">Foto</option><option value="Video">Video</option></select></label>
+              <label class="lb" style="width: 150px">Kanal<select class="eing" value="{{fKanal}}" onChange="{{fKanalWaehlen}}"><sc-for list="{{kanaeleAlle}}" as="o" hint-placeholder-count="6"><option value="{{o}}">{{o}}</option></sc-for></select></label>
+              <label class="lb" style="width: 170px">Freigabe<select class="eing" value="{{fFrei}}" onChange="{{fFreiWaehlen}}"><option value="Alle">Alle</option><option value="freigegeben">freigegeben</option><option value="wartet">wartet auf Freigabe</option></select></label>
+              <button class="kn" onClick="{{filterWeg}}">Zurücksetzen</button>
+            </div>
+          </sc-if>
+          <div class="zl ne" style="min-height: 0">{{rechteText}}</div>
+          <div class="raster">
+            <sc-for list="{{dateien}}" as="d" hint-placeholder-count="8">
+              <div class="zelle">
+                <div role="img" aria-label="{{d.platz}}" style="height: 150px; border-radius: 6px; background: var(--so); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px; box-sizing: border-box; text-align: center; color: var(--mu)">
+                  <sc-if value="{{d.istVideo}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/></svg></sc-if>
+                  <sc-if value="{{d.istFoto}}" hint-placeholder-val="{{ true }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></svg></sc-if>
+                  <span style="font-size: 12px; line-height: 1.4">{{d.platz}}</span>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 2px"><strong style="font-weight: 600">{{d.motiv}}</strong><span class="ne">{{d.meta}}</span></div>
+                <div style="display: flex; flex-wrap: wrap; gap: 4px 12px">
+                  <span class="pkt"><span style="width: 7px; height: 7px; border-radius: 50%; background: {{d.lizenzPunkt}}"></span>{{d.lizenzText}}</span>
+                  <span class="pkt"><span style="width: 7px; height: 7px; border-radius: 50%; background: {{d.freiPunkt}}"></span>{{d.freiText}}</span>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; gap: 6px">
+                  <button class="kn" onClick="{{d.laden}}" aria-label="{{d.ladenLabel}}">Laden</button>
+                  <sc-if value="{{d.freigebbar}}" hint-placeholder-val="{{ false }}"><button class="kn" onClick="{{d.freigeben}}">Freigeben</button></sc-if>
+                  <sc-if value="{{d.loeschbar}}" hint-placeholder-val="{{ true }}"><button class="kn" onClick="{{d.loeschen}}" aria-label="{{d.loeschLabel}}" style="color: #b91c1c">Löschen</button></sc-if>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+          <sc-if value="{{leer}}" hint-placeholder-val="{{ false }}">
+            <div class="zl" style="padding: 20px 14px"><span style="color: var(--mu)">Keine Datei passt zu Suche und Filter.</span><button class="kn" onClick="{{filterWeg}}">Suche und Filter zurücksetzen</button></div>
+          </sc-if>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{istTon}}" hint-placeholder-val="{{ false }}">
+        <section class="sek">
+          <div class="kopf"><h2 class="h2" style="flex: 1">Schrift</h2><span class="ne">Beide kostenlos (Google Fonts), in Canva und Figma vorhanden</span></div>
+          <div class="zl" style="align-items: baseline">
+            <span style="width: 180px; display: flex; flex-direction: column; gap: 2px"><strong style="font-weight: 600">Inter Tight</strong><span class="ne">800 / 700 · Überschriften, Cover, Zahlen</span></span>
+            <span style="flex: 1; min-width: 240px; font: 800 28px 'Inter Tight', sans-serif; letter-spacing: -0.02em; line-height: 1.1">Lernen, das hängen bleibt.</span>
+          </div>
+          <div class="zl" style="align-items: baseline">
+            <span style="width: 180px; display: flex; flex-direction: column; gap: 2px"><strong style="font-weight: 600">Inter</strong><span class="ne">400 / 500 / 600 · Fließtext, Captions</span></span>
+            <span style="flex: 1; min-width: 240px; font: 400 15px Inter, sans-serif; line-height: 1.5">Du baust deine Lernseite selbst. Prepped hilft dir dabei, sie zu verstehen und zu wiederholen.</span>
+          </div>
+          <div class="zl ne">Größen: Reel-Cover mind. 64 px Überschrift, Karussell 48 px, Fließtext nie unter 28 px auf 1080 px Breite. Keine dritte Schrift.</div>
+        </section>
+        <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+          <section class="sek" style="flex: 1 1 380px">
+            <div class="kopf"><h2 class="h2">Tonalität</h2></div>
+            <sc-for list="{{ton}}" as="t" hint-placeholder-count="4">
+              <div class="zl" style="align-items: flex-start">
+                <span style="width: 130px; display: flex; flex-direction: column; gap: 2px"><strong style="font-weight: 600">{{t.wer}}</strong><span class="ne">{{t.anrede}}</span></span>
+                <span style="flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 3px"><span>{{t.regel}}</span><span class="ne">Beispiel: {{t.beispiel}}</span></span>
+              </div>
+            </sc-for>
+          </section>
+          <section class="sek" style="flex: 1 1 380px">
+            <div class="kopf"><h2 class="h2">Nicht schreiben</h2></div>
+            <sc-for list="{{verboten}}" as="v" hint-placeholder-count="6">
+              <div class="zl" style="align-items: flex-start">
+                <span style="flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 3px"><span class="pkt" style="font-weight: 600"><span style="width: 7px; height: 7px; border-radius: 50%; background: #b91c1c"></span>{{v.regel}}</span><span class="ne">Nicht: {{v.nicht}} · Besser: {{v.besser}}</span></span>
+              </div>
+            </sc-for>
+          </section>
+        </div>
+        <section class="sek">
+          <div class="kopf"><h2 class="h2" style="flex: 1">Hashtags</h2><a href="Wissen.dc.html" style="font-size: 12px">Ganzer Markenleitfaden in Wissen › Markenleitfaden</a></div>
+          <sc-for list="{{hashtags}}" as="h" hint-placeholder-count="4">
+            <div class="zl"><strong style="width: 130px; font-weight: 600">{{h.kanal}}</strong><span style="flex: 1; min-width: 200px">{{h.regel}}</span></div>
+          </sc-for>
+          <div class="zl">
+            <span style="flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 2px"><span class="zt">Standard-Set</span><code style="font: 500 12px 'JetBrains Mono', monospace">{{standardSet}}</code></span>
+            <button class="kn" onClick="{{setKopieren}}" style="width: 92px; justify-content: center">{{setKnopf}}</button>
+          </div>
+        </section>
+      </sc-if>
+    </div>
+  </main>
+
+  <sc-if value="{{upload}}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{uploadZu}}" style="position: fixed; inset: 0; background: rgba(17,17,17,.35); z-index: 40; display: flex; align-items: flex-start; justify-content: center; padding-top: 12vh">
+      <div role="dialog" aria-label="Datei hochladen" onClick="{{stopp}}" style="width: 460px; max-width: 92vw; background: var(--fl); color: var(--tx); border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.25); padding: 18px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; align-items: center"><strong style="flex: 1; font: 700 15px 'Inter Tight', sans-serif">Datei hochladen</strong><button class="kn" onClick="{{uploadZu}}">Abbrechen</button></div>
+        <div style="height: 64px; border: 1px dashed var(--mu); border-radius: 6px; display: flex; align-items: center; justify-content: center; color: var(--mu); font-size: 12px">Datei hierher ziehen (im Entwurf simuliert)</div>
+        <label class="lb">Motiv / Beschreibung<input class="eing" value="{{upMotiv}}" onChange="{{upMotivTippen}}" placeholder="z. B. Karteikarten auf dem Schreibtisch"></label>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <label class="lb" style="flex: 1 1 110px">Art<select class="eing" value="{{upArt}}" onChange="{{upArtWaehlen}}"><option value="Foto">Foto</option><option value="Video">Video</option></select></label>
+          <label class="lb" style="flex: 1 1 110px">Kanal<select class="eing" value="{{upKanal}}" onChange="{{upKanalWaehlen}}"><sc-for list="{{kanaele}}" as="o" hint-placeholder-count="5"><option value="{{o}}">{{o}}</option></sc-for></select></label>
+          <label class="lb" style="flex: 1 1 110px">Lizenz<select class="eing" value="{{upLizenz}}" onChange="{{upLizenzWaehlen}}"><option value="eigen">eigen</option><option value="frei CC">frei (CC)</option><option value="nur intern">nur intern</option></select></label>
+        </div>
+        <span class="ne">Keine erkennbaren Schüler:innen ohne schriftliche Einwilligung. Neue Dateien warten auf Freigabe durch Alex.</span>
+        <span role="status" style="font-size: 12px; color: #b91c1c">{{upFehler}}</span>
+        <button class="kn voll" onClick="{{hochladen}}" style="justify-content: center; height: 36px">Hochladen</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{toastDa}}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60; background: #111111; color: #f2f2ec; border-radius: 8px; padding: 10px 16px; font-size: 13px; box-shadow: 0 10px 30px rgba(0,0,0,.25)">{{toast}}</div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const D = (id, motiv, art, kanal, lizenz, frei, von, wann, dauer) => ({ id, motiv, art, kanal, lizenz, frei, von, wann, dauer: dauer || '' });
+    this.state = {
+      dunkel: false, tab: 'logo', als: 'Alex', toast: '', kopiert: '',
+      suche: '', filterAuf: false, fArt: 'Alle', fKanal: 'Alle', fFrei: 'Alle',
+      upload: false, upMotiv: '', upArt: 'Foto', upKanal: 'Instagram', upLizenz: 'eigen', upFehler: '', nr: 20,
+      dateien: [
+        D(1, 'Schreibtisch-Szene', 'Foto', 'Instagram', 'eigen', 'freigegeben', 'Mia', '12.12.'),
+        D(2, 'Hände schreiben Mathe-Formeln', 'Foto', 'LinkedIn', 'frei CC', 'freigegeben', 'Mia', '9.12.'),
+        D(3, 'Bibliotheksgang, unscharf', 'Foto', 'Instagram', 'frei CC', 'freigegeben', 'Sarah', '4.12.'),
+        D(4, 'B-Roll: Handy zeigt Lernseite', 'Video', 'TikTok', 'eigen', 'freigegeben', 'Mia', '2.12.', '0:14'),
+        D(5, 'Rohschnitt Reel Vergessenskurve', 'Video', 'Instagram', 'eigen', 'wartet', 'Mia', 'heute', '0:42'),
+        D(6, 'Team im Büro (Alex, Mia, Jonas)', 'Foto', 'LinkedIn', 'nur intern', 'freigegeben', 'Alex', '28.11.'),
+        D(7, 'Screenshot Lernseite Biologie (Testkonto)', 'Foto', 'Instagram', 'eigen', 'wartet', 'Sarah', 'gestern'),
+        D(8, 'Leeres Klassenzimmer, Morgenlicht', 'Foto', 'Schulen', 'eigen', 'freigegeben', 'Alex', '20.11.'),
+        D(9, 'Hintergrund Matura-Countdown', 'Foto', 'Instagram', 'eigen', 'freigegeben', 'Sarah', '15.12.'),
+        D(10, 'Interview-Clip Jonas über KI-Tutor', 'Video', 'YouTube', 'nur intern', 'wartet', 'Jonas', 'Mo', '1:05'),
+      ],
+    };
+  }
+  zeige(msg) { this.setState({ toast: msg }); clearTimeout(this._tt); this._tt = setTimeout(() => this.setState({ toast: '' }), 2800); }
+  kopiere(text, key) {
+    try { if (navigator.clipboard) navigator.clipboard.writeText(text); } catch (e) { /* Entwurf */ }
+    this.setState({ kopiert: key }); clearTimeout(this._kt); this._kt = setTimeout(() => this.setState({ kopiert: '' }), 2000);
+  }
+  renderVals() {
+    const s = this.state;
+    const tabListe = [['logo', 'Logo & Farben'], ['vorlagen', 'Vorlagen'], ['fotos', 'Fotos & Videos'], ['ton', 'Schrift & Ton']];
+    const tabs = tabListe.map(([id, name]) => ({ name, aktiv: s.tab === id, linie: s.tab === id ? 'var(--tx)' : 'transparent', fg: s.tab === id ? 'var(--tx)' : 'var(--mu)', waehlen: () => this.setState({ tab: id }) }));
+    const extern = s.als === 'Sarah', owner = s.als === 'Alex';
+
+    const L = (name, info, bg, fg, wort, rund) => ({ name, info, bg, fg, wort, gr: rund ? '84px' : wort ? '40px' : '64px', radius: rund ? '50%' : wort ? '9px' : '14px', schrift: rund ? '46px' : wort ? '24px' : '38px' });
+    const logos = [
+      L('Zeichen auf hell', 'Quadrat 1:1 · für Favicon, App, Wasserzeichen', '#f2f2ec', '#111111', false, false),
+      L('Zeichen auf dunkel', 'Quadrat 1:1 · auf Ink oder dunklen Fotos', '#111111', '#f2f2ec', false, false),
+      L('Wortmarke hell', 'Zeichen + „Prepped“ · Website, Flyer, LinkedIn', '#f2f2ec', '#111111', true, false),
+      L('Wortmarke dunkel', 'Zeichen + „Prepped“ · Reel-Abspann, Folien', '#111111', '#f2f2ec', true, false),
+      L('Profilbild rund', 'Instagram, TikTok, YouTube · 1080 × 1080 px', '#e9e9e1', '#111111', false, true),
+    ].map((l) => ({
+      ...l, alt: `Logo-Vorschau: ${l.name}`, svgLabel: `${l.name} als SVG herunterladen`, pngLabel: `${l.name} als PNG herunterladen`,
+      svg: () => this.zeige(`${l.name}: SVG heruntergeladen (simuliert)`), png: () => this.zeige(`${l.name}: PNG heruntergeladen (simuliert)`),
+    }));
+    const farben = [
+      ['Ink', '#111111', 'Text, dunkle Flächen, Text auf Limette'], ['Papier', '#f2f2ec', 'Hintergrund hell, Text auf Ink'], ['Limette', '#c6f432', 'Akzent: ein Wort, ein Balken, ein Knopf'],
+      ['Grau 700', '#5c5c55', 'Nebentext, Quellen, Datum'], ['Grau 300', '#dcdcd3', 'Linien und Rahmen'], ['Grau 100', '#e9e9e1', 'ruhige Flächen, Kästen hinter Text'],
+    ].map(([name, hex, info]) => ({ name, hex, info, label: `${name} ${hex} kopieren`, knopf: s.kopiert === hex ? 'kopiert' : 'Kopieren', kopieren: () => this.kopiere(hex, hex) }));
+    const regeln = [
+      ['Ja', 'Zeichen immer mit Schutzraum von einer halben Zeichenbreite.'], ['Ja', 'Auf Fotos: Zeichen auf hell oder dunkel, je nach Bildstelle.'], ['Ja', 'Text auf Limette immer in Ink.'],
+      ['Nein', 'Kein Verzerren, Drehen, Schatten oder Verlauf.'], ['Nein', 'Keine weiße Schrift auf Limette, kein Limette-Text auf Papier.'], ['Nein', 'Zeichen nicht neu einfärben oder das „P“ austauschen.'],
+    ].map(([art, text]) => ({ art, text, punkt: art === 'Ja' ? 'var(--tx)' : '#b91c1c' }));
+
+    const V = (name, w, h, bg, fg, titel, gr, format, wo, fuss) => ({ name, w, h, bg, fg, titel, gr, format, wo, fuss, oben: '26%', zeile: '62%', balken: '30%' });
+    const vorlagen = [
+      V('Reel-Cover', '84px', '150px', '#111111', '#f2f2ec', 'Vergessens­kurve', '12px', '1080 × 1920 px · 9:16 · Canva', 'Instagram Reels, TikTok · Titel in der sicheren Mitte', 'prepped.at'),
+      V('Karussell', '120px', '150px', '#f2f2ec', '#111111', '5 Lern­mythen', '15px', '1080 × 1350 px · 4:5 · Figma, 10 Folien', 'Instagram · Folie 1 Frage, letzte Folie Hinweis', '1 / 10'),
+      V('Story', '84px', '150px', '#c6f432', '#111111', 'Noch 140 Tage', '12px', '1080 × 1920 px · 9:16 · Canva', 'Instagram Story · Umfrage-Sticker unten frei lassen', '@prepped.at'),
+      V('LinkedIn-Post', '170px', '89px', '#f2f2ec', '#111111', 'Warum wir Lernseiten selbst bauen lassen', '10px', '1200 × 627 px · 1,91:1 · Canva', 'LinkedIn-Unternehmensseite · Sie-Form, sachlich', 'Prepped'),
+      V('Schulflyer A5', '106px', '150px', '#ffffff', '#111111', 'Prepped für eure Klasse', '12px', '148 × 210 mm · A5 hoch · Figma, Druck-PDF', 'Schulen, Elternabende · mit QR-Code, 3 mm Beschnitt', 'schulen@prepped.at'),
+    ].map((v) => ({ ...v, alt: `Vorschau ${v.name}, ${v.format}`, oeffnen: () => this.zeige(`Vorlage „${v.name}“ geöffnet (simuliert)`) }));
+
+    const kanaele = ['Instagram', 'TikTok', 'LinkedIn', 'YouTube', 'Schulen'];
+    const lizenzLang = { eigen: 'eigenes Foto', 'frei CC': 'frei (CC)', 'nur intern': 'nur intern' };
+    const q = s.suche.trim().toLowerCase();
+    const sichtbar = s.dateien.filter((d) => !(extern && d.lizenz === 'nur intern'));
+    const dateien = sichtbar.filter((d) => (s.fArt === 'Alle' || d.art === s.fArt) && (s.fKanal === 'Alle' || d.kanal === s.fKanal) && (s.fFrei === 'Alle' || d.frei === s.fFrei)
+      && (!q || `${d.motiv} ${d.kanal} ${d.von} ${d.lizenz} ${d.art}`.toLowerCase().includes(q))).map((d) => {
+      const lz = d.art === 'Video' ? lizenzLang[d.lizenz].replace('eigenes Foto', 'eigenes Video') : lizenzLang[d.lizenz];
+      return {
+        ...d, istVideo: d.art === 'Video', istFoto: d.art !== 'Video',
+        platz: `${d.motiv}, ${lz}${d.frei === 'freigegeben' ? ', frei' : ', wartet'}`,
+        meta: `${d.art}${d.dauer ? ' ' + d.dauer : ''} · ${d.kanal} · ${d.von} · ${d.wann}`,
+        lizenzText: lz, lizenzPunkt: d.lizenz === 'nur intern' ? '#b45309' : d.lizenz === 'eigen' ? 'var(--tx)' : 'var(--mu)',
+        freiText: d.frei === 'freigegeben' ? 'freigegeben' : 'wartet auf Freigabe', freiPunkt: d.frei === 'freigegeben' ? 'var(--mu)' : '#b45309',
+        freigebbar: owner && d.frei === 'wartet', loeschbar: !extern,
+        ladenLabel: `${d.motiv} herunterladen`, loeschLabel: `${d.motiv} löschen`,
+        laden: () => this.zeige(`„${d.motiv}“ heruntergeladen (simuliert)`),
+        freigeben: () => { this.setState({ dateien: this.state.dateien.map((x) => x.id === d.id ? { ...x, frei: 'freigegeben' } : x) }); this.zeige(`„${d.motiv}“ freigegeben`); },
+        loeschen: () => { if (this.state.als === 'Sarah') return; this.setState({ dateien: this.state.dateien.filter((x) => x.id !== d.id) }); this.zeige(`„${d.motiv}“ gelöscht`); },
+      };
+    });
+    const aktiveFilter = [s.fArt, s.fKanal, s.fFrei].filter((x) => x !== 'Alle').length;
+    const rechte = { Alex: 'Als Alex (Owner): hochladen, freigeben, löschen.', Mia: 'Als Mia (Social Media): hochladen und löschen. Freigeben macht Alex.', Sarah: 'Als Sarah (extern, bis 31.1.2027): ansehen, laden, hochladen. Löschen und Freigeben nicht möglich, „nur intern“ ist ausgeblendet.' };
+    const wartend = s.dateien.filter((d) => d.frei === 'wartet').length;
+
+    const hochladen = () => {
+      const st = this.state, motiv = st.upMotiv.trim();
+      if (!motiv) { this.setState({ upFehler: 'Bitte kurz beschreiben, was zu sehen ist.' }); return; }
+      this.setState({ upload: false, upMotiv: '', upFehler: '', tab: 'fotos', nr: st.nr + 1, dateien: [{ id: st.nr, motiv, art: st.upArt, kanal: st.upKanal, lizenz: st.upLizenz, frei: 'wartet', von: st.als, wann: 'jetzt', dauer: st.upArt === 'Video' ? '0:30' : '' }, ...st.dateien] });
+      this.zeige(`„${motiv}“ hochgeladen, wartet auf Freigabe`);
+    };
+    const standardSet = '#prepped #lernen #matura2027';
+    const w = (k) => (e) => this.setState({ [k]: e.target.value });
+
+    return {
+      wurzel: s.dunkel ? 'hq dk' : 'hq',
+      dunkelText: s.dunkel ? 'Hell' : 'Dunkel', dunkelUm: () => this.setState({ dunkel: !s.dunkel }),
+      satz: `${wartend} ${wartend === 1 ? 'Datei wartet' : 'Dateien warten'} auf Freigabe. Die Story-Vorlage für den Matura-Countdown (heute 18:00) liegt bereit.`,
+      tabs, istLogo: s.tab === 'logo', istVorlagen: s.tab === 'vorlagen', istFotos: s.tab === 'fotos', istTon: s.tab === 'ton',
+      als: s.als, alsWaehlen: (e) => this.setState({ als: e.target.value || 'Alex' }),
+      logos, farben, regeln, vorlagen, vorlagenZahl: vorlagen.length,
+      suche: s.suche, sucheTippen: w('suche'), filterAuf: s.filterAuf, filterUm: () => this.setState({ filterAuf: !s.filterAuf }),
+      filterText: aktiveFilter ? `Filter (${aktiveFilter})` : 'Filter',
+      fArt: s.fArt, fKanal: s.fKanal, fFrei: s.fFrei, fArtWaehlen: w('fArt'), fKanalWaehlen: w('fKanal'), fFreiWaehlen: w('fFrei'),
+      filterWeg: () => this.setState({ fArt: 'Alle', fKanal: 'Alle', fFrei: 'Alle', suche: '' }),
+      kanaele, kanaeleAlle: ['Alle', ...kanaele],
+      trefferText: `${dateien.length} von ${sichtbar.length} Dateien`, rechteText: rechte[s.als] || rechte.Alex, dateien, leer: dateien.length === 0,
+      ton: [
+        { wer: 'Schüler:innen', anrede: 'du · locker, kurz', regel: 'Duzen, auf Augenhöhe, kein Jugendsprache-Krampf. Ein Gedanke pro Satz.', beispiel: '„Du schaffst das. Hier ist dein Plan für die Mathe-Matura.“' },
+        { wer: 'Eltern', anrede: 'Sie · ruhig, klar', regel: 'Siezen, Nutzen und Datenschutz zuerst, keine Druckmache.', beispiel: '„Sie sehen nie die privaten Lernseiten Ihres Kindes – das ist Absicht.“' },
+        { wer: 'Schulen, Lehrkräfte', anrede: 'Sie · sachlich', regel: 'Siezen, konkrete Abläufe, Ansprechperson nennen.', beispiel: '„Für Ihre Klasse richten wir den Zugang in 10 Minuten ein.“' },
+        { wer: 'LinkedIn', anrede: 'wir · Gründer-Sicht', regel: 'Wir-Form, ehrliche Zahlen, kein Buzzword-Bingo.', beispiel: '„2.900 Konten in der Startphase – was wir daraus gelernt haben.“' },
+      ],
+      verboten: [
+        { regel: 'Keine Kaufaufforderung an Kinder und Jugendliche', nicht: '„Hol dir jetzt Plus!“', besser: 'Preise nur an Eltern und Schulen kommunizieren' },
+        { regel: 'Keine Erfolgsversprechen', nicht: '„Garantiert bestanden“, „100 % Matura-Erfolg“', besser: '„Hilft dir, regelmäßig zu wiederholen“' },
+        { regel: 'Keine Abwertung von Schule oder Lehrkräften', nicht: '„Dein Lehrer erklärt es schlecht“', besser: '„Noch einmal anders erklärt“' },
+        { regel: 'Kein Beschämen wegen Noten oder Lerntempo', nicht: '„Nur Faule lernen am letzten Tag“', besser: '„Last minute? So holst du das Meiste raus.“' },
+        { regel: 'Kein Schummeln bewerben', nicht: '„KI macht deine Hausübung“', besser: '„KI fragt dich ab“' },
+        { regel: 'Keine erkennbaren Schüler:innen ohne Einwilligung', nicht: 'Fotos aus Klassen, echte Namen', besser: 'Hände, Schreibtisch, Testkonten; unter 14 Einwilligung der Eltern' },
+      ],
+      hashtags: [
+        { kanal: 'Instagram', regel: '3–5 Hashtags am Ende, immer #prepped, dazu ein Thema (#matura2027, #lerntipps).' },
+        { kanal: 'TikTok', regel: 'Höchstens 3, kein #fyp oder #viral. Suchbegriffe lieber in den ersten Satz.' },
+        { kanal: 'LinkedIn', regel: '0–3 Hashtags, sachlich (#edtech, #bildung).' },
+        { kanal: 'Nie', regel: 'Keine fremden Trend-Hashtags ohne Bezug, keine Schulnamen ohne Zustimmung der Schule.' },
+      ],
+      standardSet, setKnopf: s.kopiert === 'set' ? 'kopiert' : 'Kopieren', setKopieren: () => this.kopiere(standardSet, 'set'),
+      upload: s.upload, uploadAuf: () => this.setState({ upload: true, upFehler: '' }), uploadZu: () => this.setState({ upload: false }), stopp: (e) => e.stopPropagation(),
+      upMotiv: s.upMotiv, upMotivTippen: (e) => this.setState({ upMotiv: e.target.value, upFehler: '' }),
+      upArt: s.upArt, upArtWaehlen: w('upArt'), upKanal: s.upKanal, upKanalWaehlen: w('upKanal'), upLizenz: s.upLizenz, upLizenzWaehlen: w('upLizenz'),
+      upFehler: s.upFehler, hochladen,
+      toastDa: !!s.toast, toast: s.toast,
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Prepped HQ – Kalender</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.hq{--bg:#f2f2ec;--fl:#ffffff;--tx:#111111;--mu:#5c5c55;--ln:#dcdcd3;--so:#e9e9e1}
+.hq.dk{--bg:#0d0d0c;--fl:#171716;--tx:#f2f2ec;--mu:#a3a399;--ln:#2c2c29;--so:#232321}
+.kn{height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--ln);background:var(--fl);color:var(--tx);font:500 13px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.kn:hover{border-color:var(--mu)}
+.kn.voll{background:#c6f432;border-color:#c6f432;color:#111}
+.zt{font:600 11px Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mu)}
+a{color:var(--tx)}a:hover{color:var(--mu)}
+.eing{height:34px;border:1px solid var(--ln);border-radius:6px;padding:0 10px;font:400 13px Inter,sans-serif;background:var(--fl);color:var(--tx);box-sizing:border-box;width:100%}
+.ch{display:block;width:100%;box-sizing:border-box;text-align:left;border-radius:4px;padding:2px 6px;font:500 11px Inter,sans-serif;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fl{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--mu)}
+.ov{position:fixed;inset:0;background:rgba(17,17,17,.35);z-index:40;display:flex;align-items:flex-start;justify-content:center;padding-top:14vh}
+.dl{background:var(--fl);color:var(--tx);border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.25);padding:18px;display:flex;flex-direction:column;gap:12px}
+.nb{font-size:12px;color:var(--mu)}
+.zr{display:flex;align-items:center}
+</style>
+</helmet>
+<div class="{{wurzel}}" style="display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--bg); color: var(--tx); font-family: Inter, sans-serif; font-size: 13px">
+  <dc-import name="Nav" aktiv="kalender" hint-size="232px,900px"></dc-import>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <header class="zr" style="flex-wrap: wrap; gap: 12px; padding: 12px 24px; border-bottom: 1px solid var(--ln); background: var(--fl)">
+      <nav aria-label="Brotkrume" style="font-size: 13px; color: var(--mu)">HQ <span aria-hidden="true">/</span> <strong style="color: var(--tx); font-weight: 600">Kalender</strong></nav>
+      <div style="flex: 1"></div>
+      <button class="kn" onClick="{{dunkelUm}}" aria-label="Hell oder dunkel">{{dunkelText}}</button>
+      <button class="kn voll" onClick="{{plusTermin}}">+ Termin</button>
+    </header>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 20px; padding: 20px 24px 0; border-bottom: 1px solid var(--ln)">
+      <div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 4px; padding-bottom: 12px">
+        <h1 style="margin: 0; font: 700 22px 'Inter Tight', sans-serif; letter-spacing: -0.01em">Kalender</h1>
+        <span style="color: var(--mu)">{{zusammenfassung}}</span>
+      </div>
+      <div role="tablist" aria-label="Ansicht" style="display: flex; gap: 2px">
+        <sc-for list="{{tabs}}" as="tb" hint-placeholder-count="5">
+          <button role="tab" aria-selected="{{tb.aktiv}}" onClick="{{tb.waehlen}}" style="height: 36px; padding: 0 12px; border: 0; border-bottom: 2px solid {{tb.linie}}; background: transparent; color: {{tb.fg}}; font: 600 13px Inter, sans-serif; cursor: pointer">{{tb.name}}</button>
+        </sc-for>
+      </div>
+    </div>
+
+    <div class="zr" style="flex-wrap: wrap; gap: 8px; padding: 12px 24px">
+      <sc-if value="{{mitNav}}" hint-placeholder-val="{{ true }}">
+        <button class="kn" onClick="{{zurueck}}" aria-label="Zurück">‹</button>
+        <button class="kn" onClick="{{heute}}">Heute</button>
+        <button class="kn" onClick="{{weiter}}" aria-label="Weiter">›</button>
+      </sc-if>
+      <h2 style="margin: 0 0 0 6px; flex: 1; font: 700 16px 'Inter Tight', sans-serif">{{kopfTitel}}</h2>
+      <button class="kn" onClick="{{ebenenUm}}" aria-expanded="{{ebenenOffen}}" aria-controls="ebenen-panel">{{ebenenText}}</button>
+    </div>
+
+    <sc-if value="{{ebenenOffen}}" hint-placeholder-val="{{ false }}">
+      <section id="ebenen-panel" aria-label="Ebenen" style="margin: 0 24px 12px; background: var(--fl); border: 1px solid var(--ln); border-radius: 8px">
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr))">
+          <sc-for list="{{ebenen}}" as="e" hint-placeholder-count="8">
+            <label class="zr" style="gap: 8px; height: 40px; padding: 0 14px; border-bottom: 1px solid var(--ln); cursor: pointer">
+              <input type="checkbox" checked="{{e.an}}" onChange="{{e.umschalten}}" style="width: 15px; height: 15px; margin: 0; accent-color: #111">
+              <span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 3px; flex: 0 0 auto; background: {{e.bg}}; border: {{e.rahmen}}"></span>
+              <span style="flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{e.name}} <span class="nb">{{e.info}}</span></span>
+              <span style="font: 500 11px 'JetBrains Mono', monospace; color: var(--mu)">{{e.anzahl}}</span>
+            </label>
+          </sc-for>
+        </div>
+        <p class="nb" style="margin: 0; padding: 10px 14px">Google Kalender alex@prepped.at ist verbunden (nur lesen, Sync vor 4 Min). Das Team sieht private Google-Termine nur als „beschäftigt“.</p>
+      </section>
+    </sc-if>
+
+    <div style="padding: 0 24px 32px">
+      <sc-if value="{{istWoche}}" hint-placeholder-val="{{ true }}">
+        <section aria-label="Wochenansicht" style="background: var(--fl); border: 1px solid var(--ln); border-radius: 8px; overflow-x: auto">
+          <div style="min-width: 760px">
+            <div style="display: flex; border-bottom: 1px solid var(--ln)">
+              <div style="flex: 0 0 52px"></div>
+              <sc-for list="{{tage}}" as="t" hint-placeholder-count="7">
+                <div style="flex: 1 1 0; min-width: 0; padding: 10px 8px 8px; border-left: 1px solid var(--ln)">
+                  <div style="display: flex; align-items: baseline; gap: 6px"><span class="nb">{{t.wt}}</span><strong style="font: 700 16px 'Inter Tight', sans-serif; padding: 1px 6px; border-radius: 5px; background: {{t.nrBg}}; color: {{t.nrFg}}">{{t.nr}}</strong></div>
+                  <div class="nb" style="min-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{t.feiertag}}</div>
+                </div>
+              </sc-for>
+            </div>
+            <div style="display: flex; border-bottom: 1px solid var(--ln)">
+              <div style="flex: 0 0 52px; box-sizing: border-box; padding: 6px 8px 0 0; text-align: right; font-size: 11px; color: var(--mu)">ganzt.</div>
+              <sc-for list="{{tage}}" as="t" hint-placeholder-count="7">
+                <div style="flex: 1 1 0; min-width: 0; border-left: 1px solid var(--ln); padding: 4px; display: flex; flex-direction: column; gap: 3px; min-height: 30px">
+                  <sc-for list="{{t.ganz}}" as="g" hint-placeholder-count="1">
+                    <button class="ch" onClick="{{g.oeffnen}}" style="background: {{g.bg}}; color: {{g.fg}}; border: {{g.rahmen}}">{{g.titel}}</button>
+                  </sc-for>
+                </div>
+              </sc-for>
+            </div>
+            <div style="display: flex">
+              <div style="flex: 0 0 52px">
+                <sc-for list="{{stunden}}" as="h" hint-placeholder-count="12">
+                  <div style="height: 52px; box-sizing: border-box; padding: 3px 8px 0 0; text-align: right; font: 500 11px 'JetBrains Mono', monospace; color: var(--mu)">{{h.label}}</div>
+                </sc-for>
+              </div>
+              <sc-for list="{{tage}}" as="t" hint-placeholder-count="7">
+                <div style="flex: 1 1 0; min-width: 0; position: relative; border-left: 1px solid var(--ln)">
+                  <sc-for list="{{t.slots}}" as="sl" hint-placeholder-count="12">
+                    <button aria-label="{{sl.label}}" onClick="{{sl.neu}}" style="display: block; width: 100%; height: 52px; padding: 0; border: 0; border-top: 1px solid var(--ln); background: transparent; cursor: copy"></button>
+                  </sc-for>
+                  <sc-if value="{{t.schule}}" hint-placeholder-val="{{ true }}">
+                    <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 468px; background: var(--so); opacity: .5; pointer-events: none; font-size: 11px; color: var(--mu); padding: 4px 6px; box-sizing: border-box">Alex: Schule</div>
+                  </sc-if>
+                  <sc-for list="{{t.bloecke}}" as="b" hint-placeholder-count="2">
+                    <button onClick="{{b.oeffnen}}" style="position: absolute; top: {{b.top}}; height: {{b.hoehe}}; left: {{b.links}}; width: {{b.breite}}; box-sizing: border-box; border-radius: 6px; border: {{b.rahmen}}; background: {{b.bg}}; color: {{b.fg}}; padding: 4px 6px; text-align: left; overflow: hidden; cursor: pointer; font: 500 12px Inter, sans-serif; line-height: 1.3; display: flex; flex-direction: column; align-items: flex-start">
+                      <span style="font-weight: 600; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 0 auto">{{b.titel}}</span>
+                      <span style="font-size: 11px; opacity: .85; overflow: hidden; white-space: nowrap">{{b.zeit}}</span>
+                    </button>
+                  </sc-for>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </section>
+        <p class="nb" style="margin: 8px 2px 0">Klick in einen freien Slot legt dort einen Termin an. Graue Fläche: Alex ist Mo–Fr bis 17:00 in der Schule.</p>
+      </sc-if>
+
+      <sc-if value="{{istListe}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+          <section aria-label="Termine der Woche" style="flex: 2 1 420px; min-width: 0; background: var(--fl); border: 1px solid var(--ln); border-radius: 8px">
+            <div class="zr" style="padding: 12px 14px; border-bottom: 1px solid var(--ln)"><h2 style="margin: 0; flex: 1; font: 700 14px 'Inter Tight', sans-serif">{{wocheTitel}}</h2><span class="nb">{{wocheZahl}}</span></div>
+            <sc-for list="{{liste}}" as="l" hint-placeholder-count="8">
+              <button class="zr" onClick="{{l.oeffnen}}" style="gap: 12px; width: 100%; min-height: 40px; padding: 0 14px; border: 0; border-bottom: 1px solid var(--ln); background: transparent; color: var(--tx); text-align: left; cursor: pointer; font: 400 13px Inter, sans-serif">
+                <span style="font: 500 12px 'JetBrains Mono', monospace; color: var(--mu); width: 76px; flex: 0 0 auto">{{l.wann}}</span>
+                <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 2px; flex: 0 0 auto; background: {{l.farbe}}"></span>
+                <span style="flex: 1; min-width: 0">{{l.titel}}</span>
+                <span class="nb">{{l.ebene}}</span>
+              </button>
+            </sc-for>
+            <sc-if value="{{listeLeer}}" hint-placeholder-val="{{ false }}"><div style="padding: 16px 14px; color: var(--mu)">Keine Termine in dieser Woche. <button class="kn" onClick="{{plusTermin}}" style="margin-left: 8px">Termin anlegen</button></div></sc-if>
+          </section>
+          <section style="flex: 1 1 260px; min-width: 0; background: var(--fl); border: 1px solid var(--ln); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px">
+            <label class="fl" style="color: var(--tx)"><span style="font: 700 14px 'Inter Tight', sans-serif">Wochenplanung · {{kwText}}</span>
+              <textarea value="{{wochenNotiz}}" onChange="{{wochenNotizTippen}}" rows="8" placeholder="Fokus, Engpässe, wer vertritt wen …" style="border: 1px solid var(--ln); border-radius: 6px; padding: 8px; font: 400 13px/1.45 Inter, sans-serif; background: var(--bg); color: var(--tx); resize: vertical"></textarea>
+            </label>
+            <span class="nb">Wird pro Woche gespeichert.</span>
+          </section>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{istMonat}}" hint-placeholder-val="{{ false }}">
+        <section aria-label="Monatsansicht" style="background: var(--fl); border: 1px solid var(--ln); border-radius: 8px; overflow-x: auto">
+          <div style="min-width: 640px">
+            <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-bottom: 1px solid var(--ln)">
+              <sc-for list="{{wochentage}}" as="w" hint-placeholder-count="7"><div class="zt" style="padding: 8px">{{w.name}}</div></sc-for>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr))">
+              <sc-for list="{{zellen}}" as="z" hint-placeholder-count="35">
+                <div style="min-height: 106px; box-sizing: border-box; border-right: 1px solid var(--ln); border-bottom: 1px solid var(--ln); padding: 4px; display: flex; flex-direction: column; gap: 3px; min-width: 0; background: {{z.bg}}">
+                  <div class="zr" style="gap: 4px; min-width: 0">
+                    <button aria-label="{{z.neuLabel}}" onClick="{{z.neu}}" style="min-width: 24px; height: 22px; border: 0; border-radius: 5px; cursor: copy; font: 600 12px Inter, sans-serif; background: {{z.nrBg}}; color: {{z.nrFg}}">{{z.nr}}</button>
+                    <span style="font-size: 10.5px; color: var(--mu); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{z.feiertag}}</span>
+                  </div>
+                  <sc-for list="{{z.chips}}" as="c" hint-placeholder-count="2">
+                    <button class="ch" onClick="{{c.oeffnen}}" style="background: {{c.bg}}; color: {{c.fg}}; border: {{c.rahmen}}">{{c.label}}</button>
+                  </sc-for>
+                  <sc-if value="{{z.hatMehr}}" hint-placeholder-val="{{ false }}">
+                    <button onClick="{{z.mehr}}" style="border: 0; background: transparent; padding: 0 4px; text-align: left; font: 500 11px Inter, sans-serif; color: var(--mu); cursor: pointer; text-decoration: underline">{{z.mehrText}}</button>
+                  </sc-if>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{istQuartal}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <section class="zr" style="background: var(--fl); border: 1px solid var(--ln); border-radius: 8px; padding: 12px 14px; flex-wrap: wrap; gap: 12px">
+            <span style="display: flex; flex-direction: column; gap: 2px; flex: 1 1 240px"><strong style="font: 700 15px 'Inter Tight', sans-serif">Q1 2027 · 1. Jänner – 31. März</strong><span class="nb">4 Ziele · {{krStand}} · beginnt in 16 Tagen</span></span>
+            <span style="flex: 1 1 200px; height: 8px; border-radius: 4px; background: var(--so); overflow: hidden"><span style="display: block; height: 100%; width: {{qGesamtW}}; background: var(--tx)"></span></span>
+            <strong style="font: 700 18px 'Inter Tight', sans-serif">{{qGesamt}}</strong>
+          </section>
+          <sc-for list="{{okrs}}" as="o" hint-placeholder-count="4">
+            <section style="background: var(--fl); border: 1px solid var(--ln); border-radius: 8px">
+              <div class="zr" style="flex-wrap: wrap; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--ln)">
+                <span class="zr" title="{{o.werName}}" style="width: 24px; height: 24px; border-radius: 50%; background: {{o.farbe}}; color: #111; font: 700 10px Inter, sans-serif; justify-content: center">{{o.wer}}</span>
+                <h2 style="margin: 0; flex: 1 1 220px; font: 700 14px 'Inter Tight', sans-serif">{{o.titel}}</h2>
+                <span style="flex: 0 1 160px; height: 6px; border-radius: 3px; background: var(--so); overflow: hidden"><span style="display: block; height: 100%; width: {{o.pctW}}; background: {{o.barFarbe}}"></span></span>
+                <strong style="font: 600 13px 'JetBrains Mono', monospace; width: 44px; text-align: right">{{o.pctText}}</strong>
+              </div>
+              <sc-for list="{{o.krs}}" as="k" hint-placeholder-count="3">
+                <div class="zr" style="flex-wrap: wrap; gap: 10px; padding: 8px 14px; border-bottom: 1px solid var(--ln)">
+                  <sc-if value="{{k.istCheck}}" hint-placeholder-val="{{ false }}">
+                    <label class="zr" style="flex: 1 1 240px; gap: 10px; cursor: pointer"><input type="checkbox" checked="{{k.fertig}}" onChange="{{k.umschalten}}" style="width: 16px; height: 16px; accent-color: #111"><span style="text-decoration: {{k.strich}}">{{k.titel}}</span></label>
+                  </sc-if>
+                  <sc-if value="{{k.istZahl}}" hint-placeholder-val="{{ true }}">
+                    <span style="flex: 1 1 240px">{{k.titel}}</span>
+                    <span style="font: 500 12px 'JetBrains Mono', monospace; color: var(--mu)">{{k.stand}}</span>
+                    <button class="kn" onClick="{{k.minus}}" aria-label="{{k.minusLabel}}" style="width: 28px; height: 26px; padding: 0; justify-content: center">−</button>
+                    <button class="kn" onClick="{{k.plus}}" aria-label="{{k.plusLabel}}" style="width: 28px; height: 26px; padding: 0; justify-content: center">+</button>
+                  </sc-if>
+                  <span style="flex: 0 0 90px; height: 4px; border-radius: 2px; background: var(--so); overflow: hidden"><span style="display: block; height: 100%; width: {{k.pctW}}; background: {{k.barFarbe}}"></span></span>
+                  <span style="font: 500 11px 'JetBrains Mono', monospace; color: var(--mu); width: 36px; text-align: right">{{k.pctText}}</span>
+                </div>
+              </sc-for>
+            </section>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{istJahr}}" hint-placeholder-val="{{ false }}">
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px">
+          <sc-for list="{{jahr}}" as="j" hint-placeholder-count="12">
+            <button onClick="{{j.oeffnen}}" aria-label="{{j.label}}" style="text-align: left; background: var(--fl); color: var(--tx); border: 1px solid var(--ln); border-radius: 8px; padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; min-height: 120px; font: 400 12px Inter, sans-serif">
+              <span style="display: flex; align-items: baseline; gap: 6px; width: 100%"><strong style="flex: 1; font: 700 14px 'Inter Tight', sans-serif">{{j.name}}</strong><span style="color: var(--mu); font-size: 11px">{{j.q}}</span></span>
+              <sc-for list="{{j.punkte}}" as="p" hint-placeholder-count="2">
+                <span style="display: flex; gap: 6px; align-items: flex-start; line-height: 1.35"><span style="width: 8px; height: 8px; border-radius: 2px; margin-top: 4px; flex: 0 0 auto; background: {{p.farbe}}"></span>{{p.text}}</span>
+              </sc-for>
+            </button>
+          </sc-for>
+        </div>
+        <p class="nb" style="margin: 8px 2px 0">Grobe Jahresplanung 2027. Klick auf einen Monat öffnet die Monatsansicht.</p>
+      </sc-if>
+    </div>
+  </main>
+
+  <sc-if value="{{detailOffen}}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{detailZu}}" style="position: fixed; inset: 0; background: rgba(17,17,17,.3); z-index: 40; display: flex; justify-content: flex-end">
+      <aside role="dialog" aria-label="Termin-Details" onClick="{{stopp}}" style="width: 400px; max-width: 100vw; height: 100%; overflow-y: auto; box-sizing: border-box; background: var(--fl); color: var(--tx); border-left: 1px solid var(--ln); padding: 18px; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; align-items: flex-start; gap: 10px">
+          <span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 3px; margin-top: 5px; background: {{d.bg}}; border: {{d.rahmen}}"></span>
+          <h2 style="margin: 0; flex: 1; font: 700 17px 'Inter Tight', sans-serif">{{d.titel}}</h2>
+          <button class="kn" onClick="{{detailZu}}" aria-label="Schließen">×</button>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <span style="font-weight: 500">{{d.zeit}}</span>
+          <span class="nb">{{d.meta}}</span>
+          <sc-if value="{{d.konflikt}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; color: #b45309; font-weight: 500">Überschneidet sich mit Alex: Schule bis 17:00 (nicht verfügbar)</span></sc-if>
+          <sc-if value="{{d.extern}}" hint-placeholder-val="{{ false }}"><span class="nb">Aus Google Kalender (alex@prepped.at) · nur dort änderbar</span></sc-if>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <span class="zt">Teilnehmer</span>
+          <sc-for list="{{d.leute}}" as="p" hint-placeholder-count="3">
+            <span class="zr" style="gap: 8px"><span class="zr" style="width: 22px; height: 22px; border-radius: 50%; background: {{p.bg}}; color: #111; font: 700 10px Inter, sans-serif; justify-content: center">{{p.k}}</span>{{p.n}}</span>
+          </sc-for>
+        </div>
+        <sc-if value="{{d.hatNotiz}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 8px 10px; border-radius: 6px; background: var(--so); font-size: 12px">{{d.notiz}}</p></sc-if>
+        <label class="fl"><span class="zt">Meeting-Notizen</span>
+          <textarea value="{{notizText}}" onChange="{{notizTippen}}" rows="7" placeholder="Was wurde besprochen? Jede Zeile kann eine Aufgabe werden." style="border: 1px solid var(--ln); border-radius: 6px; padding: 8px; font: 400 13px/1.45 Inter, sans-serif; background: var(--bg); color: var(--tx); resize: vertical"></textarea>
+        </label>
+        <span style="font-size: 11px; color: var(--mu); margin-top: -8px">Bleibt gespeichert, auch nach dem Schließen.</span>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <button class="kn voll" onClick="{{aufgabeAusNotiz}}">Aufgabe aus Notiz</button>
+          <sc-if value="{{d.loeschbar}}" hint-placeholder-val="{{ true }}"><button class="kn" onClick="{{loeschen}}" style="color: #b91c1c">Löschen</button></sc-if>
+        </div>
+        <sc-if value="{{aufgabeDa}}" hint-placeholder-val="{{ false }}">
+          <div role="status" style="border: 1px solid var(--ln); border-left: 3px solid #c6f432; border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px">
+            <strong style="font-weight: 600">{{aufgabeId}} angelegt</strong>
+            <span class="nb">„{{aufgabeTitel}}“ · Zuständig: Alex · Projekt: Eingang</span>
+            <a href="Aufgaben.dc.html" style="font-size: 12px">In Aufgaben öffnen</a>
+          </div>
+        </sc-if>
+      </aside>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{neu}}" hint-placeholder-val="{{ false }}">
+    <div class="ov" onClick="{{neuZu}}" style="z-index: 45; padding-top: 8vh; overflow-y: auto">
+      <div class="dl" role="dialog" aria-label="Termin anlegen" onClick="{{stopp}}" style="width: 500px; max-width: 92vw; margin-bottom: 40px">
+        <div class="zr"><strong style="flex: 1; font: 700 15px 'Inter Tight', sans-serif">Neuer Termin</strong><button class="kn" onClick="{{neuZu}}">Abbrechen</button></div>
+        <label class="fl">Titel<input class="eing" value="{{form.titel}}" onChange="{{fTitel}}" placeholder="z. B. Call mit Partnerschule"></label>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px">
+          <label class="fl" style="flex: 2 1 150px">Datum<input class="eing" type="date" value="{{form.datum}}" onChange="{{fDatum}}"></label>
+          <label class="fl" style="flex: 1 1 90px">Start<input class="eing" type="time" value="{{form.start}}" onChange="{{fStart}}"></label>
+          <label class="fl" style="flex: 1 1 90px">Ende<input class="eing" type="time" value="{{form.ende}}" onChange="{{fEnde}}"></label>
+        </div>
+        <fieldset style="border: 1px solid var(--ln); border-radius: 6px; padding: 8px 10px; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 14px">
+          <legend class="nb" style="padding: 0 4px">Teilnehmer</legend>
+          <sc-for list="{{formLeute}}" as="p" hint-placeholder-count="5">
+            <label class="zr" style="gap: 6px; cursor: pointer"><input type="checkbox" checked="{{p.an}}" onChange="{{p.umschalten}}" style="accent-color: #111">{{p.n}}</label>
+          </sc-for>
+        </fieldset>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px">
+          <label class="fl" style="flex: 1 1 130px">Ebene
+            <select class="eing" value="{{form.ebene}}" onChange="{{fEbene}}"><option value="team">Team-Termine</option><option value="meine">Meine</option><option value="deadline">Deadlines</option><option value="release">Releases</option><option value="social">Social-Posts</option><option value="marketing">Marketing</option><option value="abw">Abwesenheiten</option></select>
+          </label>
+          <label class="fl" style="flex: 1 1 120px">Wiederholung
+            <select class="eing" value="{{form.wdh}}" onChange="{{fWdh}}"><option value="keine">keine</option><option value="woche">wöchentlich</option><option value="monat">monatlich</option></select>
+          </label>
+          <label class="fl" style="flex: 1 1 120px">Erinnerung
+            <select class="eing" value="{{form.erin}}" onChange="{{fErin}}"><option value="0">keine</option><option value="10">10 Min vorher</option><option value="60">1 Std vorher</option><option value="1440">1 Tag vorher</option></select>
+          </label>
+        </div>
+        <label class="fl">Notiz<textarea value="{{form.notiz}}" onChange="{{fNotiz}}" rows="3" placeholder="Ort, Link, Agenda" style="border: 1px solid var(--ln); border-radius: 6px; padding: 8px; font: 400 13px Inter, sans-serif; background: var(--fl); color: var(--tx); resize: vertical"></textarea></label>
+        <sc-if value="{{fehlerDa}}" hint-placeholder-val="{{ false }}"><span role="alert" style="color: #b91c1c; font-size: 12px; font-weight: 500">{{fehler}}</span></sc-if>
+        <button class="kn voll" onClick="{{speichern}}" style="justify-content: center; height: 36px">Termin speichern</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{toastDa}}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60; background: #111111; color: #f2f2ec; border-radius: 8px; padding: 10px 16px; font-size: 13px; box-shadow: 0 10px 30px rgba(0,0,0,.25)">{{toast}}</div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const T = (id, ebene, titel, datum, start, ende, wer, x) => ({ id, ebene, titel, datum, start, ende, ganztag: !start, wer, wdh: 'keine', erin: '10', notiz: '', ...(x || {}) });
+    const alle = ['AH', 'MB', 'JL', 'LK'];
+    this.state = {
+      dunkel: false, ansicht: 'woche', woche: 0, monat: 0, ebenenOffen: false,
+      ebenen: { team: true, meine: true, deadline: true, release: true, social: true, marketing: true, abw: true, google: true },
+      gewaehlt: null, gewaehltAm: '', aufgabeAus: null, aufgabeNr: 151, naechsteId: 1,
+      neu: false, form: {}, fehler: '', toast: '',
+      notizen: { t2: '- Reel Vergessenskurve: Untertitel größer\n- TikTok-Verifizierung (PRE-133) nachhaken\n- Weihnachtspause: 2 Posts vorproduzieren' },
+      wochenNotiz: { KW51: 'Fokus: Upload-Fix (PRE-138) live bis Do.\nReel-Freigabe Do, aws-Antwort Fr raus.\nLena ab 23.12. auf Urlaub → Support-Vertretung Jonas/Alex fixieren.' },
+      termine: [
+        T('t1', 'team', 'Team-Standup (Wochenstart)', '2026-12-07', '17:15', '17:45', alle, { wdh: 'woche', notiz: 'Videocall · 30 Min · jede:r 3 Sätze' }),
+        T('t2', 'team', 'Social-Wochenplanung', '2026-12-09', '15:30', '16:15', ['AH', 'MB'], { wdh: 'woche', notiz: 'Videocall · Planer in HQ › Social' }),
+        T('t3', 'team', 'Tech-Sync Alex & Jonas', '2026-12-10', '17:30', '18:15', ['AH', 'JL'], { wdh: 'woche' }),
+        T('t4', 'team', 'Weihnachtsfeier mit Punsch', '2026-12-22', '18:00', '21:00', alle, { notiz: 'Punschstand Spittelberg, danach Essen' }),
+        T('t5', 'team', 'Q1-Planung: Ziele festlegen', '2026-12-29', '10:00', '12:00', ['AH', 'MB', 'JL']),
+        T('t6', 'team', 'Jahresrückblick 2026', '2026-12-30', '16:00', '17:00', ['AH', 'MB', 'JL']),
+        T('t7', 'team', 'Support-Übergabe vor Urlaub', '2026-12-21', '10:00', '10:45', ['LK', 'JL'], { notiz: 'Offene Tickets in support@ durchgehen' }),
+        T('m1', 'meine', 'Call mit BRG Wien 19 (Schulzugang)', '2026-12-16', '17:00', '17:30', ['AH'], { notiz: 'Telefon · 3 Klassen, Lehrkraft Mag. Steiner' }),
+        T('m2', 'meine', 'Fokus: Datenschutz-Text Bezahlen', '2026-12-17', '19:00', '20:00', ['AH']),
+        T('m3', 'meine', 'Pitch-Probe für aws', '2026-12-11', '17:30', '18:30', ['AH']),
+        T('m4', 'meine', 'Lernen: Mathe-Schularbeit', '2026-12-15', '17:30', '19:00', ['AH']),
+        T('m5', 'meine', 'Fokus: Pricing-Seite', '2027-01-08', '17:00', '19:00', ['AH']),
+        T('d1', 'deadline', 'PRE-129 Datenschutz-Text Bezahlen', '2026-12-14', '', '', ['AH']),
+        T('d2', 'deadline', 'PRE-133 TikTok-Konto verifizieren', '2026-12-15', '', '', ['MB']),
+        T('d3', 'deadline', 'PRE-142 Onboarding-Mail Schritt 2', '2026-12-17', '', '', ['AH']),
+        T('d4', 'deadline', 'PRE-117 Frist aws-Antwort', '2026-12-18', '', '', ['AH']),
+        T('d5', 'deadline', 'PRE-141 Wochenplan Social KW 52', '2026-12-18', '', '', ['MB']),
+        T('d6', 'deadline', 'PRE-150 HQ-Entwurf Feedback', '2026-12-22', '', '', ['AH']),
+        T('d7', 'deadline', 'PRE-147 Belege an Steuerberatung', '2027-01-11', '', '', ['AH']),
+        T('r1', 'release', 'Release: Upload-Fix große PDFs', '2026-12-17', '08:00', '08:30', ['JL'], { notiz: 'PRE-138 · Auto-Update, Sentry beobachten' }),
+        T('r2', 'release', 'Release: Karteikarten-Export', '2026-12-10', '08:00', '08:30', ['JL']),
+        T('r3', 'release', 'Code-Freeze Feiertage', '2026-12-23', '', '', ['JL'], { bis: '2026-12-27' }),
+        T('r4', 'release', 'Mobile Beta an App-Store', '2027-01-12', '09:00', '09:30', ['JL']),
+        T('s1', 'social', 'Story „Matura-Countdown“', '2026-12-16', '18:00', '18:30', ['MB'], { notiz: 'Instagram · geplant über Buffer' }),
+        T('s2', 'social', 'LinkedIn: Warum wir Lernseiten selbst bauen lassen', '2026-12-17', '08:30', '09:00', ['MB', 'AH']),
+        T('s3', 'social', 'Reel „Vergessenskurve“', '2026-12-18', '18:00', '18:30', ['MB', 'SW'], { notiz: 'Instagram + TikTok · zur Freigabe bei Alex' }),
+        T('s4', 'social', 'Karussell „5 Lernmythen“', '2026-12-20', '11:00', '11:30', ['MB', 'SW']),
+        T('s5', 'social', 'Short „Prüfungsangst: 3 Tipps“', '2026-12-09', '18:00', '18:30', ['MB']),
+        T('s6', 'social', 'TikTok „Lernen in den Ferien?“', '2026-12-27', '17:00', '17:30', ['MB']),
+        T('s7', 'social', 'Reel „Lernvorsätze 2027“', '2027-01-01', '12:00', '12:30', ['MB', 'SW']),
+        T('s8', 'social', 'Story „Schulstart nach den Ferien“', '2027-01-07', '07:30', '08:00', ['MB']),
+        T('k1', 'marketing', 'Newsletter Dezember versenden', '2026-12-17', '10:00', '10:30', ['MB']),
+        T('k2', 'marketing', 'Flyer an 12 Wiener Schulen', '2026-12-15', '09:00', '12:00', ['MB']),
+        T('k3', 'marketing', 'Kickoff Marketing Launch Jänner', '2027-01-07', '18:00', '19:00', ['AH', 'MB']),
+        T('k4', 'marketing', 'Launch-Kampagne Jänner', '2027-01-11', '', '', ['MB'], { bis: '2027-01-17' }),
+        T('a1', 'abw', 'Lena Kraus: Urlaub', '2026-12-23', '', '', ['LK'], { bis: '2027-01-06', notiz: 'Vertretung support@: Jonas (vormittags), Alex (abends)' }),
+        T('g1', 'google', 'Elternabend (privat)', '2026-12-15', '19:00', '20:00', ['AH'], { extern: true }),
+        T('g2', 'google', 'Steuerberatung Mag. Huber', '2026-12-18', '17:30', '18:15', ['AH'], { extern: true }),
+        T('g3', 'google', 'Basketball-Training', '2026-12-07', '18:30', '20:00', ['AH'], { extern: true, wdh: 'woche' }),
+      ],
+      okrs: [
+        { id: 'o1', titel: '5.000 Konten bis Ende März', wer: 'MB', krs: [
+          { id: 'k11', titel: 'Konten gesamt', art: 'zahl', start: 2900, ziel: 5000, wert: 2900, schritt: 100 },
+          { id: 'k12', titel: 'Registrierungen über Social (UTM) pro Woche', art: 'zahl', start: 80, ziel: 250, wert: 120, schritt: 10 },
+          { id: 'k13', titel: 'Marketing Launch Jänner live', art: 'check', fertig: false } ] },
+        { id: 'o2', titel: '3 Partnerschulen', wer: 'AH', krs: [
+          { id: 'k21', titel: 'Kooperationsverträge unterschrieben', art: 'zahl', start: 0, ziel: 3, wert: 1, schritt: 1 },
+          { id: 'k22', titel: 'Schul-Onepager fertig (ohne Partnernamen)', art: 'check', fertig: true },
+          { id: 'k23', titel: 'Lehrkräfte-Zugang getestet mit 2 Klassen', art: 'check', fertig: false } ] },
+        { id: 'o3', titel: 'KI-Kosten pro aktivem Nutzer unter 5 Cent', wer: 'JL', krs: [
+          { id: 'k31', titel: 'Kosten pro aktivem Nutzer und Woche (Cent)', art: 'zahl', start: 9, ziel: 5, wert: 7.4, schritt: 0.2 },
+          { id: 'k32', titel: 'Prompt-Caching für Lernseiten live', art: 'check', fertig: false },
+          { id: 'k33', titel: 'Kosten-Alarm bei 80 % Wochenbudget', art: 'check', fertig: true } ] },
+        { id: 'o4', titel: 'Bezahlen bereit zum Einschalten', wer: 'AH', krs: [
+          { id: 'k41', titel: 'Datenschutz-Text Bezahlen (PRE-129)', art: 'check', fertig: false },
+          { id: 'k42', titel: 'Stripe-Konto verifiziert, Plus 6,99 € angelegt', art: 'check', fertig: true },
+          { id: 'k43', titel: 'Eltern-Einwilligung getestet (Familien)', art: 'zahl', start: 0, ziel: 10, wert: 3, schritt: 1 } ] },
+      ],
+    };
+  }
+  componentWillUnmount() { clearTimeout(this._tt); }
+  pad(n) { return String(n).padStart(2, '0'); }
+  key(d) { return d.getFullYear() + '-' + this.pad(d.getMonth() + 1) + '-' + this.pad(d.getDate()); }
+  parse(k) { const [y, m, t] = k.split('-').map(Number); return new Date(y, m - 1, t); }
+  plus(d, n) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() + n); return x; }
+  kw(d) { const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const n = x.getUTCDay() || 7; x.setUTCDate(x.getUTCDate() + 4 - n); const j = new Date(Date.UTC(x.getUTCFullYear(), 0, 1)); return Math.ceil(((x - j) / 86400000 + 1) / 7); }
+  feiertag(k) { return { '2026-12-08': 'Mariä Empfängnis', '2026-12-24': 'Heiliger Abend', '2026-12-25': 'Christtag', '2026-12-26': 'Stefanitag', '2027-01-01': 'Neujahr', '2027-01-06': 'Heilige Drei Könige' }[k] || ''; }
+  ferien(k) { return k >= '2026-12-24' && k <= '2027-01-06'; }
+  wocheVon(k) { return Math.floor(Math.round((this.parse(k) - new Date(2026, 11, 14)) / 86400000) / 7); }
+  monatVon(k) { const d = this.parse(k); return (d.getFullYear() - 2026) * 12 + d.getMonth() - 11; }
+  vorkommen(k) {
+    const d = this.parse(k);
+    return this.state.termine.filter((t) => {
+      if (t.bis) return k >= t.datum && k <= t.bis;
+      if (t.datum === k) return true;
+      if (k < t.datum || t.wdh === 'keine' || this.feiertag(k)) return false;
+      const s = this.parse(t.datum);
+      return t.wdh === 'woche' ? s.getDay() === d.getDay() : s.getDate() === d.getDate();
+    });
+  }
+  zeige(msg) { this.setState({ toast: msg }); clearTimeout(this._tt); this._tt = setTimeout(() => this.setState({ toast: '' }), 2600); }
+  neuOeffnen(datum, start, ende) { this.setState({ neu: true, fehler: '', form: { titel: '', datum, start, ende, wer: ['AH'], ebene: 'team', wdh: 'keine', erin: '10', notiz: '' } }); }
+  renderVals() {
+    const s = this.state;
+    const E = {
+      team: { name: 'Team-Termine', bg: 'var(--tx)', fg: 'var(--bg)' },
+      meine: { name: 'Meine', bg: '#c6f432', fg: '#111' },
+      deadline: { name: 'Deadlines', info: 'aus Aufgaben', bg: '#b91c1c', fg: '#ffffff' },
+      release: { name: 'Releases', bg: '#bfdbfe', fg: '#111' },
+      social: { name: 'Social-Posts', info: 'aus Social-Planer', bg: '#fde68a', fg: '#111' },
+      marketing: { name: 'Marketing', bg: '#ddd6fe', fg: '#111' },
+      abw: { name: 'Abwesenheiten', info: 'Urlaub, Schule', bg: '#fecaca', fg: '#111' },
+      google: { name: 'Google Kalender', info: 'extern · alex@prepped.at', bg: 'var(--so)', fg: 'var(--tx)', rahmen: '1px dashed var(--mu)' },
+    };
+    const st = (t) => ({ bg: E[t.ebene].bg, fg: E[t.ebene].fg, rahmen: E[t.ebene].rahmen || '1px solid transparent' });
+    const LEUTE = [{ k: 'AH', n: 'Alex Hoebe', bg: '#c6f432' }, { k: 'MB', n: 'Mia Berger', bg: '#fde68a' }, { k: 'JL', n: 'Jonas Leitner', bg: '#bfdbfe' }, { k: 'LK', n: 'Lena Kraus', bg: '#fecaca' }, { k: 'SW', n: 'Sarah Wimmer (extern)', bg: '#ddd6fe' }];
+    const WT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+    const MON = ['Jänner', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+    const HEUTE = '2026-12-16';
+    const min = (z) => { const [h, m] = z.split(':').map(Number); return h * 60 + m; };
+    const kurz = (d) => d.getDate() + '.' + (d.getMonth() + 1) + '.';
+    const lang = (d) => d.getDate() + '. ' + MON[d.getMonth()] + ' ' + d.getFullYear();
+    const am = (k) => this.vorkommen(k).filter((t) => s.ebenen[t.ebene]);
+    const sortiert = (xs) => xs.slice().sort((a, b) => (a.ganztag === b.ganztag ? (a.start || '').localeCompare(b.start || '') : (a.ganztag ? -1 : 1)));
+    const oeffnen = (t, k) => () => this.setState({ gewaehlt: t.id, gewaehltAm: k, aufgabeAus: null });
+    const schultag = (d, k) => d.getDay() >= 1 && d.getDay() <= 5 && !this.ferien(k) && !this.feiertag(k);
+    const fmtZahl = (n) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+    const balken = (p) => (p < 35 ? '#b45309' : 'var(--tx)');
+
+    // Woche
+    const mo = this.plus(new Date(2026, 11, 14), 7 * s.woche);
+    const so = this.plus(mo, 6);
+    const kwNr = this.kw(mo);
+    const tageRoh = [0, 1, 2, 3, 4, 5, 6].map((i) => { const d = this.plus(mo, i); return { d, k: this.key(d) }; });
+    const tage = tageRoh.map(({ d, k }) => {
+      const ev = sortiert(am(k));
+      const ganz = ev.filter((t) => t.ganztag).map((t) => ({ titel: t.titel, ...st(t), oeffnen: oeffnen(t, k) }));
+      const ends = [];
+      const mit = ev.filter((t) => !t.ganztag).map((t) => { const a = min(t.start), e = min(t.ende); let l = ends.findIndex((x) => x <= a); if (l < 0) { l = ends.length; ends.push(e); } else ends[l] = e; return { t, a, e, l }; });
+      const n = Math.max(1, ends.length);
+      const bloecke = mit.map(({ t, a, e, l }) => {
+        const a2 = Math.min(Math.max(a, 480), 1170), e2 = Math.max(Math.min(e, 1200), a2 + 30);
+        return { titel: t.titel, zeit: t.start + '–' + t.ende, ...st(t), top: ((a2 - 480) / 60 * 52 + 1) + 'px', hoehe: Math.max(24, (e2 - a2) / 60 * 52 - 2) + 'px', links: `calc(${l * 100 / n}% + 2px)`, breite: `calc(${100 / n}% - 4px)`, oeffnen: oeffnen(t, k) };
+      });
+      const slots = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19].map((h) => ({ label: `Neuer Termin ${WT[d.getDay()]} ${kurz(d)} um ${h}:00`, neu: () => this.neuOeffnen(k, this.pad(h) + ':00', this.pad(h + 1) + ':00') }));
+      const ft = this.feiertag(k);
+      return { wt: WT[d.getDay()], nr: kurz(d), feiertag: ft || (this.ferien(k) ? 'Schulferien' : ''), nrBg: k === HEUTE ? '#c6f432' : 'transparent', nrFg: k === HEUTE ? '#111' : 'var(--tx)', schule: s.ebenen.abw && schultag(d, k), ganz, bloecke, slots };
+    });
+    const liste = [];
+    tageRoh.forEach(({ d, k }) => sortiert(am(k)).forEach((t) => liste.push({ wann: WT[d.getDay()] + ' ' + kurz(d) + (t.ganztag ? '' : ' ' + t.start), titel: t.titel, ebene: E[t.ebene].name, farbe: E[t.ebene].bg, oeffnen: oeffnen(t, k) })));
+    const ebenen = Object.keys(E).map((id) => ({ name: E[id].name, info: E[id].info || '', ...st({ ebene: id }), an: !!s.ebenen[id], anzahl: tageRoh.reduce((n, { k }) => n + this.vorkommen(k).filter((t) => t.ebene === id).length, 0), umschalten: () => this.setState({ ebenen: { ...this.state.ebenen, [id]: !this.state.ebenen[id] } }) }));
+
+    // Monat
+    const m0 = 11 + s.monat, jahrM = 2026 + Math.floor(m0 / 12), monM = ((m0 % 12) + 12) % 12;
+    const erster = new Date(jahrM, monM, 1), vers = (erster.getDay() + 6) % 7, start = this.plus(erster, -vers);
+    const anzahl = Math.ceil((vers + new Date(jahrM, monM + 1, 0).getDate()) / 7) * 7;
+    const zellen = Array.from({ length: anzahl }, (_, i) => {
+      const d = this.plus(start, i), k = this.key(d), drin = d.getMonth() === monM, ev = sortiert(am(k));
+      return {
+        nr: d.getDate(), feiertag: this.feiertag(k), bg: drin ? 'var(--fl)' : 'var(--bg)',
+        nrBg: k === HEUTE ? '#c6f432' : 'transparent', nrFg: k === HEUTE ? '#111' : (drin ? 'var(--tx)' : 'var(--mu)'),
+        neuLabel: `Neuer Termin am ${d.getDate()}. ${MON[d.getMonth()]}`, neu: () => this.neuOeffnen(k, '17:00', '18:00'),
+        chips: ev.slice(0, 3).map((t) => ({ label: (t.ganztag ? '' : t.start + ' ') + t.titel, ...st(t), oeffnen: oeffnen(t, k) })),
+        hatMehr: ev.length > 3, mehrText: `+${ev.length - 3} weitere`, mehr: () => this.setState({ ansicht: 'woche', woche: this.wocheVon(k) }),
+      };
+    });
+
+    // Quartal
+    const krPct = (r) => (r.art === 'check' ? (r.fertig ? 100 : 0) : Math.max(0, Math.min(100, Math.round((r.wert - r.start) / (r.ziel - r.start) * 100))));
+    const setKr = (oid, kid, f) => this.setState({ okrs: this.state.okrs.map((o) => (o.id !== oid ? o : { ...o, krs: o.krs.map((r) => (r.id !== kid ? r : f(r))) })) });
+    let krFertig = 0, krAlle = 0;
+    const okrs = s.okrs.map((o) => {
+      const krs = o.krs.map((r) => {
+        const p = krPct(r); krAlle++; if (p >= 100) krFertig++;
+        const schritt = (dir) => () => setKr(o.id, r.id, (x) => ({ ...x, wert: Math.round((x.wert + dir * x.schritt) * 10) / 10 }));
+        return { titel: r.titel, istCheck: r.art === 'check', istZahl: r.art === 'zahl', fertig: !!r.fertig, strich: r.fertig ? 'line-through' : 'none', umschalten: () => setKr(o.id, r.id, (x) => ({ ...x, fertig: !x.fertig })), stand: r.art === 'zahl' ? fmtZahl(r.wert) + ' / ' + fmtZahl(r.ziel) : '', plus: schritt(1), minus: schritt(-1), plusLabel: r.titel + ' erhöhen', minusLabel: r.titel + ' verringern', pctW: p + '%', pctText: p + ' %', barFarbe: balken(p) };
+      });
+      const p = Math.round(o.krs.reduce((n, r) => n + krPct(r), 0) / o.krs.length);
+      const l = LEUTE.find((x) => x.k === o.wer);
+      return { titel: o.titel, wer: o.wer, werName: l.n, farbe: l.bg, krs, pctW: p + '%', pctText: p + ' %', barFarbe: balken(p) };
+    });
+    const qG = Math.round(s.okrs.reduce((n, o) => n + o.krs.reduce((m, r) => m + krPct(r), 0) / o.krs.length, 0) / s.okrs.length);
+
+    // Jahr
+    const J = [
+      [['Marketing Launch ab 11.1.', 'marketing'], ['Mobile Beta an App-Store', 'release'], ['Schulstart nach Ferien 7.1.', 'abw']],
+      [['Semesterferien Wien/NÖ', 'abw'], ['Q1-Halbzeit: Ziele prüfen', 'team']],
+      [['Q1-Abschluss: 5.000 Konten, 3 Schulen', 'team'], ['Kampagne „Matura in 60 Tagen“', 'social']],
+      [['Q2-Planung', 'team'], ['Osterferien', 'abw']],
+      [['Schriftliche Matura', 'social'], ['Lern-Sprint-Kampagne', 'marketing']],
+      [['Mündliche Matura', 'social'], ['Zeugnis-Woche Content', 'social']],
+      [['Sommerferien beginnen', 'abw'], ['Bezahlen: interner Testlauf', 'release']],
+      [['31.8. Startphase gratis endet', 'deadline'], ['Plus-Abo 6,99 € vorbereiten', 'meine']],
+      [['Bezahlen einschalten', 'release'], ['Schulstart-Kampagne', 'marketing']],
+      [['Schulkooperationen Runde 2', 'meine']],
+      [['Herbstferien', 'abw'], ['Jahresplanung 2028', 'team']],
+      [['Weihnachtsfeier', 'team'], ['Jahresrückblick 2027', 'team']],
+    ];
+    const jahr = J.map((punkte, i) => ({ name: MON[i], q: 'Q' + (Math.floor(i / 3) + 1), label: MON[i] + ' 2027 in Monatsansicht öffnen', punkte: punkte.map(([text, e]) => ({ text, farbe: E[e].bg })), oeffnen: () => this.setState({ ansicht: 'monat', monat: i + 1 }) }));
+
+    // Detail
+    const t = s.termine.find((x) => x.id === s.gewaehlt);
+    let d = { titel: '', zeit: '', meta: '', bg: 'transparent', rahmen: 'none', leute: [], konflikt: false, extern: false, loeschbar: false, hatNotiz: false, notiz: '' };
+    if (t) {
+      const k = s.gewaehltAm || t.datum, dd = this.parse(k);
+      const zeit = t.ganztag ? (t.bis ? lang(this.parse(t.datum)) + ' – ' + lang(this.parse(t.bis)) + ' · ganztägig' : WT[dd.getDay()] + ', ' + lang(dd) + ' · ganztägig') : WT[dd.getDay()] + ', ' + lang(dd) + ' · ' + t.start + '–' + t.ende;
+      const wdh = { keine: 'Einmalig', woche: 'Jede Woche', monat: 'Jeden Monat' }[t.wdh];
+      const erin = { '0': 'keine Erinnerung', '10': 'Erinnerung 10 Min vorher', '60': 'Erinnerung 1 Std vorher', '1440': 'Erinnerung 1 Tag vorher' }[t.erin];
+      d = { titel: t.titel, zeit, meta: E[t.ebene].name + ' · ' + wdh + ' · ' + erin, ...st(t), leute: LEUTE.filter((p) => t.wer.includes(p.k)), konflikt: t.wer.includes('AH') && !t.ganztag && schultag(dd, k) && min(t.start) < 1020, extern: !!t.extern, loeschbar: !t.extern, hatNotiz: !!t.notiz, notiz: t.notiz };
+    }
+    const aufgabeAusNotiz = () => {
+      if (!t) return;
+      const zeile = (this.state.notizen[t.id] || '').split('\n').map((x) => x.replace(/^[-•*]\s*/, '').trim()).find(Boolean) || 'Nachbereitung: ' + t.titel;
+      const id = 'PRE-' + this.state.aufgabeNr;
+      this.setState({ aufgabeAus: { id, titel: zeile }, aufgabeNr: this.state.aufgabeNr + 1 });
+      this.zeige(`Aufgabe ${id} angelegt`);
+    };
+
+    // Satz oben
+    const heuteEv = sortiert(am(HEUTE)).filter((x) => !x.ganztag && x.start >= '12:00');
+    const naechsteFrist = s.termine.filter((x) => x.ebene === 'deadline' && x.datum > HEUTE).sort((x, y) => x.datum.localeCompare(y.datum))[0];
+    const zusammenfassung = (heuteEv.length ? 'Heute noch: ' + heuteEv.map((x) => x.start + ' ' + x.titel).join(', ') + '.' : 'Heute keine Termine mehr.')
+      + (naechsteFrist ? ' Nächste Frist: ' + naechsteFrist.titel.replace(/^PRE-\d+ /, '') + ', ' + WT[this.parse(naechsteFrist.datum).getDay()] + ' ' + kurz(this.parse(naechsteFrist.datum)) : '');
+
+    // Formular
+    const f = { titel: '', datum: '', start: '', ende: '', wer: [], ebene: 'team', wdh: 'keine', erin: '10', notiz: '', ...(s.form || {}) };
+    const setF = (n) => (e) => this.setState({ form: { ...this.state.form, [n]: e.target.value } });
+    const speichern = () => {
+      if (!this.state.neu) return;
+      const x = this.state.form;
+      if (!x.titel.trim()) return this.setState({ fehler: 'Bitte einen Titel eingeben.' });
+      if (!x.datum) return this.setState({ fehler: 'Bitte ein Datum wählen.' });
+      if (!x.start || !x.ende || min(x.ende) <= min(x.start)) return this.setState({ fehler: 'Das Ende muss nach dem Start liegen.' });
+      const neu = { id: 'n' + this.state.naechsteId, titel: x.titel.trim(), datum: x.datum, start: x.start, ende: x.ende, ganztag: false, ebene: x.ebene, wer: x.wer, wdh: x.wdh, erin: x.erin, notiz: x.notiz.trim() };
+      this.setState({ termine: [...this.state.termine, neu], naechsteId: this.state.naechsteId + 1, neu: false, ebenen: { ...this.state.ebenen, [x.ebene]: true }, woche: this.wocheVon(x.datum), monat: this.monatVon(x.datum) });
+      this.zeige(x.wdh === 'keine' ? 'Termin angelegt' : 'Termin angelegt · wiederholt sich ' + (x.wdh === 'woche' ? 'jede Woche' : 'jeden Monat'));
+    };
+    const kwKey = 'KW' + kwNr;
+    const titel = { liste: `KW ${kwNr} · ${kurz(mo)} – ${kurz(so)}${so.getFullYear()}`, woche: `KW ${kwNr} · ${kurz(mo)} – ${kurz(so)}${so.getFullYear()}`, monat: MON[monM] + ' ' + jahrM, quartal: 'Ziele Q1 2027', jahr: 'Jahr 2027 (grob)' }[s.ansicht];
+    const schieb = (n) => () => this.setState(this.state.ansicht === 'monat' ? { monat: this.state.monat + n } : { woche: this.state.woche + n });
+
+    return {
+      wurzel: s.dunkel ? 'hq dk' : 'hq',
+      dunkelText: s.dunkel ? 'Hell' : 'Dunkel', dunkelUm: () => this.setState({ dunkel: !s.dunkel }),
+      plusTermin: () => this.neuOeffnen((s.ansicht === 'woche' || s.ansicht === 'liste') && s.woche !== 0 ? this.key(mo) : HEUTE, '17:00', '18:00'),
+      tabs: [['woche', 'Woche'], ['liste', 'Liste'], ['monat', 'Monat'], ['quartal', 'Quartal · Ziele'], ['jahr', 'Jahr']].map(([id, name]) => ({ name, aktiv: s.ansicht === id ? 'true' : 'false', linie: s.ansicht === id ? 'var(--tx)' : 'transparent', fg: s.ansicht === id ? 'var(--tx)' : 'var(--mu)', waehlen: () => this.setState({ ansicht: id }) })),
+      mitNav: s.ansicht === 'woche' || s.ansicht === 'monat' || s.ansicht === 'liste', zurueck: schieb(-1), weiter: schieb(1), heute: () => this.setState({ woche: 0, monat: 0 }),
+      kopfTitel: titel,
+      istWoche: s.ansicht === 'woche', istListe: s.ansicht === 'liste', istMonat: s.ansicht === 'monat', istQuartal: s.ansicht === 'quartal', istJahr: s.ansicht === 'jahr',
+      ebenen, ebenenOffen: s.ebenenOffen, ebenenUm: () => this.setState({ ebenenOffen: !s.ebenenOffen }),
+      ebenenText: 'Ebenen (' + ebenen.filter((e) => e.an).length + (ebenen.every((e) => e.an) ? ')' : ' von ' + ebenen.length + ')'),
+      zusammenfassung, tage, stunden: [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19].map((h) => ({ label: h + ':00' })),
+      wochentage: ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((name) => ({ name })), zellen,
+      okrs, qGesamt: qG + ' %', qGesamtW: qG + '%', krStand: `${krFertig} von ${krAlle} Key Results erreicht`,
+      jahr,
+      wocheTitel: s.woche === 0 ? 'Diese Woche' : 'KW ' + kwNr, wocheZahl: liste.length + ' Einträge', liste, listeLeer: liste.length === 0, kwText: 'KW ' + kwNr,
+      wochenNotiz: s.wochenNotiz[kwKey] || '', wochenNotizTippen: (e) => this.setState({ wochenNotiz: { ...this.state.wochenNotiz, [kwKey]: e.target.value } }),
+      detailOffen: !!t, d, detailZu: () => this.setState({ gewaehlt: null }), stopp: (e) => e.stopPropagation(),
+      notizText: t ? (s.notizen[t.id] || '') : '', notizTippen: (e) => t && this.setState({ notizen: { ...this.state.notizen, [t.id]: e.target.value } }),
+      aufgabeAusNotiz, aufgabeDa: !!s.aufgabeAus, aufgabeId: s.aufgabeAus ? s.aufgabeAus.id : '', aufgabeTitel: s.aufgabeAus ? s.aufgabeAus.titel : '',
+      loeschen: () => { this.setState({ termine: this.state.termine.filter((x) => x.id !== s.gewaehlt), gewaehlt: null }); this.zeige('Termin gelöscht'); },
+      neu: s.neu, neuZu: () => this.setState({ neu: false }), form: f,
+      formLeute: LEUTE.map((p) => ({ ...p, an: (f.wer || []).includes(p.k), umschalten: () => { const w = this.state.form.wer || []; this.setState({ form: { ...this.state.form, wer: w.includes(p.k) ? w.filter((x) => x !== p.k) : [...w, p.k] } }); } })),
+      fTitel: setF('titel'), fDatum: setF('datum'), fStart: setF('start'), fEnde: setF('ende'), fEbene: setF('ebene'), fWdh: setF('wdh'), fErin: setF('erin'), fNotiz: setF('notiz'),
+      fehlerDa: !!s.fehler, fehler: s.fehler, speichern,
+      toastDa: !!s.toast, toast: s.toast,
+    };
+  }
+}
+</script>
+</body>
+</html>

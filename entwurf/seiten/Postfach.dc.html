@@ -1,0 +1,760 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Prepped HQ – Postfach</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.hq{--bg:#f2f2ec;--fl:#ffffff;--tx:#111111;--mu:#5c5c55;--ln:#dcdcd3;--so:#e9e9e1}
+.hq.dk{--bg:#0d0d0c;--fl:#171716;--tx:#f2f2ec;--mu:#a3a399;--ln:#2c2c29;--so:#232321}
+.kn{height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--ln);background:var(--fl);color:var(--tx);font:500 13px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.kn:hover{border-color:var(--mu)}
+.kn.voll{background:#c6f432;border-color:#c6f432;color:#111}
+.kn.kl{height:28px;padding:0 9px;font-size:12px}
+.zt{font:600 11px Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mu)}
+a{color:var(--tx)}a:hover{color:var(--mu)}
+.eing{height:34px;border:1px solid var(--ln);border-radius:6px;padding:0 10px;font:400 13px Inter,sans-serif;background:var(--fl);color:var(--tx);box-sizing:border-box;width:100%}
+.ord{display:flex;align-items:center;gap:8px;width:100%;height:30px;padding:0 8px;border:0;border-radius:6px;font:500 13px Inter,sans-serif;cursor:pointer;text-align:left}
+.zl{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;border:0;background:transparent;color:var(--tx);text-align:left;padding:0;cursor:pointer;font:400 13px Inter,sans-serif}
+.ch{font:500 12px Inter,sans-serif;padding:2px 6px;border-radius:4px;background:var(--so);color:var(--tx);white-space:nowrap;text-decoration:none}
+.fl1{background:var(--fl);border:1px solid var(--ln);border-radius:8px}
+.el{width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lb{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu)}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.th{text-align:left;padding:8px 10px;border-bottom:1px solid var(--ln)}
+.td{padding:0 10px;border-bottom:1px solid var(--ln)}
+</style>
+</helmet>
+<div class="{{wurzel}}" style="display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--bg); color: var(--tx); font-family: Inter, sans-serif; font-size: 13px">
+ <dc-import name="Nav" aktiv="postfach" hint-size="232px,900px"></dc-import>
+ <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 24px; border-bottom: 1px solid var(--ln); background: var(--fl)">
+   <nav aria-label="Brotkrume" style="font-size: 13px; color: var(--mu)">HQ <span aria-hidden="true">/</span> <strong style="color: var(--tx); font-weight: 600">Postfach</strong></nav>
+   <div style="flex: 1"></div>
+   <button class="kn" onClick="{{dunkelUm}}" aria-label="Hell oder dunkel">{{dunkelText}}</button>
+   <button class="kn voll" onClick="{{hauptAktion}}">{{hauptText}}</button>
+  </header>
+
+  <div style="padding: 20px 24px 0; display: flex; flex-direction: column; gap: 4px">
+   <h1 style="margin: 0; font: 700 22px 'Inter Tight', sans-serif; letter-spacing: -0.01em">Postfach</h1>
+   <p aria-label="Kennzahlen Postfach" style="margin: 0; color: var(--mu)"><sc-for list="{{kennzeile}}" as="k" hint-placeholder-count="4"><span style="color: {{k.farbe}}; font-weight: {{k.gewicht}}">{{k.text}}</span><span aria-hidden="true">{{k.trenner}}</span></sc-for></p>
+  </div>
+
+  <div role="tablist" aria-label="Bereiche" style="display: flex; gap: 4px; padding: 12px 24px 0; border-bottom: 1px solid var(--ln)">
+   <sc-for list="{{tabs}}" as="t" hint-placeholder-count="2">
+    <button role="tab" aria-selected="{{t.aktiv}}" onClick="{{t.waehlen}}" style="height: 34px; padding: 0 12px; border: 0; border-bottom: 2px solid {{t.linie}}; background: transparent; color: {{t.fg}}; font: 600 13px Inter, sans-serif; cursor: pointer">{{t.name}}</button>
+   </sc-for>
+  </div>
+
+  <sc-if value="{{istInbox}}" hint-placeholder-val="{{ true }}">
+  <div style="display: flex; flex-wrap: wrap; gap: 16px; padding: 16px 24px 32px; align-items: flex-start">
+   <div style="flex: 1 1 320px; max-width: 420px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+    <nav aria-label="Postfächer und Ansichten" class="fl1" style="padding: 6px">
+     <sc-for list="{{gruppen}}" as="gr" hint-placeholder-count="3">
+      <button onClick="{{gr.umschalten}}" aria-expanded="{{gr.auf}}" class="ord" style="background: transparent; color: var(--mu); font: 600 11px Inter, sans-serif; text-transform: uppercase; letter-spacing: .05em; height: 26px"><span aria-hidden="true" style="width: 10px">{{gr.pfeil}}</span><span style="flex: 1">{{gr.name}}</span><span style="text-transform: none; letter-spacing: 0">{{gr.summe}}</span></button>
+      <sc-if value="{{gr.auf}}" hint-placeholder-val="{{ true }}">
+       <sc-for list="{{gr.punkte}}" as="o" hint-placeholder-count="3">
+        <button class="ord" onClick="{{o.waehlen}}" aria-pressed="{{o.an}}" style="background: {{o.bg}}; color: var(--tx); padding-left: 24px"><span style="flex: 1">{{o.name}}</span><span style="font-size: 12px; color: var(--mu)">{{o.hinweis}}</span><span style="font: 600 12px Inter, sans-serif; color: var(--mu)">{{o.zahl}}</span></button>
+       </sc-for>
+      </sc-if>
+     </sc-for>
+     <p style="margin: 6px 8px 4px; font-size: 12px; color: var(--mu); line-height: 1.45">Du siehst alle Team-Postfächer + alex@. Feedback und „Fehler melden“ kommen direkt aus prepped.at.</p>
+    </nav>
+
+    <section aria-label="Gespräche" class="fl1">
+     <div style="display: flex; gap: 8px; padding: 10px; border-bottom: 1px solid var(--ln)">
+      <label class="vh" for="pfSuche">Suche in {{ordnerName}}</label>
+      <input id="pfSuche" class="eing" value="{{suche}}" onChange="{{sucheTippen}}" placeholder="Suche in {{ordnerName}} …">
+      <button class="kn" onClick="{{filterUm}}" aria-expanded="{{filterAuf}}">{{filterText}}</button>
+     </div>
+     <sc-if value="{{filterAuf}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; padding: 10px; border-bottom: 1px solid var(--ln)">
+       <label class="lb" style="flex: 1 1 120px">Kategorie<select class="eing" value="{{fKat}}" onChange="{{fKatAendern}}" style="height: 30px"><option value="">Alle</option><option>Datenschutz</option><option>Konto</option><option>Schulzugang</option><option>Presse</option><option>Bug</option><option>Feature-Wunsch</option><option>Rechnung</option><option>Förderung</option><option>Feedback</option><option>Spam</option></select></label>
+       <label class="lb" style="flex: 1 1 100px">Priorität<select class="eing" value="{{fPrio}}" onChange="{{fPrioAendern}}" style="height: 30px"><option value="">Alle</option><option>Hoch</option><option>Mittel</option><option>Niedrig</option></select></label>
+       <button class="kn kl" onClick="{{filterReset}}">Zurücksetzen</button>
+      </div>
+     </sc-if>
+     <sc-if value="{{hatAuswahl}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; background: #111111; color: #f2f2ec">
+       <strong style="font-size: 12px">{{auswahlZahl}} ausgewählt</strong>
+       <label style="display: flex; align-items: center; gap: 6px; font-size: 12px">Zuweisen an…<select value="" onChange="{{sammelZuweisen}}" style="height: 26px; border-radius: 5px; border: 0; font: 500 12px Inter, sans-serif"><option value="">wählen</option><option value="AH">Alex</option><option value="LK">Lena</option><option value="JL">Jonas</option><option value="MB">Mia</option></select></label>
+       <button class="kn kl" onClick="{{sammelErledigt}}">Als erledigt</button>
+       <button class="kn kl" onClick="{{auswahlLeeren}}">Aufheben</button>
+      </div>
+     </sc-if>
+     <sc-for list="{{liste}}" as="g" hint-placeholder-count="8">
+      <div style="display: flex; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--ln); background: {{g.bg}}; box-shadow: inset 3px 0 0 {{g.marke}}">
+       <input type="checkbox" checked="{{g.markiert}}" onChange="{{g.markieren}}" aria-label="Gespräch auswählen" style="width: 15px; height: 15px; margin-top: 2px; accent-color: #111">
+       <button class="zl" onClick="{{g.oeffnen}}">
+        <span style="display: flex; align-items: center; gap: 6px; width: 100%"><strong class="el" style="flex: 1; font-weight: {{g.gewicht}}">{{g.von}}</strong><span style="font: 500 11px 'JetBrains Mono', monospace; color: {{g.warteFarbe}}">{{g.warte}}</span></span>
+        <strong class="el" style="font-weight: {{g.gewicht}}">{{g.betreff}}</strong>
+        <span class="el" style="color: var(--mu)">{{g.vorschau}}</span>
+        <span class="el" style="font-size: 12px; color: var(--mu)"><sc-if value="{{g.hoch}}" hint-placeholder-val="{{ false }}"><span style="color: #b91c1c; font-weight: 600">Hoch · </span></sc-if>{{g.meta}}</span>
+       </button>
+      </div>
+     </sc-for>
+     <sc-if value="{{listeLeer}}" hint-placeholder-val="{{ false }}"><div style="padding: 24px 14px; color: var(--mu); display: flex; flex-direction: column; align-items: flex-start; gap: 10px">Keine Gespräche für diese Auswahl.<button class="kn kl" onClick="{{allesZeigen}}">Suche und Filter zurücksetzen</button></div></sc-if>
+    </section>
+   </div>
+
+   <section aria-label="Gespräch" style="flex: 3 1 480px; min-width: 0">
+    <sc-if value="{{keinGewaehlt}}" hint-placeholder-val="{{ false }}"><div class="fl1" style="padding: 32px; color: var(--mu); display: flex; flex-direction: column; align-items: flex-start; gap: 10px">Kein Gespräch geöffnet.<button class="kn kl" onClick="{{naechstesOffen}}">Ältestes offenes öffnen</button></div></sc-if>
+    <sc-if value="{{hatGewaehlt}}" hint-placeholder-val="{{ true }}">
+    <div class="fl1">
+     <div style="padding: 14px; border-bottom: 1px solid var(--ln); display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px">
+       <div style="flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+        <h2 style="margin: 0; font: 700 18px 'Inter Tight', sans-serif">{{d.betreff}}</h2>
+        <span style="font-size: 12px; color: var(--mu)">{{d.von}} · {{d.meta}}</span>
+       </div>
+       <button class="kn kl" onClick="{{personAuf}}">Person</button>
+       <div style="position: relative">
+        <button class="kn kl" onClick="{{menueUm}}" aria-expanded="{{menue}}" aria-label="Weitere Aktionen">…</button>
+        <sc-if value="{{menue}}" hint-placeholder-val="{{ false }}">
+         <div role="menu" style="position: absolute; right: 0; top: 32px; z-index: 20; width: 200px; background: var(--fl); border: 1px solid var(--ln); border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.12); padding: 4px; display: flex; flex-direction: column">
+          <button role="menuitem" class="ord" onClick="{{alsBug}}" style="background: transparent; color: var(--tx)">→ Bug anlegen</button>
+          <button role="menuitem" class="ord" onClick="{{alsAufgabe}}" style="background: transparent; color: var(--tx)">→ Aufgabe anlegen</button>
+          <button role="menuitem" class="ord" onClick="{{alsIdee}}" style="background: transparent; color: var(--tx)">→ Produktidee</button>
+          <button role="menuitem" class="ord" onClick="{{eskalieren}}" style="background: transparent; color: {{eskFarbe}}; border-top: 1px solid var(--ln); border-radius: 0">Eskalieren an Alex</button>
+         </div>
+        </sc-if>
+       </div>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+       <label class="lb" style="flex: 1 1 110px">Zuständig<select class="eing" value="{{d.zust}}" onChange="{{zustAendern}}" style="height: 30px"><option value="">Niemand</option><option value="AH">Alex</option><option value="LK">Lena</option><option value="JL">Jonas</option><option value="MB">Mia</option></select></label>
+       <label class="lb" style="flex: 1 1 130px">Status<select class="eing" value="{{d.status}}" onChange="{{statusAendern}}" style="height: 30px"><option>Offen</option><option>Wartet auf Antwort</option><option>Erledigt</option></select></label>
+       <label class="lb" style="flex: 1 1 90px">Priorität<select class="eing" value="{{d.prio}}" onChange="{{prioAendern}}" style="height: 30px"><option>Hoch</option><option>Mittel</option><option>Niedrig</option></select></label>
+       <label class="lb" style="flex: 1 1 120px">Kategorie<select class="eing" value="{{d.kat}}" onChange="{{katAendern}}" style="height: 30px"><option>Datenschutz</option><option>Konto</option><option>Schulzugang</option><option>Presse</option><option>Bug</option><option>Feature-Wunsch</option><option>Rechnung</option><option>Förderung</option><option>Feedback</option><option>Spam</option></select></label>
+      </div>
+      <sc-if value="{{d.hatChips}}" hint-placeholder-val="{{ false }}">
+       <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--mu)">Verknüpft:<sc-for list="{{d.chips}}" as="c" hint-placeholder-count="1"><a href="Aufgaben.dc.html" class="ch">{{c.nr}} {{c.art}}</a></sc-for></div>
+      </sc-if>
+     </div>
+     <div style="padding: 14px; display: flex; flex-direction: column; gap: 10px">
+      <sc-for list="{{d.verlauf}}" as="m" hint-placeholder-count="3">
+       <article style="border: 1px {{m.linie}} {{m.rand}}; background: {{m.bg}}; color: {{m.fg}}; border-radius: 8px; padding: 10px 12px; margin-left: {{m.einzug}}">
+        <div style="display: flex; gap: 8px; font-size: 12px; margin-bottom: 4px"><strong style="font-weight: 600">{{m.wer}}</strong><span style="color: var(--mu)">{{m.label}}</span><span style="flex: 1"></span><span style="color: var(--mu)">{{m.zeit}}</span></div>
+        <div style="white-space: pre-wrap; line-height: 1.5">{{m.text}}</div>
+       </article>
+      </sc-for>
+     </div>
+     <div style="padding: 12px 14px 14px; border-top: 1px solid var(--ln); display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+       <label class="lb" style="flex-direction: row; align-items: center">Vorlage<select class="eing" value="" onChange="{{vorlageEinfuegen}}" style="height: 30px; width: 190px"><option value="">einfügen…</option><option>Passwort zurücksetzen</option><option>Schulzugang Infos</option><option>Datenschutz Eltern</option><option>Danke für Feedback</option></select></label>
+       <span style="flex: 1"></span>
+       <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; cursor: pointer"><input type="checkbox" checked="{{intern}}" onChange="{{internUm}}" style="accent-color: #111">Interne Notiz (nur Team sieht es)</label>
+      </div>
+      <label><span class="zt" style="display: block; margin-bottom: 4px">{{antwortLabel}}</span>
+       <textarea value="{{entwurf}}" onChange="{{entwurfTippen}}" rows="5" placeholder="Antwort schreiben …" style="width: 100%; box-sizing: border-box; border: 1px {{feldLinie}} {{feldRand}}; border-radius: 6px; padding: 8px 10px; font: 400 13px/1.5 Inter, sans-serif; background: var(--fl); color: var(--tx); resize: vertical"></textarea>
+      </label>
+      <div style="display: flex; align-items: center; gap: 8px"><span style="flex: 1; font-size: 12px; color: var(--mu)">{{sendeHinweis}}</span><button class="kn" onClick="{{senden}}" style="background: var(--tx); color: var(--bg); border-color: var(--tx)">{{sendenText}}</button></div>
+     </div>
+    </div>
+    </sc-if>
+   </section>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{istFaq}}" hint-placeholder-val="{{ false }}">
+  <section aria-label="FAQ verwalten" class="fl1" style="margin: 16px 24px 32px; max-width: 920px">
+   <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--ln)">
+    <h2 style="margin: 0; flex: 1; font: 700 14px 'Inter Tight', sans-serif">FAQ auf prepped.at/faq</h2>
+    <span style="font-size: 12px; color: var(--mu)">{{faqStand}}</span>
+   </div>
+   <sc-for list="{{faq}}" as="f" hint-placeholder-count="5">
+    <div style="padding: 12px 14px; border-bottom: 1px solid var(--ln)">
+     <sc-if value="{{f.lesen}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start">
+       <div style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 4px"><strong style="font-weight: 600">{{f.frage}}</strong><span style="color: var(--mu); line-height: 1.5">{{f.antwort}}</span><span style="font-size: 12px; color: var(--mu)">{{f.info}}</span></div>
+       <label style="display: flex; align-items: center; gap: 6px; font-size: 12px"><input type="checkbox" checked="{{f.sichtbar}}" onChange="{{f.sichtbarUm}}" style="accent-color: #111">sichtbar</label>
+       <button class="kn kl" onClick="{{f.bearbeiten}}">Bearbeiten</button>
+      </div>
+     </sc-if>
+     <sc-if value="{{f.edit}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+       <label class="lb">Frage<input class="eing" value="{{faqFrage}}" onChange="{{faqFrageTippen}}"></label>
+       <label class="lb">Antwort<textarea value="{{faqAntwort}}" onChange="{{faqAntwortTippen}}" rows="3" style="width: 100%; box-sizing: border-box; border: 1px solid var(--ln); border-radius: 6px; padding: 8px 10px; font: 400 13px/1.5 Inter, sans-serif; background: var(--fl); color: var(--tx)"></textarea></label>
+       <div style="display: flex; gap: 8px; justify-content: flex-end"><button class="kn kl" onClick="{{faqAbbrechen}}">Abbrechen</button><button class="kn kl" onClick="{{faqSpeichern}}" style="font-weight: 600">Speichern</button></div>
+      </div>
+     </sc-if>
+    </div>
+   </sc-for>
+  </section>
+  </sc-if>
+
+  <sc-if value="{{istAdr}}" hint-placeholder-val="{{ false }}">
+  <div style="padding: 16px 24px 32px; display: flex; flex-direction: column; gap: 16px; max-width: 1180px">
+   <section aria-label="Mail-System" class="fl1" style="padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px">
+    <span style="display: inline-flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #15803d"></span><strong style="font-weight: 600">Stalwart läuft</strong></span>
+    <span style="color: var(--mu)">· Versand über Brevo · prepped.at verifiziert (SPF, DKIM, DMARC ok) · {{mailsZeile}}</span>
+    <span style="flex: 1"></span>
+    <a href="Server.dc.html" style="font-size: 12px">mail.prepped.at im Server-Monitor</a>
+   </section>
+
+   <section aria-label="Adressen" class="fl1">
+    <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 12px 14px; border-bottom: 1px solid var(--ln)">
+     <h2 style="margin: 0; font: 700 14px 'Inter Tight', sans-serif">Adressen @prepped.at</h2>
+     <span style="font-size: 12px; color: var(--mu)">{{adrZahl}} · Postfächer liegen auf mail.prepped.at (Oracle-Server). Spark, Apple Mail und das HQ holen per IMAP ab, gesendet wird über Brevo.</span>
+    </div>
+    <div style="overflow-x: auto">
+     <table style="width: 100%; min-width: 900px; border-collapse: separate; border-spacing: 0">
+      <thead><tr>
+       <th scope="col" style="width: 17%; text-align: left; padding: 8px 14px; border-bottom: 1px solid var(--ln)"><span class="zt">Adresse</span></th>
+       <th scope="col" class="th"><span class="zt">Art</span></th>
+       <th scope="col" class="th"><span class="zt">Wer hat Zugriff</span></th>
+       <th scope="col" class="th"><span class="zt">Signatur</span></th>
+       <th scope="col" class="th"><span class="zt">Speicher</span></th>
+       <th scope="col" class="th"><span class="zt">IMAP verbunden</span></th>
+       <th scope="col" style="text-align: left; padding: 8px 14px 8px 10px; border-bottom: 1px solid var(--ln)"><span class="zt">Status</span></th>
+      </tr></thead>
+      <tbody>
+       <sc-for list="{{adressen}}" as="a" hint-placeholder-count="7">
+        <tr style="background: {{a.bg}}">
+         <td style="padding: 0 14px; height: 40px; border-bottom: 1px solid var(--ln); box-shadow: inset 3px 0 0 {{a.marke}}"><div><button class="zl" onClick="{{a.oeffnen}}" style="font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--ln)">{{a.mail}}</button></div></td>
+         <td class="td"><div>{{a.art}}</div></td>
+         <td class="td"><div>{{a.zugriff}}</div></td>
+         <td class="td"><div style="font: 500 12px 'JetBrains Mono', monospace">{{a.sigCode}}</div></td>
+         <td class="td"><div style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 12px">{{a.speicher}}</span><span aria-hidden="true" style="display: block; width: 80px; height: 4px; border-radius: 2px; background: var(--so)"><span style="display: block; height: 4px; border-radius: 2px; background: var(--mu); width: {{a.balken}}"></span></span></div></td>
+         <td class="td"><div style="font-size: 12px; color: var(--mu)">{{a.imap}}</div></td>
+         <td style="padding: 0 14px 0 10px; border-bottom: 1px solid var(--ln)"><div style="display: flex; align-items: center; gap: 6px; white-space: nowrap"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: {{a.punkt}}"></span>{{a.status}}</div></td>
+        </tr>
+       </sc-for>
+      </tbody>
+     </table>
+    </div>
+    <p style="margin: 0; padding: 10px 14px; font-size: 12px; color: var(--mu); line-height: 1.45">Neue Adresse: Postfach, Absender bei Brevo, Signatur, Einrichtungs-Mail und Geräte-Profil entstehen in einem Schritt. Klick auf eine Adresse öffnet Einstellungen und Signatur.</p>
+   </section>
+
+   <section aria-label="Protokoll Adressen" class="fl1">
+    <h2 style="margin: 0; padding: 12px 14px; border-bottom: 1px solid var(--ln); font: 700 14px 'Inter Tight', sans-serif">Protokoll</h2>
+    <sc-for list="{{adrLog}}" as="l" hint-placeholder-count="4">
+     <div style="display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 9px 14px; border-bottom: 1px solid var(--ln)"><span style="width: 110px; font-size: 12px; color: var(--mu)">{{l.wann}}</span><span style="width: 60px; font-size: 12px; color: var(--mu)">{{l.wer}}</span><span style="flex: 1 1 300px; min-width: 0">{{l.was}}</span></div>
+    </sc-for>
+   </section>
+  </div>
+  </sc-if>
+ </main>
+
+ <sc-if value="{{personOffen}}" hint-placeholder-val="{{ false }}">
+  <div onClick="{{personZu}}" style="position: fixed; inset: 0; background: rgba(17,17,17,.3); z-index: 40; display: flex; justify-content: flex-end">
+   <aside role="dialog" aria-label="Person" onClick="{{stopp}}" style="width: 360px; max-width: 100vw; height: 100%; overflow-y: auto; box-sizing: border-box; background: var(--fl); color: var(--tx); border-left: 1px solid var(--ln); padding: 18px; display: flex; flex-direction: column; gap: 12px">
+    <div style="display: flex; align-items: center"><span class="zt" style="flex: 1">Person</span><button class="kn kl" onClick="{{personZu}}" aria-label="Schließen">×</button></div>
+    <strong style="font: 700 16px 'Inter Tight', sans-serif">{{d.von}}</strong>
+    <span style="font-size: 12px; color: var(--mu)">{{d.adr}} · {{d.frueher}}</span>
+    <sc-if value="{{d.hatKonto}}" hint-placeholder-val="{{ true }}">
+     <dl style="margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; font-size: 12px">
+      <dt style="color: var(--mu)">Konto</dt><dd style="margin: 0; font-family: 'JetBrains Mono', monospace">{{d.konto.nr}}</dd>
+      <dt style="color: var(--mu)">Rolle</dt><dd style="margin: 0">{{d.konto.rolle}}</dd>
+      <dt style="color: var(--mu)">Seit</dt><dd style="margin: 0">{{d.konto.seit}}</dd>
+      <dt style="color: var(--mu)">Plan</dt><dd style="margin: 0">{{d.konto.plan}}</dd>
+      <dt style="color: var(--mu)">Zuletzt aktiv</dt><dd style="margin: 0">{{d.konto.aktiv}}</dd>
+     </dl>
+     <a class="kn kl" href="Nutzer.dc.html" style="text-decoration: none; justify-content: center">In Prepped-Nutzer öffnen</a>
+    </sc-if>
+    <sc-if value="{{d.keinKonto}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 12px; color: var(--mu)">Kein Prepped-Konto mit dieser Adresse gefunden.</p></sc-if>
+    <p style="margin: 0; padding-top: 12px; border-top: 1px solid var(--ln); font-size: 12px; color: var(--mu); line-height: 1.45">Lernseiten, Chats und Uploads dieser Person sind im HQ nicht sichtbar.</p>
+   </aside>
+  </div>
+ </sc-if>
+
+ <sc-if value="{{modalOffen}}" hint-placeholder-val="{{ false }}">
+  <div onClick="{{modalZu}}" style="position: fixed; inset: 0; background: rgba(17,17,17,.35); z-index: 40; display: flex; align-items: flex-start; justify-content: center; padding-top: 14vh">
+   <div role="dialog" aria-label="{{modalTitel}}" onClick="{{stopp}}" style="width: 460px; max-width: 92vw; background: var(--fl); color: var(--tx); border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.25); padding: 18px; display: flex; flex-direction: column; gap: 12px">
+    <div style="display: flex; align-items: center"><strong style="flex: 1; font: 700 15px 'Inter Tight', sans-serif">{{modalTitel}}</strong><button class="kn" onClick="{{modalZu}}">Abbrechen</button></div>
+    <span style="font-size: 12px; color: var(--mu)">Aus Gespräch: {{d.betreff}} · Link zum Gespräch wird angehängt, keine Personendaten.</span>
+    <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--mu)">Titel<input class="eing" value="{{mTitel}}" onChange="{{mTitelTippen}}"></label>
+    <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--mu)">Zuständig<select class="eing" value="{{mZust}}" onChange="{{mZustAendern}}"><option value="JL">Jonas</option><option value="AH">Alex</option><option value="LK">Lena</option><option value="MB">Mia</option></select></label>
+    <button class="kn voll" onClick="{{modalAnlegen}}" style="justify-content: center; height: 36px">{{modalKnopf}}</button>
+   </div>
+  </div>
+ </sc-if>
+
+ <sc-if value="{{wizOffen}}" hint-placeholder-val="{{ false }}">
+  <div onClick="{{wizZu}}" style="position: fixed; inset: 0; background: rgba(17,17,17,.35); z-index: 45; display: flex; align-items: flex-start; justify-content: center; padding-top: 6vh">
+   <div role="dialog" aria-label="Neue Adresse" onClick="{{stopp}}" style="width: 660px; max-width: 94vw; max-height: 88vh; overflow-y: auto; box-sizing: border-box; background: var(--fl); color: var(--tx); border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.25); padding: 18px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; align-items: center"><strong style="flex: 1; font: 700 16px 'Inter Tight', sans-serif">Neue Adresse</strong><button class="kn kl" onClick="{{wizZu}}" aria-label="Schließen">×</button></div>
+    <ol aria-label="Schritte" style="margin: 0; padding: 0; list-style: none; display: flex; gap: 16px; border-bottom: 1px solid var(--ln)"><sc-for list="{{wizSchritte}}" as="st" hint-placeholder-count="3"><li aria-current="{{st.aktuell}}" style="padding-bottom: 8px; border-bottom: 2px solid {{st.linie}}; color: {{st.fg}}; font-weight: 600">{{st.name}}</li></sc-for></ol>
+
+    <sc-if value="{{wiz1}}" hint-placeholder-val="{{ true }}">
+     <div style="display: flex; flex-direction: column; gap: 12px">
+      <label class="lb">Adresse<span style="display: flex; align-items: center; gap: 6px"><input class="eing" value="{{w.lokal}}" onChange="{{wLokalTippen}}" placeholder="vorname" style="width: 220px"><span style="font-size: 13px; color: var(--tx)">@prepped.at</span></span></label>
+      <fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 6px"><legend class="lb" style="padding: 0 0 4px">Art</legend>
+       <sc-for list="{{wArten}}" as="ar" hint-placeholder-count="3"><label style="display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border: 1px solid {{ar.rand}}; border-radius: 6px; cursor: pointer"><input type="radio" name="wArt" checked="{{ar.an}}" onChange="{{ar.waehlen}}" style="accent-color: #111; margin-top: 2px"><span style="display: flex; flex-direction: column; gap: 2px"><strong style="font-weight: 600">{{ar.name}}</strong><span style="font-size: 12px; color: var(--mu)">{{ar.text}}</span></span></label></sc-for>
+      </fieldset>
+      <sc-if value="{{wIstPers}}" hint-placeholder-val="{{ true }}"><label class="lb">Person (aus Team &amp; Zugänge)<select class="eing" value="{{w.pers}}" onChange="{{wPersAendern}}"><option value="SW">Sarah Wimmer</option><option value="AH">Alexander Höbe</option><option value="MB">Mia Berger</option><option value="JL">Jonas Leitner</option><option value="LK">Lena Kraus</option></select></label></sc-if>
+      <sc-if value="{{wIstTeam}}" hint-placeholder-val="{{ false }}"><fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: 6px 14px"><legend class="lb" style="padding: 0 0 4px">Wer hat Zugriff</legend><sc-for list="{{wTeamListe}}" as="p" hint-placeholder-count="5"><label style="display: flex; align-items: center; gap: 6px; cursor: pointer"><input type="checkbox" checked="{{p.an}}" onChange="{{p.um}}" style="accent-color: #111">{{p.name}}</label></sc-for></fieldset></sc-if>
+      <sc-if value="{{wIstWeiter}}" hint-placeholder-val="{{ false }}"><label class="lb">Weiterleiten an<select class="eing" value="{{w.ziel}}" onChange="{{wZielAendern}}"><option value="alex">alex@prepped.at</option><option value="hello">hello@prepped.at</option><option value="schulen">schulen@prepped.at</option><option value="mia">mia@prepped.at</option><option value="jonas">jonas@prepped.at</option><option value="lena">lena@prepped.at</option></select></label></sc-if>
+      <sc-if value="{{wNichtWeiter}}" hint-placeholder-val="{{ true }}"><label class="lb">Kopie zusätzlich weiterleiten an (optional)<input class="eing" value="{{w.kopie}}" onChange="{{wKopieTippen}}" placeholder="z. B. alex@prepped.at"></label></sc-if>
+     </div>
+    </sc-if>
+
+    <sc-if value="{{wiz2}}" hint-placeholder-val="{{ false }}">
+     <div style="display: flex; flex-direction: column; gap: 12px">
+      <sc-if value="{{wIstWeiter}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; line-height: 1.5">Eine Weiterleitung hat keine eigene Signatur. Antworten gehen von {{w.ziel}}@prepped.at mit dessen Signatur raus.</p></sc-if>
+      <sc-if value="{{wNichtWeiter}}" hint-placeholder-val="{{ true }}">
+       <div style="display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="flex: 1; font-size: 12px; color: var(--mu)">{{wQuelle}}</span><button class="kn kl" onClick="{{wAusProfil}}">Aus Profil neu laden</button></div>
+<div role="radiogroup" aria-label="Vorlage" style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{wForm.vorlagen}}" as="vl" hint-placeholder-count="2"><label style="flex: 1 1 200px; display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border: 1px solid {{vl.rand}}; border-radius: 6px; cursor: pointer"><input type="radio" name="w-vorlage" checked="{{vl.an}}" onChange="{{vl.waehlen}}" style="accent-color: #111; margin-top: 2px"><span style="display: flex; flex-direction: column; gap: 2px"><strong style="font-weight: 600">{{vl.name}}</strong><span style="font-size: 12px; color: var(--mu)">{{vl.text}}</span></span></label></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+ <label class="lb" style="flex: 1 1 160px">Name<input class="eing" value="{{wForm.sig.name}}" onChange="{{wForm.nameTippen}}"></label>
+ <label class="lb" style="flex: 1 1 200px">{{wForm.rolleLabel}}<input class="eing" value="{{wForm.sig.rolle}}" onChange="{{wForm.rolleTippen}}"></label>
+ <sc-if value="{{wForm.mitTel}}" hint-placeholder-val="{{ true }}"><label class="lb" style="flex: 1 1 160px">Telefon (optional)<input class="eing" value="{{wForm.sig.tel}}" onChange="{{wForm.telTippen}}" placeholder="leer = ohne Nummer"></label></sc-if>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><span style="font-size: 12px; color: var(--mu)">Vorschau:</span><sc-for list="{{wForm.varianten}}" as="va" hint-placeholder-count="2"><button class="kn kl" aria-pressed="{{va.an}}" onClick="{{va.waehlen}}" style="background: {{va.bg}}">{{va.name}}</button></sc-for></div>
+<div aria-label="Vorschau Signatur {{ws.code}}" style="background: #ffffff; color: #111111; border: 1px solid var(--ln); border-radius: 8px; padding: 16px; font-family: Helvetica, Arial, sans-serif; overflow-x: auto">
+ <div style="font-size: 13px; margin-bottom: 14px">Viele Grüße</div>
+ <sc-if value="{{ws.gross}}" hint-placeholder-val="{{ true }}">
+  <div style="display: flex; align-items: flex-start">
+   <div style="padding-right: 16px"><svg role="img" aria-label="Prepped" width="72" height="72" viewBox="0 0 72 72"><rect width="72" height="72" rx="14" fill="#f2f2ec"></rect><rect x="19" y="23" width="32" height="32" rx="7" fill="#111111" transform="rotate(-8 35 39)"></rect><rect x="15" y="19" width="32" height="32" rx="7" fill="#c6f432" stroke="#111111" stroke-width="4" transform="rotate(-8 31 35)"></rect><path d="M23 35l6 6 11-13" fill="none" stroke="#111111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M50 13l2-4 M54 17l4-2 M55 23h5" stroke="#111111" stroke-width="3" stroke-linecap="round"></path></svg></div>
+   <div style="border-left: 3px solid #c6f432; padding-left: 16px; display: flex; flex-direction: column">
+    <strong style="font-size: 17px; line-height: 22px">{{ws.name}}</strong>
+    <span style="font-size: 13px; line-height: 18px; color: #6b6b66">{{ws.rolle}}</span>
+    <strong style="font-size: 14px; line-height: 20px; padding: 6px 0 10px">Be <span style="background: #c6f432; padding: 1px 5px; border-radius: 4px">prepared</span>.</strong>
+    <sc-for list="{{ws.zeilen}}" as="z" hint-placeholder-count="4">
+     <span style="display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 20px; padding-bottom: 6px; font-weight: {{z.fett}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" fill="#111111"></circle><path d="{{z.pfad}}" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>{{z.text}}</span>
+    </sc-for>
+   </div>
+  </div>
+ </sc-if>
+ <sc-if value="{{ws.klein}}" hint-placeholder-val="{{ false }}">
+  <div style="display: flex; align-items: flex-start">
+   <div style="padding-right: 10px"><svg role="img" aria-label="Prepped" width="28" height="28" viewBox="0 0 72 72"><rect width="72" height="72" rx="14" fill="#f2f2ec"></rect><rect x="19" y="23" width="32" height="32" rx="7" fill="#111111" transform="rotate(-8 35 39)"></rect><rect x="15" y="19" width="32" height="32" rx="7" fill="#c6f432" stroke="#111111" stroke-width="4" transform="rotate(-8 31 35)"></rect><path d="M23 35l6 6 11-13" fill="none" stroke="#111111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path></svg></div>
+   <div style="border-left: 3px solid #c6f432; padding-left: 10px; font-size: 13px; line-height: 19px"><strong>{{ws.name}}</strong> <span style="color: #6b6b66">{{ws.sub}}</span> <strong>Be <span style="background: #c6f432; padding: 1px 5px; border-radius: 4px">prepared</span>.</strong><br><sc-for list="{{ws.teile}}" as="t" hint-placeholder-count="4"><span style="font-weight: {{t.fett}}">{{t.text}}</span><span style="color: #6b6b66">{{t.trenner}}</span></sc-for></div>
+  </div>
+ </sc-if>
+</div>
+       </div>
+      </sc-if>
+     </div>
+    </sc-if>
+
+    <sc-if value="{{wiz3}}" hint-placeholder-val="{{ false }}">
+     <div style="display: flex; flex-direction: column; gap: 8px">
+      <p style="margin: 0"><strong style="font-weight: 600">{{wMail}}</strong> · {{wZusammen}}</p>
+      <span class="zt">Was automatisch passiert</span>
+      <ul style="margin: 0; padding: 0; list-style: none">
+       <sc-for list="{{wPlan}}" as="pl" hint-placeholder-count="8">
+        <li style="display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--ln)"><span aria-hidden="true" style="flex: none; width: 18px; height: 18px; border-radius: 50%; background: {{pl.bg}}; color: {{pl.fg}}; display: inline-flex; align-items: center; justify-content: center; font: 700 11px Inter, sans-serif">{{pl.zeichen}}</span><span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><strong style="font-weight: 600; color: {{pl.tfg}}">{{pl.titel}}</strong><span style="font-size: 12px; color: var(--mu); line-height: 1.45">{{pl.text}}</span></span></li>
+       </sc-for>
+      </ul>
+      <p style="margin: 0; font-size: 12px; color: var(--mu); line-height: 1.45">Spark und Apple Mail speichern Signaturen selbst: einmal aus der Einrichtungs-Mail kopieren. Im HQ und beim Senden über HQ kommt sie automatisch.</p>
+     </div>
+    </sc-if>
+
+    <sc-if value="{{wHatFehler}}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; font-size: 12px; color: #b91c1c; font-weight: 600">{{w.fehler}}</p></sc-if>
+    <div style="display: flex; align-items: center; gap: 8px; padding-top: 4px; border-top: 1px solid var(--ln)"><button class="kn" onClick="{{wZurueck}}">{{wZurueckText}}</button><span style="flex: 1"></span><button class="kn" onClick="{{wWeiter}}" style="background: var(--tx); color: var(--bg); border-color: var(--tx); font-weight: 600">{{wWeiterText}}</button></div>
+   </div>
+  </div>
+ </sc-if>
+
+ <sc-if value="{{adrOffen}}" hint-placeholder-val="{{ false }}">
+  <div onClick="{{adrZu}}" style="position: fixed; inset: 0; background: rgba(17,17,17,.3); z-index: 40; display: flex; justify-content: flex-end">
+   <aside role="dialog" aria-label="Adresse {{da.mail}}" onClick="{{stopp}}" style="width: 500px; max-width: 100vw; height: 100%; overflow-y: auto; box-sizing: border-box; background: var(--fl); color: var(--tx); border-left: 1px solid var(--ln); padding: 18px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; align-items: center"><span class="zt" style="flex: 1">Adresse</span><button class="kn kl" onClick="{{adrZu}}" aria-label="Schließen">×</button></div>
+    <div style="display: flex; flex-direction: column; gap: 3px"><strong style="font: 700 17px 'Inter Tight', sans-serif">{{da.mail}}</strong><span style="font-size: 12px; color: var(--mu)">{{da.info}}</span></div>
+
+    <section aria-label="Einstellungen" style="display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--ln)">
+     <span class="zt">Einstellungen</span>
+     <sc-if value="{{da.istWeiter}}" hint-placeholder-val="{{ false }}"><label class="lb">Weiterleiten an<input class="eing" value="{{da.zielMail}}" onChange="{{dZielTippen}}"></label></sc-if>
+     <sc-if value="{{da.hatPostfach}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 10px">
+       <label class="lb">Kopie weiterleiten an (optional)<input class="eing" value="{{da.kopie}}" onChange="{{dKopieTippen}}" placeholder="keine Weiterleitung"></label>
+       <label style="display: flex; align-items: center; gap: 8px; cursor: pointer"><input type="checkbox" checked="{{da.abw}}" onChange="{{dAbwUm}}" style="accent-color: #111">Abwesenheitsnotiz {{da.abwWort}}</label>
+       <sc-if value="{{da.abw}}" hint-placeholder-val="{{ false }}"><label class="lb">Text der Abwesenheitsnotiz<textarea value="{{da.abwText}}" onChange="{{dAbwTippen}}" rows="3" style="width: 100%; box-sizing: border-box; border: 1px solid var(--ln); border-radius: 6px; padding: 8px 10px; font: 400 13px/1.5 Inter, sans-serif; background: var(--fl); color: var(--tx); resize: vertical"></textarea></label></sc-if>
+       <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px"><label class="lb" style="width: 140px">Speicher<select class="eing" value="{{da.quota}}" onChange="{{dQuota}}"><option value="5">5 GB</option><option value="10">10 GB</option><option value="20">20 GB</option><option value="50">50 GB</option></select></label><span style="font-size: 12px; color: var(--mu); padding-bottom: 9px">{{da.speicher}} belegt</span></div>
+      </div>
+     </sc-if>
+    </section>
+
+    <sc-if value="{{da.hatSig}}" hint-placeholder-val="{{ true }}">
+     <section aria-label="Signatur" style="display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--ln)">
+      <div style="display: flex; align-items: center; gap: 8px"><span class="zt" style="flex: 1">Signatur {{da.sigCode}}</span><button class="kn kl" onClick="{{dAusProfil}}">Signatur neu erzeugen aus Profil</button></div>
+<div role="radiogroup" aria-label="Vorlage" style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{dForm.vorlagen}}" as="vl" hint-placeholder-count="2"><label style="flex: 1 1 200px; display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border: 1px solid {{vl.rand}}; border-radius: 6px; cursor: pointer"><input type="radio" name="d-vorlage" checked="{{vl.an}}" onChange="{{vl.waehlen}}" style="accent-color: #111; margin-top: 2px"><span style="display: flex; flex-direction: column; gap: 2px"><strong style="font-weight: 600">{{vl.name}}</strong><span style="font-size: 12px; color: var(--mu)">{{vl.text}}</span></span></label></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+ <label class="lb" style="flex: 1 1 160px">Name<input class="eing" value="{{dForm.sig.name}}" onChange="{{dForm.nameTippen}}"></label>
+ <label class="lb" style="flex: 1 1 200px">{{dForm.rolleLabel}}<input class="eing" value="{{dForm.sig.rolle}}" onChange="{{dForm.rolleTippen}}"></label>
+ <sc-if value="{{dForm.mitTel}}" hint-placeholder-val="{{ true }}"><label class="lb" style="flex: 1 1 160px">Telefon (optional)<input class="eing" value="{{dForm.sig.tel}}" onChange="{{dForm.telTippen}}" placeholder="leer = ohne Nummer"></label></sc-if>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><span style="font-size: 12px; color: var(--mu)">Vorschau:</span><sc-for list="{{dForm.varianten}}" as="va" hint-placeholder-count="2"><button class="kn kl" aria-pressed="{{va.an}}" onClick="{{va.waehlen}}" style="background: {{va.bg}}">{{va.name}}</button></sc-for></div>
+<div aria-label="Vorschau Signatur {{ds.code}}" style="background: #ffffff; color: #111111; border: 1px solid var(--ln); border-radius: 8px; padding: 16px; font-family: Helvetica, Arial, sans-serif; overflow-x: auto">
+ <div style="font-size: 13px; margin-bottom: 14px">Viele Grüße</div>
+ <sc-if value="{{ds.gross}}" hint-placeholder-val="{{ true }}">
+  <div style="display: flex; align-items: flex-start">
+   <div style="padding-right: 16px"><svg role="img" aria-label="Prepped" width="72" height="72" viewBox="0 0 72 72"><rect width="72" height="72" rx="14" fill="#f2f2ec"></rect><rect x="19" y="23" width="32" height="32" rx="7" fill="#111111" transform="rotate(-8 35 39)"></rect><rect x="15" y="19" width="32" height="32" rx="7" fill="#c6f432" stroke="#111111" stroke-width="4" transform="rotate(-8 31 35)"></rect><path d="M23 35l6 6 11-13" fill="none" stroke="#111111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M50 13l2-4 M54 17l4-2 M55 23h5" stroke="#111111" stroke-width="3" stroke-linecap="round"></path></svg></div>
+   <div style="border-left: 3px solid #c6f432; padding-left: 16px; display: flex; flex-direction: column">
+    <strong style="font-size: 17px; line-height: 22px">{{ds.name}}</strong>
+    <span style="font-size: 13px; line-height: 18px; color: #6b6b66">{{ds.rolle}}</span>
+    <strong style="font-size: 14px; line-height: 20px; padding: 6px 0 10px">Be <span style="background: #c6f432; padding: 1px 5px; border-radius: 4px">prepared</span>.</strong>
+    <sc-for list="{{ds.zeilen}}" as="z" hint-placeholder-count="4">
+     <span style="display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 20px; padding-bottom: 6px; font-weight: {{z.fett}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" fill="#111111"></circle><path d="{{z.pfad}}" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>{{z.text}}</span>
+    </sc-for>
+   </div>
+  </div>
+ </sc-if>
+ <sc-if value="{{ds.klein}}" hint-placeholder-val="{{ false }}">
+  <div style="display: flex; align-items: flex-start">
+   <div style="padding-right: 10px"><svg role="img" aria-label="Prepped" width="28" height="28" viewBox="0 0 72 72"><rect width="72" height="72" rx="14" fill="#f2f2ec"></rect><rect x="19" y="23" width="32" height="32" rx="7" fill="#111111" transform="rotate(-8 35 39)"></rect><rect x="15" y="19" width="32" height="32" rx="7" fill="#c6f432" stroke="#111111" stroke-width="4" transform="rotate(-8 31 35)"></rect><path d="M23 35l6 6 11-13" fill="none" stroke="#111111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path></svg></div>
+   <div style="border-left: 3px solid #c6f432; padding-left: 10px; font-size: 13px; line-height: 19px"><strong>{{ds.name}}</strong> <span style="color: #6b6b66">{{ds.sub}}</span> <strong>Be <span style="background: #c6f432; padding: 1px 5px; border-radius: 4px">prepared</span>.</strong><br><sc-for list="{{ds.teile}}" as="t" hint-placeholder-count="4"><span style="font-weight: {{t.fett}}">{{t.text}}</span><span style="color: #6b6b66">{{t.trenner}}</span></sc-for></div>
+  </div>
+ </sc-if>
+</div>
+      <p style="margin: 0; font-size: 12px; color: var(--mu); line-height: 1.45">Spark und Apple Mail speichern Signaturen selbst: einmal aus der Einrichtungs-Mail kopieren. Im HQ und beim Senden über HQ kommt sie automatisch.</p>
+     </section>
+    </sc-if>
+    <sc-if value="{{da.keineSig}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding-top: 12px; border-top: 1px solid var(--ln); font-size: 12px; color: var(--mu)">Weiterleitung: keine eigene Signatur. Antworten gehen mit der Signatur von {{da.zielMail}} raus.</p></sc-if>
+
+    <section aria-label="Zugang" style="display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--ln)">
+     <span class="zt">Zugang</span>
+     <sc-if value="{{da.hatPostfach}}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-wrap: wrap; gap: 8px"><button class="kn kl" onClick="{{dEinrichtung}}">Einrichtungs-Mail erneut senden</button><button class="kn kl" onClick="{{dPasswort}}">Passwort zurücksetzen</button><a class="kn kl" href="Team.dc.html" style="text-decoration: none">In Team &amp; Zugänge</a></div></sc-if>
+     <sc-if value="{{dKannDeakt}}" hint-placeholder-val="{{ true }}"><div><button class="kn kl" onClick="{{dFrageAuf}}" style="color: {{eskFarbe}}">{{da.deaktText}}</button></div></sc-if>
+     <sc-if value="{{dFrage}}" hint-placeholder-val="{{ false }}">
+      <div role="alertdialog" aria-label="Deaktivieren bestätigen" style="border: 1px solid #b91c1c; border-radius: 6px; padding: 10px; display: flex; flex-direction: column; gap: 8px">
+       <span style="line-height: 1.45">{{da.deaktFrage}}</span>
+       <div style="display: flex; gap: 8px; justify-content: flex-end"><button class="kn kl" onClick="{{dFrageZu}}">Abbrechen</button><button class="kn kl" onClick="{{dDeaktivieren}}" style="background: #b91c1c; border-color: #b91c1c; color: #ffffff; font-weight: 600">Deaktivieren</button></div>
+      </div>
+     </sc-if>
+     <sc-if value="{{da.inaktiv}}" hint-placeholder-val="{{ false }}"><div><button class="kn kl" onClick="{{dAktivieren}}">Wieder aktivieren</button></div></sc-if>
+    </section>
+
+    <section aria-label="Verlauf der Adresse" style="display: flex; flex-direction: column; padding-top: 12px; border-top: 1px solid var(--ln)">
+     <span class="zt" style="padding-bottom: 6px">Verlauf</span>
+     <sc-for list="{{da.log}}" as="dl" hint-placeholder-count="3"><span style="padding: 5px 0; font-size: 12px; color: var(--mu); border-bottom: 1px solid var(--ln)">{{dl.wann}} · {{dl.wer}} · <span style="color: var(--tx)">{{dl.was}}</span></span></sc-for>
+    </section>
+   </aside>
+  </div>
+ </sc-if>
+
+ <sc-if value="{{toastDa}}" hint-placeholder-val="{{ false }}">
+  <div role="status" style="position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60; max-width: 90vw; background: #111111; color: #f2f2ec; border-radius: 8px; padding: 10px 16px; font-size: 13px; box-shadow: 0 10px 30px rgba(0,0,0,.25)">{{toast}}</div>
+ </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const g = (o) => ({ quelle: '', konto: null, chips: [], extra: [], zust: '', ...o, verlauf: [{ art: 'ein', wer: o.von, zeit: o.zeit, text: o.text }, ...(o.extra || [])] });
+    const K = (nr, rolle, seit, aktiv) => ({ nr, rolle, seit, plan: 'Gratis', aktiv });
+    this.state = {
+      dunkel: false, tab: 'inbox', ordner: 'b:support', suche: '', fKat: '', fPrio: '', gewaehlt: 1,
+      entwurf: '', intern: false, auswahl: {}, heuteErledigt: 6, naechste: 152, filterAuf: false, person: false, menue: false, zu: { v: true, q: true },
+      adressen: [
+        this.adr(1, 'alex', 'Persönlich', ['AH'], this.sigAus('P', 'AH'), 1.8, 10, 'Spark · Apple Mail · HQ', 'Aktiv', { log: [{ wann: 'Mo 14.12. 10:40', wer: 'Alex', was: 'Signatur A1 + C2 in Spark übernommen' }] }),
+        this.adr(2, 'hello', 'Team-Postfach', ['LK', 'AH'], this.sigAus('T'), 3.1, 20, 'Spark · HQ', 'Aktiv'),
+        this.adr(3, 'schulen', 'Team-Postfach', ['AH', 'MB'], this.sigAus('T'), 0.6, 10, 'Apple Mail · HQ', 'Aktiv'),
+        this.adr(4, 'presse', 'Weiterleitung', ['AH'], null, 0, 0, '–', 'Aktiv', { ziel: 'alex' }),
+        this.adr(5, 'mia', 'Persönlich', ['MB'], this.sigAus('P', 'MB'), 0.4, 5, 'Spark · HQ', 'Aktiv'),
+        this.adr(6, 'jonas', 'Persönlich', ['JL'], this.sigAus('P', 'JL'), 0.9, 5, 'Apple Mail · HQ', 'Aktiv'),
+        this.adr(7, 'lena', 'Persönlich', ['LK'], this.sigAus('P', 'LK'), 0.2, 5, 'HQ', 'Einladung offen', { log: [{ wann: 'Di 15.12. 17:10', wer: 'System', was: 'Einrichtungs-Mail gesendet, noch nicht geöffnet' }] }),
+      ],
+      adrLog: [
+        { wann: 'heute 08:02', wer: 'System', was: 'Brevo: 84 Mails seit Mitternacht zugestellt, 0 Bounces' },
+        { wann: 'Di 15.12. 17:10', wer: 'System', was: 'Einrichtungs-Mail an Lena gesendet (lena@prepped.at), noch nicht geöffnet' },
+        { wann: 'Mo 14.12. 10:20', wer: 'Alex', was: 'prepped.at bei Brevo verifiziert: SPF, DKIM, DMARC ok' },
+        { wann: 'Mo 14.12. 09:30', wer: 'Alex', was: 'Stalwart auf mail.prepped.at (Oracle-Server) gestartet, 7 Adressen angelegt' },
+      ],
+      mailsHeute: 84, toast: '', wiz: 0, w: this.wStart(), wVar: 'gross', offenAdr: null, dVar: 'gross', dFrage: false, neuId: null,
+      modal: '', mTitel: '', mZust: 'JL', faqEdit: null, faqFrage: '', faqAntwort: '',
+      gespraeche: [
+        g({ id: 1, box: 'support', von: 'Martina K. (Elternteil)', adr: 'm•••@gmx.at', betreff: 'Welche Daten speichert ihr über meine Tochter?', kat: 'Datenschutz', prio: 'Hoch', status: 'Offen', warte: 31, zeit: 'Di 15.12. 09:02', text: 'Guten Tag, meine Tochter (13) möchte Prepped für die Schule nutzen. Welche Daten speichern Sie über sie, wer kann ihre Lernseiten sehen und wird mit den Daten eine KI trainiert? Muss ich als Mutter irgendwo zustimmen?' }),
+        g({ id: 2, box: 'schulen', von: 'Thomas R. (Lehrkraft)', adr: 't•••@bildung.gv.at', betreff: 'Wie lege ich eine Klasse an?', kat: 'Konto', prio: 'Mittel', status: 'Offen', zust: 'LK', warte: 5, zeit: 'heute 09:31', konto: K('#2231', 'Lehrkraft', '12.11.2026', 'heute 07:55'), text: 'Sehr geehrtes Team, ich unterrichte Biologie an einer AHS in Graz und würde gern meine 6B (24 Schüler:innen) anlegen. Ich finde aber nur „Zusammen lernen“. Gibt es eine Klassenfunktion – und sehe ich dann, was die Kinder lernen?' }),
+        g({ id: 3, box: 'support', von: 'Lea (Schüler:in)', adr: 'l•••@gmail.com', betreff: 'Passwort vergessen, Reset-Mail kommt nicht', kat: 'Konto', prio: 'Mittel', status: 'Offen', zust: 'LK', warte: 2, zeit: 'heute 12:20', konto: K('#1234', 'Schüler:in', '3.10.2026', 'gestern 21:40'), text: 'Hallo, ich komm nicht mehr in mein Konto, hab mein Passwort vergessen und die Mail zum Zurücksetzen kommt nicht an. Morgen ist Mathe-Schularbeit!!', extra: [{ art: 'notiz', wer: 'Lena', zeit: 'heute 12:41', text: 'Mail-Log geprüft: Reset-Mail wurde um 12:18 zugestellt, liegt vermutlich im Spam.' }] }),
+        g({ id: 4, box: 'schulen', von: 'Mag. Eva S. (Direktion BRG Wien 19)', adr: 'e•••@brg19.at', betreff: 'Schulzugang für drei 7. Klassen', kat: 'Schulzugang', prio: 'Hoch', status: 'Offen', warte: 6, zeit: 'heute 08:14', text: 'Guten Morgen, wir würden Prepped gerne ab dem Sommersemester in drei 7. Klassen testen. Was kostet ein Schulzugang, wie läuft die Anmeldung der Schüler:innen und gibt es einen Auftragsverarbeitungsvertrag?' }),
+        g({ id: 5, box: 'presse', von: 'Katharina P. (Der Standard)', adr: 'k•••@derstandard.at', betreff: 'Anfrage: KI-Lernhilfen an Schulen', kat: 'Presse', prio: 'Hoch', status: 'Offen', zust: 'AH', warte: 3, zeit: 'heute 11:05', text: 'Hallo Herr Hoebe, ich schreibe für den Standard über KI-Lernhilfen an österreichischen Schulen. Hätten Sie diese Woche 20 Minuten für ein Telefonat? Redaktionsschluss ist Freitag.' }),
+        g({ id: 6, box: 'support', quelle: 'Fehler melden', von: 'Jakob (Schüler:in)', adr: 'über Prepped-Formular', betreff: 'PDF-Upload bricht ab', kat: 'Bug', prio: 'Hoch', status: 'Offen', zust: 'JL', warte: 30, zeit: 'Di 15.12. 08:40', konto: K('#1877', 'Schüler:in', '2.9.2026', 'heute 10:12'), chips: [{ nr: 'PRE-138', art: 'Bug' }], text: 'Wenn ich mein Geschichte-Skript (34 MB) hochlade, bleibt der Balken bei 80 % stehen und dann kommt „Upload fehlgeschlagen“. Hab es 3× probiert.\n— Gerät: Chrome 131 · Windows · Seite /upload', extra: [{ art: 'notiz', wer: 'Jonas', zeit: 'Di 15.12. 14:02', text: 'Gleicher Fehler wie PRE-138 (> 20 MB). Fix kommt voraussichtlich morgen, dann melde ich mich.' }] }),
+        g({ id: 7, box: 'support', quelle: 'In-App-Feedback', von: 'Sophie (Schüler:in)', adr: 'über Feedback-Knopf', betreff: 'Dark Mode in Lernseiten', kat: 'Feature-Wunsch', prio: 'Niedrig', status: 'Offen', warte: 20, zeit: 'Di 15.12. 18:47', konto: K('#2045', 'Schüler:in', '20.10.2026', 'heute 06:58'), text: 'Könnt ihr bitte einen Dark Mode für die Lernseiten machen? Ich lerne oft abends und das Weiß ist voll grell.' }),
+        g({ id: 8, box: 'support', von: 'Andreas W. (Elternteil)', adr: 'a•••@aon.at', betreff: 'Was kostet Plus ab September?', kat: 'Rechnung', prio: 'Niedrig', status: 'Wartet auf Antwort', zust: 'LK', warte: 0, zeit: 'Mo 14.12. 19:10', text: 'Wir überlegen, ob sich Plus für unseren Sohn lohnt. Ab wann muss man zahlen und kann man monatlich kündigen?', extra: [{ art: 'aus', wer: 'Lena', zeit: 'Di 15.12. 10:03', text: 'Hallo Herr W., Prepped ist bis 31.8.2027 komplett gratis. Danach kostet Plus 6,99 € im Monat und ist monatlich kündbar. Wir informieren rechtzeitig per Mail – ohne automatische Umstellung.' }] }),
+        g({ id: 9, box: 'support', von: 'SEO Ranking Pro', adr: 'info@seo-ranking-pro.biz', betreff: 'Platz 1 bei Google – garantiert!', kat: 'Spam', prio: 'Niedrig', status: 'Offen', warte: 9, zeit: 'heute 05:12', text: 'Sehr geehrter Webmaster, wir bringen prepped.at in 30 Tagen auf Platz 1. Jetzt Angebot anfordern!' }),
+        g({ id: 10, box: 'schulen', von: 'DI Martin H. (HTL Mödling)', adr: 'm•••@htl.moedling.at', betreff: 'Interesse: Pilot Elektrotechnik', kat: 'Schulzugang', prio: 'Mittel', status: 'Wartet auf Antwort', zust: 'AH', warte: 0, zeit: 'Fr 11.12. 13:30', text: 'Gibt es Prepped auch für HTL-Fächer wie Elektrotechnik? Wir hätten Interesse an einem Pilot im 3. Jahrgang.', extra: [{ art: 'aus', wer: 'Alex', zeit: 'Mo 14.12. 09:12', text: 'Danke für Ihr Interesse! HTL-Fächer bauen wir gerade aus. Passt Ihnen ein kurzer Call in der Woche vom 11. Jänner?' }] }),
+        g({ id: 11, box: 'presse', von: 'Redaktion Bildungsfunk (Podcast)', adr: 'r•••@bildungsfunk.at', betreff: 'Gast für Folge im Jänner?', kat: 'Presse', prio: 'Mittel', status: 'Erledigt', zust: 'AH', warte: 0, zeit: 'Mi 9.12. 16:00', text: 'Wir würden Sie gern zu „Lernen mit KI“ einladen. Aufnahme wäre am 14. Jänner in Wien.' }),
+        g({ id: 12, box: 'alex', von: 'aws Förderservice', adr: 'f•••@aws.at', betreff: 'Rückfrage zu Ihrem Preseed-Antrag', kat: 'Förderung', prio: 'Hoch', status: 'Offen', zust: 'AH', warte: 22, zeit: 'Di 15.12. 16:20', chips: [{ nr: 'PRE-117', art: 'Aufgabe' }], text: 'Sehr geehrter Herr Hoebe, bitte ergänzen Sie bis 18.12. den Finanzplan 2027 sowie eine kurze Beschreibung des Datenschutzkonzepts für minderjährige Nutzer:innen.' }),
+        g({ id: 13, box: 'support', quelle: 'In-App-Feedback', von: 'Elif (Schüler:in)', adr: 'über Feedback-Knopf', betreff: 'Lernseite zur Vergessenskurve hat geholfen', kat: 'Feedback', prio: 'Niedrig', status: 'Erledigt', zust: 'LK', warte: 0, zeit: 'heute 07:30', konto: K('#2390', 'Schüler:in', '1.12.2026', 'heute 07:29'), text: 'Hab mit der Lernseite für Bio gelernt und eine 2 geschrieben. Danke!!' }),
+        g({ id: 14, box: 'support', von: 'Noah (Schüler:in)', adr: 'n•••@gmx.at', betreff: 'Bitte mein Konto löschen', kat: 'Datenschutz', prio: 'Mittel', status: 'Wartet auf Antwort', zust: 'LK', warte: 0, zeit: 'Mo 14.12. 20:15', konto: K('#2610', 'Schüler:in', '28.11.2026', 'Mo 14.12.'), text: 'Hallo, ich brauche Prepped nicht mehr, könnt ihr mein Konto löschen?', extra: [{ art: 'aus', wer: 'Lena', zeit: 'Di 15.12. 09:40', text: 'Hallo Noah, du kannst dein Konto unter Einstellungen › Konto löschen selbst löschen. Soll ich das für dich machen? Dann antworte bitte kurz mit „Ja, löschen“ von dieser Adresse.' }] }),
+        g({ id: 15, box: 'support', quelle: 'Fehler melden', von: 'Max (Schüler:in)', adr: 'über Prepped-Formular', betreff: 'KI-Tutor antwortet auf Englisch', kat: 'Bug', prio: 'Mittel', status: 'Erledigt', zust: 'JL', warte: 0, zeit: 'Mo 14.12. 15:02', konto: K('#1502', 'Schüler:in', '15.9.2026', 'gestern 17:20'), text: 'Der Tutor hat plötzlich nur mehr englisch geantwortet, obwohl ich deutsch schreibe.' }),
+      ],
+      faq: [
+        { id: 1, frage: 'Ist Prepped kostenlos?', antwort: 'Ja. In der Startphase bis 31.8.2027 ist alles gratis. Danach gibt es Plus um 6,99 € im Monat, monatlich kündbar.', sichtbar: true, aufrufe: 412 },
+        { id: 2, frage: 'Wer sieht meine Lernseiten und Chats?', antwort: 'Nur du. Das Prepped-Team sieht deine Lernseiten, Tutor-Chats und Uploads nicht.', sichtbar: true, aufrufe: 287 },
+        { id: 3, frage: 'Ich habe mein Passwort vergessen.', antwort: 'Auf prepped.at/login „Passwort vergessen“ wählen. Der Link in der Mail gilt 30 Minuten. Schau auch im Spam-Ordner.', sichtbar: true, aufrufe: 198 },
+        { id: 4, frage: 'Kann meine Schule Prepped nutzen?', antwort: 'Ja. Schreib an schulen@prepped.at – wir schicken Infos zum Schulzugang und zum Auftragsverarbeitungsvertrag.', sichtbar: true, aufrufe: 64 },
+        { id: 5, frage: 'Wird mit meinen Daten eine KI trainiert?', antwort: 'Nein. Deine Inhalte werden nicht zum Training von KI-Modellen verwendet.', sichtbar: false, aufrufe: 0 },
+      ],
+    };
+  }
+  prof() {
+    return {
+      AH: { name: 'Alexander Höbe', kurz: 'Alex', rolle: 'Gründer von Prepped', tel: '+43 660 4888425', lokal: 'alex', priv: 'alex@prepped.at' },
+      MB: { name: 'Mia Berger', kurz: 'Mia', rolle: 'Social Media & Content', tel: '', lokal: 'mia', priv: 'mia@prepped.at' },
+      JL: { name: 'Jonas Leitner', kurz: 'Jonas', rolle: 'Entwicklung', tel: '', lokal: 'jonas', priv: 'jonas@prepped.at' },
+      LK: { name: 'Lena Kraus', kurz: 'Lena', rolle: 'Support', tel: '', lokal: 'lena', priv: 'lena@prepped.at' },
+      SW: { name: 'Sarah Wimmer', kurz: 'Sarah', rolle: 'Design', tel: '', lokal: 'sarah', priv: 'sarah.wimmer@studio-wimmer.at' },
+    };
+  }
+  sigAus(vorlage, p) {
+    if (vorlage === 'T') return { vorlage: 'T', name: 'Prepped-Team', rolle: 'Lernplattform für Schulen in Österreich', tel: '' };
+    const x = this.prof()[p] || this.prof().AH;
+    return { vorlage: 'P', name: x.name, rolle: x.rolle, tel: x.tel };
+  }
+  adr(id, lokal, art, pers, sig, belegt, quota, imap, status, extra) {
+    return { id, lokal, art, pers, sig, belegt, quota, imap, status, ziel: '', kopie: '', abw: false, abwText: 'Danke für deine Mail! Ich bin bis 7. Jänner nicht erreichbar. In dringenden Fällen: hello@prepped.at', log: [], ...extra };
+  }
+  wStart() { return { lokal: 'sarah', art: 'Persönlich', pers: 'SW', team: { AH: true }, ziel: 'alex', kopie: '', vorlage: 'P', name: '', rolle: '', tel: '', sigKey: '', fehler: '' }; }
+  zeige(msg) { this.setState({ toast: msg }); clearTimeout(this._tt); this._tt = setTimeout(() => this.setState({ toast: '' }), 3200); }
+  componentWillUnmount() { clearTimeout(this._tt); }
+  renderVals() {
+    const s = this.state;
+    const PR = this.prof();
+    const nm = (ids) => ids.map((i) => (PR[i] || { kurz: i }).kurz).join(', ');
+    const PF = { mail: 'M4.5 6.5h11v7h-11z M4.5 7l5.5 4 5.5-4', tel: 'M7 4.5h2l1 3-1.5 1a7 7 0 0 0 3 3l1-1.5 3 1v2a1.5 1.5 0 0 1-1.5 1.5A10 10 0 0 1 5.5 6 1.5 1.5 0 0 1 7 4.5z', web: 'M10 4a6 6 0 1 0 0.01 0z M4 10h12 M10 4c-2.5 3-2.5 9 0 12 M10 4c2.5 3 2.5 9 0 12', info: 'M7.8 7.8a2.3 2.3 0 1 1 3.3 2.1c-.7.4-1.1.9-1.1 1.6 M10 14v.3', li: 'M6.5 9v5 M6.5 6.2v.3 M9.3 14V9 M9.3 11.2c0-1.4.9-2.2 2.1-2.2s2.1.8 2.1 2.2V14' };
+    const codes = (sig) => (sig ? (sig.vorlage === 'T' ? ['H1', 'H2'] : ['A1', 'C2']) : ['', '']);
+    const sigV = (lokal, sig, variante) => {
+      const p = sig.vorlage !== 'T'; const gross = variante !== 'klein'; const mail = (lokal || 'adresse') + '@prepped.at'; const tel = p ? sig.tel.trim() : '';
+      const z = (p ? [['mail', mail], tel && ['tel', tel], ['web', 'prepped.at', 1], ['li', 'Prepped auf LinkedIn']] : [['mail', mail], ['web', 'prepped.at', 1], ['info', 'Hilfe & Antworten'], ['li', 'Prepped auf LinkedIn']]).filter(Boolean);
+      const t = (p ? [tel && [tel], [mail], ['prepped.at', 1], ['LinkedIn']] : [[mail], ['prepped.at', 1], ['Hilfe & Antworten'], ['LinkedIn']]).filter(Boolean);
+      return { gross, klein: !gross, code: codes(sig)[gross ? 0 : 1], name: sig.name || 'Name', rolle: sig.rolle,
+        sub: p ? '· ' + (sig.rolle.replace(/ (von|bei) Prepped$/, '') || 'Team') + ', Prepped ·' : '·',
+        zeilen: z.map(([ic, text, b]) => ({ pfad: PF[ic], text, fett: b ? 700 : 400 })),
+        teile: t.map(([text, b], i) => ({ text, fett: b ? 700 : 400, trenner: i < t.length - 1 ? ' · ' : '' })) };
+    };
+    const formX = (sig, setSig, pers, vari, setVari) => ({
+      sig, rolleLabel: sig.vorlage === 'T' ? 'Zeile unter dem Namen' : 'Rolle', mitTel: sig.vorlage !== 'T',
+      vorlagen: [['P', 'Persönlich · A1 + C2', 'Name, Rolle, optional Handynummer'], ['T', 'Team · H1 + H2', 'Prepped-Team, ohne Handynummer']].map(([v, name, text]) => ({ name, text, an: sig.vorlage === v, rand: sig.vorlage === v ? 'var(--tx)' : 'var(--ln)', waehlen: () => setSig(this.sigAus(v, pers)) })),
+      varianten: [['gross', 'Neue Mail · ' + codes(sig)[0]], ['klein', 'Antwort · ' + codes(sig)[1]]].map(([v, name]) => ({ name, an: vari === v ? 'true' : 'false', bg: vari === v ? 'var(--so)' : 'var(--fl)', waehlen: () => setVari(v) })),
+      nameTippen: (e) => setSig({ name: e.target.value }), rolleTippen: (e) => setSig({ rolle: e.target.value }), telTippen: (e) => setSig({ tel: e.target.value }),
+    });
+    const punkt = { Aktiv: '#15803d', Eingerichtet: '#15803d', 'Einladung offen': '#b45309', Deaktiviert: 'var(--mu)' };
+    const gb = (x) => String(x).replace('.', ',');
+    const zielVon = (a) => (a.ziel.includes('@') ? a.ziel : a.ziel + '@prepped.at');
+    const zugriff = (a) => (a.art === 'Weiterleitung' ? nm(a.pers) + ' (über ' + zielVon(a) + ')' : nm(a.pers));
+    const adressen = s.adressen.map((a) => ({
+      mail: a.lokal + '@prepped.at', art: a.art === 'Weiterleitung' ? 'Weiterleitung an ' + a.ziel + '@' : a.art, zugriff: zugriff(a),
+      sigCode: a.sig ? codes(a.sig).join(' + ') : '–', speicher: a.quota ? gb(a.belegt) + ' von ' + a.quota + ' GB' : '–', balken: a.quota ? Math.max(2, Math.round((a.belegt / a.quota) * 100)) + '%' : '0%',
+      imap: a.imap, status: a.status, punkt: punkt[a.status], bg: a.id === s.offenAdr ? 'var(--so)' : 'transparent', marke: a.id === s.neuId ? '#c6f432' : 'transparent',
+      oeffnen: () => this.setState({ offenAdr: a.id, dVar: 'gross', dFrage: false }),
+    }));
+    const logA = (id, was, patch, extra) => { const e = { wann: 'jetzt', wer: 'Alex', was }; const a = this.state.adressen.find((y) => y.id === id); this.setState({ adressen: this.state.adressen.map((y) => (y.id === id ? { ...y, ...patch, log: [e, ...y.log] } : y)), adrLog: [{ ...e, was: a.lokal + '@: ' + was }, ...this.state.adrLog], ...extra }); };
+    const updA = (id, patch) => this.setState({ adressen: this.state.adressen.map((y) => (y.id === id ? { ...y, ...patch } : y)) });
+    // Assistent
+    const w = s.w; const wIstW = w.art === 'Weiterleitung';
+    const setW = (patch) => this.setState({ w: { ...this.state.w, ...patch, fehler: '' } });
+    const wPers = w.art === 'Persönlich' ? [w.pers] : w.art === 'Team-Postfach' ? Object.keys(PR).filter((k) => w.team[k]) : ((this.state.adressen.find((y) => y.lokal === w.ziel) || { pers: ['AH'] }).pers);
+    const wSig = { vorlage: w.vorlage, name: w.name, rolle: w.rolle, tel: w.tel };
+    const wMail = (w.lokal.trim().toLowerCase() || '…') + '@prepped.at';
+    const wCodes = codes(wSig).join(' + ');
+    const empf = w.art === 'Persönlich' ? (PR[w.pers] || {}).priv : wPers.map((k) => PR[k].priv).join(', ');
+    const wPlanRoh = [
+      [wIstW ? 'Weiterleitung in Stalwart anlegen' : 'Postfach in Stalwart anlegen', wIstW ? 'Alias ' + wMail + ' → ' + w.ziel + '@prepped.at auf mail.prepped.at' : (w.art === 'Team-Postfach' ? 'Team-Postfach, 10 GB' : 'Postfach, 5 GB') + ' auf mail.prepped.at, IMAP für Spark, Apple Mail und HQ', 1],
+      ['Absender bei Brevo eintragen', wMail + ' als Absender. prepped.at ist schon verifiziert (SPF, DKIM, DMARC), kein DNS-Schritt nötig.', !wIstW],
+      ['Signatur im HQ-Postfach hinterlegt', wCodes + ' · wird beim Senden aus dem HQ automatisch angehängt', !wIstW],
+      ['Einrichtungs-Mail an ' + nm(wPers), 'Passwort-Link (24 h gültig) und Anleitung an ' + empf, !wIstW],
+      ['iPhone/Mac-Profil zum Antippen', 'Hängt an der Einrichtungs-Mail und richtet Apple Mail automatisch ein (IMAP + Versand)', !wIstW],
+      ['Spark-Anleitung mit Signatur zum Kopieren', wCodes + ' als HTML, Schritte für Mac und iPhone', !wIstW],
+      ['Eintrag in Team & Zugänge', 'Bei ' + nm(wPers) + ' unter Zugänge: ' + wMail, 1],
+      ['Protokoll', 'Wer, wann, was: im Protokoll dieser Seite und in Team & Zugänge', 1],
+    ];
+    const wPlan = wPlanRoh.map(([titel, text, an]) => ({ titel, text: an ? text : 'entfällt bei Weiterleitung', zeichen: an ? '✓' : '–', bg: an ? 'var(--tx)' : 'var(--so)', fg: an ? 'var(--bg)' : 'var(--mu)', tfg: an ? 'var(--tx)' : 'var(--mu)' }));
+    const wFuelle = (x) => { const v = x.art === 'Team-Postfach' ? 'T' : 'P'; const p = x.art === 'Persönlich' ? x.pers : (Object.keys(PR).find((k) => x.team[k]) || 'AH'); return { ...this.sigAus(v, p), sigKey: x.art + x.pers + JSON.stringify(x.team) }; };
+    const anlegen = () => {
+      const x = this.state.w; const lokal = x.lokal.trim().toLowerCase(); const id = Math.max(...this.state.adressen.map((y) => y.id)) + 1;
+      const sig = wIstW ? null : { vorlage: x.vorlage, name: x.name.trim(), rolle: x.rolle.trim(), tel: x.vorlage === 'T' ? '' : x.tel.trim() };
+      const erledigt = wPlanRoh.filter((r) => r[2]).map((r) => r[0]);
+      const row = this.adr(id, lokal, x.art, wPers, sig, 0, wIstW ? 0 : x.art === 'Team-Postfach' ? 10 : 5, wIstW ? '–' : 'HQ', 'Eingerichtet', { ziel: wIstW ? x.ziel : '', kopie: x.kopie.trim(), log: [{ wann: 'jetzt', wer: 'System', was: erledigt.join(' · ') }, { wann: 'jetzt', wer: 'Alex', was: 'Adresse angelegt' }] });
+      this.setState({ adressen: [...this.state.adressen, row], wiz: 0, neuId: id, mailsHeute: this.state.mailsHeute + (wIstW ? 0 : wPers.length),
+        adrLog: [{ wann: 'jetzt', wer: 'System', was: lokal + '@: ' + erledigt.slice(0, 6).join(' · ') }, { wann: 'jetzt', wer: 'Alex', was: lokal + '@prepped.at angelegt (' + x.art + ')' }, ...this.state.adrLog] });
+      this.zeige(lokal + '@prepped.at eingerichtet · ' + (wIstW ? 'leitet an ' + x.ziel + '@ weiter' : 'Einrichtungs-Mail an ' + nm(wPers) + ' ist unterwegs'));
+    };
+    const wWeiter = () => {
+      const x = this.state.w;
+      if (s.wiz === 1) {
+        const lokal = x.lokal.trim().toLowerCase();
+        const fehler = !/^[a-z0-9][a-z0-9.-]*$/.test(lokal) ? 'Adresse: nur Kleinbuchstaben, Ziffern, Punkt oder Bindestrich.'
+          : this.state.adressen.some((y) => y.lokal === lokal) ? lokal + '@prepped.at gibt es schon.'
+          : x.art === 'Team-Postfach' && !Object.values(x.team).some(Boolean) ? 'Mindestens eine Person auswählen.'
+          : wIstW && x.ziel === lokal ? 'Eine Adresse kann nicht an sich selbst weiterleiten.' : '';
+        if (fehler) return this.setState({ w: { ...x, fehler } });
+        const neu = { ...x, lokal };
+        return this.setState({ wiz: 2, w: wFuelle(neu).sigKey === x.sigKey ? neu : { ...neu, ...wFuelle(neu) } });
+      }
+      if (s.wiz === 2) { if (!wIstW && !x.name.trim()) return this.setState({ w: { ...x, fehler: 'Bitte einen Namen für die Signatur angeben.' } }); return this.setState({ wiz: 3 }); }
+      anlegen();
+    };
+    const wForm = formX(wSig, (p) => setW(p), wPers[0], s.wVar, (v) => this.setState({ wVar: v }));
+    // Detail
+    const dr = s.adressen.find((y) => y.id === s.offenAdr);
+    const dx = dr || this.adr(0, '', 'Persönlich', ['AH'], null, 0, 0, '', 'Aktiv');
+    const dIstW = dx.art === 'Weiterleitung';
+    const dSig = dx.sig || this.sigAus('P', 'AH');
+    const setD = (p) => updA(dx.id, { sig: { ...dx.sig, ...p } });
+    const da = { mail: dx.lokal + '@prepped.at', info: [dx.art, 'Zugriff: ' + zugriff(dx), dx.status, dIstW ? '' : 'IMAP: ' + dx.imap].filter(Boolean).join(' · '),
+      istWeiter: dIstW, hatPostfach: !dIstW, zielMail: dIstW ? zielVon(dx) : '', kopie: dx.kopie, abw: dx.abw, abwWort: dx.abw ? 'an' : 'aus', abwText: dx.abwText,
+      quota: String(dx.quota), speicher: gb(dx.belegt) + ' von ' + dx.quota + ' GB', hatSig: !!dx.sig, keineSig: !dx.sig, sigCode: codes(dx.sig).join(' + '),
+      deaktText: dIstW ? 'Weiterleitung deaktivieren' : 'Postfach deaktivieren', inaktiv: dx.status === 'Deaktiviert', log: dx.log,
+      deaktFrage: dIstW ? dx.lokal + '@prepped.at deaktivieren? Neue Mails werden nicht mehr weitergeleitet.' : dx.lokal + '@prepped.at deaktivieren? Neue Mails werden abgewiesen, IMAP und Versand gesperrt. Gespeicherte Mails bleiben 30 Tage erhalten.' };
+    const dForm = formX(dSig, setD, dx.pers[0], s.dVar, (v) => this.setState({ dVar: v }));
+    const T = { AH: ['Alex', '#c6f432'], MB: ['Mia', '#fde68a'], JL: ['Jonas', '#bfdbfe'], LK: ['Lena', '#fecaca'] };
+    const boxName = { support: 'support@', schulen: 'schulen@', presse: 'presse@', alex: 'alex@' };
+    const offen = (x) => x.status !== 'Erledigt';
+    const regeln = {
+      'b:support': ['support@', (x) => x.box === 'support' && offen(x)], 'b:schulen': ['schulen@', (x) => x.box === 'schulen' && offen(x)],
+      'b:presse': ['presse@', (x) => x.box === 'presse' && offen(x)], 'b:alex': ['alex@', (x) => x.box === 'alex' && offen(x)],
+      'v:mir': ['Mir zugewiesen', (x) => x.zust === 'AH' && offen(x)], 'v:nicht': ['Nicht zugewiesen', (x) => !x.zust && offen(x)],
+      'v:wartet': ['Wartet auf Antwort', (x) => x.status === 'Wartet auf Antwort'], 'v:erledigt': ['Erledigt', (x) => x.status === 'Erledigt'],
+      'q:feedback': ['In-App-Feedback', (x) => x.quelle === 'In-App-Feedback' && offen(x)], 'q:fehler': ['Fehler melden', (x) => x.quelle === 'Fehler melden' && offen(x)],
+    };
+    const G = s.gespraeche;
+    const knopf = (id, zahl, hinweis) => ({ name: regeln[id][0], zahl: zahl || '', hinweis: hinweis || '', an: s.ordner === id ? 'true' : 'false', bg: s.ordner === id ? 'var(--so)' : 'transparent', waehlen: () => this.setState({ ordner: id, auswahl: {} }) });
+    const nOffen = (f) => G.filter((x) => f(x) && x.status === 'Offen').length;
+    const faecher = ['b:support', 'b:schulen', 'b:presse', 'b:alex'].map((id) => knopf(id, nOffen(regeln[id][1]), id === 'b:alex' ? 'privat' : ''));
+    const ansichten = ['v:mir', 'v:nicht', 'v:wartet', 'v:erledigt'].map((id) => knopf(id, G.filter(regeln[id][1]).length));
+    const quellen = ['q:feedback', 'q:fehler'].map((id) => knopf(id, G.filter(regeln[id][1]).length));
+    const gruppen = [['b', 'Postfächer', faecher, 'offen'], ['v', 'Ansichten', ansichten, ''], ['q', 'Aus Prepped', quellen, '']].map(([k, name, punkte, art]) => {
+      const zu = !!s.zu[k] && !s.ordner.startsWith(k + ':');
+      return { name, punkte, auf: !zu, pfeil: zu ? '▸' : '▾', summe: zu ? punkte.reduce((a, o) => a + (+o.zahl || 0), 0) || '' : art, umschalten: () => this.setState({ zu: { ...this.state.zu, [k]: !zu } }) };
+    });
+    const q = s.suche.trim().toLowerCase();
+    const rang = { Offen: 0, 'Wartet auf Antwort': 1, Erledigt: 2 };
+    const gefiltert = G.filter(regeln[s.ordner][1])
+      .filter((x) => !s.fKat || x.kat === s.fKat).filter((x) => !s.fPrio || x.prio === s.fPrio)
+      .filter((x) => !q || (x.von + ' ' + x.betreff + ' ' + x.text).toLowerCase().includes(q))
+      .sort((a, b) => rang[a.status] - rang[b.status] || b.warte - a.warte);
+    const liste = gefiltert.map((x) => {
+      const t = T[x.zust]; const an = x.id === s.gewaehlt;
+      return { ...x, vorschau: x.text.slice(0, 120), hoch: x.prio === 'Hoch',
+        meta: [x.kat, x.status, boxName[x.box], x.quelle ? 'aus Prepped' : '', t ? t[0] : 'nicht zugewiesen'].filter(Boolean).join(' · '),
+        warte: x.status === 'Offen' ? x.warte + ' h' : '', warteFarbe: x.warte > 24 ? '#b91c1c' : 'var(--mu)',
+        gewicht: x.status === 'Offen' ? 700 : 500, bg: an ? 'var(--so)' : 'transparent', marke: an ? '#c6f432' : 'transparent',
+        markiert: !!s.auswahl[x.id], markieren: () => this.setState({ auswahl: { ...this.state.auswahl, [x.id]: !this.state.auswahl[x.id] } }),
+        oeffnen: () => this.setState({ gewaehlt: x.id, entwurf: '', intern: false, menue: false }) };
+    });
+    const upd = (id, patch) => {
+      const alt = this.state.gespraeche.find((x) => x.id === id);
+      const plus = patch.status === 'Erledigt' && alt.status !== 'Erledigt' ? 1 : 0;
+      this.setState({ gespraeche: this.state.gespraeche.map((x) => (x.id === id ? { ...x, ...patch } : x)), heuteErledigt: this.state.heuteErledigt + plus });
+    };
+    const notiz = (x, text) => [...x.verlauf, { art: 'notiz', wer: 'Alex', zeit: 'jetzt', text }];
+    const sel = G.find((x) => x.id === s.gewaehlt);
+    const leer = { id: 0, betreff: '', box: 'support', adr: '', von: '', kat: 'Konto', prio: 'Mittel', status: 'Offen', zust: '', quelle: '', konto: null, chips: [], verlauf: [] };
+    const x = sel || leer;
+    const stil = { ein: ['var(--fl)', 'var(--tx)', 'var(--ln)', '0', 'schreibt', 'solid'], aus: ['var(--so)', 'var(--tx)', 'var(--so)', '32px', 'Antwort gesendet', 'solid'], notiz: ['var(--fl)', 'var(--tx)', '#b45309', '32px', 'Interne Notiz · nur Team', 'dashed'], sys: ['transparent', 'var(--mu)', 'var(--ln)', '32px', 'System', 'solid'] };
+    const frueher = G.filter((y) => y.von === x.von).length - 1;
+    const d = { ...x, meta: [boxName[x.box], x.adr, x.quelle ? 'aus Prepped · ' + x.quelle : '', x.box === 'alex' ? 'privat · nur Alex' : ''].filter(Boolean).join(' · '), hatChips: x.chips.length > 0, hatKonto: !!x.konto, keinKonto: !x.konto,
+      konto: x.konto || { nr: '', rolle: '', seit: '', plan: '', aktiv: '' }, frueher: frueher > 0 ? frueher + ' frühere Gespräche' : 'erstes Gespräch',
+      verlauf: x.verlauf.map((m) => { const st = stil[m.art]; return { ...m, bg: st[0], fg: st[1], rand: st[2], einzug: st[3], label: st[4], linie: st[5] }; }) };
+    const vorlagen = {
+      'Passwort zurücksetzen': 'Hallo,\n\nauf prepped.at/login auf „Passwort vergessen“ tippen, deine E-Mail-Adresse eingeben und dem Link in der Mail folgen. Der Link gilt 30 Minuten. Wenn keine Mail kommt, schau bitte im Spam-Ordner nach.\n\nLiebe Grüße\ndein Prepped-Team',
+      'Schulzugang Infos': 'Guten Tag,\n\ndanke für Ihr Interesse! Ein Schulzugang ist in der Startphase bis 31.8.2027 kostenlos. Schüler:innen melden sich mit einem Klassen-Code an, Lehrkräfte sehen nur Teilnahme, nie private Lernseiten oder Chats. Den Auftragsverarbeitungsvertrag senden wir Ihnen gern zu. Passt ein kurzer Call diese oder nächste Woche?\n\nFreundliche Grüße\nAlex Hoebe, Prepped',
+      'Datenschutz Eltern': 'Guten Tag,\n\nwir speichern nur, was für Prepped nötig ist: E-Mail-Adresse, Schulstufe und die Lernseiten Ihres Kindes. Lernseiten, Tutor-Chats und Uploads sieht nur Ihr Kind – auch unser Team nicht. Mit den Inhalten wird keine KI trainiert. Unter 14 Jahren gibt es keine Nutzungsanalyse. Alle Details: prepped.at/datenschutz\n\nFreundliche Grüße\ndein Prepped-Team',
+      'Danke für Feedback': 'Hallo,\n\ndanke dir für dein Feedback! Wir haben es an unser Produkt-Team weitergegeben und melden uns, sobald sich etwas tut.\n\nLiebe Grüße\ndein Prepped-Team',
+    };
+    const senden = () => {
+      const t = this.state.entwurf.trim(); if (!sel || !t) return;
+      const m = { art: this.state.intern ? 'notiz' : 'aus', wer: 'Alex', zeit: 'jetzt', text: t };
+      const patch = this.state.intern ? { verlauf: [...sel.verlauf, m] } : { verlauf: [...sel.verlauf, m], status: 'Wartet auf Antwort', warte: 0 };
+      upd(sel.id, patch); this.setState({ entwurf: '', mailsHeute: this.state.mailsHeute + (this.state.intern ? 0 : 1) });
+    };
+    const modalAuf = (art) => () => this.setState({ menue: false, modal: art, mTitel: (art === 'Bug' ? 'Bug: ' : art === 'Produktidee' ? 'Idee: ' : '') + x.betreff, mZust: art === 'Bug' ? 'JL' : art === 'Produktidee' ? 'AH' : 'LK' });
+    const offenZahl = G.filter((y) => y.status === 'Offen').length;
+    const wartend = G.filter((y) => y.status === 'Offen').sort((a, b) => b.warte - a.warte)[0];
+    const fe = s.faq.find((f) => f.id === s.faqEdit);
+    const sla = G.filter((y) => y.status === 'Offen' && y.warte > 24).length;
+    const nFilter = (s.fKat ? 1 : 0) + (s.fPrio ? 1 : 0);
+    const faqNeu = () => { const id = Math.max(...this.state.faq.map((f) => f.id)) + 1; this.setState({ faq: [{ id, frage: '', antwort: '', sichtbar: false, aufrufe: 0 }, ...this.state.faq], faqEdit: id, faqFrage: '', faqAntwort: '' }); };
+    const naechstesOffen = () => { if (wartend) this.setState({ gewaehlt: wartend.id, ordner: { support: 'b:support', schulen: 'b:schulen', presse: 'b:presse', alex: 'b:alex' }[wartend.box], suche: '', fKat: '', fPrio: '', entwurf: '', intern: false }); };
+    return {
+      wurzel: s.dunkel ? 'hq dk' : 'hq',
+      dunkelText: s.dunkel ? 'Hell' : 'Dunkel', dunkelUm: () => this.setState({ dunkel: !s.dunkel }),
+      tabs: [['inbox', 'Posteingang'], ['faq', 'FAQ verwalten'], ['adr', 'Adressen & Signaturen']].map(([id, name]) => ({ name, aktiv: s.tab === id ? 'true' : 'false', linie: s.tab === id ? 'var(--tx)' : 'transparent', fg: s.tab === id ? 'var(--tx)' : 'var(--mu)', waehlen: () => this.setState({ tab: id }) })),
+      hauptText: s.tab === 'faq' ? '+ FAQ-Eintrag' : s.tab === 'adr' ? 'Neue Adresse' : 'Ältestes offenes öffnen', hauptAktion: s.tab === 'faq' ? faqNeu : s.tab === 'adr' ? () => this.setState({ wiz: 1, w: this.wStart(), wVar: 'gross' }) : naechstesOffen, naechstesOffen,
+      istInbox: s.tab === 'inbox', istFaq: s.tab === 'faq',
+      kennzeile: [
+        { text: offenZahl + ' offen' },
+        { text: sla + ' über 24 h', farbe: sla ? '#b91c1c' : '', gewicht: sla ? 600 : '' },
+        { text: 'älteste wartet ' + (wartend ? wartend.warte + ' h' : '–') },
+        { text: 'Ø erste Antwort 3,2 h (Ziel < 8 h)' },
+        { text: 'heute ' + s.heuteErledigt + ' erledigt (Lena 4 · Alex ' + (s.heuteErledigt - 4) + ')' },
+      ].map((k, i, a) => ({ text: k.text, farbe: k.farbe || 'var(--mu)', gewicht: k.gewicht || 400, trenner: i < a.length - 1 ? ' · ' : '' })),
+      gruppen, ordnerName: regeln[s.ordner][0],
+      suche: s.suche, sucheTippen: (e) => this.setState({ suche: e.target.value }),
+      filterAuf: s.filterAuf, filterUm: () => this.setState({ filterAuf: !s.filterAuf }), filterText: nFilter ? 'Filter (' + nFilter + ')' : 'Filter',
+      filterReset: () => this.setState({ fKat: '', fPrio: '' }), allesZeigen: () => this.setState({ fKat: '', fPrio: '', suche: '' }),
+      personOffen: s.person && !!sel, personAuf: () => this.setState({ person: true, menue: false }), personZu: () => this.setState({ person: false }),
+      menue: s.menue, menueUm: () => this.setState({ menue: !s.menue }),
+      fKat: s.fKat, fKatAendern: (e) => this.setState({ fKat: e.target.value }), fPrio: s.fPrio, fPrioAendern: (e) => this.setState({ fPrio: e.target.value }),
+      liste, listeLeer: liste.length === 0,
+      auswahlZahl: Object.values(s.auswahl).filter(Boolean).length, hatAuswahl: Object.values(s.auswahl).some(Boolean),
+      sammelZuweisen: (e) => { const z = e.target.value; if (!z) return; this.setState({ gespraeche: this.state.gespraeche.map((y) => (this.state.auswahl[y.id] ? { ...y, zust: z } : y)), auswahl: {} }); },
+      sammelErledigt: () => { const n = this.state.gespraeche.filter((y) => this.state.auswahl[y.id] && y.status !== 'Erledigt').length; this.setState({ gespraeche: this.state.gespraeche.map((y) => (this.state.auswahl[y.id] ? { ...y, status: 'Erledigt' } : y)), auswahl: {}, heuteErledigt: this.state.heuteErledigt + n }); },
+      auswahlLeeren: () => this.setState({ auswahl: {} }),
+      hatGewaehlt: !!sel, keinGewaehlt: !sel, d,
+      zustAendern: (e) => upd(x.id, { zust: e.target.value }), statusAendern: (e) => upd(x.id, { status: e.target.value }),
+      prioAendern: (e) => upd(x.id, { prio: e.target.value }), katAendern: (e) => upd(x.id, { kat: e.target.value }),
+      alsBug: modalAuf('Bug'), alsAufgabe: modalAuf('Aufgabe'), alsIdee: modalAuf('Produktidee'),
+      eskFarbe: s.dunkel ? '#fecaca' : '#b91c1c',
+      eskalieren: () => { this.setState({ menue: false }); if (sel) upd(sel.id, { zust: 'AH', prio: 'Hoch', verlauf: notiz(sel, 'An Alex eskaliert. Priorität auf Hoch gesetzt.') }); },
+      vorlageEinfuegen: (e) => { const v = vorlagen[e.target.value]; if (v) this.setState({ entwurf: (this.state.entwurf ? this.state.entwurf + '\n\n' : '') + v }); },
+      intern: s.intern, internUm: () => this.setState({ intern: !s.intern }),
+      feldRand: s.intern ? '#b45309' : 'var(--ln)', feldLinie: s.intern ? 'dashed' : 'solid',
+      antwortLabel: s.intern ? 'Interne Notiz' : 'Antwort an ' + x.von,
+      sendeHinweis: s.intern ? 'Nur das Team sieht diese Notiz.' : 'Signatur ' + (x.box === 'alex' ? 'C2' : 'H2') + ' wird automatisch angehängt · danach Status „Wartet auf Antwort“.',
+      sendenText: s.intern ? 'Notiz speichern' : 'Senden', senden,
+      entwurf: s.entwurf, entwurfTippen: (e) => this.setState({ entwurf: e.target.value }),
+      modalOffen: !!s.modal, modalTitel: s.modal === 'Bug' ? 'Bug anlegen' : s.modal === 'Produktidee' ? 'Produktidee anlegen' : 'Aufgabe anlegen',
+      modalKnopf: 'PRE-' + s.naechste + ' anlegen', modalZu: () => this.setState({ modal: '' }), stopp: (e) => e.stopPropagation(),
+      mTitel: s.mTitel, mTitelTippen: (e) => this.setState({ mTitel: e.target.value }), mZust: s.mZust, mZustAendern: (e) => this.setState({ mZust: e.target.value }),
+      modalAnlegen: () => {
+        if (!sel || !this.state.mTitel.trim()) return;
+        const nr = 'PRE-' + this.state.naechste; const art = this.state.modal;
+        const nachher = { ...sel, chips: [...sel.chips, { nr, art }], verlauf: [...sel.verlauf, { art: 'sys', wer: 'Alex', zeit: 'jetzt', text: art + ' ' + nr + ' angelegt: „' + this.state.mTitel.trim() + '“ · zuständig ' + T[this.state.mZust][0] }] };
+        this.setState({ gespraeche: this.state.gespraeche.map((y) => (y.id === sel.id ? nachher : y)), naechste: this.state.naechste + 1, modal: '' });
+      },
+      faqStand: s.faq.filter((f) => f.sichtbar).length + ' von ' + s.faq.length + ' sichtbar',
+      faq: s.faq.map((f) => ({ ...f, lesen: f.id !== s.faqEdit, edit: f.id === s.faqEdit, info: (f.sichtbar ? 'öffentlich' : 'Entwurf, nicht sichtbar') + ' · ' + f.aufrufe + ' Aufrufe im Dezember',
+        sichtbarUm: () => this.setState({ faq: this.state.faq.map((y) => (y.id === f.id ? { ...y, sichtbar: !y.sichtbar } : y)) }),
+        bearbeiten: () => this.setState({ faqEdit: f.id, faqFrage: f.frage, faqAntwort: f.antwort }) })),
+      faqFrage: s.faqFrage, faqFrageTippen: (e) => this.setState({ faqFrage: e.target.value }),
+      faqAntwort: s.faqAntwort, faqAntwortTippen: (e) => this.setState({ faqAntwort: e.target.value }),
+      faqAbbrechen: () => this.setState({ faqEdit: null, faq: this.state.faq.filter((f) => f.frage || f.antwort) }),
+      faqSpeichern: () => { if (!fe || !this.state.faqFrage.trim()) return; this.setState({ faq: this.state.faq.map((f) => (f.id === fe.id ? { ...f, frage: this.state.faqFrage.trim(), antwort: this.state.faqAntwort.trim() } : f)), faqEdit: null }); },
+      faqNeu,
+      istAdr: s.tab === 'adr', adressen, adrZahl: s.adressen.filter((a) => a.status !== 'Deaktiviert').length + ' aktiv', adrLog: s.adrLog.slice(0, 8),
+      mailsZeile: 'heute ' + s.mailsHeute + ' von 300 Mails',
+      toastDa: !!s.toast, toast: s.toast,
+      wizOffen: s.wiz > 0, wiz1: s.wiz === 1, wiz2: s.wiz === 2, wiz3: s.wiz === 3, w, wHatFehler: !!w.fehler, wMail,
+      wizZu: () => this.setState({ wiz: 0 }),
+      wizSchritte: ['1 Adresse', '2 Signatur', '3 Anlegen'].map((name, i) => ({ name, aktuell: s.wiz === i + 1 ? 'step' : 'false', linie: s.wiz === i + 1 ? 'var(--tx)' : 'transparent', fg: s.wiz >= i + 1 ? 'var(--tx)' : 'var(--mu)' })),
+      wLokalTippen: (e) => setW({ lokal: e.target.value }),
+      wArten: [['Persönlich', 'Eine Person, Signatur A1 + C2'], ['Team-Postfach', 'Mehrere Personen teilen ein Postfach, Signatur H1 + H2 ohne Handynummer'], ['Weiterleitung', 'Kein eigenes Postfach, Mails landen bei einer anderen Adresse']].map(([name, text]) => ({ name, text, an: w.art === name, rand: w.art === name ? 'var(--tx)' : 'var(--ln)', waehlen: () => setW({ art: name }) })),
+      wIstPers: w.art === 'Persönlich', wIstTeam: w.art === 'Team-Postfach', wIstWeiter: wIstW, wNichtWeiter: !wIstW,
+      wPersAendern: (e) => { const v = e.target.value; const alt = this.state.w; setW({ pers: v, ...(!alt.lokal || alt.lokal === (PR[alt.pers] || {}).lokal ? { lokal: PR[v].lokal } : {}) }); },
+      wTeamListe: Object.keys(PR).map((k) => ({ name: PR[k].name, an: !!w.team[k], um: () => setW({ team: { ...this.state.w.team, [k]: !this.state.w.team[k] } }) })),
+      wZielAendern: (e) => setW({ ziel: e.target.value }), wKopieTippen: (e) => setW({ kopie: e.target.value }),
+      wQuelle: w.vorlage === 'T' ? 'Team-Vorlage: Prepped-Team, ohne Handynummer.' : 'Aus dem HQ-Profil von ' + (PR[wPers[0]] || PR.AH).name + ' übernommen: Name, Rolle' + ((PR[wPers[0]] || {}).tel ? ', Telefon' : '') + '.',
+      wAusProfil: () => setW(this.sigAus(this.state.w.vorlage, wPers[0])),
+      wForm, ws: sigV(w.lokal.trim().toLowerCase(), wSig, s.wVar),
+      wZusammen: [w.art, wIstW ? 'an ' + w.ziel + '@prepped.at' : 'Zugriff: ' + nm(wPers), wIstW ? '' : 'Signatur ' + wCodes, w.kopie.trim() ? 'Kopie an ' + w.kopie.trim() : ''].filter(Boolean).join(' · '),
+      wPlan, wWeiter, wWeiterText: s.wiz === 3 ? 'Anlegen' : 'Weiter',
+      wZurueck: () => (s.wiz <= 1 ? this.setState({ wiz: 0 }) : this.setState({ wiz: s.wiz - 1, w: { ...this.state.w, fehler: '' } })), wZurueckText: s.wiz <= 1 ? 'Abbrechen' : 'Zurück',
+      adrOffen: !!dr, adrZu: () => this.setState({ offenAdr: null, dFrage: false }), da, dForm, ds: sigV(dx.lokal, dSig, s.dVar),
+      dZielTippen: (e) => updA(dx.id, { ziel: e.target.value }), dKopieTippen: (e) => updA(dx.id, { kopie: e.target.value }),
+      dAbwUm: () => logA(dx.id, 'Abwesenheitsnotiz ' + (dx.abw ? 'aus' : 'an'), { abw: !dx.abw }),
+      dAbwTippen: (e) => updA(dx.id, { abwText: e.target.value }),
+      dQuota: (e) => logA(dx.id, 'Speicher auf ' + e.target.value + ' GB gesetzt', { quota: +e.target.value }),
+      dAusProfil: () => { logA(dx.id, 'Signatur ' + codes(dSig).join(' + ') + ' neu aus Profil erzeugt', { sig: this.sigAus(dSig.vorlage, dx.pers[0]) }); this.zeige('Signatur neu erzeugt · im HQ sofort aktiv, für Spark neue Einrichtungs-Mail senden'); },
+      dEinrichtung: () => { logA(dx.id, 'Einrichtungs-Mail erneut gesendet an ' + nm(dx.pers), {}, { mailsHeute: this.state.mailsHeute + 1 }); this.zeige('Einrichtungs-Mail an ' + nm(dx.pers) + ' gesendet: Passwort-Link, Geräte-Profil, Signatur ' + codes(dx.sig).join(' + ')); },
+      dPasswort: () => { logA(dx.id, 'Passwort zurückgesetzt, Link gesendet', {}, { mailsHeute: this.state.mailsHeute + 1 }); this.zeige('Link zum Zurücksetzen an ' + nm(dx.pers) + ' gesendet (24 h gültig). Spark und Apple Mail fragen danach neu.'); },
+      dKannDeakt: !!dr && dx.status !== 'Deaktiviert' && !s.dFrage, dFrage: !!dr && s.dFrage,
+      dFrageAuf: () => this.setState({ dFrage: true }), dFrageZu: () => this.setState({ dFrage: false }),
+      dDeaktivieren: () => { logA(dx.id, da.deaktText.replace('deaktivieren', 'deaktiviert'), { status: 'Deaktiviert' }, { dFrage: false }); this.zeige(dx.lokal + '@prepped.at deaktiviert'); },
+      dAktivieren: () => { logA(dx.id, 'Wieder aktiviert', { status: 'Aktiv' }); this.zeige(dx.lokal + '@prepped.at wieder aktiv'); },
+    };
+  }
+}
+</script>
+</body>
+</html>

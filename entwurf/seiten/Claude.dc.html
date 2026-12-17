@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Prepped HQ – KI verbinden</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.hq{--bg:#f2f2ec;--fl:#ffffff;--tx:#111111;--mu:#5c5c55;--ln:#dcdcd3;--so:#e9e9e1}
+.hq.dk{--bg:#0d0d0c;--fl:#171716;--tx:#f2f2ec;--mu:#a3a399;--ln:#2c2c29;--so:#232321}
+.kn{height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--ln);background:var(--fl);color:var(--tx);font:500 13px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.kn:hover{border-color:var(--mu)}
+.kn:disabled{opacity:.55;cursor:default}
+.kn.voll{background:#c6f432;border-color:#c6f432;color:#111}
+.zt{font:600 11px Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mu)}
+a{color:var(--tx)}a:hover{color:var(--mu)}
+.eing{height:32px;border:1px solid var(--ln);border-radius:6px;padding:0 10px;font:400 13px Inter,sans-serif;background:var(--fl);color:var(--tx);box-sizing:border-box}
+.sek{background:var(--fl);border:1px solid var(--ln);border-radius:8px;min-width:0}
+.kopf{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--ln)}
+.h2{margin:0;font:700 14px 'Inter Tight',sans-serif}
+.zl{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:9px 14px;min-height:40px;box-sizing:border-box;border-bottom:1px solid var(--ln)}
+.ne{font-size:12px;color:var(--mu)}
+.th{text-align:left;padding:8px 10px;border-bottom:1px solid var(--ln)}
+.td{padding:8px 10px;border-bottom:1px solid var(--ln)}
+.dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto;display:inline-block}
+.pkt{display:inline-flex;align-items:center;gap:6px}
+.cb{width:16px;height:16px;accent-color:#111;flex:0 0 auto}
+.av{width:24px;height:24px;border-radius:50%;color:#111;font:700 10px Inter,sans-serif;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+.mono{font:500 12px 'JetBrains Mono',monospace}
+.sp{display:flex;flex-direction:column;gap:3px}
+.seg{height:30px;padding:0 12px;border:0;border-radius:5px;font:600 13px Inter,sans-serif;cursor:pointer}
+.ov{position:fixed;inset:0;background:rgba(17,17,17,.35);z-index:40;display:flex;align-items:flex-start;justify-content:center;padding-top:8vh}
+</style>
+</helmet>
+<div class="{{wurzel}}" style="display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--bg); color: var(--tx); font-family: Inter, sans-serif; font-size: 13px">
+  <dc-import name="Nav" aktiv="claude" hint-size="232px,900px"></dc-import>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 24px; border-bottom: 1px solid var(--ln); background: var(--fl)">
+      <nav aria-label="Brotkrume" style="font-size: 13px; color: var(--mu)">HQ <span aria-hidden="true">/</span> <strong style="color: var(--tx); font-weight: 600">KI verbinden</strong></nav>
+      <div style="flex: 1"></div>
+      <button class="kn" onClick="{{dunkelUm}}" aria-label="Hell oder dunkel">{{dunkelText}}</button>
+      <button class="kn voll" onClick="{{kopieren}}">Connector-URL kopieren</button>
+    </header>
+
+    <div style="padding: 20px 24px 0; display: flex; flex-direction: column; gap: 4px">
+      <h1 style="margin: 0; font: 700 22px 'Inter Tight', sans-serif; letter-spacing: -0.01em">KI verbinden</h1>
+      <span>{{satz}}</span>
+    </div>
+    <div role="tablist" aria-label="Bereiche" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 12px 24px 0; border-bottom: 1px solid var(--ln)">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+        <button role="tab" aria-selected="{{t.aktiv}}" onClick="{{t.waehlen}}" style="height: 36px; padding: 0 12px; border: 0; border-bottom: 2px solid {{t.linie}}; background: transparent; cursor: pointer; font: 600 13px Inter, sans-serif; color: {{t.fg}}">{{t.name}}</button>
+      </sc-for>
+    </div>
+
+    <div style="padding: 16px 24px 40px; display: flex; flex-direction: column; gap: 16px; max-width: 1180px; box-sizing: border-box; width: 100%">
+
+      <sc-if value="{{istMein}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+          <div style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+            <section class="sek">
+              <div class="kopf">
+                <h2 class="h2" style="flex: 1">Meine Verbindungen</h2>
+                <span class="ne">{{verbZahlText}}</span>
+              </div>
+              <sc-for list="{{verbListe}}" as="v" hint-placeholder-count="2">
+                <div class="zl">
+                  <span class="pkt" style="flex: 1 1 300px; gap: 10px; min-width: 0"><span class="dot" style="background: {{v.punkt}}; border: 1px solid {{v.rand}}"></span><span class="sp"><span style="font-weight: 600">{{v.name}} <span class="ne" style="font-weight: 400">· {{v.status}}</span></span><span class="ne">{{v.info}}</span></span></span>
+                  <button class="kn" onClick="{{v.trennen}}" aria-label="{{v.label}}">Trennen</button>
+                </div>
+              </sc-for>
+              <sc-if value="{{keineVerb}}" hint-placeholder-val="{{ false }}">
+                <div class="zl"><span style="flex: 1 1 260px">Du hast noch keine KI mit HQ verbunden. Wähle unten deine KI und folge den drei Schritten.</span><button class="kn" onClick="{{kopieren}}">URL kopieren</button></div>
+              </sc-if>
+              <div class="zl ne" style="border-bottom: 0">Jede KI arbeitet mit genau deinen Rechten als Owner, nie mit mehr. Trennen beendet die Sitzungen dieser KI sofort.</div>
+            </section>
+
+            <section class="sek">
+              <div class="kopf">
+                <h2 class="h2" style="flex: 1">So verbindest du deine KI</h2>
+                <span class="ne" id="welche">Welche KI?</span>
+                <div role="radiogroup" aria-labelledby="welche" style="display: inline-flex; gap: 2px; padding: 2px; border-radius: 7px; background: var(--so)">
+                  <sc-for list="{{kiWahl}}" as="w" hint-placeholder-count="3">
+                    <button role="radio" class="seg" aria-checked="{{w.aktiv}}" onClick="{{w.waehlen}}" style="background: {{w.bg}}; color: {{w.fg}}">{{w.name}}</button>
+                  </sc-for>
+                </div>
+              </div>
+              <div class="zl ne" style="min-height: 0">{{anl.wo}}</div>
+              <div class="zl">
+                <span class="mono" style="width: 20px; color: var(--mu)">1</span>
+                <span class="sp" style="flex: 1 1 240px"><span>Connector-URL kopieren</span><span class="mono" style="color: var(--mu)">https://team.prepped.at/mcp</span></span>
+                <button class="kn" onClick="{{kopieren}}">Kopieren</button>
+              </div>
+              <div class="zl">
+                <span class="mono" style="width: 20px; color: var(--mu)">2</span>
+                <span class="sp" style="flex: 1 1 240px"><span>{{anl.titel}}</span><span class="ne">{{anl.info}}</span>
+                  <sc-if value="{{anl.hatCode}}" hint-placeholder-val="{{ true }}"><span class="ne">In Claude Code: <span class="mono">claude mcp add --transport http hq https://team.prepped.at/mcp</span></span></sc-if>
+                  <sc-if value="{{anl.hatHinweis}}" hint-placeholder-val="{{ false }}"><span class="ne">{{anl.hinweis}}</span></sc-if>
+                </span>
+              </div>
+              <div class="zl" style="border-bottom: 0">
+                <span class="mono" style="width: 20px; color: var(--mu)">3</span>
+                <span class="sp" style="flex: 1 1 240px"><span>Mit deinem HQ-Konto anmelden</span><span class="ne">{{anl.anmelden}}</span></span>
+                <sc-if value="{{anl.offen}}" hint-placeholder-val="{{ true }}"><button class="kn" onClick="{{anl.verbinden}}" disabled="{{anl.gesperrt}}">Anmeldung abgeschlossen</button></sc-if>
+                <sc-if value="{{anl.fertig}}" hint-placeholder-val="{{ false }}"><span class="pkt"><span class="dot" style="background: var(--tx)"></span>Verbunden</span></sc-if>
+              </div>
+            </section>
+
+            <section class="sek">
+              <div class="kopf"><h2 class="h2" style="flex: 1">Was meine KI darf</h2><span class="ne">{{rechteZahl}} · gilt für alle meine Verbindungen</span></div>
+              <div class="zl" style="min-height: 0; padding-top: 12px; padding-bottom: 4px; border-bottom: 0"><span class="zt">Lesen</span></div>
+              <sc-for list="{{lesen}}" as="r" hint-placeholder-count="5">
+                <label class="zl" style="cursor: pointer"><input type="checkbox" class="cb" checked="{{r.an}}" onChange="{{r.um}}"><span style="flex: 1 1 200px">{{r.name}}</span><span class="ne">{{r.info}}</span></label>
+              </sc-for>
+              <div class="zl" style="min-height: 0; padding-top: 12px; padding-bottom: 4px; border-bottom: 0"><span class="zt">Entwürfe anlegen</span></div>
+              <sc-for list="{{schreiben}}" as="r" hint-placeholder-count="3">
+                <label class="zl" style="cursor: pointer"><input type="checkbox" class="cb" checked="{{r.an}}" onChange="{{r.um}}"><span style="flex: 1 1 200px">{{r.name}}</span><span class="ne">{{r.info}}</span></label>
+              </sc-for>
+              <div class="zl" style="min-height: 0; padding-top: 12px; padding-bottom: 4px; border-bottom: 0"><span class="zt">Bestätigung</span></div>
+              <label class="zl" style="cursor: pointer"><input type="checkbox" class="cb" checked="{{nachfragen}}" onChange="{{nachfragenUm}}"><span style="flex: 1 1 200px">Immer nachfragen vor dem Senden</span><span class="ne">{{nachfragenInfo}}</span></label>
+              <label class="zl" style="border-bottom: 0"><input type="checkbox" class="cb" checked="{{ true }}" disabled="{{ true }}"><span style="flex: 1 1 200px">Nach außen immer nachfragen: Mail senden, Post veröffentlichen</span><span class="ne">fest, nicht abschaltbar</span></label>
+            </section>
+          </div>
+
+          <div style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+            <section class="sek">
+              <div class="kopf"><h2 class="h2">Zum Ausprobieren</h2></div>
+              <sc-for list="{{beispiele}}" as="b" hint-placeholder-count="5">
+                <div class="zl"><span style="flex: 1 1 180px">„{{b.text}}“</span><button class="kn" onClick="{{b.kopieren}}" aria-label="Beispiel kopieren">Kopieren</button></div>
+              </sc-for>
+              <div class="zl ne" style="border-bottom: 0">In deine KI einfügen. Antworten kommen nur aus Bereichen, die du links freigegeben hast.</div>
+            </section>
+            <section class="sek">
+              <div class="kopf"><h2 class="h2">Was deine KI nie sieht</h2></div>
+              <sc-for list="{{regelnKurz}}" as="g" hint-placeholder-count="3">
+                <div class="zl"><span class="dot" style="background: var(--tx)"></span><span style="flex: 1">{{g.text}}</span></div>
+              </sc-for>
+              <div class="zl" style="border-bottom: 0"><button class="kn" onClick="{{zuRechten}}">Alle Regeln ansehen</button></div>
+            </section>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{istTeam}}" hint-placeholder-val="{{ false }}">
+        <section class="sek">
+          <div class="kopf">
+            <h2 class="h2" style="flex: 1">Wer hat eine KI verbunden</h2>
+            <span class="ne">{{teamZahl}}</span>
+          </div>
+          <div class="zl" style="gap: 16px">
+            <label class="pkt ne" for="wer">Wer darf eine KI verbinden</label>
+            <select id="wer" class="eing" value="{{wer}}" onChange="{{werWaehlen}}" style="width: 170px">
+              <option value="intern">Alle internen</option>
+              <option value="extern">Auch Externe</option>
+              <option value="niemand">Niemand</option>
+            </select>
+            <span class="ne" style="margin-left: 8px">Erlaubte KIs</span>
+            <sc-for list="{{erlaubtListe}}" as="e" hint-placeholder-count="3">
+              <label class="pkt" style="cursor: pointer"><input type="checkbox" class="cb" checked="{{e.an}}" onChange="{{e.um}}"><span>{{e.name}}</span></label>
+            </sc-for>
+          </div>
+          <div style="overflow-x: auto">
+            <table style="width: 100%; min-width: 760px; border-collapse: separate; border-spacing: 0">
+              <thead><tr>
+                <th scope="col" class="th" style="width: 26%"><span class="zt">Person</span></th>
+                <th scope="col" class="th"><span class="zt">Status</span></th>
+                <th scope="col" class="th"><span class="zt">KI</span></th>
+                <th scope="col" class="th"><span class="zt">Letzte Nutzung</span></th>
+                <th scope="col" class="th"><span class="zt">Aktionen KW 51</span></th>
+                <th scope="col" class="th"><span class="zt">Owner</span></th>
+              </tr></thead>
+              <tbody>
+                <sc-for list="{{team}}" as="m" hint-placeholder-count="5">
+                  <tr>
+                    <td class="td"><div class="pkt" style="gap: 10px"><span class="av" style="background: {{m.farbe}}">{{m.kurz}}</span><span style="display: flex; flex-direction: column"><span style="font-weight: 600">{{m.name}}</span><span class="ne">{{m.rolle}}</span></span></div></td>
+                    <td class="td"><span class="pkt"><span class="dot" style="background: {{m.punkt}}; border: 1px solid {{m.rand}}"></span>{{m.status}}</span></td>
+                    <td class="td"><span>{{m.ki}}</span></td>
+                    <td class="td"><span class="ne">{{m.zuletzt}}</span></td>
+                    <td class="td"><span class="mono">{{m.aktionen}}</span></td>
+                    <td class="td"><div><button class="kn" onClick="{{m.tun}}" disabled="{{m.gesperrt}}">{{m.knopf}}</button></div></td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+          <div class="zl ne" style="border-bottom: 0">{{werInfo}}</div>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{istRechte}}" hint-placeholder-val="{{ false }}">
+        <section class="sek">
+          <div class="kopf"><h2 class="h2" style="flex: 1">Rechte je Rolle</h2><span class="ne">Feld anklicken zum Einschränken. Eine KI bekommt nie mehr als die Rolle selbst.</span></div>
+          <div style="overflow-x: auto">
+            <table style="width: 100%; min-width: 820px; border-collapse: separate; border-spacing: 0">
+              <thead><tr>
+                <th scope="col" class="th" style="width: 18%"><span class="zt">Rolle</span></th>
+                <sc-for list="{{bereiche}}" as="b" hint-placeholder-count="7">
+                  <th scope="col" class="th"><span class="zt">{{b.name}}</span></th>
+                </sc-for>
+              </tr></thead>
+              <tbody>
+                <sc-for list="{{matrix}}" as="z" hint-placeholder-count="7">
+                  <tr>
+                    <td class="td"><span style="font-weight: 600">{{z.rolle}}</span></td>
+                    <sc-for list="{{z.zellen}}" as="c" hint-placeholder-count="7">
+                      <td class="td"><div><button onClick="{{c.um}}" aria-label="{{c.label}}" style="border: 0; background: transparent; padding: 4px 0; cursor: pointer; font: {{c.font}}; color: {{c.fg}}">{{c.wert}}</button></div></td>
+                    </sc-for>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+          <div class="zl ne" style="border-bottom: 0">Entwurf = lesen und Entwürfe anlegen, die ein Mensch bestätigt. Lesen = nur lesen. – = kein Zugriff. Zahlen immer nur als Summen. Gilt gleich für Claude, ChatGPT und jede andere KI.</div>
+        </section>
+        <section class="sek">
+          <div class="kopf"><h2 class="h2" style="flex: 1">Feste Regeln</h2><span class="ne">gelten für alle Rollen und alle KIs, auch für den Owner</span></div>
+          <sc-for list="{{regeln}}" as="g" hint-placeholder-count="6">
+            <div class="zl"><span class="dot" style="background: var(--tx)"></span><span style="flex: 1 1 260px">{{g.text}}</span><span class="ne">fest</span></div>
+          </sc-for>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{istProtokoll}}" hint-placeholder-val="{{ false }}">
+        <section class="sek">
+          <div class="kopf">
+            <h2 class="h2" style="flex: 1">Protokoll ({{protoZahl}})</h2>
+            <label class="pkt ne" for="pf">Person</label>
+            <select id="pf" class="eing" value="{{protoFilter}}" onChange="{{protoWaehlen}}" style="width: 160px">
+              <option value="alle">Alle</option>
+              <option value="AH">Alex Hoebe</option>
+              <option value="MB">Mia Berger</option>
+              <option value="JL">Jonas Leitner</option>
+              <option value="LK">Lena Kraus</option>
+            </select>
+          </div>
+          <div style="overflow-x: auto">
+            <table style="width: 100%; min-width: 820px; border-collapse: separate; border-spacing: 0">
+              <thead><tr>
+                <th scope="col" class="th" style="width: 14%"><span class="zt">Zeit</span></th>
+                <th scope="col" class="th"><span class="zt">Wer</span></th>
+                <th scope="col" class="th"><span class="zt">KI</span></th>
+                <th scope="col" class="th"><span class="zt">Was die KI getan hat</span></th>
+                <th scope="col" class="th"><span class="zt">Status</span></th>
+              </tr></thead>
+              <tbody>
+                <sc-for list="{{proto}}" as="p" hint-placeholder-count="8">
+                  <tr>
+                    <td class="td"><span class="ne">{{p.wann}}</span></td>
+                    <td class="td"><span class="pkt"><span class="av" style="background: {{p.farbe}}">{{p.kurz}}</span>{{p.vorname}}</span></td>
+                    <td class="td"><span style="display: inline-block; padding: 1px 6px; border-radius: 4px; background: var(--so); font-size: 12px; white-space: nowrap">{{p.kiName}}</span></td>
+                    <td class="td"><div style="display: flex; flex-direction: column; gap: 2px"><span>{{p.was}}</span><span class="ne">{{p.wo}}</span></div></td>
+                    <td class="td">
+                      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+                        <span class="pkt"><span class="dot" style="background: {{p.punkt}}; border: 1px solid {{p.rand}}"></span>{{p.status}}</span>
+                        <sc-if value="{{p.offen}}" hint-placeholder-val="{{ false }}">
+                          <button class="kn" onClick="{{p.ok}}">Bestätigen</button>
+                          <button class="kn" onClick="{{p.nein}}">Ablehnen</button>
+                        </sc-if>
+                      </div>
+                    </td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+          <sc-if value="{{protoLeer}}" hint-placeholder-val="{{ false }}">
+            <div class="zl"><span style="flex: 1">Für diese Person gibt es diese Woche keine KI-Aktionen.</span><button class="kn" onClick="{{protoAlle}}">Alle zeigen</button></div>
+          </sc-if>
+          <div class="zl ne" style="border-bottom: 0">Jede Aktion einer KI steht hier, auch reines Lesen, egal welcher Anbieter. Einträge werden 12 Monate aufbewahrt.</div>
+        </section>
+      </sc-if>
+    </div>
+  </main>
+
+  <sc-if value="{{trennenOffen}}" hint-placeholder-val="{{ false }}">
+    <div class="ov" onClick="{{trennenZu}}">
+      <div role="dialog" aria-label="Verbindung trennen" onClick="{{stopp}}" style="width: 460px; max-width: 92vw; background: var(--fl); color: var(--tx); border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.25); padding: 18px; display: flex; flex-direction: column; gap: 12px">
+        <strong style="font: 700 15px 'Inter Tight', sans-serif">{{trennenTitel}}</strong>
+        <p style="margin: 0; line-height: 1.5">{{trennenText}} Offene Entwürfe bleiben erhalten. Deine anderen Verbindungen laufen weiter, du kannst dich jederzeit neu verbinden.</p>
+        <div style="display: flex; gap: 8px; justify-content: flex-end"><button class="kn" onClick="{{trennenZu}}">Abbrechen</button><button class="kn" onClick="{{trennen}}" style="background: #b91c1c; color: #fff; border-color: #b91c1c">Trennen</button></div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{toastDa}}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position: fixed; right: 24px; bottom: 24px; z-index: 50; display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 14px; background: #111111; color: #f2f2ec; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.2); max-width: 90vw">
+      <span>{{toastText}}</span>
+      <button onClick="{{toastZu}}" aria-label="Hinweis schließen" style="border: 0; background: transparent; color: #f2f2ec; cursor: pointer; font-size: 16px">×</button>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = {
+      dunkel: false, tab: 'mein', ki: 'claude', verb: { claude: true, chatgpt: true, andere: false }, trennenFrage: null, toast: null,
+      rechte: { aufgaben: true, kalender: true, chat: true, wissen: true, zahlen: true, aufgabeNeu: true, chatEntwurf: true, postEntwurf: true },
+      nachfragen: true, wer: 'intern', kiErlaubt: { claude: true, chatgpt: true, andere: true }, erlaubt: { SW: false }, entzogen: {}, protoFilter: 'alle', matrix: {},
+      proto: [
+        { id: 1, p: 'AH', ki: 'Claude App', wann: 'heute 11:52', was: 'Mail-Antwort an aws zu PRE-117 als Entwurf angelegt', wo: 'Postfach · alex@prepped.at', status: 'wartet' },
+        { id: 2, p: 'MB', ki: 'ChatGPT', wann: 'heute 10:31', was: 'Post-Entwurf Reel „Vergessenskurve“: Caption und 5 Hashtags', wo: 'Social · Instagram', status: 'Entwurf angelegt' },
+        { id: 3, p: 'JL', ki: 'Claude Code', wann: 'heute 09:48', was: '#bugs von gestern zusammengefasst (14 Nachrichten)', wo: 'Chat · #bugs', status: 'gelesen' },
+        { id: 4, p: 'JL', ki: 'Claude Code', wann: 'heute 09:50', was: 'Kommentar an PRE-138 „Upload großer PDFs“ als Entwurf', wo: 'Aufgaben · PRE-138', status: 'bestätigt' },
+        { id: 5, p: 'AH', ki: 'ChatGPT', wann: 'heute 07:40', was: 'Tagesüberblick: 3 Termine, 2 überfällige Aufgaben', wo: 'Aufgaben, Kalender', status: 'gelesen' },
+        { id: 6, p: 'MB', ki: 'ChatGPT', wann: 'gestern 16:05', was: 'TikTok-Post „Matura in 100 Tagen“ veröffentlichen', wo: 'Social · TikTok', status: 'abgelehnt' },
+        { id: 7, p: 'MB', ki: 'ChatGPT', wann: 'gestern 15:20', was: 'Aufgabe PRE-151 „Story Lernmythen Teil 2“ angelegt', wo: 'Aufgaben', status: 'bestätigt' },
+        { id: 8, p: 'AH', ki: 'Claude App', wann: 'Mo 14.12. 08:12', was: 'Wochenzahlen KW 50 zusammengefasst', wo: 'Zahlen · nur Summen', status: 'gelesen' },
+      ],
+    };
+  }
+  renderVals() {
+    const s = this.state;
+    const set = (x) => this.setState(x);
+    const toast = (text) => set({ toast: text });
+    const log = (p, ki, was, wo, status) => [{ id: Date.now(), p, ki, wann: 'heute 12:20', was, wo, status }, ...this.state.proto];
+    const MCP = 'https://team.prepped.at/mcp';
+    const leute = { AH: ['Alex Hoebe', 'Owner', '#c6f432'], MB: ['Mia Berger', 'Social Media', '#fde68a'], JL: ['Jonas Leitner', 'Entwicklung', '#bfdbfe'], LK: ['Lena Kraus', 'Support', '#fecaca'], SW: ['Sarah Wimmer', 'Extern · nur Social, bis 31.1.2027', '#ddd6fe'] };
+    const typName = { claude: 'Claude', chatgpt: 'ChatGPT', andere: 'Andere (MCP)' };
+    const pause = s.wer === 'niemand';
+
+    // Meine Verbindungen (Alex)
+    const meine = {
+      claude: ['Claude App', 'seit Mo 7.12.2026, 09:14 · zuletzt heute 11:52, Entwurf für PRE-117 · App am MacBook und claude.ai'],
+      chatgpt: ['ChatGPT', 'seit Fr 11.12.2026, 16:30 · zuletzt heute 07:40, Tagesüberblick gelesen · ChatGPT im Browser'],
+      andere: ['Andere KI (MCP)', 'seit heute 12:20 · noch nicht genutzt'],
+    };
+    const aktiv = (typ) => !pause && s.kiErlaubt[typ];
+    const verbTypen = Object.keys(meine).filter((t) => s.verb[t]);
+    const verbListe = verbTypen.map((t) => ({
+      name: meine[t][0], info: meine[t][1], status: aktiv(t) ? 'verbunden' : 'pausiert, im Team gerade nicht erlaubt',
+      punkt: aktiv(t) ? 'var(--tx)' : 'transparent', rand: aktiv(t) ? 'var(--tx)' : 'var(--mu)',
+      label: meine[t][0] + ' trennen', trennen: () => set({ trennenFrage: t }),
+    }));
+    const kiNamen = { claude: 'Claude', chatgpt: 'ChatGPT', andere: 'Andere KI' };
+
+    // Anleitung je KI
+    const anleitungen = {
+      claude: { wo: 'Für claude.ai, die Claude App oder Claude Code.', titel: 'In Claude: Einstellungen > Connectors > Connector hinzufügen', info: 'Name „Prepped HQ“, URL einfügen, speichern.', hatCode: true, hinweis: '' },
+      chatgpt: { wo: 'Für ChatGPT im Browser oder in der App.', titel: 'In ChatGPT: Einstellungen > Apps & Connectors > Erweitert > Entwicklermodus an', info: 'Dann „Connector erstellen“: Name „Prepped HQ“, URL einfügen, speichern.', hatCode: false, hinweis: 'Der Entwicklermodus ist je nach ChatGPT-Abo verfügbar (z. B. Plus, Pro oder Business).' },
+      andere: { wo: 'Für jede KI, die MCP-Connectors kann, z. B. Gemini CLI, Cursor oder Mistral Le Chat.', titel: 'In deiner KI einen MCP-Connector (Remote-Server) hinzufügen', info: 'Name „Prepped HQ“, dieselbe URL einfügen. Wo genau, steht in der Hilfe deiner KI.', hatCode: false, hinweis: '' },
+    };
+    const a = anleitungen[s.ki], kiOk = aktiv(s.ki);
+    const anl = {
+      ...a, hatHinweis: !!a.hinweis, offen: !s.verb[s.ki], fertig: !!s.verb[s.ki], gesperrt: !kiOk,
+      anmelden: kiOk ? 'Anmeldung über OAuth: Passkey oder Passwort (plus 2FA, wenn eingerichtet). Danach steht die KI oben unter „Meine Verbindungen“.' : (pause ? 'Gerade darf niemand eine KI verbinden. Das stellt der Owner unter Team ein.' : typName[s.ki] + ' ist im Team gerade nicht erlaubt. Das stellt der Owner unter Team ein.'),
+      verbinden: () => set({ verb: { ...this.state.verb, [s.ki]: true }, proto: log('AH', meine[s.ki][0], 'Neue Verbindung angemeldet', 'KI verbinden · als Owner', 'bestätigt'), toast: kiNamen[s.ki] + ' ist verbunden als Alex Hoebe (Owner).' }),
+    };
+    const kiWahl = ['claude', 'chatgpt', 'andere'].map((t) => ({ name: { claude: 'Claude', chatgpt: 'ChatGPT', andere: 'Andere (MCP)' }[t], aktiv: s.ki === t, bg: s.ki === t ? '#c6f432' : 'transparent', fg: s.ki === t ? '#111' : 'var(--mu)', waehlen: () => set({ ki: t }) }));
+
+    // Team
+    const nutzt = {
+      AH: verbTypen.map((t) => [t, kiNamen[t]]),
+      MB: [['chatgpt', 'ChatGPT']], JL: [['claude', 'Claude Code']], LK: [], SW: [],
+    };
+    const basis = { AH: ['heute 11:52', 9], MB: ['heute 10:31', 14], JL: ['heute 09:50', 22], LK: ['–', 0], SW: ['–', 0] };
+    const status = (k) => {
+      if (pause) return 'gesperrt';
+      if (s.entzogen[k]) return 'entzogen';
+      if (k === 'SW' && s.wer !== 'extern' && !s.erlaubt.SW) return 'nicht erlaubt';
+      if (!nutzt[k].length) return 'nicht verbunden';
+      return nutzt[k].some(([t]) => s.kiErlaubt[t]) ? 'verbunden' : 'pausiert';
+    };
+    const team = Object.keys(leute).map((k) => {
+      const st = status(k), an = st === 'verbunden', darf = an || st === 'nicht verbunden' || st === 'pausiert';
+      const tools = nutzt[k].map(([t, n]) => (s.kiErlaubt[t] ? n : n + ' (pausiert)'));
+      return {
+        kurz: k, name: leute[k][0], rolle: leute[k][1], farbe: leute[k][2],
+        status: { verbunden: 'Verbunden', 'nicht verbunden': 'Nicht verbunden', pausiert: 'Pausiert', entzogen: 'Zugang entzogen', 'nicht erlaubt': 'Nicht erlaubt (extern)', gesperrt: 'Gesperrt' }[st],
+        punkt: an ? 'var(--tx)' : (st === 'entzogen' ? '#b91c1c' : 'transparent'), rand: an ? 'var(--tx)' : (st === 'entzogen' ? '#b91c1c' : 'var(--mu)'),
+        ki: (st === 'entzogen' || st === 'nicht erlaubt' || !tools.length) ? '–' : tools.join(' + '),
+        zuletzt: an ? basis[k][0] : '–', aktionen: an ? String(basis[k][1]) : '0',
+        knopf: k === 'AH' ? 'Eigener Zugang' : (darf ? 'Zugang entziehen' : 'Erlauben'), gesperrt: k === 'AH' || st === 'gesperrt',
+        tun: () => {
+          if (k === 'AH') return;
+          if (darf) set({ entzogen: { ...this.state.entzogen, [k]: true }, proto: log('AH', '–', 'KI-Zugang entzogen für ' + leute[k][0], 'Team · durch Owner', 'bestätigt'), toast: 'KI-Zugang für ' + leute[k][0] + ' entzogen. Laufende Sitzungen aller KIs sind beendet.' });
+          else set({ entzogen: { ...this.state.entzogen, [k]: false }, erlaubt: k === 'SW' ? { SW: true } : this.state.erlaubt, toast: leute[k][0] + ' darf jetzt eine KI verbinden' + (k === 'SW' ? ', nur mit den Rechten „Extern“.' : '.') });
+        },
+      };
+    });
+    const verbundenZahl = team.filter((m) => m.status === 'Verbunden').length;
+    const erlaubtListe = ['claude', 'chatgpt', 'andere'].map((t) => ({
+      name: typName[t], an: !!s.kiErlaubt[t],
+      um: () => {
+        const neu = !this.state.kiErlaubt[t];
+        set({ kiErlaubt: { ...this.state.kiErlaubt, [t]: neu }, proto: log('AH', '–', typName[t] + (neu ? ' im Team erlaubt' : ' im Team nicht mehr erlaubt'), 'Team · durch Owner', 'bestätigt'), toast: neu ? 'Gespeichert: ' + typName[t] + ' ist im Team erlaubt.' : 'Gespeichert: ' + typName[t] + ' ist nicht mehr erlaubt. Bestehende Verbindungen sind pausiert.' });
+      },
+    }));
+
+    // Rechte
+    const R = (id, name, info) => ({ name, info, an: !!s.rechte[id], um: () => set({ rechte: { ...this.state.rechte, [id]: !this.state.rechte[id] } }) });
+    const lesen = [R('aufgaben', 'Aufgaben', 'meine und die meiner Projekte'), R('kalender', 'Kalender', 'Termine und Fristen'), R('chat', 'Chat-Kanäle, in denen ich bin', '9 Kanäle, DMs nur meine'), R('wissen', 'Wissen', 'Anleitungen und Notizen'), R('zahlen', 'Zahlen', 'als Owner: alle Kennzahlen, nur Summen')];
+    const schreiben = [R('aufgabeNeu', 'Aufgabe anlegen', 'landet als Entwurf'), R('chatEntwurf', 'Chat-Nachricht als Entwurf', 'du schickst sie ab'), R('postEntwurf', 'Post-Entwurf in Social', 'geht in die Freigabe')];
+    const anZahl = Object.values(s.rechte).filter(Boolean).length;
+
+    const bereiche = ['Aufgaben', 'Kalender', 'Chat', 'Wissen', 'Social', 'Postfach', 'Zahlen'];
+    const rollen = [['Owner', 'EEEEEEL'], ['Admin', 'EEEEEEL'], ['Entwicklung', 'EEEELNL'], ['Social Media', 'EEEEENL'], ['Support', 'EEEENEL'], ['Extern', 'NNENENN'], ['Nur lesen', 'LLLLLNL']];
+    const stufe = { N: 0, L: 1, E: 2 }, zeichen = ['N', 'L', 'E'];
+    const matrix = rollen.map(([rolle, max]) => ({
+      rolle, zellen: bereiche.map((b, i) => {
+        const key = rolle + '|' + i, m = max[i], w = s.matrix[key] || m;
+        return {
+          wert: { E: 'Entwurf', L: 'Lesen', N: '–' }[w],
+          font: w === 'E' ? '600 13px Inter, sans-serif' : '400 13px Inter, sans-serif', fg: w === 'N' ? 'var(--mu)' : 'var(--tx)',
+          label: rolle + ', ' + b + ': ' + { E: 'Entwurf', L: 'Lesen', N: 'kein Zugriff' }[w] + '. Klicken zum Ändern',
+          um: () => {
+            if (m === 'N') { toast(rolle + ' hat selbst keinen Zugriff auf ' + b + ', also auch keine KI.'); return; }
+            const n = stufe[w] === 0 ? m : zeichen[stufe[w] - 1];
+            set({ matrix: { ...this.state.matrix, [key]: n } });
+          },
+        };
+      }),
+    }));
+    const regeln = ['Keine KI sieht je Passwörter oder Zugangsdaten.', 'Keine KI sieht private Lerninhalte, Tutor-Chats oder Uploads von Schüler:innen.', 'Prepped-Nutzerdaten gibt es nur als Zahlen, nie einzelne Konten.', 'Nichts wird ohne Bestätigung nach außen geschickt (Mail, Post, Antwort an Schulen).', 'Jede Aktion steht im Protokoll.', 'Für alle KIs gelten dieselben Regeln und Rechte, egal von welchem Anbieter.'].map((text) => ({ text }));
+
+    // Protokoll
+    const farbePunkt = { bestätigt: ['var(--tx)', 'var(--tx)'], 'Entwurf angelegt': ['transparent', 'var(--tx)'], abgelehnt: ['#b91c1c', '#b91c1c'], wartet: ['#b45309', '#b45309'], gelesen: ['transparent', 'var(--mu)'], getrennt: ['transparent', 'var(--mu)'] };
+    const entscheiden = (id, st) => set({ proto: this.state.proto.map((e) => (e.id === id ? { ...e, status: st } : e)), toast: st === 'bestätigt' ? 'Bestätigt. Die Mail geht jetzt raus (simuliert).' : 'Abgelehnt. Der Entwurf bleibt im Postfach liegen.' });
+    const proto = s.proto.filter((e) => s.protoFilter === 'alle' || e.p === s.protoFilter).map((e) => {
+      const f = farbePunkt[e.status] || farbePunkt.gelesen;
+      return {
+        ...e, kurz: e.p, vorname: leute[e.p][0].split(' ')[0], farbe: leute[e.p][2], kiName: e.ki === '–' ? 'HQ' : e.ki,
+        status: e.status === 'wartet' ? 'wartet auf Bestätigung' : e.status, punkt: f[0], rand: f[1],
+        offen: e.status === 'wartet' && e.p === 'AH', ok: () => entscheiden(e.id, 'bestätigt'), nein: () => entscheiden(e.id, 'abgelehnt'),
+      };
+    });
+    const wartend = s.proto.filter((e) => e.status === 'wartet' && e.p === 'AH').length;
+
+    const tabListe = [['mein', 'Meine KI'], ['team', 'Team'], ['rechte', 'Rechte je Rolle'], ['protokoll', 'Protokoll']];
+    const kopieren = () => toast('Kopiert: ' + MCP);
+    const tf = s.trennenFrage;
+    const meinSatz = verbTypen.length ? 'Du hast ' + (verbTypen.length === 1 ? 'eine KI' : verbTypen.length + ' KIs') + ' verbunden (' + verbTypen.map((t) => kiNamen[t]).join(', ') + ')' : 'Du hast noch keine KI verbunden';
+    return {
+      wurzel: s.dunkel ? 'hq dk' : 'hq',
+      dunkelText: s.dunkel ? 'Hell' : 'Dunkel', dunkelUm: () => set({ dunkel: !s.dunkel }),
+      satz: meinSatz + ' · ' + verbundenZahl + ' von 5 im Team nutzen eine KI' + (wartend ? ' · ' + wartend + ' Entwurf wartet auf deine Bestätigung.' : '.'),
+      tabs: tabListe.map(([id, name]) => ({ name: id === 'protokoll' && wartend ? name + ' (' + wartend + ')' : name, aktiv: s.tab === id, linie: s.tab === id ? '#c6f432' : 'transparent', fg: s.tab === id ? 'var(--tx)' : 'var(--mu)', waehlen: () => set({ tab: id }) })),
+      istMein: s.tab === 'mein', istTeam: s.tab === 'team', istRechte: s.tab === 'rechte', istProtokoll: s.tab === 'protokoll',
+      kopieren,
+      verbListe, keineVerb: !verbTypen.length, verbZahlText: verbTypen.length + ' verbunden',
+      kiWahl, anl,
+      trennenOffen: !!tf, trennenZu: () => set({ trennenFrage: null }), stopp: (e) => e.stopPropagation(),
+      trennenTitel: tf ? meine[tf][0] + ' von HQ trennen?' : '',
+      trennenText: tf === 'claude' ? 'Alle Claude-Sitzungen (Claude App, claude.ai) verlieren sofort den Zugriff auf HQ.' : (tf ? 'Alle Sitzungen von ' + meine[tf][0] + ' verlieren sofort den Zugriff auf HQ.' : ''),
+      trennen: () => set({ trennenFrage: null, verb: { ...this.state.verb, [tf]: false }, proto: log('AH', meine[tf][0], 'Verbindung getrennt, alle Sitzungen beendet', 'Meine KI', 'getrennt'), toast: meine[tf][0] + ' ist getrennt.' }),
+      lesen, schreiben, rechteZahl: anZahl + ' von 8 an',
+      nachfragen: s.nachfragen, nachfragenUm: () => set({ nachfragen: !s.nachfragen }),
+      nachfragenInfo: s.nachfragen ? 'auch bei Aufgaben und Chat-Entwürfen' : 'intern ohne Rückfrage, nach außen weiter mit',
+      beispiele: ['Was ist heute für mich dran?', 'Schreib einen Post-Entwurf zur Vergessenskurve', 'Fasse #bugs von gestern zusammen', 'Welche Fristen habe ich bis Freitag?', 'Leg eine Aufgabe an: Datenschutz-Text prüfen, bis Montag'].map((text) => ({ text, kopieren: () => toast('Kopiert') })),
+      regelnKurz: regeln.slice(0, 3), zuRechten: () => set({ tab: 'rechte' }),
+      wer: s.wer, werWaehlen: (e) => set({ wer: e.target.value, toast: 'Gespeichert: ' + { intern: 'Alle internen', extern: 'Auch Externe', niemand: 'Niemand' }[e.target.value] + ' dürfen eine KI verbinden.' }),
+      werInfo: pause ? 'Niemand kann eine KI verbinden. Bestehende Verbindungen sind pausiert.' : (s.wer === 'extern' ? 'Externe verbinden mit den Rechten „Extern“: nur Social und #design, nur Entwürfe.' : 'Externe nur mit Einzelfreigabe durch den Owner. Neue Verbindungen stehen im Protokoll.') + ' Nicht erlaubte KIs werden pausiert, nicht gelöscht.',
+      erlaubtListe, teamZahl: verbundenZahl + ' von 5 verbunden', team,
+      bereiche: bereiche.map((name) => ({ name })), matrix, regeln,
+      protoFilter: s.protoFilter, protoWaehlen: (e) => set({ protoFilter: e.target.value }), protoAlle: () => set({ protoFilter: 'alle' }),
+      proto, protoZahl: proto.length, protoLeer: proto.length === 0,
+      toastDa: !!s.toast, toastText: s.toast || '', toastZu: () => set({ toast: null }),
+    };
+  }
+}
+</script>
+</body>
+</html>

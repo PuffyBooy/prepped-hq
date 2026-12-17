@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Prepped HQ – Roadmap &amp; Wünsche</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.hq{--bg:#f2f2ec;--fl:#ffffff;--tx:#111111;--mu:#5c5c55;--ln:#dcdcd3;--so:#e9e9e1}
+.hq.dk{--bg:#0d0d0c;--fl:#171716;--tx:#f2f2ec;--mu:#a3a399;--ln:#2c2c29;--so:#232321}
+.kn{height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--ln);background:var(--fl);color:var(--tx);font:500 13px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.kn:hover{border-color:var(--mu)}
+.kn:disabled{opacity:.45;cursor:default}
+.kn.voll{background:#c6f432;border-color:#c6f432;color:#111}
+.kn.ink{background:#111;border-color:#111;color:#f2f2ec}
+.zt{font:600 11px Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mu)}
+a{color:var(--tx)}a:hover{color:var(--mu)}
+.eing{height:34px;border:1px solid var(--ln);border-radius:6px;padding:0 10px;font:400 13px Inter,sans-serif;background:var(--fl);color:var(--tx);box-sizing:border-box;width:100%}
+.ta{border:1px solid var(--ln);border-radius:6px;padding:8px 10px;font:400 13px/1.5 Inter,sans-serif;background:var(--fl);color:var(--tx);box-sizing:border-box;width:100%;resize:vertical}
+.qu{font-size:12px;color:var(--mu)}
+.ov{position:fixed;inset:0;background:rgba(17,17,17,.35);z-index:40;display:flex;align-items:flex-start;justify-content:center;padding-top:8vh}
+.fl{background:var(--fl);border:1px solid var(--ln);border-radius:8px}
+.av{width:22px;height:22px;border-radius:50%;color:#111;font:700 9px Inter,sans-serif;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.th{text-align:left;font:600 11px Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mu);padding:9px 10px;border-bottom:1px solid var(--ln);white-space:nowrap}
+.td{padding:8px 10px;border-bottom:1px solid var(--ln);vertical-align:top}
+.mi{display:flex;width:100%;align-items:center;gap:10px;min-height:38px;padding:0 12px;border:0;border-bottom:1px solid var(--ln);background:transparent;color:var(--tx);font:500 13px Inter,sans-serif;text-align:left;cursor:pointer}
+.mi:hover{background:var(--so)}
+.mi:disabled{color:var(--mu);cursor:default;background:transparent}
+</style>
+</helmet>
+<div class="{{wurzel}}" style="display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--bg); color: var(--tx); font-family: Inter, sans-serif; font-size: 13px">
+  <dc-import name="Nav" aktiv="roadmap" hint-size="232px,900px"></dc-import>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 24px; border-bottom: 1px solid var(--ln); background: var(--fl)">
+      <nav aria-label="Brotkrume" style="font-size: 13px; color: var(--mu)">HQ <span aria-hidden="true">/</span> <strong style="color: var(--tx); font-weight: 600">Roadmap &amp; Wünsche</strong></nav>
+      <div style="flex: 1"></div>
+      <button class="kn" onClick="{{dunkelUm}}" aria-label="Hell oder dunkel">{{dunkelText}}</button>
+      <button class="kn voll" onClick="{{neuAuf}}">Wunsch erfassen</button>
+    </header>
+
+    <div style="width: 100%; max-width: 1200px; box-sizing: border-box; padding: 20px 24px 40px; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <h1 style="margin: 0; font: 700 22px 'Inter Tight', sans-serif; letter-spacing: -0.01em">Roadmap &amp; Wünsche</h1>
+        <span>{{zusammenfassung}}</span>
+      </div>
+
+      <section aria-label="Status" class="fl" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr))">
+        <sc-for list="{{status}}" as="z" hint-placeholder-count="5">
+          <div style="display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-right: 1px solid var(--ln)">
+            <span class="qu">{{z.name}}</span>
+            <strong style="font: 700 18px 'Inter Tight', sans-serif">{{z.wert}}</strong>
+            <span class="qu">{{z.info}}</span>
+          </div>
+        </sc-for>
+      </section>
+
+      <section aria-labelledby="h-roadmap" class="fl">
+        <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; padding: 12px 14px; border-bottom: 1px solid var(--ln)">
+          <h2 id="h-roadmap" style="margin: 0; font: 700 15px 'Inter Tight', sans-serif">Roadmap</h2>
+          <span class="qu" style="flex: 1">Themen nach Zeitraum · Fortschritt aus verknüpften Aufgaben und PRs</span>
+          <a href="Aufgaben.dc.html" style="font-size: 12px">Alle Aufgaben</a>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr))">
+          <sc-for list="{{spalten}}" as="sp" hint-placeholder-count="3">
+            <div style="border-right: 1px solid var(--ln); min-width: 0">
+              <div style="display: flex; align-items: baseline; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--ln)">
+                <span class="zt" style="flex: 1">{{sp.titel}}</span>
+                <span class="qu">{{sp.info}}</span>
+              </div>
+              <sc-for list="{{sp.themen}}" as="t" hint-placeholder-count="3">
+                <div style="display: flex; flex-direction: column; gap: 5px; padding: 10px 14px; border-bottom: 1px solid var(--ln)">
+                  <div style="display: flex; align-items: center; gap: 8px">
+                    <strong style="flex: 1; min-width: 0; font-weight: 600">{{t.titel}}</strong>
+                    <span class="av" title="{{t.ownerName}}" style="background: {{t.farbe}}">{{t.owner}}</span>
+                  </div>
+                  <span class="qu">{{t.sub}}</span>
+                  <div style="display: flex; align-items: center; gap: 8px">
+                    <span style="flex: 1; height: 4px; border-radius: 2px; background: var(--so); overflow: hidden" role="img" aria-label="{{t.fortText}}"><span style="display: block; height: 4px; width: {{t.breite}}; background: var(--tx)"></span></span>
+                    <span style="font: 500 11px 'JetBrains Mono', monospace; color: var(--mu); width: 34px; text-align: right">{{t.prozent}}</span>
+                  </div>
+                  <span class="qu">{{t.meta}}</span>
+                </div>
+              </sc-for>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+
+      <section aria-labelledby="h-wuensche" class="fl">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 12px 14px; border-bottom: 1px solid var(--ln)">
+          <h2 id="h-wuensche" style="margin: 0; font: 700 15px 'Inter Tight', sans-serif">Nutzerwünsche</h2>
+          <span class="qu" style="flex: 1 1 160px">{{trefferText}}</span>
+          <label for="suche" style="position: absolute; left: -9999px">Wünsche durchsuchen</label>
+          <input id="suche" class="eing" style="width: 220px" placeholder="Wünsche durchsuchen" value="{{suche}}" onChange="{{sucheTippen}}">
+          <button class="kn" onClick="{{filterUm}}" aria-expanded="{{filterOffen}}">{{filterKnopf}}</button>
+        </div>
+        <sc-if value="{{filterOffen}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--ln); background: var(--so)">
+            <label style="display: flex; flex-direction: column; gap: 4px; width: 180px" class="qu">Status
+              <select class="eing" value="{{fStatus}}" onChange="{{statusWaehlen}}">
+                <option value="Alle">Alle</option><option value="Offen">Offen (Neu, Geprüft, Geplant)</option><option value="Neu">Neu</option><option value="Geprüft">Geprüft</option><option value="Geplant">Geplant</option><option value="Abgelehnt">Abgelehnt</option><option value="Live">Live</option>
+              </select>
+            </label>
+            <label style="display: flex; flex-direction: column; gap: 4px; width: 180px" class="qu">Quelle
+              <select class="eing" value="{{fQuelle}}" onChange="{{quelleWaehlen}}">
+                <option value="Alle">Alle</option><option value="Feedback in Prepped">Feedback in Prepped</option><option value="Mail">Mail</option><option value="Schule">Schule</option><option value="Umfrage">Umfrage</option>
+              </select>
+            </label>
+            <button class="kn" onClick="{{filterReset}}">Zurücksetzen</button>
+          </div>
+        </sc-if>
+        <div style="overflow-x: auto">
+          <table style="width: 100%; min-width: 860px; border-collapse: separate; border-spacing: 0">
+            <thead>
+              <tr>
+                <th scope="col" class="th" style="width: 34%">Wunsch</th>
+                <th scope="col" class="th" style="width: 13%">Quelle</th>
+                <th scope="col" class="th" style="width: 9%"><button onClick="{{sortUm}}" aria-label="{{sortLabel}}" style="border: 0; background: transparent; padding: 0; color: var(--tx); font: 600 11px Inter, sans-serif; text-transform: uppercase; letter-spacing: .05em; cursor: pointer">{{sortText}}</button></th>
+                <th scope="col" class="th" style="width: 11%">Rolle</th>
+                <th scope="col" class="th" style="width: 10%">Status</th>
+                <th scope="col" class="th" style="width: 18%">Verknüpft mit</th>
+                <th scope="col" class="th" style="width: 5%"><span style="position: absolute; left: -9999px">Aktionen</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <sc-for list="{{zeilen}}" as="w" hint-placeholder-count="8">
+                <tr style="background: {{w.bg}}">
+                  <td class="td"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 500">{{w.text}}</span><span class="qu">{{w.meta}}</span></div></td>
+                  <td class="td"><span>{{w.quelle}}</span></td>
+                  <td class="td"><span style="font: 500 12px 'JetBrains Mono', monospace">{{w.stimmen}}</span></td>
+                  <td class="td"><div style="display: flex; flex-direction: column; gap: 2px"><span>{{w.rolle}}</span><span class="qu">{{w.rollenInfo}}</span></div></td>
+                  <td class="td"><span style="display: inline-flex; align-items: center; gap: 6px; white-space: nowrap"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; border: 1px solid {{w.rand}}; background: {{w.punkt}}"></span>{{w.status}}</span></td>
+                  <td class="td"><div style="display: flex; flex-direction: column; gap: 2px"><span>{{w.thema}}</span><span class="qu">{{w.aufgabe}}</span></div></td>
+                  <td class="td" style="text-align: right"><button class="kn" onClick="{{w.menue}}" aria-label="{{w.menueLabel}}" aria-haspopup="dialog" style="height: 28px; padding: 0 9px">…</button></td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+        <sc-if value="{{keineTreffer}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px"><span style="flex: 1; color: var(--mu)">Keine Wünsche passen zu Suche und Filter.</span><button class="kn" onClick="{{filterReset}}">Filter zurücksetzen</button></div>
+        </sc-if>
+        <div class="qu" style="padding: 10px 14px">Zeigt die meistgewünschten Einträge. {{archivText}} Stimmen sind zusammengezählt, ohne Namen oder Konten.</div>
+      </section>
+
+      <section aria-labelledby="h-live" class="fl">
+        <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; padding: 12px 14px; border-bottom: 1px solid var(--ln)">
+          <h2 id="h-live" style="margin: 0; font: 700 15px 'Inter Tight', sans-serif">Zuletzt live</h2>
+          <span class="qu" style="flex: 1">Letzte 5 Releases aus GitHub · nächstes: #176 am Fr 18.12.</span>
+          <a href="Releases.dc.html" style="font-size: 12px">Alle Releases</a>
+        </div>
+        <sc-for list="{{releases}}" as="r" hint-placeholder-count="5">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: 40px; padding: 7px 14px; border-bottom: 1px solid var(--ln)">
+            <span style="font: 500 12px 'JetBrains Mono', monospace; width: 44px">{{r.nr}}</span>
+            <span style="flex: 1 1 300px; min-width: 0">{{r.titel}}</span>
+            <span class="qu" style="width: 52px">{{r.datum}}</span>
+            <span class="qu" style="width: 230px">{{r.erfuellt}}</span>
+            <span style="width: 230px; display: flex; justify-content: flex-end">
+              <sc-if value="{{r.kannMelden}}" hint-placeholder-val="{{ true }}"><button class="kn" onClick="{{r.melden}}">Nutzer:innen benachrichtigen</button></sc-if>
+              <sc-if value="{{r.gemeldet}}" hint-placeholder-val="{{ false }}"><span class="qu">{{r.gemeldetText}}</span></sc-if>
+            </span>
+          </div>
+        </sc-for>
+      </section>
+
+      <p class="qu" style="margin: 0; line-height: 1.5">Wünsche aus dem Feedback in Prepped kommen anonymisiert ins HQ: nur Text, Rolle und Anzahl der Stimmen. Keine Lerninhalte, keine Tutor-Chats, keine Uploads von Schüler:innen.</p>
+    </div>
+  </main>
+
+  <sc-if value="{{dlgOffen}}" hint-placeholder-val="{{ false }}">
+    <div class="ov" onClick="{{dlgZu}}">
+      <div role="dialog" aria-label="{{dlgTitel}}" onClick="{{stopp}}" style="width: 460px; max-width: 92vw; background: var(--fl); color: var(--tx); border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.25); overflow: hidden">
+        <div style="display: flex; align-items: flex-start; gap: 10px; padding: 14px; border-bottom: 1px solid var(--ln)">
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 3px"><strong style="font: 700 15px 'Inter Tight', sans-serif">{{dlgTitel}}</strong><span class="qu">{{dlgInfo}}</span></div>
+          <button class="kn" onClick="{{dlgZu}}" aria-label="Schließen" style="height: 28px; padding: 0 9px">×</button>
+        </div>
+
+        <sc-if value="{{modusMenu}}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; flex-direction: column">
+            <button class="mi" onClick="{{zuThema}}">Zu Thema hinzufügen<span class="qu" style="margin-left: auto">{{wThema}}</span></button>
+            <button class="mi" onClick="{{aufgabeAnlegen}}" disabled="{{hatAufgabe}}">Aufgabe anlegen<span class="qu" style="margin-left: auto">{{wAufgabe}}</span></button>
+            <button class="mi" onClick="{{zuAblehnen}}" disabled="{{istAbgelehnt}}">Ablehnen mit Begründung</button>
+            <button class="mi" onClick="{{liveMarkieren}}" disabled="{{istLive}}" style="border-bottom: 0">Als live markieren<span class="qu" style="margin-left: auto">mit #174</span></button>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{modusThema}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 12px; padding: 14px">
+            <label class="qu" style="display: flex; flex-direction: column; gap: 6px">Roadmap-Thema
+              <select class="eing" value="{{wahlThema}}" onChange="{{themaWaehlen}}">
+                <sc-for list="{{themenOptionen}}" as="o" hint-placeholder-count="8"><option value="{{o.id}}">{{o.name}}</option></sc-for>
+              </select>
+            </label>
+            <span class="qu">Status wird „Geplant“. Die Stimmen zählen ab jetzt beim Thema mit.</span>
+            <div style="display: flex; gap: 8px; justify-content: flex-end"><button class="kn" onClick="{{zurueck}}">Zurück</button><button class="kn ink" onClick="{{themaSpeichern}}">Hinzufügen</button></div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{modusAblehnen}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 10px; padding: 14px">
+            <label for="grund" style="font-weight: 600">Begründung</label>
+            <textarea id="grund" class="ta" rows="3" value="{{grund}}" onChange="{{grundTippen}}" placeholder="Warum bauen wir das nicht? Steht intern beim Wunsch."></textarea>
+            <span class="qu">{{grundHinweis}}</span>
+            <div style="display: flex; gap: 8px; justify-content: flex-end"><button class="kn" onClick="{{zurueck}}">Zurück</button><button class="kn ink" onClick="{{ablehnen}}" disabled="{{grundLeer}}">Ablehnen</button></div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{modusMelden}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 10px; padding: 14px">
+            <span class="zt">Entwurf</span>
+            <label for="meldung" style="position: absolute; left: -9999px">Text der Benachrichtigung</label>
+            <textarea id="meldung" class="ta" rows="4" value="{{meldung}}" onChange="{{meldungTippen}}"></textarea>
+            <span class="qu">Erscheint als Hinweis in Prepped bei den Konten, die dafür gestimmt haben. Keine Mail, keine Namen im HQ.</span>
+            <div style="display: flex; gap: 8px; justify-content: flex-end"><button class="kn" onClick="{{dlgZu}}">Abbrechen</button><button class="kn ink" onClick="{{meldenOk}}">Benachrichtigung senden</button></div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{modusNeu}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 12px; padding: 14px">
+            <label class="qu" style="display: flex; flex-direction: column; gap: 6px">Wunsch (kurz, ohne Namen)
+              <input class="eing" value="{{neuText}}" onChange="{{neuTextTippen}}" placeholder="z. B. Lernkarten offline nutzen">
+            </label>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap">
+              <label class="qu" style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 6px">Quelle
+                <select class="eing" value="{{neuQuelle}}" onChange="{{neuQuelleWaehlen}}"><option value="Feedback in Prepped">Feedback in Prepped</option><option value="Mail">Mail</option><option value="Schule">Schule</option><option value="Umfrage">Umfrage</option></select>
+              </label>
+              <label class="qu" style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 6px">Rolle
+                <select class="eing" value="{{neuRolle}}" onChange="{{neuRolleWaehlen}}"><option value="Schüler:in">Schüler:in</option><option value="Lehrkraft">Lehrkraft</option><option value="Eltern">Eltern</option></select>
+              </label>
+            </div>
+            <div style="display: flex; gap: 8px; justify-content: flex-end"><button class="kn" onClick="{{dlgZu}}">Abbrechen</button><button class="kn ink" onClick="{{neuSpeichern}}" disabled="{{neuLeer}}">Erfassen</button></div>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{toastDa}}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position: fixed; right: 24px; bottom: 24px; z-index: 50; display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 14px; background: #111111; color: #f2f2ec; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.2); max-width: 90vw">
+      <span>{{toastText}}</span>
+      <sc-if value="{{toastLink}}" hint-placeholder-val="{{ false }}"><a href="Aufgaben.dc.html" style="color: #c6f432">Aufgabe öffnen</a></sc-if>
+      <button onClick="{{toastZu}}" aria-label="Hinweis schließen" style="border: 0; background: transparent; color: #f2f2ec; cursor: pointer; font-size: 16px">×</button>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const W = (id, text, quelle, stimmen, rolle, rollenInfo, status, thema, aufgabe, seit, rel, grund) => ({ id, text, quelle, stimmen, rolle, rollenInfo, status, thema, aufgabe, seit, rel, grund });
+    this.state = {
+      dunkel: false, suche: '', filterOffen: false, fStatus: 'Alle', fQuelle: 'Alle', sortAuf: false,
+      dlg: null, wId: null, relNr: null, wahlThema: 't1', grund: '', meldung: '', toast: null,
+      neuText: '', neuQuelle: 'Feedback in Prepped', neuRolle: 'Schüler:in', naechsteAufgabe: 151, naechsterWunsch: 231,
+      gemeldet: { 163: 'Benachrichtigt Di 15.12. 18:20 · 33 Konten' },
+      wuensche: [
+        W(212, 'Die ganze App auf Englisch', 'Feedback in Prepped', 64, 'Schüler:in', '58 Schüler:innen, 6 Lehrkräfte', 'Geplant', 't4', '', '2.12.'),
+        W(208, 'PDFs über 20 MB hochladen können', 'Feedback in Prepped', 48, 'Schüler:in', '45 Schüler:innen, 3 Lehrkräfte', 'Geplant', 't1', 'PRE-138', '9.12.'),
+        W(215, 'Mit Freund:innen per Link in einen Lernraum', 'Feedback in Prepped', 37, 'Schüler:in', 'nur Schüler:innen', 'Geplant', 't2', '', '15.12.'),
+        W(219, 'Informatik-Stoff für HTL und HAK', 'Umfrage', 29, 'Schüler:in', '24 Schüler:innen, 5 Lehrkräfte', 'Geprüft', 't5', '', '11.12.'),
+        W(224, 'Countdown bis zur Matura auf der Startseite', 'Umfrage', 26, 'Schüler:in', 'nur Schüler:innen', 'Geplant', 't3', 'PRE-146', '12.12.'),
+        W(226, 'Dunkler Modus für Lernseiten', 'Feedback in Prepped', 22, 'Schüler:in', 'nur Schüler:innen', 'Neu', '', '', '14.12.'),
+        W(221, 'Zugänge für ganze Klassen über die Schule', 'Schule', 18, 'Lehrkraft', '3 Schulen, 15 Lehrkräfte', 'Geprüft', 't6', '', '10.12.'),
+        W(230, 'Erinnerung am Handy vor angekündigten Tests', 'Feedback in Prepped', 15, 'Schüler:in', 'nur Schüler:innen', 'Neu', '', '', '16.12.'),
+        W(229, 'Lernseiten für den Unterricht ausdrucken', 'Mail', 11, 'Lehrkraft', 'nur Lehrkräfte', 'Neu', '', '', '15.12.'),
+        W(227, 'Lernfortschritt als Elternteil sehen', 'Mail', 9, 'Eltern', 'nur Eltern', 'Neu', '', '', '14.12.'),
+        W(203, 'Bezahlen mit Paysafecard', 'Feedback in Prepped', 4, 'Schüler:in', 'nur Schüler:innen', 'Abgelehnt', '', '', '1.12.', 0, 'Bezahlen bleibt bis 31.8.2027 aus, danach nur über Stripe.'),
+        W(198, 'Fächer nach Schulform vorsortieren', 'Feedback in Prepped', 41, 'Schüler:in', '38 Schüler:innen, 3 Lehrkräfte', 'Live', '', '', '20.11.', 170),
+        W(201, 'Am iPad besser lesbar', 'Feedback in Prepped', 19, 'Schüler:in', 'nur Schüler:innen', 'Live', '', '', '24.11.', 170),
+        W(195, 'Gemeinsam mit der Klasse üben', 'Umfrage', 33, 'Schüler:in', '30 Schüler:innen, 3 Lehrkräfte', 'Live', 't2', '', '18.11.', 163),
+        W(209, 'Startseite am iPad hochkant reparieren', 'Feedback in Prepped', 6, 'Schüler:in', 'nur Schüler:innen', 'Live', '', '', '10.12.', 174),
+        W(205, 'Kurz zeigen, was Prepped kann', 'Schule', 5, 'Lehrkraft', 'nur Lehrkräfte', 'Live', '', '', '3.12.', 173),
+      ],
+    };
+  }
+  renderVals() {
+    const s = this.state;
+    const set = (x) => this.setState(x);
+    const P = { AH: ['Alex Hoebe', '#c6f432'], MB: ['Mia Berger', '#fde68a'], JL: ['Jonas Leitner', '#bfdbfe'], LK: ['Lena Kraus', '#fecaca'] };
+    const T = (id, spalte, titel, sub, owner, ziel, fort, pr, aufg) => ({ id, spalte, titel, sub, owner, ziel, fort, pr, aufg });
+    const themen = [
+      T('t1', 'jetzt', 'Upload großer PDFs', 'PRE-138 · Upload bricht über 20 MB ab', 'JL', 'KW 51', 70, 'PR #176', 2),
+      T('t3', 'jetzt', 'Matura-Countdown', 'In der App und als Story-Reihe', 'MB', 'KW 51', 80, '', 2),
+      T('t2', 'jetzt', 'Zusammen lernen', 'Lernräume Teil 2: per Link einladen', 'JL', 'KW 52', 45, 'PR #177', 3),
+      T('t4', 'naechstes', 'Englisch-Version', 'Ganze App für Schüler:innen, nicht nur Lehrkräfte', 'JL', 'KW 2', 15, '', 4),
+      T('t5', 'naechstes', 'HTL/HAK Informatik', 'Lehrpläne HTL und HAK, baut auf #162 auf', 'JL', 'KW 3', 10, '', 2),
+      T('t6', 'naechstes', 'Schul-Zugänge', 'Klassen-Codes, Lehrkräfte laden ein', 'AH', 'KW 4', 5, '', 3),
+      T('t7', 'spaeter', 'Bezahlen Plus', 'Schalter aus, gratis bis 31.8.2027 · PRE-129', 'AH', 'Sommer 2027', 20, '', 2),
+      T('t8', 'spaeter', 'Eltern-Übersicht', 'Nur mit Zustimmung der Jugendlichen', 'AH', 'offen', 0, '', 0),
+    ];
+    const thName = (id) => { const t = themen.find((x) => x.id === id); return t ? t.titel : ''; };
+    const ws = s.wuensche;
+    const offen = (w) => w.status === 'Neu' || w.status === 'Geprüft' || w.status === 'Geplant';
+    const offenAnzahl = 28 + ws.filter(offen).length;
+    const top = ws.filter(offen).slice().sort((a, b) => b.stimmen - a.stimmen)[0];
+    const rels = [[174, '16.12.', 'Startseite am iPad hochkant: Bild wieder neben dem Text', 51], [173, '16.12.', 'Neues Video auf der Startseite: Prepped in 28 Sekunden', 51], [170, '16.12.', 'Besser am Handy und iPad, Fächer nach Schulform vorsortiert', 51], [163, '15.12.', 'Gemeinsam lernen in Lernräumen, Wochenziel', 51], [155, '14.12.', 'Pflicht-2FA für heikle Admin-Aktionen', 51]];
+    const erfuelltWoche = ws.filter((w) => w.status === 'Live' && w.rel).length;
+    const jetztAnzahl = themen.filter((t) => t.spalte === 'jetzt').length;
+
+    const spaltenDef = [['jetzt', 'Jetzt', 'in Arbeit'], ['naechstes', 'Als Nächstes', 'Jänner'], ['spaeter', 'Später', '2027']];
+    const spalten = spaltenDef.map(([id, titel, zeit]) => {
+      const liste = themen.filter((t) => t.spalte === id);
+      return {
+        titel, info: liste.length + ' Themen · ' + zeit,
+        themen: liste.map((t) => {
+          const vw = ws.filter((w) => w.thema === t.id && w.status !== 'Abgelehnt');
+          const st = vw.reduce((n, w) => n + w.stimmen, 0);
+          const teile = [t.ziel];
+          if (t.pr) teile.push(t.pr);
+          teile.push(t.aufg + (t.aufg === 1 ? ' Aufgabe' : ' Aufgaben'));
+          teile.push(vw.length ? vw.length + (vw.length === 1 ? ' Wunsch' : ' Wünsche') + ' · ' + st + ' Stimmen' : 'keine Wünsche');
+          return { titel: t.titel, sub: t.sub, owner: t.owner, ownerName: P[t.owner][0], farbe: P[t.owner][1], breite: t.fort + '%', prozent: t.fort + ' %', fortText: 'Fortschritt ' + t.fort + ' Prozent', meta: teile.join(' · ') };
+        }),
+      };
+    });
+
+    const q = s.suche.trim().toLowerCase();
+    let liste = ws.filter((w) => (s.fStatus === 'Alle' || (s.fStatus === 'Offen' ? offen(w) : w.status === s.fStatus)) && (s.fQuelle === 'Alle' || w.quelle === s.fQuelle) && (!q || w.text.toLowerCase().includes(q)));
+    liste = liste.slice().sort((a, b) => s.sortAuf ? a.stimmen - b.stimmen : b.stimmen - a.stimmen);
+    const punkte = { Neu: ['transparent', 'var(--mu)'], 'Geprüft': ['var(--mu)', 'var(--mu)'], Geplant: ['transparent', 'var(--tx)'], Live: ['var(--tx)', 'var(--tx)'], Abgelehnt: ['transparent', 'var(--mu)'] };
+    const zeilen = liste.map((w) => {
+      const meta = ['W-' + w.id, 'seit ' + w.seit];
+      if (w.rel) meta.push('live mit #' + w.rel);
+      if (w.grund) meta.push('Abgelehnt: ' + w.grund);
+      return {
+        text: w.text, meta: meta.join(' · '), quelle: w.quelle, stimmen: w.stimmen, rolle: w.rolle, rollenInfo: w.rollenInfo, status: w.status,
+        punkt: punkte[w.status][0], rand: punkte[w.status][1], thema: w.thema ? thName(w.thema) : '–', aufgabe: w.aufgabe,
+        bg: s.wId === w.id && s.dlg ? 'var(--so)' : 'transparent',
+        menueLabel: 'Aktionen für W-' + w.id, menue: () => set({ dlg: 'menu', wId: w.id, grund: '', wahlThema: w.thema || 't1' }),
+      };
+    });
+    const aktivF = (s.fStatus !== 'Alle' ? 1 : 0) + (s.fQuelle !== 'Alle' ? 1 : 0);
+
+    const w = ws.find((x) => x.id === s.wId) || null;
+    const aendern = (id, felder) => this.state.wuensche.map((x) => (x.id === id ? { ...x, ...felder } : x));
+    const r = rels.find((x) => x[0] === s.relNr);
+    const relWuensche = (nr) => ws.filter((x) => x.status === 'Live' && x.rel === nr);
+    const titel = { menu: w ? w.text : '', thema: 'Zu Thema hinzufügen', ablehnen: 'Wunsch ablehnen', melden: r ? 'Nutzer:innen zu #' + r[0] + ' benachrichtigen' : '', neu: 'Wunsch erfassen' };
+    const info = {
+      menu: w ? 'W-' + w.id + ' · ' + w.stimmen + ' Stimmen · ' + w.quelle + ' · ' + w.status : '',
+      thema: w ? w.text : '', ablehnen: w ? w.text + ' · ' + w.stimmen + ' Stimmen' : '',
+      melden: r ? relWuensche(r[0]).length + ' Wünsche · ' + relWuensche(r[0]).reduce((n, x) => n + x.stimmen, 0) + ' Konten · braucht deine Bestätigung' : '',
+      neu: 'Für Wünsche aus Mail, Telefon oder Schulbesuch. Keine Namen von Schüler:innen eintragen.',
+    };
+
+    return {
+      wurzel: s.dunkel ? 'hq dk' : 'hq',
+      dunkelText: s.dunkel ? 'Hell' : 'Dunkel', dunkelUm: () => set({ dunkel: !s.dunkel }),
+      zusammenfassung: offenAnzahl + ' offene Wünsche aus Prepped, ' + jetztAnzahl + ' Themen in Arbeit, nächstes Release #176 am Fr 18.12.',
+      status: [
+        { name: 'Neue Wünsche diese Woche', wert: String(11 + (s.naechsterWunsch - 231)), info: '+3 ggü. KW 50' },
+        { name: 'Meistgewünscht', wert: top ? top.stimmen + ' Stimmen' : '–', info: top ? top.text : 'nichts offen' },
+        { name: 'In Arbeit', wert: jetztAnzahl + ' Themen', info: 'Upload, Countdown, Lernräume' },
+        { name: 'Diese Woche live', wert: rels.length + ' Releases', info: erfuelltWoche + ' Wünsche damit erfüllt' },
+        { name: 'Ø Wunsch bis live', wert: '23 Tage', info: 'letzte 8 Wochen, Median 17' },
+      ],
+      spalten,
+      suche: s.suche, sucheTippen: (e) => set({ suche: e.target.value }),
+      filterOffen: s.filterOffen, filterUm: () => set({ filterOffen: !s.filterOffen }),
+      filterKnopf: aktivF ? 'Filter · ' + aktivF : 'Filter',
+      fStatus: s.fStatus, fQuelle: s.fQuelle,
+      statusWaehlen: (e) => set({ fStatus: e.target.value }), quelleWaehlen: (e) => set({ fQuelle: e.target.value }),
+      filterReset: () => set({ fStatus: 'Alle', fQuelle: 'Alle', suche: '' }),
+      sortUm: () => set({ sortAuf: !s.sortAuf }), sortText: s.sortAuf ? 'Stimmen ↑' : 'Stimmen ↓',
+      sortLabel: s.sortAuf ? 'Nach Stimmen sortiert, aufsteigend. Umschalten' : 'Nach Stimmen sortiert, absteigend. Umschalten',
+      zeilen, keineTreffer: zeilen.length === 0,
+      trefferText: zeilen.length + ' von ' + ws.length + ' gezeigt · sortiert nach Stimmen',
+      archivText: '28 weitere offene Wünsche mit 1–3 Stimmen liegen im Archiv.',
+      releases: rels.map(([nr, datum, t]) => {
+        const rw = relWuensche(nr);
+        const st = rw.reduce((n, x) => n + x.stimmen, 0);
+        return {
+          nr: '#' + nr, titel: t, datum,
+          erfuellt: 'Wünsche, die damit erfüllt wurden: ' + rw.length + (rw.length ? ' · ' + st + ' Stimmen' : ''),
+          kannMelden: rw.length > 0 && !s.gemeldet[nr], gemeldet: !!s.gemeldet[nr], gemeldetText: s.gemeldet[nr] || '',
+          melden: () => set({ dlg: 'melden', relNr: nr, meldung: 'Neu in Prepped: ' + t + '. Du hast dir das gewünscht – danke für dein Feedback!' }),
+        };
+      }),
+
+      dlgOffen: !!s.dlg, dlgTitel: s.dlg ? titel[s.dlg] : '', dlgInfo: s.dlg ? info[s.dlg] : '',
+      dlgZu: () => set({ dlg: null, wId: null }), stopp: (e) => e.stopPropagation(),
+      modusMenu: s.dlg === 'menu', modusThema: s.dlg === 'thema', modusAblehnen: s.dlg === 'ablehnen', modusMelden: s.dlg === 'melden', modusNeu: s.dlg === 'neu',
+      zurueck: () => set({ dlg: 'menu' }),
+      wThema: w && w.thema ? thName(w.thema) : 'noch keins', wAufgabe: w && w.aufgabe ? w.aufgabe : '',
+      hatAufgabe: !!(w && w.aufgabe), istAbgelehnt: !!(w && w.status === 'Abgelehnt'), istLive: !!(w && w.status === 'Live'),
+      zuThema: () => set({ dlg: 'thema' }), zuAblehnen: () => set({ dlg: 'ablehnen' }),
+      themenOptionen: themen.map((t) => ({ id: t.id, name: t.titel })),
+      wahlThema: s.wahlThema, themaWaehlen: (e) => set({ wahlThema: e.target.value }),
+      themaSpeichern: () => set({ wuensche: aendern(s.wId, { thema: s.wahlThema, status: 'Geplant', grund: '' }), dlg: null, wId: null, toast: { text: 'W-' + s.wId + ' zu „' + thName(s.wahlThema) + '“ hinzugefügt, Status Geplant.', link: false } }),
+      aufgabeAnlegen: () => {
+        const nr = 'PRE-' + s.naechsteAufgabe;
+        set({ wuensche: aendern(s.wId, { aufgabe: nr, status: w && w.status === 'Neu' ? 'Geprüft' : (w ? w.status : 'Neu') }), naechsteAufgabe: s.naechsteAufgabe + 1, dlg: null, wId: null, toast: { text: nr + ' angelegt: „' + (w ? w.text : '') + '“ · ohne Zuständige, Priorität normal.', link: true } });
+      },
+      grund: s.grund, grundTippen: (e) => set({ grund: e.target.value }), grundLeer: !s.grund.trim(),
+      grundHinweis: s.grund.trim() ? 'Die Begründung bleibt intern. Wer abgestimmt hat, sieht nur „Nicht geplant“.' : 'Ohne Begründung lässt sich nicht ablehnen.',
+      ablehnen: () => { if (!s.grund.trim()) return; set({ wuensche: aendern(s.wId, { status: 'Abgelehnt', grund: s.grund.trim(), rel: 0 }), dlg: null, wId: null, grund: '', toast: { text: 'W-' + s.wId + ' abgelehnt. Begründung steht beim Wunsch.', link: false } }); },
+      liveMarkieren: () => set({ wuensche: aendern(s.wId, { status: 'Live', rel: 174, grund: '' }), dlg: null, wId: null, toast: { text: 'W-' + s.wId + ' als live markiert (mit #174). Benachrichtigen unten unter „Zuletzt live“.', link: false } }),
+      meldung: s.meldung, meldungTippen: (e) => set({ meldung: e.target.value }),
+      meldenOk: () => {
+        const rw = relWuensche(s.relNr);
+        const st = rw.reduce((n, x) => n + x.stimmen, 0);
+        set({ dlg: null, gemeldet: { ...this.state.gemeldet, [s.relNr]: 'Benachrichtigt heute 14:05 · ' + st + ' Konten' }, toast: { text: 'Hinweis zu #' + s.relNr + ' an ' + st + ' Konten gesendet (simuliert).', link: false } });
+      },
+      neuAuf: () => set({ dlg: 'neu', neuText: '' }),
+      neuText: s.neuText, neuTextTippen: (e) => set({ neuText: e.target.value }), neuLeer: !s.neuText.trim(),
+      neuQuelle: s.neuQuelle, neuQuelleWaehlen: (e) => set({ neuQuelle: e.target.value }),
+      neuRolle: s.neuRolle, neuRolleWaehlen: (e) => set({ neuRolle: e.target.value }),
+      neuSpeichern: () => {
+        if (!s.neuText.trim()) return;
+        const id = s.naechsterWunsch;
+        const neu = { id, text: s.neuText.trim(), quelle: s.neuQuelle, stimmen: 1, rolle: s.neuRolle, rollenInfo: 'erfasst von Alex', status: 'Neu', thema: '', aufgabe: '', seit: '16.12.', rel: 0, grund: '' };
+        set({ wuensche: [...this.state.wuensche, neu], naechsterWunsch: id + 1, dlg: null, neuText: '', toast: { text: 'W-' + id + ' erfasst, Status Neu.', link: false } });
+      },
+      toastDa: !!s.toast, toastText: s.toast ? s.toast.text : '', toastLink: s.toast ? s.toast.link : false, toastZu: () => set({ toast: null }),
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Prepped HQ – Prepped-Nutzer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.hq{--bg:#f2f2ec;--fl:#ffffff;--tx:#111111;--mu:#5c5c55;--ln:#dcdcd3;--so:#e9e9e1}
+.hq.dk{--bg:#0d0d0c;--fl:#171716;--tx:#f2f2ec;--mu:#a3a399;--ln:#2c2c29;--so:#232321}
+.kn{height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--ln);background:var(--fl);color:var(--tx);font:500 13px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.kn:hover{border-color:var(--mu)}
+.kn.voll{background:#c6f432;border-color:#c6f432;color:#111}
+.kn.rot{border-color:#b91c1c;color:#b91c1c}
+.zt{font:600 11px Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mu)}
+a{color:var(--tx)}a:hover{color:var(--mu)}
+.eing{height:34px;border:1px solid var(--ln);border-radius:6px;padding:0 10px;font:400 13px Inter,sans-serif;background:var(--fl);color:var(--tx);box-sizing:border-box;width:100%}
+.lb{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu)}
+.tb{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+.tb th{text-align:left;font:600 11px Inter,sans-serif;color:var(--mu);padding:8px 10px;border-bottom:1px solid var(--ln);white-space:nowrap}
+.tb td{padding:8px 10px;border-bottom:1px solid var(--ln);vertical-align:middle;white-space:nowrap}
+.sb{border:0;background:transparent;padding:0;font:600 11px Inter,sans-serif;color:var(--mu);cursor:pointer}
+.mo{font:500 12px 'JetBrains Mono',monospace}
+.sec{padding:14px 18px;border-bottom:1px solid var(--ln);display:flex;flex-direction:column;gap:8px}
+</style>
+</helmet>
+<div class="{{wurzel}}" style="display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--bg); color: var(--tx); font-family: Inter, sans-serif; font-size: 13px">
+  <dc-import name="Nav" aktiv="prepped" hint-size="232px,900px"></dc-import>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 24px; border-bottom: 1px solid var(--ln); background: var(--fl)">
+      <nav aria-label="Brotkrume" style="font-size: 13px; color: var(--mu)">HQ <span aria-hidden="true">/</span> <strong style="color: var(--tx); font-weight: 600">Prepped-Nutzer</strong></nav>
+      <div style="flex: 1"></div>
+      <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--mu)">Ansehen als<select class="eing" value="{{ansicht}}" onChange="{{ansichtW}}" style="width: auto; height: 30px; font-size: 12px"><option value="Owner">Owner</option><option value="Support">Support</option><option value="Social Media">Social Media</option></select></label>
+      <a class="kn" href="#" title="Schulen, Klassen und Inhalte bleiben im Prepped-Admin" style="text-decoration: none">Im Prepped-Admin öffnen <span aria-hidden="true">↗</span></a>
+      <button class="kn" onClick="{{dunkelUm}}" aria-label="Hell oder dunkel">{{dunkelText}}</button>
+      <sc-if value="{{mitZugriff}}" hint-placeholder-val="{{ true }}"><button class="kn voll" onClick="{{zuAnfragen}}" aria-controls="datenschutz">Datenschutz-Anfragen ({{offeneAnfragen}})</button></sc-if>
+    </header>
+    <div role="note" style="display: flex; gap: 8px; align-items: center; padding: 6px 24px; background: #111111; color: #c9c9c0; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#c6f432" stroke-width="2" aria-hidden="true" style="flex: 0 0 auto"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+      <span style="overflow: hidden; text-overflow: ellipsis"><strong style="color: #f2f2ec; font-weight: 600">Lernseiten, Tutor-Chats und Uploads sind hier nie sichtbar</strong> · viele Nutzer minderjährig · Daten aus dem Prepped-Admin, jede Aktion protokolliert · Schulen, Klassen &amp; Inhalte bleiben im Prepped-Admin</span>
+    </div>
+
+    <sc-if value="{{keinZugriff}}" hint-placeholder-val="{{ false }}">
+      <div style="margin: 48px auto; max-width: 420px; text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center; padding: 0 24px">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M5.6 5.6l12.8 12.8"></path></svg>
+        <h1 style="margin: 0; font: 700 18px 'Inter Tight', sans-serif">Kein Zugriff auf Prepped-Nutzer</h1>
+        <p style="margin: 0; color: var(--mu); line-height: 1.5">Die Rolle Social Media sieht keine Konten von Schüler:innen. Für Fragen zu Nutzerzahlen gibt es die Seite Zahlen (ohne Personenbezug).</p>
+        <a class="kn" href="Zahlen.dc.html" style="text-decoration: none">Zu den Zahlen</a>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{mitZugriff}}" hint-placeholder-val="{{ true }}">
+      <div style="padding: 18px 24px 0; display: flex; flex-direction: column; gap: 4px">
+        <h1 style="margin: 0; font: 700 22px 'Inter Tight', sans-serif; letter-spacing: -0.01em">Prepped-Nutzer</h1>
+        <span style="color: var(--mu)">{{satz}}</span>
+      </div>
+      <div role="tablist" aria-label="Bereiche" style="display: flex; gap: 4px; padding: 10px 24px 0; border-bottom: 1px solid var(--ln)">
+        <sc-for list="{{reiter}}" as="r" hint-placeholder-count="2">
+          <button role="tab" aria-selected="{{r.an}}" onClick="{{r.waehlen}}" style="height: 34px; padding: 0 12px; border: 0; background: transparent; cursor: pointer; font: 600 13px Inter, sans-serif; color: {{r.fg}}; border-bottom: 2px solid {{r.linie}}; margin-bottom: -1px">{{r.name}}</button>
+        </sc-for>
+      </div>
+
+      <sc-if value="{{reiterKonten}}" hint-placeholder-val="{{ true }}">
+        <div style="padding: 16px 24px 32px; display: flex; flex-direction: column; gap: 12px">
+          <sc-if value="{{dsDringend}}" hint-placeholder-val="{{ true }}">
+            <div role="status" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 14px; background: var(--fl); border: 1px solid var(--ln); border-radius: 8px">
+              <span style="width: 8px; height: 8px; border-radius: 50%; background: {{dsDringendFarbe}}"></span>
+              <span style="flex: 1 1 260px">{{dsDringendText}}</span>
+              <button class="kn" onClick="{{zuAnfragen}}" style="height: 28px">Zu den Anfragen</button>
+            </div>
+          </sc-if>
+          <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+            <label style="flex: 1 1 260px; max-width: 420px"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Suche</span><input class="eing" type="search" value="{{suche}}" onChange="{{sucheTippen}}" placeholder="Suchen: Benutzername, #Nummer oder Schule"></label>
+            <button class="kn" onClick="{{filterUm}}" aria-expanded="{{filterOffen}}">{{filterText}}</button>
+            <span style="flex: 1"></span>
+            <span style="font-size: 12px; color: var(--mu)">{{trefferText}}</span>
+          </div>
+          <sc-if value="{{filterOffen}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; padding: 12px 14px; background: var(--fl); border: 1px solid var(--ln); border-radius: 8px">
+            <label class="lb" style="flex: 1 1 130px">Rolle<select class="eing" value="{{fRolle}}" onChange="{{fRolleW}}"><option value="">Alle</option><option value="S">Schüler:in</option><option value="L">Lehrkraft</option><option value="A">Schul-Admin</option></select></label>
+            <label class="lb" style="flex: 1 1 150px">Alter<select class="eing" value="{{fAlter}}" onChange="{{fAlterW}}"><option value="">Alle</option><option value="u14">unter 14 (Eltern-OK)</option><option value="14">14+</option><option value="18">18+</option></select></label>
+            <label class="lb" style="flex: 1 1 150px">Status<select class="eing" value="{{fStatus}}" onChange="{{fStatusW}}"><option value="">Alle</option><option value="a">aktiv</option><option value="g">gesperrt</option><option value="l">Löschung angefragt</option><option value="x">gelöscht</option></select></label>
+            <label class="lb" style="flex: 1 1 120px">Schulform<select class="eing" value="{{fForm}}" onChange="{{fFormW}}"><option value="">Alle</option><option value="AHS">AHS</option><option value="HTL">HTL</option><option value="HAK">HAK</option><option value="ohne">ohne Schule</option></select></label>
+            <label class="lb" style="flex: 1 1 140px">Sortieren nach<select class="eing" value="{{sortWert}}" onChange="{{sortW}}"><option value="aktiv">zuletzt aktiv</option><option value="reg">registriert</option><option value="konto">Konto</option></select></label>
+            <button class="kn" onClick="{{zuruecksetzen}}">Zurücksetzen</button>
+          </div>
+          </sc-if>
+          <div style="background: var(--fl); border: 1px solid var(--ln); border-radius: 8px; overflow-x: auto">
+            <table class="tb">
+              <thead><tr>
+                <th scope="col" style="width: 20%"><button class="sb" onClick="{{sortKonto}}">Konto {{pfeil.konto}}</button></th>
+                <th scope="col">Rolle</th><th scope="col">Schule</th><th scope="col">Alter</th>
+                <th scope="col"><button class="sb" onClick="{{sortAktiv}}">zuletzt aktiv {{pfeil.aktiv}}</button></th>
+                <th scope="col">Status</th>
+              </tr></thead>
+              <tbody>
+                <sc-for list="{{zeilen}}" as="k" hint-placeholder-count="10">
+                  <tr style="background: {{k.zeileBg}}">
+                    <td><button onClick="{{k.oeffnen}}" style="border: 0; background: transparent; padding: 0; cursor: pointer; color: var(--tx); font: 600 13px Inter, sans-serif; text-decoration: underline; text-underline-offset: 3px">{{k.konto}}</button></td>
+                    <td><span>{{k.rolleText}}</span></td>
+                    <td><span>{{k.schule}} <span style="font-size: 12px; color: var(--mu)">{{k.formText}}</span></span></td>
+                    <td><span style="font-size: 12px">{{k.alterText}}</span></td>
+                    <td><span style="font-size: 12px; color: var(--mu)">{{k.aktivText}}</span></td>
+                    <td><span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: {{k.stFg}}"><span style="width: 7px; height: 7px; border-radius: 50%; background: {{k.stPunkt}}"></span>{{k.statusText}}</span></td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+            <sc-if value="{{leer}}" hint-placeholder-val="{{ false }}"><div style="padding: 24px 14px; color: var(--mu)">Keine Konten für diese Suche und Filter.</div></sc-if>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end">
+            <button class="kn" onClick="{{zurueck}}" aria-label="Vorherige Seite">← Zurück</button>
+            <span class="mo">Seite {{seite}} von {{seiten}}</span>
+            <button class="kn" onClick="{{weiter}}" aria-label="Nächste Seite">Weiter →</button>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{reiterAnfragen}}" hint-placeholder-val="{{ false }}">
+        <div id="datenschutz" style="padding: 16px 24px 32px; display: flex; flex-direction: column; gap: 16px">
+          <section aria-label="Stand der Datenschutz-Anfragen" style="background: var(--fl); border: 1px solid var(--ln); border-radius: 8px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr))">
+            <sc-for list="{{dsZahlen}}" as="z" hint-placeholder-count="4">
+              <button onClick="{{z.waehlen}}" aria-pressed="{{z.an}}" style="display: flex; flex-direction: column; gap: 2px; align-items: flex-start; padding: 12px 14px; border: 0; border-right: 1px solid var(--ln); border-bottom: 2px solid {{z.linie}}; background: transparent; color: var(--tx); cursor: pointer; text-align: left; font-family: Inter, sans-serif">
+                <span style="font-size: 12px; color: var(--mu)">{{z.name}}</span>
+                <strong style="font: 700 22px 'Inter Tight', sans-serif; color: {{z.farbe}}">{{z.wert}}</strong>
+              </button>
+            </sc-for>
+          </section>
+          <section aria-label="Datenschutz-Anfragen" style="background: var(--fl); border: 1px solid var(--ln); border-radius: 8px">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--ln)"><h2 style="margin: 0; flex: 1; font: 700 14px 'Inter Tight', sans-serif">{{dsTitel}}</h2><span style="font-size: 12px; color: var(--mu)">DSGVO: Antwort binnen 30 Tagen ab Eingang</span></div>
+            <sc-for list="{{anfragen}}" as="q" hint-placeholder-count="6">
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 10px 14px; border-bottom: 1px solid var(--ln)">
+                <div style="flex: 1 1 210px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                  <button onClick="{{q.oeffnen}}" style="align-self: flex-start; border: 0; background: transparent; padding: 0; cursor: pointer; color: var(--tx); font: 600 13px Inter, sans-serif; text-decoration: underline; text-underline-offset: 3px">{{q.konto}}</button>
+                  <span style="font-size: 12px; color: var(--mu)">{{q.meta}}</span>
+                </div>
+                <div style="flex: 0 0 150px; display: flex; flex-direction: column; gap: 4px">
+                  <strong style="font-size: 13px; color: {{q.restFarbe}}">{{q.restText}}</strong>
+                  <span role="img" aria-label="{{q.balkenAria}}" style="height: 6px; background: var(--so); border-radius: 3px; position: relative"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{q.verbraucht}}%; background: {{q.restFarbe}}; border-radius: 3px"></span></span>
+                </div>
+                <ol aria-label="Schritte" style="flex: 2 1 400px; margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px">
+                  <sc-for list="{{q.schritte}}" as="st" hint-placeholder-count="3">
+                    <li><label style="display: flex; align-items: center; gap: 6px; color: {{st.farbe}}; cursor: {{st.zeiger}}"><input type="checkbox" checked="{{st.fertig}}" disabled="{{st.gesperrt}}" onChange="{{st.umschalten}}" style="accent-color: #111">{{st.name}}</label></li>
+                  </sc-for>
+                </ol>
+                <div style="flex: 0 0 auto; display: flex; align-items: center; gap: 6px">
+                  <sc-if value="{{q.hatKnopf}}" hint-placeholder-val="{{ true }}"><button class="{{q.knKlasse}}" style="height: 28px; font-size: 12px" onClick="{{q.aktionKlick}}">{{q.aktion}}</button></sc-if>
+                  <sc-if value="{{q.hatHinweis}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; color: var(--mu)">{{q.hinweis}}</span></sc-if>
+                </div>
+              </div>
+            </sc-for>
+            <sc-if value="{{dsLeer}}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 12px; padding: 16px 14px; color: var(--mu)">Keine Anfrage in dieser Auswahl.<button class="kn" onClick="{{dsAlle}}" style="height: 28px">Alle zeigen</button></div></sc-if>
+          </section>
+          <p style="margin: 0; font-size: 12px; color: var(--mu); line-height: 1.5">Identität nur über die hinterlegte Konto-Mail prüfen (unter 14: Eltern-Mail). Export und Löschung nur durch den Owner, Löschung über das Konto-Panel mit Pflicht-2FA. Inhalte von Lernseiten, Chats und Uploads sind auch hier nie sichtbar; jeder Schritt landet im Protokoll.</p>
+        </div>
+      </sc-if>
+    </sc-if>
+  </main>
+
+  <sc-if value="{{panelOffen}}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{schliessen}}" style="position: fixed; inset: 0; background: rgba(17,17,17,.25); z-index: 40; display: flex; justify-content: flex-end">
+      <aside role="dialog" aria-label="Konto-Details" onClick="{{stopp}}" style="width: 460px; max-width: 100vw; height: 100%; overflow-y: auto; background: var(--fl); color: var(--tx); box-shadow: -8px 0 30px rgba(0,0,0,.15); font-size: 13px">
+        <div style="display: flex; align-items: flex-start; gap: 10px; padding: 16px 18px; border-bottom: 1px solid var(--ln)">
+          <span style="flex: 1; display: flex; flex-direction: column; gap: 4px"><strong style="font: 700 17px 'Inter Tight', sans-serif">{{d.konto}}</strong><span style="font-size: 12px; color: var(--mu)">{{d.rolleText}} · {{d.schule}} · {{d.alterText}}</span></span>
+          <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: {{d.stFg}}; padding-top: 4px"><span style="width: 7px; height: 7px; border-radius: 50%; background: {{d.stPunkt}}"></span>{{d.statusText}}</span>
+          <button class="kn" onClick="{{schliessen}}" aria-label="Panel schließen">✕</button>
+        </div>
+        <section class="sec" aria-label="Stammdaten">
+          <span class="zt">Stammdaten</span>
+          <sc-for list="{{d.stamm}}" as="s" hint-placeholder-count="7"><div style="display: flex; gap: 10px"><span style="width: 130px; color: var(--mu)">{{s.k}}</span><span style="flex: 1">{{s.v}}</span></div></sc-for>
+        </section>
+        <section class="sec" aria-label="Nutzung">
+          <span class="zt">Nutzung (nur Zahlen)</span>
+          <sc-for list="{{d.nutzung}}" as="n" hint-placeholder-count="4"><div style="display: flex; align-items: baseline; gap: 10px"><span style="width: 130px; color: var(--mu)">{{n.k}}</span><strong style="font-weight: 600">{{n.v}}</strong><span style="font-size: 12px; color: var(--mu)">{{n.info}}</span></div></sc-for>
+        </section>
+
+        <sc-if value="{{istOwner}}" hint-placeholder-val="{{ true }}">
+          <section class="sec" aria-label="Private Inhalte" style="background: var(--so)">
+            <span style="display: flex; align-items: center; gap: 8px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg><span class="zt" style="flex: 1">Private Inhalte</span><span style="font-size: 12px; font-weight: 600; color: {{d.nfFarbe}}">{{d.nfStatus}}</span></span>
+            <span style="color: var(--mu); line-height: 1.5">{{d.nfText}}</span>
+            <sc-if value="{{d.nfGesperrt}}" hint-placeholder-val="{{ true }}"><button class="kn" onClick="{{notfallAuf}}" style="align-self: flex-start">Notfall-Einsicht anfragen</button></sc-if>
+            <sc-if value="{{d.nfAktiv}}" hint-placeholder-val="{{ false }}"><button class="kn rot" onClick="{{notfallEnde}}" style="align-self: flex-start">Einsicht jetzt beenden</button></sc-if>
+          </section>
+        </sc-if>
+
+        <section class="sec" aria-label="Aktionen">
+          <span class="zt">Aktionen</span>
+          <sc-if value="{{d.aktionenMoeglich}}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; flex-wrap: wrap; gap: 8px">
+              <sc-if value="{{istOwner}}" hint-placeholder-val="{{ true }}">
+                <button class="{{d.sperrKlasse}}" onClick="{{sperrenAuf}}">{{d.sperrText}}</button>
+                <button class="kn" onClick="{{limitAuf}}">Tutor-Limit ändern</button>
+              </sc-if>
+              <button class="kn" onClick="{{pwSchicken}}">{{d.pwText}}</button>
+              <sc-if value="{{istOwner}}" hint-placeholder-val="{{ true }}">
+                <button class="kn" onClick="{{exportieren}}">{{d.exportText}}</button>
+                <button class="kn rot" onClick="{{loeschenAuf}}">Löschung durchführen</button>
+              </sc-if>
+            </div>
+            <sc-if value="{{istSupport}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; color: var(--mu)">Als Support nur Passwort-Link. Sperren, Limits, Export und Löschung macht der Owner.</span></sc-if>
+          </sc-if>
+          <sc-if value="{{d.geloescht}}" hint-placeholder-val="{{ false }}"><span style="color: var(--mu)">Konto gelöscht. Keine Aktionen mehr möglich; nur das Protokoll bleibt 12 Monate.</span></sc-if>
+        </section>
+
+        <section class="sec" aria-label="Support-Verlauf">
+          <span style="display: flex"><span class="zt" style="flex: 1">Support-Verlauf</span><a href="Postfach.dc.html" style="font-size: 12px">Im Postfach öffnen</a></span>
+          <sc-for list="{{d.support}}" as="t" hint-placeholder-count="2"><div style="display: flex; gap: 10px; font-size: 12px"><span class="mo" style="color: var(--mu); width: 76px; flex: 0 0 auto">{{t.wann}}</span><span style="flex: 1">{{t.text}}</span></div></sc-for>
+        </section>
+        <section class="sec" aria-label="Admin-Verlauf" style="border-bottom: 0">
+          <span class="zt">Admin-Verlauf (Protokoll)</span>
+          <sc-for list="{{d.log}}" as="l" hint-placeholder-count="3"><div style="display: flex; gap: 10px; font-size: 12px; line-height: 1.45"><span class="mo" style="color: var(--mu); width: 76px; flex: 0 0 auto">{{l.wann}}</span><span style="flex: 1">{{l.text}}</span></div></sc-for>
+        </section>
+      </aside>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{modalOffen}}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{modalZu}}" style="position: fixed; inset: 0; background: rgba(17,17,17,.4); z-index: 60; display: flex; align-items: flex-start; justify-content: center; padding-top: 14vh">
+      <div role="dialog" aria-label="{{m.titel}}" onClick="{{stopp}}" style="width: 460px; max-width: 92vw; background: var(--fl); color: var(--tx); border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.25); padding: 18px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; align-items: center; gap: 8px"><strong style="flex: 1; font: 700 15px 'Inter Tight', sans-serif">{{m.titel}}</strong><span class="mo" style="color: var(--mu)">{{d.konto}}</span></div>
+        <p style="margin: 0; color: var(--mu); line-height: 1.5">{{m.text}}</p>
+
+        <sc-if value="{{m.istSperren}}" hint-placeholder-val="{{ false }}">
+          <label class="lb">Grund (Pflicht)<select class="eing" value="{{grund}}" onChange="{{grundW}}"><option value="">Bitte wählen</option><option value="Verstoß gegen Nutzungsregeln">Verstoß gegen Nutzungsregeln</option><option value="Verdacht auf fremden Zugriff">Verdacht auf fremden Zugriff</option><option value="Wunsch der Eltern oder Person">Wunsch der Eltern oder Person</option><option value="Klärung abgeschlossen">Klärung abgeschlossen</option></select></label>
+          <label class="lb">Notiz<input class="eing" value="{{notiz}}" onChange="{{notizW}}" placeholder="z. B. Ticket aus support@ vom 15.12."></label>
+        </sc-if>
+        <sc-if value="{{m.istLimit}}" hint-placeholder-val="{{ false }}">
+          <label class="lb">Tutor-Fragen pro Woche (0–200)<input class="eing" type="number" min="0" max="200" value="{{limitNeu}}" onChange="{{limitW}}"></label>
+        </sc-if>
+        <sc-if value="{{m.istLoeschen1}}" hint-placeholder-val="{{ false }}">
+          <label class="lb">Zum Bestätigen Benutzernamen eintippen<input class="eing" value="{{bestaetig}}" onChange="{{bestaetigW}}" placeholder="{{d.user}}"></label>
+        </sc-if>
+        <sc-if value="{{m.istLoeschen2}}" hint-placeholder-val="{{ false }}">
+          <div style="border: 1px solid #b45309; color: #b45309; border-radius: 6px; padding: 8px 10px; font-size: 12px; font-weight: 600">Pflicht-2FA: Löschungen brauchen immer einen frischen Code, auch wenn du schon angemeldet bist.</div>
+          <label class="lb">6-stelliger Code aus deiner Authenticator-App<input class="eing mo" inputmode="numeric" maxlength="6" value="{{code}}" onChange="{{codeW}}" placeholder="000000"></label>
+        </sc-if>
+        <sc-if value="{{m.istNotfall}}" hint-placeholder-val="{{ false }}">
+          <label class="lb">Grund (Pflicht)<select class="eing" value="{{nfGrund}}" onChange="{{nfGrundW}}"><option value="">Bitte wählen</option><option value="Meldung wegen Gefährdung">Meldung wegen Gefährdung</option><option value="Behördenanfrage">Behördenanfrage</option><option value="Auftrag der Person selbst">Auftrag der Person selbst</option></select></label>
+          <label class="lb">Begründung (mind. 20 Zeichen)<textarea class="eing" value="{{nfText}}" onChange="{{nfTextW}}" style="height: 72px; padding: 8px 10px; resize: vertical" placeholder="Was ist passiert, wer hat es gemeldet, Aktenzeichen"></textarea></label>
+          <div style="border: 1px solid var(--ln); background: var(--so); border-radius: 6px; padding: 8px 10px; font-size: 12px; line-height: 1.5">Wird protokolliert, Person wird informiert, nur Owner, 30 Minuten. Danach schließt sich die Einsicht automatisch.</div>
+        </sc-if>
+
+        <sc-if value="{{hatFehler}}" hint-placeholder-val="{{ false }}"><span role="alert" style="color: #b91c1c; font-size: 12px; font-weight: 600">{{fehler}}</span></sc-if>
+        <div style="display: flex; gap: 8px; justify-content: flex-end">
+          <button class="kn" onClick="{{modalZu}}">Abbrechen</button>
+          <button class="{{m.knKlasse}}" onClick="{{bestaetigen}}">{{m.knText}}</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const roh = ['lena.m|2841|S|BRG Musterstadt|AHS|14|G|2026-09-03|12|a|0', 'jakob.w|2790|S|HTL Steinfeld|HTL|18|G|2026-08-28|45|a|1', 'sophie.k|2912|S|BG Seeblick|AHS|u14|G|2026-12-14|180|a|0', 'noah.p|2655|S|HAK Bergau|HAK|14|G|2026-07-19|1500|a|0', 'emma.r|2333|S|BRG Musterstadt|AHS|18|P|2026-05-02|30|a|1', 'fr.huber|2402|L|BRG Musterstadt|AHS|18|G|2026-06-11|300|a|0', 'david.s|2877|S|HTL Steinfeld|HTL|14|G|2026-11-30|4300|g|0', 'mia.l|2901|S|BORG Lindenau|AHS|u14|G|2026-12-13|60|a|0', 'paul.e|1980|S|HAK Bergau|HAK|18|G|2026-03-22|20160|l|0', 'anna.b|2511|S|BG Seeblick|AHS|14|G|2026-06-30|95|a|0', 'hr.novak|2208|A|HTL Steinfeld|HTL|18|G|2026-04-15|1440|a|0', 'lukas.g|2764|S|HTL Steinfeld|HTL|14|G|2026-08-21|8|a|0', 'marie.h|2689|S|BORG Lindenau|AHS|14|G|2026-08-01|2880|a|0', 'felix.t|2120|S|HAK Bergau|HAK|18|G|2026-04-02|43200|l|0', 'laura.z|2856|S|BRG Musterstadt|AHS|u14|G|2026-11-21|720|a|0', 'fr.leitgeb|2599|L|HAK Bergau|HAK|18|G|2026-07-08|2000|a|1', 'tobias.n|2733|S|BG Seeblick|AHS|14|G|2026-08-15|360|g|0', 'hannah.f|2888|S|HTL Steinfeld|HTL|14|G|2026-12-02|15|a|0', 'elias.m|2470|S|BORG Lindenau|AHS|18|G|2026-06-20|10080|a|0', 'clara.v|2905|S|BG Seeblick|AHS|u14|G|2026-12-15|5|a|0', 'simon.k|2381|S|HAK Bergau|HAK|18|P|2026-05-19|240|a|1', 'lea.s|2822|S|BRG Musterstadt|AHS|14|G|2026-10-09|50|a|0', 'hr.gruber|2266|A|BG Seeblick|AHS|18|G|2026-04-29|4320|a|0', 'julia.p|2049|S|HTL Steinfeld|HTL|18|G|2026-03-28|30240|l|0', 'max.o|2618|S|ohne Schule|ohne|14|G|2026-07-25|600|a|0'];
+    const konten = roh.map((z) => { const [user, nr, rolle, schule, form, alter, plan, reg, akt, status, tester] = z.split('|'); const n = Number(nr), lehr = rolle !== 'S';
+      return { user, nr: n, rolle, schule, form, alter, plan, reg, akt: Number(akt), status, tester: tester === '1', limit: 20, pw: '', exp: '', nf: '',
+        lern: n === 2841 ? 14 : lehr ? n % 5 : n % 17 + 2, ueb: n === 2841 ? 230 : lehr ? 0 : n % 9 * 31 + 14, tutor: n === 2841 ? 12 : lehr ? n % 4 : n % 15,
+        log: n === 2841 ? [{ wann: 'Mo 10:05', text: 'Alex hat Tutor-Limit erhöht (15 → 20 pro Woche)' }, { wann: '12.12.', text: 'Lena hat Support-Ticket „Lernseite lädt nicht“ geschlossen' }, { wann: '03.09.', text: 'System: Konto registriert, Zustimmung Analyse erteilt' }] : status === 'g' ? [{ wann: 'Fr 11.12.', text: 'Alex hat das Konto gesperrt (Grund: Verstoß gegen Nutzungsregeln)' }, { wann: reg.slice(8) + '.' + reg.slice(5, 7) + '.', text: 'System: Konto registriert' }] : [{ wann: reg.slice(8) + '.' + reg.slice(5, 7) + '.', text: 'System: Konto registriert' }] };
+    });
+    this.state = {
+      dunkel: false, filterOffen: false, ansicht: 'Owner', reiter: 'konten', suche: '', fRolle: '', fAlter: '', fStatus: '', fForm: '', sort: 'aktiv', auf: true, seite: 1,
+      offen: null, modal: null, grund: '', notiz: '', limitNeu: '20', bestaetig: '', code: '', nfGrund: '', nfText: '', fehler: '',
+      konten,
+      dsFilter: '',
+      anfragen: [{ id: 7, nr: 2655, art: 'Auskunft', ein: '2026-11-14', schritte: [true, false, false] }, { id: 2, nr: 2120, art: 'Löschung', ein: '2026-11-20', schritte: [true, false, false] }, { id: 5, nr: 2333, art: 'Export', ein: '2026-11-28', schritte: [false, false, false] }, { id: 1, nr: 1980, art: 'Löschung', ein: '2026-12-02', schritte: [false, false, false] }, { id: 3, nr: 2049, art: 'Löschung', ein: '2026-12-10', schritte: [false, false, false] }, { id: 4, nr: 2841, art: 'Export', ein: '2026-12-12', schritte: [false, false, false] }, { id: 8, nr: 2511, art: 'Export', ein: '2026-11-10', schritte: [true, true, true], erledigt: '2026-12-03' }, { id: 6, nr: 2402, art: 'Auskunft', ein: '2026-11-03', schritte: [true, true, true], erledigt: '2026-11-25' }],
+    };
+  }
+  renderVals() {
+    const s = this.state, dk = s.dunkel;
+    const owner = s.ansicht === 'Owner', support = s.ansicht === 'Support', wer = owner ? 'Alex' : 'Lena';
+    const T = { S: 'Schüler:in', L: 'Lehrkraft', A: 'Schul-Admin' }, AL = { u14: 'unter 14 (Eltern-OK)', 14: '14+', 18: '18+' };
+    const ST = { a: ['aktiv', dk ? '#c6f432' : '#3f6212', 'var(--tx)'], g: ['gesperrt', '#b91c1c', '#b91c1c'], l: ['Löschung angefragt', '#b45309', '#b45309'], x: ['gelöscht', 'var(--mu)', 'var(--mu)'] };
+    const datum = (d) => d.slice(8) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4);
+    const seit = (m) => m < 60 ? `vor ${m} Min` : m < 1440 ? `vor ${Math.round(m / 60)} Std` : `vor ${Math.round(m / 1440)} T`;
+    const uhr = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+    const deko = (k) => ({ ...k, konto: `${k.user} · #${k.nr}`, rolleText: T[k.rolle], formText: k.form === 'ohne' ? 'privat' : k.form, alterText: AL[k.alter], planText: k.plan === 'P' ? 'Plus (später)' : 'Gratis', regText: datum(k.reg), aktivText: seit(k.akt), statusText: ST[k.status][0], stPunkt: ST[k.status][1], stFg: ST[k.status][2], zeileBg: k.nr === s.offen ? 'var(--so)' : 'transparent', oeffnen: () => this.setState({ offen: k.nr }) });
+    const q = s.suche.trim().toLowerCase().replace('#', '');
+    let liste = s.konten.filter((k) => (!q || (k.user + ' ' + k.nr + ' ' + k.schule).toLowerCase().includes(q)) && (!s.fRolle || k.rolle === s.fRolle) && (!s.fAlter || k.alter === s.fAlter) && (!s.fStatus || k.status === s.fStatus) && (!s.fForm || k.form === s.fForm));
+    const cmp = { konto: (a, b) => a.user.localeCompare(b.user), reg: (a, b) => a.reg.localeCompare(b.reg), aktiv: (a, b) => a.akt - b.akt }[s.sort];
+    liste = [...liste].sort((a, b) => (s.auf ? 1 : -1) * cmp(a, b));
+    const pro = 10, seiten = Math.max(1, Math.ceil(liste.length / pro)), seite = Math.min(s.seite, seiten);
+    const zeilen = liste.slice((seite - 1) * pro, seite * pro).map(deko);
+    const sortier = (key) => () => this.setState({ sort: key, auf: s.sort === key ? !s.auf : true });
+    const pf = (key) => (s.sort === key ? (s.auf ? '↑' : '↓') : '');
+    const filt = (feld) => (e) => this.setState({ [feld]: e.target.value, seite: 1 });
+
+    // Datenschutz-Anfragen: 30-Tage-Frist (DSGVO), Schritte Identität → Export/Löschung → Antwort
+    const heute = new Date('2026-12-16T12:00:00');
+    const setSchritt = (id, i, wert) => this.setState({ anfragen: this.state.anfragen.map((x) => { if (x.id !== id) return x; const sch = x.schritte.map((v, j) => (j === i ? wert : v)); return { ...x, schritte: sch, erledigt: sch.every(Boolean) ? '2026-12-16' : '' }; }) });
+    const SCHRITT2 = { 'Löschung': 'Löschung durchgeführt', Export: 'Export erstellt', Auskunft: 'Auskunft zusammengestellt' };
+    const alleA = s.anfragen.map((a) => {
+      const k = s.konten.find((x) => x.nr === a.nr), ein = new Date(a.ein + 'T12:00:00'), frist = new Date(ein.getTime() + 30 * 864e5);
+      const rest = Math.round((frist - heute) / 864e5), fertig = a.schritte.every(Boolean), [s1, s2, s3] = a.schritte;
+      const status = fertig ? 'erledigt' : a.schritte.some(Boolean) ? 'in Arbeit' : 'offen';
+      const farbe = fertig ? 'var(--mu)' : rest < 0 ? '#b91c1c' : rest < 7 ? '#b45309' : 'var(--tx)';
+      const auto2 = a.art !== 'Auskunft';
+      const schritte = [
+        { name: 'Identität geprüft', fertig: s1, gesperrt: !!s1 && s2, umschalten: () => setSchritt(a.id, 0, !s1) },
+        { name: SCHRITT2[a.art], fertig: s2, gesperrt: auto2 || !s1 || !owner || s3, umschalten: () => setSchritt(a.id, 1, !s2) },
+        { name: 'Antwort an Person', fertig: s3, gesperrt: !s2, umschalten: () => setSchritt(a.id, 2, !s3) },
+      ].map((x, i) => ({ ...x, name: (i + 1) + '. ' + x.name, farbe: x.fertig ? 'var(--mu)' : x.gesperrt ? 'var(--mu)' : 'var(--tx)', zeiger: x.gesperrt ? 'default' : 'pointer' }));
+      const knopf = !fertig && s1 && !s2 && auto2 && owner;
+      const hinweis = fertig ? '' : !s1 ? 'zuerst Identität prüfen' : !s2 && !owner ? 'Schritt 2 nur Owner' : !s2 && !auto2 ? '' : !s3 ? 'Antwort an Konto-Mail schicken' : '';
+      return { id: a.id, rest, fertig, status, ein: a.ein, erledigtAm: a.erledigt || '',
+        konto: `${k.user} · #${k.nr}`, meta: `${a.art} · eingegangen ${datum(a.ein)} · Frist ${datum(frist.toISOString().slice(0, 10))} · ${status}`,
+        restText: fertig ? 'erledigt am ' + datum(a.erledigt || '2026-12-16') : rest < 0 ? `${-rest} ${-rest === 1 ? 'Tag' : 'Tage'} überfällig` : rest === 0 ? 'Frist endet heute' : `noch ${rest} ${rest === 1 ? 'Tag' : 'Tage'}`,
+        restFarbe: farbe, verbraucht: fertig ? 100 : Math.min(100, Math.max(0, (30 - rest) / 30 * 100)), balkenAria: fertig ? 'erledigt' : `${Math.max(0, 30 - rest)} von 30 Tagen verstrichen`,
+        schritte, hatKnopf: knopf, hatHinweis: !knopf && !!hinweis, hinweis, knKlasse: a.art === 'Löschung' ? 'kn rot' : 'kn',
+        aktion: a.art === 'Export' ? 'Export erstellen' : 'Löschen im Konto-Panel (2FA)',
+        aktionKlick: () => { if (a.art === 'Export') this.machen(a.nr, { exp: 'heute ' + uhr() }, `${wer} hat Datenexport (DSGVO) erstellt – ZIP-Link 7 Tage gültig`, 'Export'); else this.setState({ offen: a.nr, modal: 'loeschen1', bestaetig: '', fehler: '' }); },
+        oeffnen: () => this.setState({ offen: a.nr }) };
+    });
+    const offenA = alleA.filter((a) => !a.fertig);
+    const dsGruppen = { offen: offenA, knapp: offenA.filter((a) => a.rest >= 0 && a.rest < 7), ueber: offenA.filter((a) => a.rest < 0), erledigt: alleA.filter((a) => a.fertig && a.erledigtAm >= '2026-11-16') };
+    const dsNamen = { offen: 'offen', knapp: 'Frist < 7 Tage', ueber: 'überfällig', erledigt: 'erledigt (30 T)' };
+    const dsZahlen = Object.keys(dsNamen).map((key) => { const n = dsGruppen[key].length; return { name: dsNamen[key], wert: n, an: s.dsFilter === key, linie: s.dsFilter === key ? '#c6f432' : 'transparent', farbe: key === 'ueber' && n ? '#b91c1c' : key === 'knapp' && n ? '#b45309' : 'var(--tx)', waehlen: () => this.setState({ dsFilter: this.state.dsFilter === key ? '' : key }) }; });
+    const anfragen = (s.dsFilter ? dsGruppen[s.dsFilter] : [...[...offenA].sort((a, b) => a.rest - b.rest), ...alleA.filter((a) => a.fertig)]);
+    const offeneAnfragen = offenA.length;
+
+    const kRoh = s.konten.find((k) => k.nr === s.offen);
+    const panelOffen = !!kRoh && s.ansicht !== 'Social Media';
+    let d = { stamm: [], nutzung: [], support: [], log: [], konto: '', user: '', rolleText: '', schule: '', alterText: '', stFg: '', stPunkt: '', statusText: '', nfFarbe: '', nfStatus: '', nfText: '', nfGesperrt: false, nfAktiv: false, aktionenMoeglich: false, geloescht: false, sperrKlasse: 'kn', sperrText: '', pwText: '', exportText: '' };
+    if (kRoh) {
+      const k = deko(kRoh), gesperrt = k.status === 'g', geloescht = k.status === 'x';
+      const kosten = k.nr === 2841 ? 0.48 : (k.lern * 2.1 + k.ueb * 0.08 + k.tutor * 0.4) / 100;
+      d = { ...k, geloescht, aktionenMoeglich: !geloescht,
+        stamm: [['Benutzername', k.user], ['Konto-Nr.', '#' + k.nr], ['Rolle', k.rolleText], ['Schule', k.schule + (k.form === 'ohne' ? '' : ' (' + k.form + ')')], ['Alter', k.alterText + (k.alter === 'u14' ? ' · Eltern-Mail bestätigt' : '')], ['Plan', k.planText], ['registriert', k.regText + ' · zuletzt aktiv ' + k.aktivText], ['Tester', k.tester ? 'ja, sieht Vorab-Funktionen' : 'nein'], ['Anmeldung', 'Passkey + 2FA']].map((x) => ({ k: x[0], v: x[1] })),
+        nutzung: [['Lernseiten gebaut', k.lern, 'gesamt'], ['Übungen', k.ueb, 'beantwortet'], ['Tutor-Fragen', k.tutor + ' / ' + k.limit, 'diese Woche, Limit ' + k.limit], ['KI-Kosten', kosten.toFixed(2).replace('.', ',') + ' €', 'seit Registrierung']].map((x) => ({ k: x[0], v: x[1], info: x[2] })),
+        support: k.nr % 3 === 0 ? [{ wann: 'kein', text: 'Noch keine Support-Anfragen.' }] : [{ wann: '12.12.', text: 'support@ · „Lernseite lädt nicht“ · gelöst von Lena' }, { wann: '28.10.', text: 'support@ · „Wie lösche ich ein Fach?“ · beantwortet' }],
+        log: k.log,
+        sperrText: gesperrt ? 'Entsperren' : 'Sperren', sperrKlasse: gesperrt ? 'kn voll' : 'kn rot',
+        pwText: k.pw ? 'Passwort-Link erneut (zuletzt ' + k.pw + ')' : 'Passwort-Link schicken',
+        exportText: k.exp ? 'Export erstellt ' + k.exp : 'Datenexport (DSGVO) erstellen',
+        nfAktiv: !!k.nf, nfGesperrt: !k.nf && !geloescht,
+        nfStatus: k.nf ? 'Einsicht offen bis ' + k.nf : 'gesperrt', nfFarbe: k.nf ? '#b91c1c' : 'var(--mu)',
+        nfText: k.nf ? 'Notfall-Einsicht ist aktiv, protokolliert und die Person wurde informiert. Inhalte öffnen sich nur im Prepped-Admin in einer Nur-Lese-Ansicht.' : `${k.lern} Lernseiten, Tutor-Chats und Uploads bleiben verschlossen. Nur der Owner kann im Notfall mit Grund Einsicht anfragen.` };
+    }
+
+    const M = {
+      sperren: { titel: kRoh && kRoh.status === 'g' ? 'Konto entsperren' : 'Konto sperren', text: kRoh && kRoh.status === 'g' ? 'Die Person kann sich danach wieder anmelden.' : 'Die Person wird sofort abgemeldet und kann sich nicht mehr anmelden. Lernseiten bleiben erhalten.', knText: kRoh && kRoh.status === 'g' ? 'Entsperren' : 'Sperren', knKlasse: kRoh && kRoh.status === 'g' ? 'kn voll' : 'kn rot' },
+      limit: { titel: 'Tutor-Limit ändern', text: 'Gilt ab sofort für die laufende Woche. Standard sind 20 Fragen pro Woche.', knText: 'Speichern', knKlasse: 'kn voll' },
+      loeschen1: { titel: 'Löschung durchführen · Schritt 1 von 2', text: 'Löscht Konto, Lernseiten, Uploads und Tutor-Chats endgültig. Das lässt sich nicht rückgängig machen.', knText: 'Weiter zu Schritt 2', knKlasse: 'kn rot' },
+      loeschen2: { titel: 'Löschung durchführen · Schritt 2 von 2', text: 'Bestätige mit deinem 2FA-Code. Danach wird die Datenschutz-Anfrage automatisch geschlossen.', knText: 'Endgültig löschen', knKlasse: 'kn rot' },
+      notfall: { titel: 'Notfall-Einsicht anfragen', text: 'Nur in Ausnahmefällen. Ohne Pflicht-Grund und Begründung geht es nicht.', knText: 'Einsicht anfragen', knKlasse: 'kn rot' },
+    };
+    const m = s.modal ? { ...M[s.modal], istSperren: s.modal === 'sperren', istLimit: s.modal === 'limit', istLoeschen1: s.modal === 'loeschen1', istLoeschen2: s.modal === 'loeschen2', istNotfall: s.modal === 'notfall' } : { titel: '', text: '', knText: '', knKlasse: 'kn', istSperren: false, istLimit: false, istLoeschen1: false, istLoeschen2: false, istNotfall: false };
+    const fehler = (t) => this.setState({ fehler: t });
+    const bestaetigen = () => {
+      const st = this.state, k = st.konten.find((x) => x.nr === st.offen); if (!k) return;
+      if (st.modal === 'sperren') {
+        if (!st.grund) return fehler('Bitte einen Grund wählen.');
+        const zu = k.status === 'g';
+        this.machen(k.nr, { status: zu ? 'a' : 'g' }, `${wer} hat das Konto ${zu ? 'entsperrt' : 'gesperrt'} (Grund: ${st.grund}${st.notiz.trim() ? ', ' + st.notiz.trim() : ''})`);
+      } else if (st.modal === 'limit') {
+        const n = parseInt(st.limitNeu, 10);
+        if (isNaN(n) || n < 0 || n > 200) return fehler('Bitte eine Zahl zwischen 0 und 200 eingeben.');
+        this.machen(k.nr, { limit: n }, `${wer} hat Tutor-Limit ${n > k.limit ? 'erhöht' : 'geändert'} (${k.limit} → ${n} pro Woche)`);
+      } else if (st.modal === 'loeschen1') {
+        if (st.bestaetig.trim() !== k.user) return fehler(`Benutzername stimmt nicht. Bitte genau „${k.user}“ eintippen.`);
+        this.setState({ modal: 'loeschen2', fehler: '', code: '' });
+      } else if (st.modal === 'loeschen2') {
+        if (!/^\d{6}$/.test(st.code.trim())) return fehler('Der 2FA-Code hat genau 6 Ziffern.');
+        this.machen(k.nr, { status: 'x', nf: '' }, `${wer} hat die Löschung durchgeführt (2FA bestätigt) – Lernseiten, Uploads und Chats entfernt`, 'Löschung');
+      } else if (st.modal === 'notfall') {
+        if (!st.nfGrund) return fehler('Bitte einen Pflicht-Grund wählen.');
+        if (st.nfText.trim().length < 20) return fehler('Begründung zu kurz (mind. 20 Zeichen).');
+        const b = new Date(Date.now() + 30 * 6e4), bis = String(b.getHours()).padStart(2, '0') + ':' + String(b.getMinutes()).padStart(2, '0');
+        this.machen(k.nr, { nf: bis }, `${wer} hat Notfall-Einsicht geöffnet (${st.nfGrund}) – bis ${bis}, Person informiert`);
+      }
+    };
+    this.machen = (nr, patch, text, anfrageArt) => {
+      const st = this.state;
+      const neu = { konten: st.konten.map((k) => k.nr === nr ? { ...k, ...patch, log: [{ wann: 'heute ' + uhr(), text }, ...k.log] } : k), modal: null, fehler: '' };
+      if (anfrageArt) neu.anfragen = st.anfragen.map((a) => a.nr === nr && a.art === anfrageArt && !a.schritte[1] ? { ...a, schritte: [a.schritte[0], true, a.schritte[2]] } : a);
+      this.setState(neu);
+    };
+    const auf = (modal, extra) => () => this.setState({ modal, fehler: '', ...extra });
+
+    return {
+      wurzel: dk ? 'hq dk' : 'hq', dunkelText: dk ? 'Hell' : 'Dunkel', dunkelUm: () => this.setState({ dunkel: !dk }),
+      ansicht: s.ansicht, ansichtW: (e) => this.setState({ ansicht: e.target.value, modal: null }),
+      keinZugriff: s.ansicht === 'Social Media', mitZugriff: s.ansicht !== 'Social Media', istOwner: owner, istSupport: support,
+      offeneAnfragen, zuAnfragen: () => this.setState({ reiter: 'anfragen', dsFilter: '', offen: null, modal: null }),
+      dsZahlen, dsTitel: s.dsFilter ? 'Datenschutz-Anfragen · ' + dsNamen[s.dsFilter] : 'Datenschutz-Anfragen', dsLeer: anfragen.length === 0, dsAlle: () => this.setState({ dsFilter: '' }),
+      dsDringend: dsGruppen.ueber.length + dsGruppen.knapp.length > 0, dsDringendFarbe: dsGruppen.ueber.length ? '#b91c1c' : '#b45309',
+      dsDringendText: [dsGruppen.ueber.length ? `${dsGruppen.ueber.length} Datenschutz-Anfrage überfällig (${dsGruppen.ueber[0].konto})` : '', dsGruppen.knapp.length ? `${dsGruppen.knapp.length} mit Frist unter 7 Tagen` : ''].filter(Boolean).join(' · '),
+      satz: (() => { const off = offenA; const knapp = off.length ? Math.min(...off.map((a) => a.rest)) : null; return (off.length ? `${off.length} Datenschutz-Anfragen offen, ${knapp < 0 ? 'eine ist ' + -knapp + ' Tage überfällig' : 'nächste Frist in ' + knapp + ' Tagen'}` : 'Keine Datenschutz-Anfrage offen') + ` · ${s.konten.length} Konten im Auszug, ${s.konten.filter((k) => k.alter === 'u14').length} unter 14, ${s.konten.filter((k) => k.status === 'g').length} gesperrt.`; })(),
+      filterOffen: s.filterOffen, filterUm: () => this.setState({ filterOffen: !this.state.filterOffen }),
+      filterText: (() => { const n = [s.fRolle, s.fAlter, s.fStatus, s.fForm].filter(Boolean).length; return n ? `Filter (${n})` : 'Filter'; })(),
+      sortWert: s.sort, sortW: (e) => this.setState({ sort: e.target.value, auf: true, seite: 1 }),
+      reiter: [['konten', 'Konten'], ['anfragen', `Datenschutz-Anfragen (${offeneAnfragen})`]].map((r) => ({ name: r[1], an: s.reiter === r[0], fg: s.reiter === r[0] ? 'var(--tx)' : 'var(--mu)', linie: s.reiter === r[0] ? '#c6f432' : 'transparent', waehlen: () => this.setState({ reiter: r[0] }) })),
+      reiterKonten: s.reiter === 'konten', reiterAnfragen: s.reiter === 'anfragen',
+      suche: s.suche, sucheTippen: filt('suche'), fRolle: s.fRolle, fAlter: s.fAlter, fStatus: s.fStatus, fForm: s.fForm,
+      fRolleW: filt('fRolle'), fAlterW: filt('fAlter'), fStatusW: filt('fStatus'), fFormW: filt('fForm'),
+      zuruecksetzen: () => this.setState({ suche: '', fRolle: '', fAlter: '', fStatus: '', fForm: '', seite: 1 }),
+      sortKonto: sortier('konto'), sortAktiv: sortier('aktiv'), pfeil: { konto: pf('konto'), reg: pf('reg'), aktiv: pf('aktiv') },
+      zeilen, leer: liste.length === 0, trefferText: `${liste.length} von ${s.konten.length} Konten`, seite, seiten,
+      zurueck: () => this.setState({ seite: Math.max(1, seite - 1) }), weiter: () => this.setState({ seite: Math.min(seiten, seite + 1) }),
+      anfragen,
+      panelOffen, d, schliessen: () => this.setState({ offen: null, modal: null }), stopp: (e) => e.stopPropagation(),
+      sperrenAuf: auf('sperren', { grund: '', notiz: '' }), limitAuf: auf('limit', { limitNeu: String(kRoh ? kRoh.limit : 20) }), loeschenAuf: auf('loeschen1', { bestaetig: '' }),
+      notfallAuf: auf('notfall', { nfGrund: '', nfText: '' }),
+      notfallEnde: () => this.machen(s.offen, { nf: '' }, `${wer} hat die Notfall-Einsicht vorzeitig beendet`),
+      pwSchicken: () => this.machen(s.offen, { pw: 'heute ' + uhr() }, `${wer} hat einen Passwort-Link an die Konto-Mail geschickt`),
+      exportieren: () => this.machen(s.offen, { exp: 'heute ' + uhr() }, `${wer} hat Datenexport (DSGVO) erstellt – ZIP-Link 7 Tage gültig`, 'Export'),
+      modalOffen: !!s.modal && panelOffen, m, modalZu: () => this.setState({ modal: null, fehler: '' }), bestaetigen,
+      hatFehler: !!s.fehler, fehler: s.fehler,
+      grund: s.grund, grundW: (e) => this.setState({ grund: e.target.value }), notiz: s.notiz, notizW: (e) => this.setState({ notiz: e.target.value }),
+      limitNeu: s.limitNeu, limitW: (e) => this.setState({ limitNeu: e.target.value }),
+      bestaetig: s.bestaetig, bestaetigW: (e) => this.setState({ bestaetig: e.target.value }), code: s.code, codeW: (e) => this.setState({ code: e.target.value }),
+      nfGrund: s.nfGrund, nfGrundW: (e) => this.setState({ nfGrund: e.target.value }), nfText: s.nfText, nfTextW: (e) => this.setState({ nfText: e.target.value }),
+    };
+  }
+}
+</script>
+</body>
+</html>
