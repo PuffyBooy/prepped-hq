@@ -1,0 +1,39 @@
+import { index, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+
+/**
+ * Drizzle-Schema der HQ-Datenbank (docs/ARCHITEKTUR.md, Abschnitt „Datenbank“).
+ * Alle Tabellen haben `id` (uuid), `erstellt_am` und wo sinnvoll `geaendert_am`.
+ *
+ * Etappe 0 legt nur die Tabellen an, die das Grundgerüst braucht: `einstellung` (Firmenname, Zeitzone …)
+ * und `job` (Hintergrund-Jobs des Workers). Alle anderen Tabellen kommen mit der Etappe, die sie braucht
+ * (Konten und Rechte in Etappe 1, Chat in Etappe 3 usw.).
+ */
+
+const zeitstempel = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
+
+/** Team · Firmenname, Zeitzone, Arbeitszeit, 2FA-Pflicht */
+export const einstellung = pgTable("einstellung", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  schluessel: text("schluessel").notNull().unique(),
+  wertJson: jsonb("wert_json").notNull(),
+  erstelltAm: zeitstempel("erstellt_am").notNull().defaultNow(),
+  geaendertAm: zeitstempel("geaendert_am").notNull().defaultNow(),
+});
+
+/** Technik · Hintergrund-Jobs (Steuerung mit FOR UPDATE SKIP LOCKED, wie in Prepped; kein Redis) */
+export const job = pgTable(
+  "job",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    art: text("art").notNull(),
+    datenJson: jsonb("daten_json").notNull().default({}),
+    /** wartet | laeuft | fertig | fehler */
+    status: text("status").notNull().default("wartet"),
+    versuche: integer("versuche").notNull().default(0),
+    /** Sperre: läuft ein Job länger, wird er nach diesem Zeitpunkt erneut vergeben */
+    laeuftAb: zeitstempel("laeuft_ab"),
+    erstelltAm: zeitstempel("erstellt_am").notNull().defaultNow(),
+    geaendertAm: zeitstempel("geaendert_am").notNull().defaultNow(),
+  },
+  (t) => [index("job_status_idx").on(t.status, t.laeuftAb)],
+);

@@ -1,0 +1,249 @@
+/* Seitenrahmen, Kopfzeile, Seitenkopf und Menü */
+
+.rahmen {
+  display: flex;
+  flex-wrap: wrap;
+  /* Umbruch am Handy: Menü oben, Inhalt darunter – ohne dass der freie Platz auf beide Zeilen verteilt wird */
+  align-content: flex-start;
+  min-height: 100vh;
+}
+
+.rahmen-haupt {
+  flex: 999 1 560px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.kopfzeile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--ln);
+  background: var(--fl);
+}
+
+.kopfzeile .brotkrume {
+  font-size: 13px;
+  color: var(--mu);
+}
+
+.kopfzeile .brotkrume strong {
+  color: var(--tx);
+  font-weight: 600;
+}
+
+.kopfzeile .platz {
+  flex: 1;
+}
+
+.seitenkopf {
+  padding: 20px 24px 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.seitenkopf h1 {
+  font: 700 22px var(--schrift-titel), "Inter Tight", sans-serif;
+  letter-spacing: -0.01em;
+}
+
+.seitenkopf p {
+  margin: 0;
+  color: var(--mu);
+}
+
+.inhalt {
+  padding: 8px 24px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Fläche mit 1px Rand, darin Zeilen mit Trennlinien (keine Kästen in Kästen) */
+.flaeche {
+  background: var(--fl);
+  border: 1px solid var(--ln);
+  border-radius: var(--radius);
+}
+
+/* ---------- Menü (immer dunkel, wie im Entwurf) ---------- */
+
+.menue {
+  background: #111111;
+  color: #f2f2ec;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 10px;
+  flex: 0 0 auto;
+  align-self: stretch;
+  width: var(--menue-breit);
+  /* reicht am Rechner immer bis unten (der Rahmen hat align-content: flex-start für das Handy) */
+  min-height: 100vh;
+}
+
+.menue[data-zu="true"] {
+  width: var(--menue-schmal);
+}
+
+.menue-kopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 4px 10px;
+}
+
+.menue-logo {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+  min-height: 32px;
+  color: #f2f2ec;
+}
+
+.menue-logo svg {
+  display: block;
+  height: 28px;
+  width: auto;
+  flex: 0 0 auto;
+}
+
+/* Eingeklappt (60 px): nur das Zeichen links zeigen, die Wortmarke abschneiden; Knopf darunter */
+@media (min-width: 641px) {
+  .menue[data-zu="true"] .menue-kopf {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .menue[data-zu="true"] .menue-logo {
+    width: 28px;
+    overflow: hidden;
+  }
+}
+
+/* Logo im dunklen Menü: Schatten und Schrift Papier, Funken Limette (wie in Prepped, app/globals.css) */
+.menue .logo-schatten,
+.menue .logo-schrift {
+  fill: #f2f2ec;
+}
+
+.menue .logo-funken {
+  stroke: #c6f432;
+}
+
+.menue-knopf {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: var(--radius-klein);
+  border: 0;
+  background: transparent;
+  color: #c9c9c0;
+  font: 500 13px var(--schrift-text), Inter, sans-serif;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+  text-decoration: none;
+}
+
+.menue-knopf:hover {
+  background: #1f1f1d;
+  color: #f2f2ec;
+}
+
+.menue-knopf[aria-current="page"] {
+  background: #262624;
+  color: #f2f2ec;
+}
+
+.menue-knopf.such {
+  background: #1f1f1d;
+  margin-bottom: 8px;
+}
+
+.menue-knopf.handy {
+  width: auto;
+  background: #1f1f1d;
+}
+
+.menue-knopf.icon {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  justify-content: center;
+  background: #1f1f1d;
+}
+
+.menue :focus-visible {
+  outline-color: var(--limette);
+}
+
+.menue-gruppe-kopf {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  margin-top: 8px;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: #a3a399;
+  font: 600 11px var(--schrift-text), Inter, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+}
+
+.menue-gruppe-kopf span:first-child {
+  flex: 1;
+}
+
+.menue-fuss {
+  margin-top: auto;
+  padding: 10px;
+  border-top: 1px solid #262624;
+  color: #a3a399;
+  font-size: 12px;
+}
+
+@media (max-width: 640px) {
+  .kopfzeile,
+  .seitenkopf,
+  .inhalt,
+  .tabs {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .menue,
+  .menue[data-zu="true"] {
+    width: 100%;
+    align-self: auto;
+    min-height: 0;
+  }
+
+  /* Handy: nur die Logo-Zeile mit „Menü“-Knopf, die Punkte erst nach Klick (kein halber Bildschirm Menü) */
+  .menue:not([data-handy-offen="true"]) > :not(.menue-kopf) {
+    display: none;
+  }
+
+  .menue [data-nur="rechner"] {
+    display: none;
+  }
+}
+
+@media (min-width: 641px) {
+  .menue [data-nur="handy"] {
+    display: none;
+  }
+}

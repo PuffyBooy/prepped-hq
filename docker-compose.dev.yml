@@ -1,0 +1,26 @@
+# Nur zum lokalen Entwickeln: Postgres 17 auf dem eigenen Rechner, Port nur auf 127.0.0.1:5433.
+#
+#   docker compose -f docker-compose.dev.yml up -d --wait
+#   DATABASE_URL=postgres://hq:<POSTGRES_PASSWORD>@127.0.0.1:5433/hq   (Werte aus deiner .env)
+#
+# Auf dem Server wird diese Datei NICHT benutzt (dort gilt docker-compose.yml, die Datenbank hat keinen offenen Port).
+services:
+  hq-db-dev:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-hq}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD fehlt in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-hq}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - hq-db-dev-daten:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  hq-db-dev-daten:

@@ -1,0 +1,16 @@
+node_modules
+.next
+.git
+.github
+.env
+.env.*
+!.env.example
+*.log
+coverage
+playwright-report
+test-results
+entwurf
+backups
+.claude
+.claude-flow
+tsconfig.tsbuildinfo
