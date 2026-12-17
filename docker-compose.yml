@@ -63,6 +63,7 @@ services:
       BREVO_SMTP_USER: ${BREVO_SMTP_USER:-}
       BREVO_SMTP_PASSWORT: ${BREVO_SMTP_PASSWORT:-}
       BREVO_API_KEY: ${BREVO_API_KEY:-}
+      MAIL_ABSENDER: ${MAIL_ABSENDER:-}
     volumes: &dateien
       # Anhänge aus Chat, Aufgaben und Postfach sowie der Marken-Ordner (backup.sh sichert sie mit)
       - hq-dateien:/app/dateien

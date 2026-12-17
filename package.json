@@ -17,16 +17,25 @@
     "worker": "tsx scripts/worker.ts"
   },
   "dependencies": {
+    "@better-auth/drizzle-adapter": "^1.7.30",
+    "@better-auth/passkey": "^1.7.30",
+    "better-auth": "^1.7.30",
     "drizzle-orm": "^0.45.4",
     "next": "^16.5.3",
+    "nodemailer": "^10.6.7",
     "postgres": "^4.3.0",
+    "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
     "tsx": "^4.23.16",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@types/node": "^26.6.12",
+    "@types/nodemailer": "^8.0.2",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "drizzle-kit": "^0.31.11",

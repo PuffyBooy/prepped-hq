@@ -1,0 +1,38 @@
+import "server-only";
+import nodemailer from "nodemailer";
+
+/**
+ * Mails aus dem HQ über das Brevo-SMTP-Relay (docs/MAIL.md, „bis der Mail-Bereich steht“).
+ * Ohne BREVO_SMTP_USER und BREVO_SMTP_PASSWORT wird nichts verschickt: `mailSenden` meldet „nicht verbunden“,
+ * und das HQ zeigt dann z. B. den Einladungs-Link zum Kopieren (kein Fehler, docs/ARCHITEKTUR.md, „Integrationen“).
+ * Nach außen senden nur auf Aktion eines Menschen (Einladen, Passwort vergessen).
+ */
+
+export type MailErgebnis = { gesendet: true } | { gesendet: false; grund: "nicht-verbunden" | "fehler" };
+
+export function mailVerbunden(): boolean {
+  return Boolean(process.env.BREVO_SMTP_USER && process.env.BREVO_SMTP_PASSWORT);
+}
+
+export function absender(): string {
+  return process.env.MAIL_ABSENDER?.trim() || "Prepped HQ <hallo@prepped.at>";
+}
+
+export async function mailSenden(an: string, betreff: string, text: string): Promise<MailErgebnis> {
+  if (!mailVerbunden()) return { gesendet: false, grund: "nicht-verbunden" };
+  try {
+    const sender = nodemailer.createTransport({
+      host: "smtp-relay.brevo.com",
+      port: 587,
+      secure: false,
+      requireTLS: true,
+      auth: { user: process.env.BREVO_SMTP_USER, pass: process.env.BREVO_SMTP_PASSWORT },
+    });
+    await sender.sendMail({ from: absender(), to: an, subject: betreff, text });
+    return { gesendet: true };
+  } catch (fehler) {
+    // keine Zugangsdaten und keine Empfänger:in ins Protokoll, nur die Art des Fehlers
+    console.error("Mail konnte nicht gesendet werden:", fehler instanceof Error ? fehler.name : "Fehler");
+    return { gesendet: false, grund: "fehler" };
+  }
+}

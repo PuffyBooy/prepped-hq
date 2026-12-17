@@ -9,6 +9,9 @@ import { index, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-o
  * (Konten und Rechte in Etappe 1, Chat in Etappe 3 usw.).
  */
 
+// Etappe 1: Konten, Rollen, Rechte, Einladungen, Zugänge, Protokoll
+export * from "./schema-auth";
+
 const zeitstempel = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 
 /** Team · Firmenname, Zeitzone, Arbeitszeit, 2FA-Pflicht */
