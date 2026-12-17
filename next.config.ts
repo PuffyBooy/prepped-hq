@@ -4,6 +4,10 @@ const nextConfig: NextConfig = {
   // Kleines Image für Docker: nur nötige Dateien (siehe Dockerfile)
   output: "standalone",
   poweredByHeader: false,
+  // Die Regel „Next-Doku in node_modules/next/dist/docs/ lesen“ steht schon in CLAUDE.md.
+  // Ohne diese Schalter schreibt `next dev` bei jedem Start eine AGENTS.md ins Repo.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   // Läuft hinter dem gemeinsamen Eingang (Caddy), der Browser sieht nur team.prepped.at
   async headers() {
     return [
