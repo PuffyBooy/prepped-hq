@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Prepped HQ – Schulen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.hq{--bg:#f2f2ec;--fl:#ffffff;--tx:#111111;--mu:#5c5c55;--ln:#dcdcd3;--so:#e9e9e1}
+.hq.dk{--bg:#0d0d0c;--fl:#171716;--tx:#f2f2ec;--mu:#a3a399;--ln:#2c2c29;--so:#232321}
+.kn{height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--ln);background:var(--fl);color:var(--tx);font:500 13px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.kn:hover{border-color:var(--mu)}
+.kn.voll{background:#c6f432;border-color:#c6f432;color:#111}
+.zt{font:600 11px Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mu)}
+a{color:var(--tx)}a:hover{color:var(--mu)}
+.eing{height:34px;border:1px solid var(--ln);border-radius:6px;padding:0 10px;font:400 13px Inter,sans-serif;background:var(--fl);color:var(--tx);box-sizing:border-box;width:100%}
+.nm{border:0;background:transparent;padding:0;color:var(--tx);font:600 13px Inter,sans-serif;cursor:pointer;text-align:left}
+.nm:hover{text-decoration:underline}
+.td{padding:10px 12px;border-bottom:1px solid var(--ln);vertical-align:top;text-align:left}
+</style>
+</helmet>
+<div class="{{wurzel}}" style="display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--bg); color: var(--tx); font-family: Inter, sans-serif; font-size: 13px">
+  <dc-import name="Nav" aktiv="schulen" hint-size="232px,900px"></dc-import>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 24px; border-bottom: 1px solid var(--ln); background: var(--fl)">
+      <nav aria-label="Brotkrume" style="font-size: 13px; color: var(--mu)">HQ <span aria-hidden="true">/</span> <strong style="color: var(--tx); font-weight: 600">Schulen</strong></nav>
+      <div style="flex: 1"></div>
+      <button class="kn" onClick="{{dunkelUm}}" aria-label="Hell oder dunkel">{{dunkelText}}</button>
+      <button class="kn voll" onClick="{{neuAuf}}">+ Schule</button>
+    </header>
+
+    <div style="display: flex; flex-direction: column; gap: 4px; padding: 18px 24px 0">
+      <h1 style="margin: 0; font: 700 22px 'Inter Tight', sans-serif; letter-spacing: -0.01em">Schulen</h1>
+      <span style="color: var(--mu)">{{satz}}</span>
+    </div>
+
+    <section aria-label="Anfragen aus Prepped" style="margin: 16px 24px 0; background: var(--fl); border: 1px solid var(--ln); border-radius: 8px">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--ln)">
+        <h2 style="margin: 0; font: 700 14px 'Inter Tight', sans-serif">Anfragen aus Prepped</h2>
+        <sc-if value="{{anfragenDa}}" hint-placeholder-val="{{ true }}"><span style="font: 600 11px Inter, sans-serif; background: #111111; color: #f2f2ec; border-radius: 9px; padding: 1px 7px">{{anfragenZahl}}</span></sc-if>
+        <span style="flex: 1"></span>
+        <span style="font-size: 12px; color: var(--mu)">aus Prepped-Tabelle <span style="font: 500 12px 'JetBrains Mono', monospace">schul_anfrage</span>, nur gelesen</span>
+      </div>
+      <sc-for list="{{anfragen}}" as="a" hint-placeholder-count="3">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 8px 14px; border-bottom: 1px solid var(--ln)">
+          <div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+            <span><strong style="font-weight: 600">{{a.schule}}</strong> <span style="color: var(--mu)">· {{a.klassen}} · {{a.rolle}}</span></span>
+            <span style="font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{a.nachricht}}</span>
+            <span style="font-size: 12px; color: var(--mu)">{{a.meta}}</span>
+          </div>
+          <label><span style="position: absolute; left: -9999px">{{a.zuweisenLabel}}</span><select class="eing" value="{{a.zust}}" onChange="{{a.zuweisen}}" style="width: auto; height: 28px"><option value="">Zuweisen …</option><option value="Alex">Alex</option><option value="Lena">Lena</option></select></label>
+          <button class="kn" onClick="{{a.anlegen}}" style="height: 28px">Als Schule anlegen</button>
+          <button class="kn" onClick="{{a.ablehnen}}" style="height: 28px">Ablehnen</button>
+        </div>
+      </sc-for>
+      <sc-if value="{{anfragenLeer}}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; color: var(--mu)">Keine offenen Anfragen aus Prepped.<button class="kn" onClick="{{neuAuf}}" style="height: 28px">Schule von Hand anlegen</button></div></sc-if>
+      <sc-if value="{{abgelehntDa}}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 10px; padding: 8px 14px; font-size: 12px; color: var(--mu)">{{abgelehntText}}<button class="kn" onClick="{{abgelehntZurueck}}" style="height: 26px; font-size: 12px">Rückgängig</button></div></sc-if>
+    </section>
+
+    <div style="display: flex; padding: 8px 24px 0; border-bottom: 1px solid var(--ln)">
+      <div role="tablist" aria-label="Ansicht" style="display: flex; flex-wrap: wrap; gap: 2px">
+        <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+          <button role="tab" aria-selected="{{t.an}}" onClick="{{t.waehlen}}" style="height: 36px; padding: 0 12px; border: 0; border-bottom: 2px solid {{t.linie}}; background: transparent; color: {{t.fg}}; font: 600 13px Inter, sans-serif; cursor: pointer">{{t.name}}</button>
+        </sc-for>
+      </div>
+    </div>
+
+    <div role="search" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 24px; border-bottom: 1px solid var(--ln); background: var(--fl)">
+      <label style="flex: 0 1 280px; min-width: 180px"><span style="position: absolute; left: -9999px">Schulen durchsuchen</span><input class="eing" value="{{suche}}" onChange="{{sucheTippen}}" placeholder="Schule, Person, Ort suchen" style="height: 30px"></label>
+      <button class="kn" onClick="{{filterUm}}" aria-expanded="{{filterAuf}}" style="height: 30px">{{filterText}}</button>
+      <sc-if value="{{filterAuf}}" hint-placeholder-val="{{ false }}">
+        <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--mu)">Schulform
+          <select class="eing" value="{{fForm}}" onChange="{{fFormSetzen}}" style="width: auto; height: 30px"><option value="alle">Alle</option><option value="AHS">AHS</option><option value="HTL">HTL</option><option value="HAK">HAK</option><option value="BORG">BORG</option></select>
+        </label>
+        <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--mu)">Bundesland
+          <select class="eing" value="{{fLand}}" onChange="{{fLandSetzen}}" style="width: auto; height: 30px"><option value="alle">Alle</option><option value="Wien">Wien</option><option value="NÖ">Niederösterreich</option><option value="OÖ">Oberösterreich</option><option value="Stmk">Steiermark</option><option value="Ktn">Kärnten</option><option value="Sbg">Salzburg</option><option value="Tirol">Tirol</option><option value="Vbg">Vorarlberg</option><option value="Bgld">Burgenland</option></select>
+        </label>
+        <button class="kn" onClick="{{filterWeg}}" style="height: 30px">Zurücksetzen</button>
+      </sc-if>
+    </div>
+
+    <sc-if value="{{tabPipeline}}" hint-placeholder-val="{{ true }}">
+      <div style="overflow-x: auto; padding: 16px 24px 32px">
+        <div style="display: flex; gap: 12px; min-width: 1260px">
+          <sc-for list="{{spalten}}" as="sp" hint-placeholder-count="5">
+            <section aria-label="{{sp.name}}" onDragOver="{{sp.drueber}}" onDrop="{{sp.ablegen}}" style="flex: 1 0 200px; min-width: 200px; display: flex; flex-direction: column; gap: 8px; padding: 8px; box-sizing: border-box; border-radius: 8px; background: var(--so); outline: 2px dashed {{sp.rand}}; outline-offset: -2px; min-height: 420px">
+              <div style="display: flex; align-items: center; gap: 6px; padding: 4px 4px 2px"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{sp.punkt}}; border: 1px solid var(--mu)"></span><strong style="flex: 1; font: 700 13px 'Inter Tight', sans-serif">{{sp.name}}</strong><span style="color: var(--mu); font-size: 12px">{{sp.zahl}}</span></div>
+              <sc-for list="{{sp.karten}}" as="k" hint-placeholder-count="3">
+                <article draggable="true" onDragStart="{{k.ziehStart}}" onDragEnd="{{k.ziehEnde}}" style="background: var(--fl); border: 1px solid {{k.rand}}; border-radius: 6px; padding: 9px 10px; display: flex; flex-direction: column; gap: 4px; cursor: grab; opacity: {{k.deckkraft}}">
+                  <button class="nm" onClick="{{k.oeffnen}}">{{k.name}}</button>
+                  <span style="font-size: 12px; color: var(--mu)">{{k.meta}}</span>
+                  <span style="font-size: 12px">{{k.person}}</span>
+                  <span style="font-size: 12px; color: {{k.fFarbe}}">{{k.schrittZeile}}</span>
+                </article>
+              </sc-for>
+              <sc-if value="{{sp.leer}}" hint-placeholder-val="{{ false }}"><p style="margin: 4px; color: var(--mu); font-size: 12px">Keine Schule hier. Karte hierher ziehen.</p></sc-if>
+            </section>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{tabListe}}" hint-placeholder-val="{{ false }}">
+      <section style="margin: 16px 24px 32px; background: var(--fl); border: 1px solid var(--ln); border-radius: 8px; overflow-x: auto">
+        <table style="width: 100%; min-width: 900px; border-collapse: separate; border-spacing: 0; font-size: 13px">
+          <thead><tr>
+            <th scope="col" class="td zt" style="width: 22%">Schule</th><th scope="col" class="td zt" style="width: 12%">Status</th><th scope="col" class="td zt" style="width: 20%">Ansprechperson</th><th scope="col" class="td zt" style="width: 13%">Letzte Aktivität</th><th scope="col" class="td zt" style="width: 19%">Nächster Schritt</th><th scope="col" class="td zt" style="width: 6%">Schüler:innen</th><th scope="col" class="td zt" style="width: 8%">Quelle</th>
+          </tr></thead>
+          <tbody>
+            <sc-for list="{{liste}}" as="z" hint-placeholder-count="8">
+              <tr>
+                <td class="td"><div style="display: flex; flex-direction: column; gap: 2px"><button class="nm" onClick="{{z.oeffnen}}">{{z.name}}</button><span style="font-size: 12px; color: var(--mu)">{{z.formLand}}</span></div></td>
+                <td class="td"><span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{z.punkt}}; border: 1px solid var(--mu)"></span>{{z.status}}</span></td>
+                <td class="td"><div style="display: flex; flex-direction: column; gap: 2px"><span>{{z.person}}</span><span style="font-size: 12px; color: var(--mu)">{{z.funktion}}</span></div></td>
+                <td class="td"><span style="color: var(--mu)">{{z.letzte}}</span></td>
+                <td class="td"><div style="display: flex; flex-direction: column; gap: 2px"><span>{{z.schritt}}</span><span style="font-size: 12px; color: {{z.fFarbe}}">{{z.faelligText}}</span></div></td>
+                <td class="td"><span>{{z.schueler}}</span></td>
+                <td class="td"><span style="font-size: 12px; color: var(--mu)">{{z.quelle}}</span></td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+        <sc-if value="{{keineTreffer}}" hint-placeholder-val="{{ false }}"><div style="padding: 20px 14px; display: flex; align-items: center; gap: 12px; color: var(--mu)">Keine Schule passt zur Suche.<button class="kn" onClick="{{filterWeg}}">Filter zurücksetzen</button></div></sc-if>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{tabNach}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 16px; padding: 16px 24px 32px; max-width: 860px">
+        <sc-for list="{{gruppen}}" as="g" hint-placeholder-count="3">
+          <section style="background: var(--fl); border: 1px solid var(--ln); border-radius: 8px">
+            <div style="display: flex; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--ln)"><h2 style="margin: 0; flex: 1; font: 700 14px 'Inter Tight', sans-serif">{{g.name}}</h2><span style="font-size: 12px; color: var(--mu)">{{g.stand}}</span></div>
+            <sc-for list="{{g.punkte}}" as="n" hint-placeholder-count="3">
+              <div style="display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 6px 14px; border-bottom: 1px solid var(--ln)">
+                <label style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; cursor: pointer">
+                  <input type="checkbox" checked="{{n.fertig}}" onChange="{{n.umschalten}}" style="width: 16px; height: 16px; accent-color: #111">
+                  <span style="font: 500 12px 'JetBrains Mono', monospace; width: 74px; color: {{n.fFarbe}}">{{n.datum}}</span>
+                  <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="text-decoration: {{n.strich}}; color: {{n.farbe}}">{{n.titel}}</span><span style="font-size: 12px; color: var(--mu)">{{n.info}}</span></span>
+                </label>
+                <button class="kn" onClick="{{n.oeffnen}}" style="height: 28px">Öffnen</button>
+              </div>
+            </sc-for>
+            <sc-if value="{{g.leer}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 12px 14px; color: var(--mu)">Nichts fällig.</p></sc-if>
+          </section>
+        </sc-for>
+        <p style="margin: 0; font-size: 12px; color: var(--mu)">Fällige Schritte mit Erinnerung tauchen auch auf <a href="Main.dc.html">Heute</a> auf.</p>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{tabZugang}}" hint-placeholder-val="{{ false }}">
+      <section aria-label="Schul-Zugänge" style="margin: 16px 24px 32px; background: var(--fl); border: 1px solid var(--ln); border-radius: 8px">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--ln)"><h2 style="margin: 0; flex: 1; font: 700 14px 'Inter Tight', sans-serif">Schul-Zugänge</h2><span style="font-size: 12px; color: var(--mu)">{{zugangInfo}}</span></div>
+        <div style="overflow-x: auto">
+          <table style="width: 100%; min-width: 760px; border-collapse: separate; border-spacing: 0; font-size: 13px">
+            <thead><tr><th scope="col" class="td zt" style="width: 26%">Schule</th><th scope="col" class="td zt">Zugangscode</th><th scope="col" class="td zt">Klassen</th><th scope="col" class="td zt">Lizenz bis</th><th scope="col" class="td zt">Nutzer:innen aktiv</th><th scope="col" class="td zt">Aktion</th></tr></thead>
+            <tbody>
+              <sc-for list="{{zugaenge}}" as="z" hint-placeholder-count="4">
+                <tr>
+                  <td class="td"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">{{z.name}}</span><span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: {{z.sFarbe}}"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{z.punkt}}"></span>{{z.status}}</span></div></td>
+                  <td class="td"><span style="font: 500 12px 'JetBrains Mono', monospace">{{z.code}}</span></td>
+                  <td class="td"><span>{{z.klassen}}</span></td>
+                  <td class="td"><div style="display: flex; flex-direction: column; gap: 2px"><span>{{z.bis}}</span><span style="font-size: 12px; color: {{z.bisFarbe}}">{{z.bisInfo}}</span></div></td>
+                  <td class="td"><div style="display: flex; flex-direction: column; gap: 2px"><span>{{z.aktiv}}</span><span style="font-size: 12px; color: var(--mu)">{{z.aktivInfo}}</span></div></td>
+                  <td class="td"><div style="display: flex; flex-wrap: wrap; gap: 6px"><button class="kn" onClick="{{z.verlaengern}}" style="height: 28px">Zugang verlängern</button><button class="kn" onClick="{{z.sperren}}" style="height: 28px; color: {{z.sperrFarbe}}">{{z.sperrText}}</button></div></td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+        <sc-if value="{{keineZugaenge}}" hint-placeholder-val="{{ false }}"><div style="padding: 20px 14px; display: flex; align-items: center; gap: 12px; color: var(--mu)">Kein Zugang passt zur Suche.<button class="kn" onClick="{{filterWeg}}">Filter zurücksetzen</button></div></sc-if>
+        <p style="margin: 0; padding: 10px 14px; font-size: 12px; color: var(--mu)">Nur Summen pro Schule. Wer genau einen Zugang nutzt und was die Schüler:innen lernen, sieht das HQ nicht. Verlängern: +6 Monate, höchstens bis 31.8.2028.</p>
+      </section>
+    </sc-if>
+  </main>
+
+  <sc-if value="{{panelAuf}}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{panelZu}}" style="position: fixed; inset: 0; background: rgba(17,17,17,.35); z-index: 40; display: flex; justify-content: flex-end">
+      <aside role="dialog" aria-label="Schule im Detail" onClick="{{stopp}}" style="width: 460px; max-width: 100vw; height: 100%; overflow-y: auto; box-sizing: border-box; background: var(--fl); color: var(--tx); border-left: 1px solid var(--ln); display: flex; flex-direction: column">
+        <div style="display: flex; align-items: flex-start; gap: 10px; padding: 16px 18px; border-bottom: 1px solid var(--ln)">
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 4px"><strong style="font: 700 18px 'Inter Tight', sans-serif">{{d.name}}</strong><span style="font-size: 12px; color: var(--mu)">{{d.meta}}</span></div>
+          <button class="kn" onClick="{{panelZu}}" aria-label="Schließen">×</button>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 18px; border-bottom: 1px solid var(--ln)">
+          <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--mu)">Status
+            <select class="eing" value="{{d.status}}" onChange="{{d.statusSetzen}}" style="width: auto; height: 30px"><option value="Neu">Neu</option><option value="Angefragt">Angefragt</option><option value="Erstgespräch">Erstgespräch</option><option value="Testphase">Testphase</option><option value="Partnerschule">Partnerschule</option><option value="Pausiert">Pausiert</option></select>
+          </label>
+          <a class="kn" href="Postfach.dc.html" style="text-decoration: none; height: 30px">Mail im Postfach öffnen</a>
+          <button class="kn" onClick="{{d.aufgabe}}" style="height: 30px">Aufgabe anlegen</button>
+        </div>
+        <sc-if value="{{aufgabeDa}}" hint-placeholder-val="{{ false }}"><div role="status" style="padding: 10px 18px; border-bottom: 1px solid var(--ln); background: var(--so); font-size: 12px">{{aufgabeText}} <a href="Aufgaben.dc.html">In Aufgaben ansehen</a></div></sc-if>
+        <sc-if value="{{d.inPrepped}}" hint-placeholder-val="{{ false }}"><div style="padding: 10px 18px; border-bottom: 1px solid var(--ln); font-size: 12px; color: var(--mu)">Diese Schule gibt es schon in Prepped ({{d.preppedInfo}}). <a href="#">In Prepped-Admin öffnen</a> (externe App)</div></sc-if>
+
+        <div style="padding: 14px 18px; border-bottom: 1px solid var(--ln); display: flex; flex-direction: column; gap: 8px">
+          <span class="zt">Nächster Schritt</span>
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--mu)">Was<input class="eing" value="{{schrittText}}" onChange="{{schrittTippen}}"></label>
+          <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end">
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--mu)">Fällig am<input type="date" class="eing" value="{{schrittDatum}}" onChange="{{datumTippen}}" style="width: 160px"></label>
+            <label style="display: flex; align-items: center; gap: 6px; height: 34px; cursor: pointer"><input type="checkbox" checked="{{erinnerung}}" onChange="{{erinnerungUm}}" style="accent-color: #111">Erinnerung setzen</label>
+            <button class="kn voll" onClick="{{schrittSpeichern}}" style="height: 34px">Speichern</button>
+          </div>
+          <span style="font-size: 12px; color: var(--mu)">{{erinnerungHinweis}}</span>
+        </div>
+
+        <div style="padding: 14px 18px 4px; border-bottom: 1px solid var(--ln)">
+          <span class="zt">Kontakte</span>
+          <sc-for list="{{d.kontakte}}" as="c" hint-placeholder-count="2">
+            <div style="display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--ln)">
+              <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 500">{{c.name}}</span><span style="font-size: 12px; color: var(--mu)">{{c.funktion}} · {{c.mail}}</span></span>
+              <span style="font-size: 12px; color: var(--mu)">{{c.tel}}</span>
+            </div>
+          </sc-for>
+        </div>
+
+        <div style="padding: 14px 18px; display: flex; flex-direction: column; gap: 8px">
+          <span class="zt">Verlauf</span>
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--mu)">Notiz oder Gesprächsinhalt<textarea class="eing" value="{{notiz}}" onChange="{{notizTippen}}" placeholder="z. B. Direktion will erst nach den Semesterferien starten" style="height: 64px; padding: 8px 10px; resize: vertical"></textarea></label>
+          <div style="display: flex; gap: 8px"><button class="kn" onClick="{{notizDazu}}">Notiz hinzufügen</button><button class="kn" onClick="{{anrufDazu}}">Anruf protokollieren</button></div>
+          <sc-for list="{{d.verlauf}}" as="v" hint-placeholder-count="3">
+            <div style="display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--ln)">
+              <span style="font: 500 11px 'JetBrains Mono', monospace; color: var(--mu); width: 46px; flex: 0 0 auto">{{v.datum}}</span>
+              <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; font-weight: 600">{{v.art}}</span><span style="line-height: 1.45">{{v.text}}</span></span>
+            </div>
+          </sc-for>
+        </div>
+      </aside>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{neu}}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{neuZu}}" style="position: fixed; inset: 0; background: rgba(17,17,17,.35); z-index: 50; display: flex; align-items: flex-start; justify-content: center; padding-top: 12vh">
+      <div role="dialog" aria-label="Schule anlegen" onClick="{{stopp}}" style="width: 480px; max-width: 92vw; background: var(--fl); color: var(--tx); border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.25); padding: 18px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; align-items: center"><strong style="flex: 1; font: 700 15px 'Inter Tight', sans-serif">Schule anlegen</strong><button class="kn" onClick="{{neuZu}}">Abbrechen</button></div>
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--mu)">Name der Schule<input class="eing" value="{{nName}}" onChange="{{nNameTippen}}" placeholder="z. B. BRG Bergstadt"></label>
+        <div style="display: flex; gap: 10px">
+          <label style="flex: 1; display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--mu)">Schulform<select class="eing" value="{{nForm}}" onChange="{{nFormSetzen}}"><option value="AHS">AHS</option><option value="HTL">HTL</option><option value="HAK">HAK</option><option value="BORG">BORG</option></select></label>
+          <label style="flex: 1; display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--mu)">Bundesland<select class="eing" value="{{nLand}}" onChange="{{nLandSetzen}}"><option value="Wien">Wien</option><option value="NÖ">Niederösterreich</option><option value="OÖ">Oberösterreich</option><option value="Stmk">Steiermark</option><option value="Ktn">Kärnten</option><option value="Sbg">Salzburg</option><option value="Tirol">Tirol</option><option value="Vbg">Vorarlberg</option><option value="Bgld">Burgenland</option></select></label>
+        </div>
+        <div style="display: flex; gap: 10px">
+          <label style="flex: 1; display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--mu)">Ansprechperson<input class="eing" value="{{nPerson}}" onChange="{{nPersonTippen}}" placeholder="Name"></label>
+          <label style="flex: 1; display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--mu)">Funktion<input class="eing" value="{{nFunktion}}" onChange="{{nFunktionTippen}}" placeholder="z. B. Direktion"></label>
+        </div>
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--mu)">Quelle<select class="eing" value="{{nQuelle}}" onChange="{{nQuelleSetzen}}"><option value="Formular">Formular prepped.at/anfrage</option><option value="schulen@">Mail schulen@</option><option value="Messe">Messe</option><option value="Empfehlung">Empfehlung</option></select></label>
+        <span style="font-size: 12px; color: var(--mu)">Startet als „Angefragt“ mit dem Schritt „Erstkontakt beantworten“ bis übermorgen.</span>
+        <button class="kn voll" onClick="{{anlegen}}" style="justify-content: center; height: 36px">Schule anlegen</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{toastDa}}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60; background: #111111; color: #f2f2ec; padding: 10px 14px; border-radius: 8px; font-size: 13px; display: flex; gap: 12px; align-items: center">{{toast}}<button onClick="{{toastZu}}" aria-label="Hinweis schließen" style="border: 0; background: transparent; color: #f2f2ec; cursor: pointer; font-size: 14px">×</button></div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const k = (name, funktion, mail, tel) => ({ name, funktion, mail, tel: tel || '' });
+    this.state = {
+      dunkel: false, tab: 'Pipeline', suche: '', filterAuf: false, fForm: 'alle', fLand: 'alle',
+      sel: null, ziehen: null, ueber: null, notiz: '', schrittText: '', schrittDatum: '', erinnerung: false,
+      aufgabe: null, naechsteNr: 151, toast: '', fertig: {}, abgelehnt: null,
+      anfragen: [
+        { id: 'a1', schule: 'BRG Wien 19', ort: 'Wien', name: 'Mag. Petra Zehetner', rolle: 'Lehrkraft', klassen: 3, email: 'p.zehetner@brg19.example.at', nachricht: 'Wir möchten Prepped ab Februar in der 6A, 6B und 7C nutzen. Gibt es einen Schul-Zugang für 3 Klassen?', eingang: 'heute 08:14', zust: '', status: 'neu' },
+        { id: 'a2', schule: 'BG Rosental', ort: 'Ktn', name: 'Mag. Ingrid Wieser', rolle: 'Direktion', klassen: 4, email: 'direktion@bg-rosental.example.at', nachricht: 'Bitte um Infos zu Kosten und Datenschutz-Unterlagen für die Eltern, bevor wir im SGA entscheiden.', eingang: 'gestern 16:40', zust: '', status: 'neu' },
+        { id: 'a3', schule: 'HTL Ennstal', ort: 'Stmk', name: 'DI Markus Höller', rolle: 'Lehrkraft', klassen: 1, email: 'm.hoeller@htl-ennstal.example.at', nachricht: 'Kann ich Prepped mit meiner 4. Klasse Elektrotechnik vor der Schularbeit testen?', eingang: 'Mo 14.12.', zust: 'Lena', status: 'neu' },
+      ],
+      zugaenge: [
+        { id: 'z1', name: 'BG Seeblick', code: 'SEEB-7B2K', klassen: '2 (7A, 7B)', bis: '2027-01-31', art: 'Testphase', konten: 48, aktiv: 41, gesperrt: false },
+        { id: 'z2', name: 'HTL Donaufeld', code: 'DONF-4H8Q', klassen: '3 (3AHIT, 4AHIT, 4BHIT)', bis: '2027-02-28', art: 'Testphase', konten: 81, aktiv: 66, gesperrt: false },
+        { id: 'z3', name: 'BRG Waldviertel Ost', code: 'WVOS-2M9T', klassen: '4 (6A–7B)', bis: '2027-08-31', art: 'Partnerschule', konten: 102, aktiv: 87, gesperrt: false },
+        { id: 'z4', name: 'HTL Mittelfeld', code: 'MITF-6R3D', klassen: '2 (5AHEL, 5BHEL)', bis: '2027-08-31', art: 'Partnerschule', konten: 58, aktiv: 39, gesperrt: false },
+      ],
+      neu: false, nName: '', nForm: 'AHS', nLand: 'Wien', nPerson: '', nFunktion: '', nQuelle: 'Formular',
+      schulen: [
+        { id: 2, name: 'HTL Steinfeld', form: 'HTL', land: 'NÖ', status: 'Erstgespräch', klassen: 2, schueler: 54, quelle: 'Messe', zust: 'Alex', schritt: 'Unterlagen zur Testphase schicken', faellig: '2026-12-16', erinnerung: true, letzte: 'Anruf 12.12.', inPrepped: false,
+          kontakte: [k('DI Thomas Riegler', 'Abteilungsvorstand IT', 't.riegler@htl-steinfeld.example.at', '02622 41 77'), k('Sabine Gruber, BEd', 'Mathematik', 's.gruber@htl-steinfeld.example.at')],
+          verlauf: [{ datum: '12.12.', art: 'Anruf', text: 'Interesse für Maturavorbereitung Mathe, will Datenschutz-Infos für Eltern.' }, { datum: '28.11.', art: 'Notiz', text: 'Kennengelernt auf der Bildungsmesse.' }] },
+        { id: 3, name: 'HAK Musterstadt', form: 'HAK', land: 'OÖ', status: 'Angefragt', klassen: 1, schueler: 26, quelle: 'Formular', zust: 'Lena', schritt: 'Erstkontakt beantworten', faellig: '2026-12-16', erinnerung: false, letzte: 'Formular 14.12.', inPrepped: false,
+          kontakte: [k('Mag. Julia Pammer', 'Rechnungswesen', 'j.pammer@hak-musterstadt.example.at')],
+          verlauf: [{ datum: '14.12.', art: 'Formular', text: 'Eine Maturaklasse, möchte Lernseiten für RW testen.' }] },
+        { id: 4, name: 'BG Seeblick', form: 'AHS', land: 'Ktn', status: 'Testphase', klassen: 2, schueler: 48, quelle: 'Empfehlung', zust: 'Alex', schritt: 'Zwischenstand Testphase besprechen', faellig: '2026-12-18', erinnerung: true, letzte: 'Mail 10.12.', inPrepped: true, prepped: '48 Konten, Testphase bis 31.1.',
+          kontakte: [k('Mag. Martin Kogler', 'Biologie, Klassenvorstand 7B', 'm.kogler@bg-seeblick.example.at'), k('Mag. Eva Lindner', 'Administration', 'admin@bg-seeblick.example.at')],
+          verlauf: [{ datum: '10.12.', art: 'Mail', text: 'Schüler:innen nutzen vor allem Karteikarten, Wunsch nach Lehrkraft-Übersicht.' }, { datum: '18.11.', art: 'Notiz', text: 'Testphase gestartet, 2 Klassen.' }] },
+        { id: 5, name: 'HTL Donaufeld', form: 'HTL', land: 'Wien', status: 'Testphase', klassen: 3, schueler: 81, quelle: 'Mail schulen@', zust: 'Lena', schritt: 'Feedback-Umfrage an Lehrkräfte schicken', faellig: '2026-12-19', erinnerung: false, letzte: 'Anruf 9.12.', inPrepped: true, prepped: '81 Konten, Testphase bis 28.2.',
+          kontakte: [k('Ing. Stefan Wallner', 'Fachkoordination Informatik', 's.wallner@htl-donaufeld.example.at')],
+          verlauf: [{ datum: '09.12.', art: 'Anruf', text: 'Läuft gut, Upload großer PDFs hakt (PRE-138).' }] },
+        { id: 6, name: 'BORG Linz-Nord', form: 'BORG', land: 'OÖ', status: 'Erstgespräch', klassen: 2, schueler: 44, quelle: 'Formular', zust: 'Alex', schritt: 'Videocall mit Direktion', faellig: '2026-12-22', erinnerung: true, letzte: 'Mail 11.12.', inPrepped: false,
+          kontakte: [k('Mag. Andrea Huber', 'Direktorin', 'direktion@borg-linz-nord.example.at'), k('Mag. Lukas Mayr', 'Deutsch', 'l.mayr@borg-linz-nord.example.at')],
+          verlauf: [{ datum: '11.12.', art: 'Mail', text: 'Termin für 22.12. bestätigt.' }] },
+        { id: 7, name: 'HAK Seetal', form: 'HAK', land: 'Sbg', status: 'Angefragt', klassen: 2, schueler: 50, quelle: 'Messe', zust: 'Lena', schritt: 'Infomappe schicken', faellig: '2026-12-18', erinnerung: false, letzte: 'Messe 28.11.', inPrepped: false,
+          kontakte: [k('Mag. Clara Steiner', 'BWL', 'c.steiner@hak-seetal.example.at')],
+          verlauf: [{ datum: '28.11.', art: 'Notiz', text: 'Visitenkarte von der Messe, will Infos vor Weihnachten.' }] },
+        { id: 8, name: 'BRG Waldviertel Ost', form: 'AHS', land: 'NÖ', status: 'Partnerschule', klassen: 4, schueler: 102, quelle: 'Empfehlung', zust: 'Alex', schritt: 'Halbjahres-Gespräch', faellig: '2027-01-12', erinnerung: true, letzte: 'Anruf 2.12.', inPrepped: true, prepped: '102 Konten, Partnerschule seit Okt.',
+          kontakte: [k('Mag. Gerhard Pichler', 'Direktor', 'direktion@brg-wv-ost.example.at'), k('Mag. Nina Hofer', 'Mathematik, Ansprechperson', 'n.hofer@brg-wv-ost.example.at')],
+          verlauf: [{ datum: '02.12.', art: 'Anruf', text: 'Sehr zufrieden, empfiehlt uns an BG Seeblick weiter.' }] },
+        { id: 9, name: 'HTL Mittelfeld', form: 'HTL', land: 'Bgld', status: 'Partnerschule', klassen: 2, schueler: 58, quelle: 'Mail schulen@', zust: 'Lena', schritt: 'Nutzungsbericht Dezember schicken', faellig: '2026-12-21', erinnerung: false, letzte: 'Mail 1.12.', inPrepped: true, prepped: '58 Konten, Partnerschule seit Nov.',
+          kontakte: [k('DI Karin Wolf', 'Abteilungsvorständin', 'k.wolf@htl-mittelfeld.example.at')],
+          verlauf: [{ datum: '01.12.', art: 'Mail', text: 'Bittet um monatlichen Bericht (nur Summen, keine Einzeldaten).' }] },
+        { id: 10, name: 'BORG Bergland', form: 'BORG', land: 'Tirol', status: 'Erstgespräch', klassen: 1, schueler: 24, quelle: 'Empfehlung', zust: 'Alex', schritt: 'Angebot für 1 Klasse schicken', faellig: '2027-01-08', erinnerung: false, letzte: 'Anruf 5.12.', inPrepped: false,
+          kontakte: [k('Mag. Florian Egger', 'Physik', 'f.egger@borg-bergland.example.at')],
+          verlauf: [{ datum: '05.12.', art: 'Anruf', text: 'Will nach den Ferien mit einer 7. Klasse starten.' }] },
+        { id: 11, name: 'BG Kirchplatz', form: 'AHS', land: 'Vbg', status: 'Angefragt', klassen: 2, schueler: 46, quelle: 'Formular', zust: 'Lena', schritt: 'Erstkontakt beantworten', faellig: '2027-01-07', erinnerung: false, letzte: 'Formular 15.12.', inPrepped: false,
+          kontakte: [k('Mag. Sophie Natter', 'Englisch', 's.natter@bg-kirchplatz.example.at')],
+          verlauf: [{ datum: '15.12.', art: 'Formular', text: 'Fragt, ob Prepped auch Englisch-Matura abdeckt.' }] },
+        { id: 12, name: 'BG/BRG Am Hang', form: 'AHS', land: 'Stmk', status: 'Pausiert', klassen: 3, schueler: 70, quelle: 'Messe', zust: 'Alex', schritt: 'Nach Semesterferien neu anfragen', faellig: '2027-02-23', erinnerung: true, letzte: 'Mail 20.11.', inPrepped: false,
+          kontakte: [k('Mag. Robert Fink', 'Administrator', 'r.fink@bgbrg-amhang.example.at')],
+          verlauf: [{ datum: '20.11.', art: 'Mail', text: 'Schulgemeinschaftsausschuss will erst im Februar entscheiden.' }] },
+      ],
+    };
+  }
+  upd(id, patch) { this.setState({ schulen: this.state.schulen.map((x) => (x.id === id ? { ...x, ...patch } : x)) }); }
+  zeige(t) { this.setState({ toast: t }); }
+  renderVals() {
+    const s = this.state;
+    const HEUTE = Date.UTC(2026, 11, 16);
+    const WT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+    const tage = (d) => Math.round((Date.parse(d + 'T00:00:00Z') - HEUTE) / 864e5);
+    const kurz = (d) => { const x = new Date(d + 'T12:00:00Z'); return WT[x.getUTCDay()] + ' ' + x.getUTCDate() + '.' + (x.getUTCMonth() + 1) + '.'; };
+    const relativ = (d) => { const t = tage(d); if (t < -1) return 'überfällig seit ' + -t + ' Tagen'; if (t === -1) return 'überfällig seit gestern'; if (t === 0) return 'heute'; if (t === 1) return 'morgen'; return kurz(d); };
+    const STATI = ['Neu', 'Angefragt', 'Erstgespräch', 'Testphase', 'Partnerschule', 'Pausiert'];
+    const PUNKT = { Neu: 'var(--mu)', Angefragt: 'transparent', 'Erstgespräch': '#b45309', Testphase: 'var(--tx)', Partnerschule: '#c6f432', Pausiert: 'var(--ln)' };
+    const offen = (x) => !s.fertig[x.id];
+    const ueberf = (x) => offen(x) && tage(x.faellig) < 0;
+    const fFarbe = (x) => (ueberf(x) ? '#b91c1c' : 'var(--mu)');
+    const oeffnen = (x) => () => this.setState({ sel: x.id, notiz: '', schrittText: x.schritt, schrittDatum: x.faellig, erinnerung: x.erinnerung, aufgabe: null });
+    const q = s.suche.trim().toLowerCase();
+    const sicht = s.schulen.filter((x) => (s.fForm === 'alle' || x.form === s.fForm) && (s.fLand === 'alle' || x.land === s.fLand) && (!q || (x.name + ' ' + x.land + ' ' + x.kontakte.map((c) => c.name).join(' ')).toLowerCase().includes(q)));
+    const nFilter = (s.fForm !== 'alle' ? 1 : 0) + (s.fLand !== 'alle' ? 1 : 0);
+
+    const spalten = STATI.map((st) => {
+      const karten = sicht.filter((x) => x.status === st).map((x) => ({
+        name: x.name, meta: x.form + ' · ' + x.land + ' · ~' + x.schueler + ' Schüler:innen', person: x.kontakte[0].name,
+        schrittZeile: x.schritt + ' · ' + relativ(x.faellig), fFarbe: fFarbe(x), rand: ueberf(x) ? '#b91c1c' : 'var(--ln)',
+        deckkraft: s.ziehen === x.id ? 0.5 : 1, oeffnen: oeffnen(x),
+        ziehStart: (e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(x.id)); this.setState({ ziehen: x.id }); },
+        ziehEnde: () => this.setState({ ziehen: null, ueber: null }),
+      }));
+      return {
+        name: st, zahl: karten.length, karten, leer: karten.length === 0, punkt: PUNKT[st], rand: s.ueber === st ? 'var(--mu)' : 'transparent',
+        drueber: (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (this.state.ueber !== st) this.setState({ ueber: st }); },
+        ablegen: (e) => {
+          e.preventDefault(); const id = Number(e.dataTransfer.getData('text/plain')) || this.state.ziehen; const sc = this.state.schulen.find((y) => y.id === id);
+          this.setState({ ziehen: null, ueber: null }); if (!sc || sc.status === st) return;
+          this.setState({ schulen: this.state.schulen.map((y) => (y.id === id ? { ...y, status: st, letzte: 'Status heute', verlauf: [{ datum: '16.12.', art: 'Status', text: sc.status + ' → ' + st }, ...y.verlauf] } : y)) });
+          this.zeige(sc.name + ' → ' + st);
+        },
+      };
+    });
+
+    const liste = sicht.map((x) => ({ name: x.name, formLand: x.form + ' · ' + x.land, status: x.status, punkt: PUNKT[x.status], person: x.kontakte[0].name, funktion: x.kontakte[0].funktion, letzte: x.letzte, schritt: x.schritt, faelligText: relativ(x.faellig) + (s.fertig[x.id] ? ' · erledigt' : ''), fFarbe: fFarbe(x), schueler: '~' + x.schueler, quelle: x.quelle, oeffnen: oeffnen(x) }));
+
+    const sortiert = [...s.schulen].sort((a, b) => a.faellig.localeCompare(b.faellig));
+    const bereiche = [['Heute (inkl. überfällig)', (t) => t <= 0], ['Diese Woche', (t) => t >= 1 && t <= 4], ['Später', (t) => t > 4]];
+    const gruppen = bereiche.map(([name, fn]) => {
+      const punkte = sortiert.filter((x) => fn(tage(x.faellig))).map((x) => {
+        const f = !!s.fertig[x.id];
+        return { titel: x.name + ': ' + x.schritt, info: x.kontakte[0].name + ' · ' + x.zust + ' · ' + x.status + (x.erinnerung ? ' · Erinnerung an' : ''), datum: relativ(x.faellig).replace('überfällig seit gestern', 'seit gestern'), fFarbe: fFarbe(x), fertig: f, strich: f ? 'line-through' : 'none', farbe: f ? 'var(--mu)' : 'var(--tx)', oeffnen: oeffnen(x), umschalten: () => this.setState({ fertig: { ...this.state.fertig, [x.id]: !f } }) };
+      });
+      return { name, punkte, leer: punkte.length === 0, stand: punkte.filter((p) => p.fertig).length + ' von ' + punkte.length + ' erledigt' };
+    });
+
+    const faellig = s.schulen.filter((x) => offen(x) && tage(x.faellig) <= 0);
+    const ueber = faellig.filter((x) => tage(x.faellig) < 0);
+
+    const x = s.schulen.find((y) => y.id === s.sel) || s.schulen[0];
+    const d = {
+      name: x.name, status: x.status, inPrepped: !!x.inPrepped, preppedInfo: x.prepped || '', kontakte: x.kontakte, verlauf: x.verlauf,
+      meta: `${x.form} · ${x.land} · ${x.klassen} Klassen, ~${x.schueler} Schüler:innen · Quelle: ${x.quelle} · zuständig ${x.zust}`,
+      statusSetzen: (e) => { const st = e.target.value; this.upd(x.id, { status: st, letzte: 'Status heute', verlauf: [{ datum: '16.12.', art: 'Status', text: x.status + ' → ' + st }, ...x.verlauf] }); this.zeige(x.name + ' → ' + st); },
+      aufgabe: () => { const nr = 'PRE-' + this.state.naechsteNr; this.setState({ naechsteNr: this.state.naechsteNr + 1, aufgabe: { id: x.id, text: `${nr} angelegt: „${x.schritt} (${x.name})“, ${x.zust}, fällig ${kurz(x.faellig)}` } }); },
+    };
+    const eintrag = (art) => () => { const t = this.state.notiz.trim(); if (!t && art === 'Notiz') return; this.upd(x.id, { letzte: art + ' heute', verlauf: [{ datum: '16.12.', art, text: t || 'Anruf ohne Notiz' }, ...x.verlauf] }); this.setState({ notiz: '' }); this.zeige(art + ' gespeichert'); };
+    const anlegen = () => {
+      const n = this.state.nName.trim(); if (!n) return;
+      const id = Math.max(...this.state.schulen.map((y) => y.id)) + 1;
+      const neu = { id, name: n, form: this.state.nForm, land: this.state.nLand, status: 'Angefragt', klassen: 1, schueler: 25, quelle: { Formular: 'Formular', 'schulen@': 'Mail schulen@', Messe: 'Messe', Empfehlung: 'Empfehlung' }[this.state.nQuelle], zust: 'Alex', schritt: 'Erstkontakt beantworten', faellig: '2026-12-18', erinnerung: true, letzte: 'Angelegt heute', inPrepped: false,
+        kontakte: [{ name: this.state.nPerson.trim() || 'Ansprechperson offen', funktion: this.state.nFunktion.trim() || 'Funktion offen', mail: 'noch keine Mail', tel: '' }],
+        verlauf: [{ datum: '16.12.', art: 'Notiz', text: 'Schule von Alex angelegt.' }] };
+      this.setState({ schulen: [...this.state.schulen, neu], neu: false, nName: '', nPerson: '', nFunktion: '', tab: this.state.tab === 'Nachfassen' ? 'Nachfassen' : this.state.tab, suche: '', fForm: 'alle', fLand: 'alle' });
+      this.zeige(n + ' angelegt (Angefragt)');
+    };
+    const tipp = (k) => (e) => this.setState({ [k]: e.target.value });
+
+    // Anfragen aus Prepped (schul_anfrage, nur gelesen; Entscheidungen merkt sich das HQ)
+    const FORM = (n) => (/^HTL/.test(n) ? 'HTL' : /^HAK/.test(n) ? 'HAK' : /^BORG/.test(n) ? 'BORG' : 'AHS');
+    const setA = (id, patch) => this.setState({ anfragen: this.state.anfragen.map((a) => (a.id === id ? { ...a, ...patch } : a)) });
+    const offeneA = s.anfragen.filter((a) => a.status === 'neu');
+    const anfragen = offeneA.map((a) => ({
+      schule: a.schule, klassen: a.klassen + (a.klassen === 1 ? ' Klasse' : ' Klassen'), rolle: a.rolle, nachricht: '„' + a.nachricht + '“', zust: a.zust, zuweisenLabel: 'Anfrage ' + a.schule + ' zuweisen',
+      meta: `${a.name} · ${a.ort} · eingegangen ${a.eingang} · ` + (a.zust ? 'zuständig ' + a.zust : 'noch niemand zuständig'),
+      zuweisen: (e) => { setA(a.id, { zust: e.target.value }); if (e.target.value) this.zeige(a.schule + ': zuständig ' + e.target.value); },
+      ablehnen: () => { setA(a.id, { status: 'abgelehnt' }); this.setState({ abgelehnt: a.id }); this.zeige('Anfrage ' + a.schule + ' abgelehnt'); },
+      anlegen: () => {
+        const st = this.state, id = Math.max(...st.schulen.map((y) => y.id)) + 1;
+        const neu = { id, name: a.schule, form: FORM(a.schule), land: a.ort, status: 'Neu', klassen: a.klassen, schueler: a.klassen * 25, quelle: 'Prepped-Anfrage', zust: a.zust || 'Alex', schritt: 'Erstkontakt beantworten', faellig: '2026-12-18', erinnerung: true, letzte: 'Anfrage ' + a.eingang, inPrepped: false,
+          kontakte: [{ name: a.name, funktion: a.rolle, mail: a.email, tel: '' }], verlauf: [{ datum: '16.12.', art: 'Anfrage', text: a.nachricht }] };
+        this.setState({ schulen: [...st.schulen, neu], anfragen: st.anfragen.map((y) => (y.id === a.id ? { ...y, status: 'angelegt' } : y)), tab: 'Pipeline', suche: '', fForm: 'alle', fLand: 'alle' });
+        this.zeige(a.schule + ' in der Pipeline unter „Neu“');
+      },
+    }));
+    const abgA = s.anfragen.find((a) => a.id === s.abgelehnt && a.status === 'abgelehnt');
+
+    // Schul-Zugänge
+    const datum = (d) => { const x = new Date(d + 'T12:00:00Z'); return x.getUTCDate() + '.' + (x.getUTCMonth() + 1) + '.' + x.getUTCFullYear(); };
+    const setZ = (id, patch) => this.setState({ zugaenge: this.state.zugaenge.map((z) => (z.id === id ? { ...z, ...patch } : z)) });
+    const zSicht = s.zugaenge.filter((z) => !q || (z.name + ' ' + z.code).toLowerCase().includes(q));
+    const zugaenge = zSicht.map((z) => {
+      const t = tage(z.bis), bald = !z.gesperrt && t <= 60;
+      return {
+        name: z.name, code: z.code, klassen: z.klassen, bis: datum(z.bis), bisInfo: z.art + ' · ' + (t < 0 ? 'abgelaufen' : 'noch ' + t + ' Tage'), bisFarbe: bald ? '#b45309' : 'var(--mu)',
+        aktiv: z.gesperrt ? '0 von ' + z.konten : z.aktiv + ' von ' + z.konten, aktivInfo: z.gesperrt ? 'Anmeldung gesperrt' : Math.round(z.aktiv / z.konten * 100) + ' % in den letzten 7 Tagen',
+        status: z.gesperrt ? 'Gesperrt' : 'Aktiv', punkt: z.gesperrt ? '#b91c1c' : 'var(--tx)', sFarbe: z.gesperrt ? '#b91c1c' : 'var(--mu)',
+        sperrText: z.gesperrt ? 'Entsperren' : 'Sperren', sperrFarbe: z.gesperrt ? 'var(--tx)' : '#b91c1c',
+        sperren: () => { setZ(z.id, { gesperrt: !z.gesperrt }); this.zeige(z.name + (z.gesperrt ? ': Zugang wieder aktiv' : ': Zugang gesperrt, Code gilt nicht mehr')); },
+        verlaengern: () => { const x = new Date(z.bis + 'T12:00:00Z'); x.setUTCMonth(x.getUTCMonth() + 6); let neu = x.toISOString().slice(0, 10); if (neu > '2028-08-31') neu = '2028-08-31'; setZ(z.id, { bis: neu }); this.zeige(z.name + ': Lizenz bis ' + datum(neu)); },
+      };
+    });
+    const zAktiv = s.zugaenge.filter((z) => !z.gesperrt);
+    const zBald = zAktiv.filter((z) => tage(z.bis) <= 60).length;
+    const ersteA = offeneA.length ? `${offeneA[0].schule} mit ${offeneA[0].klassen} ${offeneA[0].klassen === 1 ? 'Klasse' : 'Klassen'}` : '';
+    let satz = offeneA.length === 1 ? `1 Anfrage aus Prepped wartet (${ersteA}), ` : offeneA.length ? `${offeneA.length} Anfragen aus Prepped warten, darunter ${ersteA}; ` : '';
+    satz += faellig.length ? `${faellig.length} ${faellig.length === 1 ? 'Schule wartet' : 'Schulen warten'} auf dich` : (offeneA.length ? 'sonst' : 'Heute') + ' wartet keine Schule auf dich';
+    if (ueber.length) satz += `, ${ueber.length} überfällig (${ueber[0].name}, ${ueber[0].schritt.split(' ')[0]} ${relativ(ueber[0].faellig).replace('überfällig ', '')})`;
+    satz += '.';
+    return {
+      wurzel: s.dunkel ? 'hq dk' : 'hq', dunkelText: s.dunkel ? 'Hell' : 'Dunkel', dunkelUm: () => this.setState({ dunkel: !s.dunkel }),
+      satz,
+      tabs: ['Pipeline', 'Liste', 'Nachfassen', 'Zugänge'].map((n) => ({ name: n === 'Nachfassen' && faellig.length ? `Nachfassen (${faellig.length})` : n, an: s.tab === n, linie: s.tab === n ? '#c6f432' : 'transparent', fg: s.tab === n ? 'var(--tx)' : 'var(--mu)', waehlen: () => this.setState({ tab: n }) })),
+      tabPipeline: s.tab === 'Pipeline', tabListe: s.tab === 'Liste', tabNach: s.tab === 'Nachfassen', tabZugang: s.tab === 'Zugänge',
+      suche: s.suche, sucheTippen: tipp('suche'), filterAuf: s.filterAuf, filterUm: () => this.setState({ filterAuf: !s.filterAuf }), filterText: nFilter ? `Filter (${nFilter})` : 'Filter',
+      fForm: s.fForm, fLand: s.fLand, fFormSetzen: tipp('fForm'), fLandSetzen: tipp('fLand'), filterWeg: () => this.setState({ fForm: 'alle', fLand: 'alle', suche: '' }),
+      spalten, liste, keineTreffer: liste.length === 0, gruppen,
+      panelAuf: s.sel !== null, panelZu: () => this.setState({ sel: null }), stopp: (e) => e.stopPropagation(), d,
+      aufgabeDa: !!(s.aufgabe && s.aufgabe.id === x.id), aufgabeText: s.aufgabe ? s.aufgabe.text : '',
+      schrittText: s.schrittText, schrittDatum: s.schrittDatum, erinnerung: s.erinnerung,
+      schrittTippen: tipp('schrittText'), datumTippen: tipp('schrittDatum'), erinnerungUm: () => this.setState({ erinnerung: !s.erinnerung }),
+      erinnerungHinweis: s.erinnerung ? 'Erinnerung an: erscheint unter „Nachfassen“ und kommt am Fälligkeitstag auch in Heute.' : 'Ohne Erinnerung steht der Schritt nur unter „Nachfassen“.',
+      schrittSpeichern: () => { const t = this.state.schrittText.trim(); const dt = this.state.schrittDatum; if (!t || !dt) return; this.upd(x.id, { schritt: t, faellig: dt, erinnerung: this.state.erinnerung }); this.setState({ fertig: { ...this.state.fertig, [x.id]: false } }); this.zeige('Nächster Schritt: ' + relativ(dt) + (this.state.erinnerung ? ', kommt auch in Heute' : '')); },
+      notiz: s.notiz, notizTippen: tipp('notiz'), notizDazu: eintrag('Notiz'), anrufDazu: eintrag('Anruf'),
+      neu: s.neu, neuAuf: () => this.setState({ neu: true }), neuZu: () => this.setState({ neu: false }),
+      nName: s.nName, nForm: s.nForm, nLand: s.nLand, nPerson: s.nPerson, nFunktion: s.nFunktion, nQuelle: s.nQuelle,
+      nNameTippen: tipp('nName'), nFormSetzen: tipp('nForm'), nLandSetzen: tipp('nLand'), nPersonTippen: tipp('nPerson'), nFunktionTippen: tipp('nFunktion'), nQuelleSetzen: tipp('nQuelle'), anlegen,
+      anfragen, anfragenDa: anfragen.length > 0, anfragenLeer: anfragen.length === 0, anfragenZahl: anfragen.length,
+      abgelehntDa: !!abgA, abgelehntText: abgA ? `${abgA.schule} abgelehnt. In Prepped bleibt die Anfrage unverändert.` : '', abgelehntZurueck: () => { if (abgA) setA(abgA.id, { status: 'neu' }); this.setState({ abgelehnt: null }); },
+      zugaenge, keineZugaenge: zugaenge.length === 0, zugangInfo: `${zAktiv.length} aktiv · ${zAktiv.reduce((n, z) => n + z.aktiv, 0)} Nutzer:innen aktiv` + (zBald ? ` · ${zBald} läuft in 60 Tagen ab` : ''),
+      toastDa: !!s.toast, toast: s.toast, toastZu: () => this.setState({ toast: '' }),
+    };
+  }
+}
+</script>
+</body>
+</html>

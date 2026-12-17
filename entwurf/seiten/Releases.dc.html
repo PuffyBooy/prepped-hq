@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Prepped HQ – Releases</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.hq{--bg:#f2f2ec;--fl:#ffffff;--tx:#111111;--mu:#5c5c55;--ln:#dcdcd3;--so:#e9e9e1}
+.hq.dk{--bg:#0d0d0c;--fl:#171716;--tx:#f2f2ec;--mu:#a3a399;--ln:#2c2c29;--so:#232321}
+.kn{height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--ln);background:var(--fl);color:var(--tx);font:500 13px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.kn:hover{border-color:var(--mu)}
+.kn.voll{background:#c6f432;border-color:#c6f432;color:#111}
+.kn.kl{height:28px;padding:0 10px;font-size:12px;text-decoration:none}
+.zt{font:600 11px Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mu)}
+a{color:var(--tx)}a:hover{color:var(--mu)}
+.eing{height:34px;border:1px solid var(--ln);border-radius:6px;padding:0 10px;font:400 13px Inter,sans-serif;background:var(--fl);color:var(--tx);box-sizing:border-box;width:100%}
+.ta{border:1px solid var(--ln);border-radius:6px;padding:8px 10px;font:400 13px/1.5 Inter,sans-serif;background:var(--fl);color:var(--tx);box-sizing:border-box;width:100%;resize:vertical}
+.lb{font:500 11px Inter,sans-serif;padding:2px 7px;border-radius:4px;background:var(--so);color:var(--tx)}
+.ov{position:fixed;inset:0;background:rgba(17,17,17,.35);z-index:40;display:flex;align-items:flex-start;justify-content:center;padding-top:10vh}
+</style>
+</helmet>
+<div class="{{wurzel}}" style="display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--bg); color: var(--tx); font-family: Inter, sans-serif; font-size: 13px">
+  <dc-import name="Nav" aktiv="releases" hint-size="232px,900px"></dc-import>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 24px; border-bottom: 1px solid var(--ln); background: var(--fl)">
+      <nav aria-label="Brotkrume" style="font-size: 13px; color: var(--mu)">HQ <span aria-hidden="true">/</span> <strong style="color: var(--tx); font-weight: 600">Releases</strong></nav>
+      <div style="flex: 1"></div>
+      <button class="kn" onClick="{{dunkelUm}}" aria-label="Hell oder dunkel">{{dunkelText}}</button>
+      <button class="kn voll" onClick="{{jetztPruefen}}">Jetzt bei GitHub prüfen</button>
+    </header>
+
+    <div style="padding: 20px 24px 4px; display: flex; flex-direction: column; gap: 4px">
+      <h1 style="margin: 0; font: 700 22px 'Inter Tight', sans-serif; letter-spacing: -0.01em">Releases</h1>
+      <span>{{zusammenfassung}}</span>
+      <span style="font-size: 12px; color: var(--mu)">Quelle: GitHub PuffyBooy/Prepped, gemergte PRs · automatisch alle 2 Min · zuletzt geprüft {{geprueft}}</span>
+    </div>
+
+    <div role="tablist" aria-label="Ansicht" style="display: flex; gap: 4px; padding: 12px 24px 0; border-bottom: 1px solid var(--ln)">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="2">
+        <button role="tab" aria-selected="{{t.an}}" onClick="{{t.waehlen}}" style="height: 36px; padding: 0 12px; border: 0; border-bottom: 2px solid {{t.strich}}; background: transparent; color: {{t.fg}}; font: 600 13px Inter, sans-serif; cursor: pointer">{{t.name}}</button>
+      </sc-for>
+    </div>
+
+    <sc-if value="{{tabListe}}" hint-placeholder-val="{{ true }}">
+      <div style="padding: 16px 24px 32px; display: flex; flex-direction: column; gap: 16px; max-width: 1080px">
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+          <span style="flex: 1 1 260px; max-width: 420px"><input class="eing" aria-label="Releases durchsuchen" value="{{suche}}" onInput="{{sucheTippen}}" onChange="{{sucheTippen}}" placeholder="Suchen: Titel, PR-Nummer, Beschreibung"></span>
+          <button class="kn" onClick="{{filterUm}}" aria-expanded="{{filterOffen}}">Filter{{filterZahlText}}</button>
+          <span style="font-size: 12px; color: var(--mu)">{{trefferText}}</span>
+        </div>
+        <sc-if value="{{filterOffen}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding: 10px 14px; background: var(--fl); border: 1px solid var(--ln); border-radius: 8px">
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--mu)">Bereich
+              <select class="eing" style="width: 160px" value="{{bereich}}" onChange="{{bereichWaehlen}}">
+                <option value="Alle">Alle Bereiche</option>
+                <option value="Schüler">Schüler</option>
+                <option value="Lehrkräfte">Lehrkräfte</option>
+                <option value="Admin">Admin</option>
+                <option value="Technik">Technik</option>
+              </select>
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer"><input type="checkbox" checked="{{nurSichtbar}}" onChange="{{nurSichtbarUm}}" style="accent-color: #111">Nur für Nutzer sichtbare</label>
+            <button class="kn kl" onClick="{{filterReset}}">Zurücksetzen</button>
+          </div>
+        </sc-if>
+
+        <sc-for list="{{wochen}}" as="w" hint-placeholder-count="2">
+          <section style="background: var(--fl); border: 1px solid var(--ln); border-radius: 8px">
+            <div style="display: flex; align-items: baseline; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--ln)">
+              <h2 style="margin: 0; flex: 1; font: 700 14px 'Inter Tight', sans-serif">{{w.name}}</h2>
+              <span style="font-size: 12px; color: var(--mu)">{{w.info}}</span>
+            </div>
+            <sc-for list="{{w.eintraege}}" as="e" hint-placeholder-count="4">
+              <article style="padding: 10px 14px; border-bottom: 1px solid var(--ln); display: flex; flex-direction: column; gap: 6px">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+                  <span style="font: 500 11px 'JetBrains Mono', monospace; color: var(--mu); width: 74px; flex: 0 0 auto">{{e.wann}}</span>
+                  <strong style="flex: 1 1 260px; min-width: 0; font-weight: 600">{{e.titel}}</strong>
+                  <span class="lb">{{e.bereich}}</span>
+                  <span style="display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--mu)"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: {{e.punkt}}; border: 1px solid var(--mu)"></span>{{e.sichtbarText}}</span>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-left: 84px; font-size: 12px; color: var(--mu)">
+                  <a href="#" style="font: 500 12px 'JetBrains Mono', monospace">#{{e.pr}}</a>
+                  <span>{{e.wer}}</span>
+                  <sc-if value="{{e.hatPost}}" hint-placeholder-val="{{ false }}"><a href="Social.dc.html" style="font-weight: 600">→ Post-Entwurf ({{e.postKanal}})</a></sc-if>
+                  <sc-if value="{{e.imChat}}" hint-placeholder-val="{{ false }}"><a href="Chat.dc.html">in #releases gepostet</a></sc-if>
+                  <sc-if value="{{e.geaendert}}" hint-placeholder-val="{{ false }}"><span>Text bearbeitet</span></sc-if>
+                  <span style="flex: 1"></span>
+                  <button class="kn kl" onClick="{{e.aufzu}}" aria-expanded="{{e.offen}}">{{e.aufzuText}}</button>
+                  <button class="kn kl" onClick="{{e.social}}">Im Social posten</button>
+                  <button class="kn kl" onClick="{{e.chat}}">In #releases posten</button>
+                  <button class="kn kl" onClick="{{e.bearbeiten}}">Changelog-Text bearbeiten</button>
+                </div>
+                <sc-if value="{{e.zeigText}}" hint-placeholder-val="{{ false }}">
+                  <p style="margin: 2px 0 2px 84px; line-height: 1.5; max-width: 680px">{{e.kurz}}</p>
+                </sc-if>
+                <sc-if value="{{e.imEdit}}" hint-placeholder-val="{{ false }}">
+                  <div style="margin-left: 84px; display: flex; flex-direction: column; gap: 6px; max-width: 680px">
+                    <label style="font-size: 12px; color: var(--mu); display: flex; flex-direction: column; gap: 4px">Changelog-Text (erscheint so in #releases und auf prepped.at/neu)
+                      <textarea class="ta" rows="3" value="{{editText}}" onChange="{{editTippen}}"></textarea>
+                    </label>
+                    <div style="display: flex; gap: 6px"><button class="kn kl" onClick="{{editSpeichern}}" style="background: #111; color: #f2f2ec; border-color: #111">Speichern</button><button class="kn kl" onClick="{{editAbbrechen}}">Abbrechen</button></div>
+                  </div>
+                </sc-if>
+              </article>
+            </sc-for>
+          </section>
+        </sc-for>
+
+        <sc-if value="{{keineTreffer}}" hint-placeholder-val="{{ false }}">
+          <div style="padding: 24px 14px; background: var(--fl); border: 1px solid var(--ln); border-radius: 8px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap"><span style="flex: 1">Keine Änderung passt zu Suche und Filter.</span><button class="kn" onClick="{{filterReset}}">Filter zurücksetzen</button></div>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{tabOeffentlich}}" hint-placeholder-val="{{ false }}">
+      <div style="padding: 16px 24px 32px; display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+        <section style="flex: 1 1 320px; min-width: 0; background: var(--fl); border: 1px solid var(--ln); border-radius: 8px">
+          <div style="display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--ln)"><h2 style="margin: 0; flex: 1; font: 700 14px 'Inter Tight', sans-serif">Was öffentlich erscheint</h2><span style="font-size: 12px; color: var(--mu)">{{auswahlText}}</span></div>
+          <sc-for list="{{sichtbareListe}}" as="o" hint-placeholder-count="6">
+            <label style="display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 14px; border-bottom: 1px solid var(--ln); cursor: pointer">
+              <input type="checkbox" checked="{{o.oeffentlich}}" onChange="{{o.umschalten}}" style="width: 16px; height: 16px; accent-color: #111">
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 500">{{o.titel}}</span><span style="font-size: 12px; color: var(--mu)">#{{o.pr}} · {{o.datum}} · {{o.bereich}} · öffentlich zeigen</span></span>
+            </label>
+          </sc-for>
+        </section>
+        <section aria-label="Vorschau prepped.at/neu" style="flex: 1 1 380px; min-width: 0; background: var(--fl); border: 1px solid var(--ln); border-radius: 8px; overflow: hidden">
+          <div style="display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-bottom: 1px solid var(--ln); background: var(--so)">
+            <span class="zt" style="flex: 1">Vorschau</span>
+            <span style="font: 500 12px 'JetBrains Mono', monospace; color: var(--mu)">prepped.at/neu</span>
+          </div>
+          <div style="padding: 22px 26px 28px; display: flex; flex-direction: column; gap: 18px">
+            <div style="display: flex; flex-direction: column; gap: 4px"><strong style="font: 800 22px 'Inter Tight', sans-serif; letter-spacing: -0.01em">Neu bei Prepped</strong><span style="color: var(--mu)">Was wir zuletzt für dich verbessert haben.</span></div>
+            <sc-for list="{{vorschauTage}}" as="v" hint-placeholder-count="2">
+              <div style="display: flex; flex-direction: column; gap: 10px">
+                <span class="zt">{{v.datum}}</span>
+                <sc-for list="{{v.eintraege}}" as="x" hint-placeholder-count="2">
+                  <div style="display: flex; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--ln)">
+                    <span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 50%; background: var(--tx); margin-top: 7px; flex: 0 0 auto"></span>
+                    <span style="display: flex; flex-direction: column; gap: 3px"><strong style="font: 700 15px 'Inter Tight', sans-serif">{{x.titel}}</strong><span style="line-height: 1.5">{{x.kurz}}</span><span style="font-size: 12px; color: var(--mu)">Für {{x.fuer}}</span></span>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-for>
+            <sc-if value="{{vorschauLeer}}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap"><span style="flex: 1; color: var(--mu)">Noch nichts ausgewählt.</span><button class="kn" onClick="{{alleAuswaehlen}}">Alle sichtbaren auswählen</button></div>
+            </sc-if>
+          </div>
+        </section>
+      </div>
+    </sc-if>
+  </main>
+
+  <sc-if value="{{modalSocial}}" hint-placeholder-val="{{ false }}">
+    <div class="ov" onClick="{{modalZu}}">
+      <div role="dialog" aria-label="Im Social posten" onClick="{{stopp}}" style="width: 540px; max-width: 92vw; background: var(--fl); color: var(--tx); border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.25); padding: 18px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; align-items: center; gap: 8px"><strong style="flex: 1; font: 700 15px 'Inter Tight', sans-serif">Post-Entwurf aus #{{mPr}}</strong><button class="kn" onClick="{{modalZu}}">Schließen</button></div>
+        <sc-if value="{{mOffen}}" hint-placeholder-val="{{ true }}">
+          <span style="font-size: 12px; color: var(--mu)">Automatisch aus dem Changelog-Text erzeugt: {{mTitel}}</span>
+          <div role="group" aria-label="Kanal" style="display: flex; gap: 6px">
+            <sc-for list="{{kanaele}}" as="k" hint-placeholder-count="3"><button onClick="{{k.waehlen}}" aria-pressed="{{k.an}}" style="flex: 1; height: 32px; border-radius: 6px; border: 1px solid var(--ln); cursor: pointer; font: 600 12px Inter, sans-serif; background: {{k.bg}}; color: {{k.fg}}">{{k.name}}</button></sc-for>
+          </div>
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--mu)">Text (bearbeitbar)<textarea class="ta" rows="7" value="{{mText}}" onChange="{{mTippen}}"></textarea></label>
+          <span style="font-size: 12px; color: var(--mu)">{{mZeichen}}</span>
+          <button class="kn voll" onClick="{{anPlaner}}" style="justify-content: center; height: 36px">An Social-Planer schicken</button>
+        </sc-if>
+        <sc-if value="{{mGeschickt}}" hint-placeholder-val="{{ false }}">
+          <p style="margin: 0; line-height: 1.5">Entwurf für {{mKanal}} liegt im Social-Planer unter „Entwürfe“. Mia bekommt eine Benachrichtigung zur Freigabe.</p>
+          <div style="display: flex; gap: 8px"><a class="kn" href="Social.dc.html" style="text-decoration: none">Im Social-Planer öffnen</a><button class="kn" onClick="{{modalZu}}">Fertig</button></div>
+        </sc-if>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{modalChat}}" hint-placeholder-val="{{ false }}">
+    <div class="ov" onClick="{{modalZu}}">
+      <div role="dialog" aria-label="In #releases posten" onClick="{{stopp}}" style="width: 480px; max-width: 92vw; background: var(--fl); color: var(--tx); border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.25); padding: 18px; display: flex; flex-direction: column; gap: 12px">
+        <strong style="font: 700 15px 'Inter Tight', sans-serif">In #releases posten?</strong>
+        <div style="padding: 10px 12px; border: 1px solid var(--ln); border-radius: 6px; line-height: 1.5"><strong>Neu auf prepped.at: {{mTitel}}</strong> (#{{mPr}})<br>{{mKurz}}</div>
+        <div style="display: flex; gap: 8px; justify-content: flex-end"><button class="kn" onClick="{{modalZu}}">Abbrechen</button><button class="kn" onClick="{{chatPosten}}" style="background: #111; color: #f2f2ec; border-color: #111">Posten</button></div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{toastDa}}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position: fixed; right: 24px; bottom: 24px; z-index: 50; display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 14px; background: #111111; color: #f2f2ec; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.2); max-width: 90vw">
+      <span>{{toastText}}</span>
+      <sc-if value="{{toastLink}}" hint-placeholder-val="{{ false }}"><a href="{{toastHref}}" style="color: #c6f432">{{toastLink}}</a></sc-if>
+      <button onClick="{{toastZu}}" aria-label="Hinweis schließen" style="border: 0; background: transparent; color: #f2f2ec; cursor: pointer; font-size: 16px">×</button>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const R = (pr, kw, datum, zeit, titel, bereich, sichtbar, kurz, oeff) => ({ pr, kw, datum, zeit, titel, bereich, sichtbar, kurz, wer: 'Alex', oeffentlich: !!oeff });
+    this.state = {
+      dunkel: false, tab: 'liste', suche: '', bereich: 'Alle', nurSichtbar: false, filterOffen: false,
+      geprueft: 'vor 1 Min', offen: { 174: true }, editId: null, editText: '',
+      modal: null, mId: null, mKanal: 'Instagram', mText: '', mGeschickt: false, toast: null,
+      posts: {}, chat: {}, geaendert: {},
+      eintraege: [
+        R(174, 51, '16.12.', '12:05', 'Startseite am iPad hochkant: Bild steht wieder neben dem Text', 'Schüler', true, 'Auf dem iPad im Hochformat rutschte das Bild auf der Startseite unter den Text. Jetzt sitzt es wieder daneben, wie am Laptop.', true),
+        R(175, 51, '16.12.', '12:04', 'Updates räumen alten Speicher-Ballast automatisch auf', 'Technik', false, 'Bei jedem Auto-Update werden alte Docker-Bauteile gelöscht. Der Server läuft nicht mehr voll, Updates bleiben schnell.'),
+        R(173, 51, '16.12.', '10:49', 'Neues Video auf der Startseite: Prepped in 28 Sekunden', 'Schüler', true, 'Ein kurzes Video zeigt auf der Startseite, wie Prepped funktioniert: Stoff hochladen, Lernseite bekommen, üben.', true),
+        R(170, 51, '16.12.', '08:59', 'Besser am Handy und iPad, Fächer nach Schulform vorsortiert, bessere Erklärungen', 'Schüler', true, 'Viele kleine Fehler am Handy und iPad sind behoben. Fächer werden nach deiner Schulform vorsortiert, du kannst Lernseiten mit deiner Klasse teilen, und Erklärungen gehen jetzt mehr in die Tiefe. Neu für Informatik: SQL-Übungen und ER-Diagramme.', true),
+        R(164, 51, '15.12.', '19:16', 'Bilder in Prepped-Mails erscheinen jetzt auch in Spark und Outlook', 'Technik', true, 'Manche Mail-Programme haben unsere Bilder blockiert. Jetzt werden Logo und Bilder in allen gängigen Programmen angezeigt.'),
+        R(163, 51, '15.12.', '17:46', 'Gemeinsam lernen in Lernräumen und Dranbleiben mit Wochenziel', 'Schüler', true, 'Lernräume mit vier Modi zum gemeinsamen Üben. Dazu ein Zeitplan bis zur Prüfung, „Bereit für den Test“-Anzeige, Wochenziel und Fokus-Sitzung.', true),
+        R(162, 51, '15.12.', '10:09', 'Informatik: Code direkt in der Lernseite schreiben', 'Schüler', true, 'Neues Fach Informatik mit Code-Feld: Python und JavaScript direkt im Browser ausprobieren, ohne etwas zu installieren.', true),
+        R(160, 51, '14.12.', '20:46', 'Mitmach-Tutorial für neue Nutzer und mehr interaktive Aufgaben', 'Schüler', true, 'Neue Nutzer werden mit einem kurzen Mitmach-Tutorial durch Prepped geführt. Außerdem: mehr interaktive Aufgaben, Rechtstexte überarbeitet und ein Schutz rund ums spätere Bezahlen.'),
+        R(155, 51, '14.12.', '18:50', 'Pflicht-2FA für heikle Admin-Aktionen und Altersfrage bei der Registrierung', 'Admin', true, 'Große Admin-Aktionen brauchen jetzt immer einen zweiten Faktor. Neue Nutzer geben bei der Registrierung ihr Alter an, damit unter 14 strengere Regeln gelten. Login startet wieder mit dem Passwort.'),
+        R(154, 51, '14.12.', '17:32', 'Interaktiver lernen: Simulationen, Schritt-für-Schritt-Lösen, Probe-Matura', 'Schüler', true, 'Simulationen zum Ausprobieren, Aufgaben Schritt für Schritt lösen, Erklär-es-zurück, Fehler-Training, eine Wissenslandkarte und eine Probe-Matura.', true),
+        R(153, 51, '14.12.', '16:10', 'Lern-Podcasts erklären Zusammenhänge statt Formeln vorzulesen', 'Schüler', true, 'Die Hör-Version einer Lernseite erklärt jetzt, warum etwas so ist, statt Formeln Zeichen für Zeichen vorzulesen.'),
+        R(149, 51, '14.12.', '11:20', 'Kinderschutz-Regeln und sparsame Nutzungsmessung', 'Admin', false, 'Strengere Voreinstellungen für Minderjährige. Nutzung wird nur mit Zustimmung gemessen und nie bei Nutzern unter 14.'),
+        R(144, 50, '12.12.', '18:40', 'Englisch: eigener Bereich für Lehrkräfte und Admins', 'Lehrkräfte', true, 'Lehrkräfte können Englisch-Lernseiten für ihre Klassen zusammenstellen und den Fortschritt sehen.'),
+        R(145, 50, '12.12.', '14:02', 'E-Mail-Signatur holt Bilder jetzt von prepped.at', 'Technik', false, 'Die Bilder in unseren Mail-Signaturen liegen jetzt auf prepped.at statt bei einem Fremddienst.'),
+        R(140, 50, '11.12.', '16:25', 'Nutzungsstatistik auch für die Schul-Installation', 'Technik', false, 'Die Schul-Installation kann jetzt ebenfalls PostHog nutzen, nur wenn die Schule es einschaltet.'),
+        R(138, 50, '11.12.', '11:48', 'Ratgeber-Seiten, die in Google und KI-Suche gut gefunden werden', 'Schüler', true, 'Neue Ratgeber-Seiten zu Lernen und Matura, mit einheitlichen Titeln und einer llms.txt für KI-Suchmaschinen.'),
+        R(135, 50, '10.12.', '19:30', 'Baukasten neu: KI schlägt Lernseiten vor und baut sie mit dir', 'Schüler', true, 'Im Baukasten macht die KI zuerst Vorschläge, baut dann die Lernseite und ihr verbessert sie gemeinsam. Stoff geht jetzt auch als Text oder iPhone-Foto (HEIC).', true),
+        R(133, 50, '10.12.', '10:15', 'Seitenwechsel fühlen sich schneller an', 'Schüler', true, 'Beim Wechsel zwischen Seiten erscheint sofort ein Platzhalter, statt kurz weiß zu bleiben.'),
+        R(132, 50, '9.12.', '17:05', 'Schul-Kopfzeile zeigt den vollen Schulnamen', 'Lehrkräfte', true, 'In der Schul-Installation steht der ganze Schulname oben, ein Klick führt zu „Heute“.'),
+        R(131, 50, '9.12.', '12:40', 'Prepped denkt mit: Tipps, „Warum falsch?“ und Sofort-Suche', 'Schüler', true, 'Bei falschen Antworten erklärt Prepped, warum. Dazu Tipp-Angebote, Formel-Vorschau beim Tippen und eine Suche, die sofort Ergebnisse zeigt.', true),
+        R(130, 50, '9.12.', '09:30', 'Schul-Modus kommt in die Hauptversion', 'Technik', false, 'Der Schul-Modus und die Umzugs-Skripte für Schul-Installationen sind jetzt Teil der Hauptversion.'),
+      ],
+    };
+  }
+  entwurf(e, kanal) {
+    if (kanal === 'LinkedIn') return 'Was wir diese Woche bei Prepped verbessert haben: ' + e.titel + '.\n\n' + e.kurz + '\n\nWir bauen Prepped gemeinsam mit Schülerinnen und Schülern in Österreich. Feedback ist jederzeit willkommen.';
+    if (kanal === 'TikTok') return 'Neu in Prepped: ' + e.titel + '. ' + e.kurz.split('. ')[0] + '. Link in Bio. #matura #lernen #prepped';
+    return 'Neu bei Prepped: ' + e.titel + '\n\n' + e.kurz + '\n\nJetzt ausprobieren auf prepped.at\n#lernen #matura #prepped';
+  }
+  renderVals() {
+    const s = this.state;
+    const set = (x) => this.setState(x);
+    const zeige = (text, link, href) => set({ toast: { text, link: link || '', href: href || '' } });
+    const q = s.suche.trim().toLowerCase();
+    const gefiltert = s.eintraege.filter((e) => (s.bereich === 'Alle' || e.bereich === s.bereich) && (!s.nurSichtbar || e.sichtbar) && (!q || (e.titel + ' ' + e.kurz + ' #' + e.pr).toLowerCase().includes(q)));
+    const zuEintrag = (e) => {
+      const offen = !!s.offen[e.pr], imEdit = s.editId === e.pr;
+      return {
+        pr: e.pr, titel: e.titel, kurz: e.kurz, bereich: e.bereich, wer: 'gemergt von ' + e.wer,
+        wann: e.datum + ' ' + e.zeit,
+        punkt: e.sichtbar ? 'var(--tx)' : 'transparent', sichtbarText: e.sichtbar ? 'für Nutzer sichtbar' : 'nur intern',
+        hatPost: !!s.posts[e.pr], postKanal: s.posts[e.pr] || '', imChat: !!s.chat[e.pr], geaendert: !!s.geaendert[e.pr],
+        offen, aufzuText: offen ? 'Weniger' : 'Details', zeigText: offen && !imEdit, imEdit,
+        aufzu: () => set({ offen: { ...this.state.offen, [e.pr]: !offen } }),
+        social: () => set({ modal: 'social', mId: e.pr, mKanal: 'Instagram', mText: this.entwurf(e, 'Instagram'), mGeschickt: false }),
+        chat: () => set({ modal: 'chat', mId: e.pr }),
+        bearbeiten: () => set({ editId: e.pr, editText: e.kurz }),
+      };
+    };
+    const wochen = [51, 50].map((kw) => {
+      const liste = gefiltert.filter((e) => e.kw === kw);
+      return { kw, name: kw === 51 ? 'KW 51 · diese Woche' : 'KW 50 · letzte Woche', info: (kw === 51 ? '14.–16. Dezember' : '7.–13. Dezember') + ' · ' + liste.length + (liste.length === 1 ? ' Änderung' : ' Änderungen'), eintraege: liste.map(zuEintrag) };
+    }).filter((w) => w.eintraege.length);
+    const heute = s.eintraege.filter((e) => e.datum === '16.12.').length;
+    const seitMo = s.eintraege.filter((e) => e.kw === 51).length;
+    const filterZahl = (s.bereich !== 'Alle' ? 1 : 0) + (s.nurSichtbar ? 1 : 0);
+    const m = s.eintraege.find((e) => e.pr === s.mId) || s.eintraege[0];
+    const sichtbare = s.eintraege.filter((e) => e.sichtbar);
+    const ausgewaehlt = sichtbare.filter((e) => e.oeffentlich);
+    const tage = [];
+    ausgewaehlt.forEach((e) => { let t = tage.find((x) => x.key === e.datum); if (!t) { t = { datum: e.datum + '2026', eintraege: [], key: e.datum }; tage.push(t); } t.eintraege.push({ titel: e.titel, kurz: e.kurz, fuer: e.bereich === 'Lehrkräfte' ? 'Lehrkräfte' : e.bereich === 'Admin' ? 'alle Konten' : 'Schülerinnen und Schüler' }); });
+    const setzeOeff = (pr, wert) => set({ eintraege: this.state.eintraege.map((x) => (pr === null ? (x.sichtbar ? { ...x, oeffentlich: true } : x) : x.pr === pr ? { ...x, oeffentlich: wert } : x)) });
+    return {
+      wurzel: s.dunkel ? 'hq dk' : 'hq',
+      dunkelText: s.dunkel ? 'Hell' : 'Dunkel', dunkelUm: () => set({ dunkel: !s.dunkel }),
+      jetztPruefen: () => { set({ geprueft: 'gerade eben' }); zeige('GitHub geprüft: keine neuen gemergten PRs seit 12:05.'); },
+      zusammenfassung: 'Letztes Update heute 12:07 auf prepped.at · ' + heute + ' neue Änderungen heute, ' + seitMo + ' seit Montag.',
+      geprueft: s.geprueft,
+      tabs: [['liste', 'Alle Änderungen (' + s.eintraege.length + ')'], ['oeff', 'Öffentlicher Changelog (' + ausgewaehlt.length + ')']].map(([id, name]) => ({ name, an: s.tab === id, strich: s.tab === id ? '#c6f432' : 'transparent', fg: s.tab === id ? 'var(--tx)' : 'var(--mu)', waehlen: () => set({ tab: id }) })),
+      tabListe: s.tab === 'liste', tabOeffentlich: s.tab === 'oeff',
+      suche: s.suche, sucheTippen: (e) => set({ suche: e.target.value }),
+      filterOffen: s.filterOffen, filterUm: () => set({ filterOffen: !s.filterOffen }), filterZahlText: filterZahl ? ' (' + filterZahl + ')' : '',
+      bereich: s.bereich, bereichWaehlen: (e) => set({ bereich: e.target.value }),
+      nurSichtbar: s.nurSichtbar, nurSichtbarUm: () => set({ nurSichtbar: !s.nurSichtbar }),
+      filterReset: () => set({ bereich: 'Alle', nurSichtbar: false, suche: '' }),
+      trefferText: gefiltert.length + ' von ' + s.eintraege.length + ' Änderungen',
+      wochen, keineTreffer: gefiltert.length === 0,
+      editText: s.editText, editTippen: (e) => set({ editText: e.target.value }),
+      editSpeichern: () => { const t = this.state.editText.trim(); if (!t) return; const id = this.state.editId; set({ eintraege: this.state.eintraege.map((x) => (x.pr === id ? { ...x, kurz: t } : x)), editId: null, geaendert: { ...this.state.geaendert, [id]: true }, offen: { ...this.state.offen, [id]: true } }); },
+      editAbbrechen: () => set({ editId: null }),
+      sichtbareListe: sichtbare.map((e) => ({ pr: e.pr, titel: e.titel, datum: e.datum, bereich: e.bereich, oeffentlich: e.oeffentlich, umschalten: () => setzeOeff(e.pr, !e.oeffentlich) })),
+      auswahlText: ausgewaehlt.length + ' von ' + sichtbare.length + ' ausgewählt',
+      vorschauTage: tage.map((t) => ({ datum: t.datum, eintraege: t.eintraege })), vorschauLeer: ausgewaehlt.length === 0,
+      alleAuswaehlen: () => setzeOeff(null, true),
+      modalSocial: s.modal === 'social', modalChat: s.modal === 'chat',
+      modalZu: () => set({ modal: null }), stopp: (e) => e.stopPropagation(),
+      mPr: m.pr, mTitel: m.titel, mKurz: m.kurz, mKanal: s.mKanal, mText: s.mText,
+      mOffen: !s.mGeschickt, mGeschickt: s.mGeschickt,
+      mTippen: (e) => set({ mText: e.target.value }),
+      mZeichen: s.mText.length + ' Zeichen' + (s.mKanal === 'LinkedIn' ? ' · LinkedIn kürzt nach ca. 210 Zeichen mit „mehr“' : s.mKanal === 'TikTok' ? ' · TikTok-Beschreibung, Video folgt im Planer' : ' · Bild wird im Planer ergänzt'),
+      kanaele: ['Instagram', 'LinkedIn', 'TikTok'].map((n) => ({ name: n, an: s.mKanal === n, bg: s.mKanal === n ? '#111' : 'var(--fl)', fg: s.mKanal === n ? '#f2f2ec' : 'var(--tx)', waehlen: () => set({ mKanal: n, mText: this.entwurf(m, n) }) })),
+      anPlaner: () => set({ mGeschickt: true, posts: { ...this.state.posts, [m.pr]: this.state.mKanal } }),
+      chatPosten: () => set({ modal: null, chat: { ...this.state.chat, [m.pr]: true }, toast: { text: '#' + m.pr + ' in #releases gepostet.', link: 'Im Chat ansehen', href: 'Chat.dc.html' } }),
+      toastDa: !!s.toast, toastText: s.toast ? s.toast.text : '', toastLink: s.toast ? s.toast.link : '', toastHref: s.toast ? s.toast.href : '#',
+      toastZu: () => set({ toast: null }),
+    };
+  }
+}
+</script>
+</body>
+</html>

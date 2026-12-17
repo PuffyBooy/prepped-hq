@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Prepped HQ – Anmelden</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.hq{--bg:#f2f2ec;--fl:#ffffff;--tx:#111111;--mu:#5c5c55;--ln:#dcdcd3;--so:#e9e9e1;--er:#b91c1c;--erbg:#fdecec;--ok:#3f6212}
+.hq.dk{--bg:#0d0d0c;--fl:#171716;--tx:#f2f2ec;--mu:#a3a399;--ln:#2c2c29;--so:#232321;--er:#fca5a5;--erbg:#2a1515;--ok:#c6f432}
+.kn{height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--ln);background:var(--fl);color:var(--tx);font:500 13px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.kn:hover{border-color:var(--mu)}
+.kn.voll{background:#c6f432;border-color:#c6f432;color:#111}
+.kn.gr{height:40px;width:100%;justify-content:center;font-weight:600;font-size:14px;box-sizing:border-box;text-decoration:none}
+.kn:disabled{opacity:.5;cursor:not-allowed}
+.zt{font:600 11px Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mu)}
+a{color:var(--tx)}a:hover{color:var(--mu)}
+.eing{height:34px;border:1px solid var(--ln);border-radius:6px;padding:0 10px;font:400 13px Inter,sans-serif;background:var(--fl);color:var(--tx);box-sizing:border-box;width:100%}
+.eing.gr{height:40px;font-size:14px}
+.eing:focus{outline:2px solid #c6f432;outline-offset:1px;border-color:var(--tx)}
+.lk{border:0;background:transparent;padding:0;color:var(--tx);font:500 13px Inter,sans-serif;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.lk:hover{color:var(--mu)}
+.lb{font-weight:600;font-size:13px}
+.fe{display:flex;flex-direction:column;gap:6px}
+.code{height:48px;font:500 22px 'JetBrains Mono',monospace;letter-spacing:.4em;text-align:center}
+</style>
+</helmet>
+<div class="{{wurzel}}" style="min-height: 100vh; background: var(--bg); color: var(--tx); font-family: Inter, sans-serif; font-size: 13px; display: flex; flex-direction: column; align-items: center; padding: 0 16px; box-sizing: border-box; position: relative">
+  <div style="position: absolute; top: 16px; right: 16px">
+    <button class="kn" onClick="{{dunkelUm}}" aria-label="Hell oder dunkel umschalten">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg>
+      {{dunkelText}}
+    </button>
+  </div>
+
+  <main style="flex: 1; width: 100%; max-width: 400px; display: flex; flex-direction: column; justify-content: center; gap: 20px; padding: 72px 0 24px">
+    <div style="display: flex; align-items: center; gap: 10px; justify-content: center">
+      <span aria-hidden="true" style="width: 32px; height: 32px; border-radius: 7px; background: #c6f432; color: #111; display: flex; align-items: center; justify-content: center; font: 800 17px 'Inter Tight', sans-serif">P</span>
+      <span style="font: 700 19px 'Inter Tight', sans-serif; letter-spacing: -0.01em">Prepped HQ</span>
+    </div>
+
+    <section aria-live="polite" style="background: var(--fl); border: 1px solid var(--ln); border-radius: 10px; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+
+      <sc-if value="{{ist.login}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <h1 style="margin: 0; font: 700 22px 'Inter Tight', sans-serif; letter-spacing: -0.01em">Anmelden</h1>
+          <span style="color: var(--mu)">Mit deinem Prepped-Team-Konto.</span>
+        </div>
+        <sc-if value="{{fehlerDa}}" hint-placeholder-val="{{ false }}">
+          <div role="alert" style="background: var(--erbg); color: var(--er); border-radius: 6px; padding: 10px 12px; line-height: 1.45">{{fehlerText}}</div>
+        </sc-if>
+        <div class="fe">
+          <label class="lb" for="mail">E-Mail</label>
+          <input id="mail" class="eing gr" type="email" autocomplete="username" placeholder="name@prepped.at" value="{{mail}}" onChange="{{mailTippen}}" onKeyDown="{{enter}}" aria-invalid="{{mailFalsch}}">
+          <sc-if value="{{mailFehlerDa}}" hint-placeholder-val="{{ false }}"><span style="color: var(--er); font-size: 12px">{{mailFehler}}</span></sc-if>
+        </div>
+        <div class="fe">
+          <div style="display: flex; justify-content: space-between; align-items: baseline">
+            <label class="lb" for="pw">Passwort</label>
+            <button class="lk" style="font-size: 12px" onClick="{{zuVergessen}}">Passwort vergessen?</button>
+          </div>
+          <input id="pw" class="eing gr" type="password" autocomplete="current-password" value="{{pw}}" onChange="{{pwTippen}}" onKeyDown="{{enter}}" aria-invalid="{{pwFalsch}}">
+          <sc-if value="{{pwFehlerDa}}" hint-placeholder-val="{{ false }}"><span style="color: var(--er); font-size: 12px">{{pwFehler}}</span></sc-if>
+        </div>
+        <button class="kn voll gr" onClick="{{anmelden}}" disabled="{{gesperrt}}">Anmelden</button>
+        <div style="display: flex; align-items: center; gap: 10px; color: var(--mu); font-size: 12px"><span style="flex: 1; height: 1px; background: var(--ln)"></span>oder<span style="flex: 1; height: 1px; background: var(--ln)"></span></div>
+        <button class="kn gr" onClick="{{passkey}}" disabled="{{gesperrt}}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="8" cy="9" r="4"/><path d="M2 21v-1a6 6 0 0 1 9-5.2"/><circle cx="17" cy="15" r="2.5"/><path d="M17 17.5V22m0-2h2"/></svg>
+          Mit Passkey anmelden
+        </button>
+        <sc-if value="{{gesperrt}}" hint-placeholder-val="{{ false }}">
+          <button class="lk" style="font-size: 12px; align-self: center; color: var(--mu)" onClick="{{entsperren}}">Minute überspringen (Demo)</button>
+        </sc-if>
+        <p style="margin: 0; font-size: 12px; color: var(--mu); line-height: 1.5">Demo: jede Adresse mit @prepped.at und Passwort <code style="font: 500 12px 'JetBrains Mono', monospace; color: var(--tx)">demo</code>. alex@prepped.at hat 2FA, mia@prepped.at nicht.</p>
+      </sc-if>
+
+      <sc-if value="{{ist.code}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <span class="zt">Schritt 2 von 2</span>
+          <h1 style="margin: 0; font: 700 22px 'Inter Tight', sans-serif; letter-spacing: -0.01em">Bestätigen</h1>
+          <span style="color: var(--mu); line-height: 1.45">{{codeErklaerung}}</span>
+        </div>
+        <sc-if value="{{codeFehlerDa}}" hint-placeholder-val="{{ false }}">
+          <div role="alert" style="background: var(--erbg); color: var(--er); border-radius: 6px; padding: 10px 12px">{{codeFehler}}</div>
+        </sc-if>
+        <div class="fe">
+          <label class="lb" for="code">{{codeLabel}}</label>
+          <input id="code" class="eing code" inputmode="{{codeModus}}" autocomplete="one-time-code" maxlength="{{codeMax}}" placeholder="{{codePlatz}}" value="{{code}}" onChange="{{codeTippen}}" onKeyDown="{{codeEnter}}">
+        </div>
+        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer">
+          <input type="checkbox" checked="{{vertrauen}}" onChange="{{vertrauenUm}}" style="width: 16px; height: 16px; accent-color: #111">
+          Diesem Gerät 30 Tage vertrauen
+        </label>
+        <button class="kn voll gr" onClick="{{bestaetigen}}">Bestätigen</button>
+        <div style="display: flex; justify-content: space-between; gap: 8px">
+          <button class="lk" onClick="{{ersatzUm}}">{{ersatzLink}}</button>
+          <button class="lk" style="color: var(--mu)" onClick="{{zurueck}}">Zurück</button>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ist.fertig}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 10px; align-items: flex-start">
+          <span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 50%; background: #c6f432; color: #111; display: flex; align-items: center; justify-content: center">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m5 12 5 5 9-10"/></svg>
+          </span>
+          <h1 style="margin: 0; font: 700 22px 'Inter Tight', sans-serif; letter-spacing: -0.01em">{{willkommen}}</h1>
+          <span style="color: var(--mu); line-height: 1.45">{{fertigText}}</span>
+        </div>
+        <sc-if value="{{tippZeigen}}" hint-placeholder-val="{{ false }}">
+          <div style="border: 1px solid var(--ln); background: var(--so); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; line-height: 1.45">
+            <strong style="font-weight: 600">Tipp: Richte 2FA ein (freiwillig)</strong>
+            <span style="color: var(--mu)">Mit einer Authenticator-App oder einem Passkey ist dein Konto besser geschützt. Dauert etwa eine Minute.</span>
+            <div style="display: flex; gap: 12px"><a href="Team.dc.html" style="font-weight: 500">Jetzt einrichten</a><button class="lk" style="color: var(--mu)" onClick="{{tippZu}}">Später</button></div>
+          </div>
+        </sc-if>
+        <a class="kn voll gr" href="Main.dc.html">Weiter zu Heute</a>
+        <button class="lk" style="align-self: center; color: var(--mu); font-size: 12px" onClick="{{neuStart}}">Abmelden und von vorn (Demo)</button>
+      </sc-if>
+
+      <sc-if value="{{ist.vergessen}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <h1 style="margin: 0; font: 700 22px 'Inter Tight', sans-serif; letter-spacing: -0.01em">Passwort vergessen</h1>
+          <span style="color: var(--mu); line-height: 1.45">Gib deine Team-Adresse ein. Wir schicken dir einen Link zum Zurücksetzen.</span>
+        </div>
+        <div class="fe">
+          <label class="lb" for="vmail">E-Mail</label>
+          <input id="vmail" class="eing gr" type="email" placeholder="name@prepped.at" value="{{vMail}}" onChange="{{vMailTippen}}">
+          <sc-if value="{{vFehlerDa}}" hint-placeholder-val="{{ false }}"><span style="color: var(--er); font-size: 12px">{{vFehler}}</span></sc-if>
+        </div>
+        <button class="kn voll gr" onClick="{{linkSenden}}">Link schicken</button>
+        <button class="lk" style="align-self: flex-start" onClick="{{zurLogin}}">Zurück zur Anmeldung</button>
+      </sc-if>
+
+      <sc-if value="{{ist.gesendet}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <h1 style="margin: 0; font: 700 22px 'Inter Tight', sans-serif; letter-spacing: -0.01em">Wir haben dir einen Link geschickt</h1>
+          <span style="color: var(--mu); line-height: 1.5">Falls es für {{vMail}} ein Team-Konto gibt, kommt in den nächsten Minuten eine Mail. Der Link gilt 30 Minuten. Nichts angekommen? Schau im Spam-Ordner oder frag Alex.</span>
+        </div>
+        <button class="kn gr" onClick="{{zurLogin}}">Zurück zur Anmeldung</button>
+      </sc-if>
+
+      <sc-if value="{{ist.einladung}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <span class="zt">Einladung</span>
+          <h1 style="margin: 0; font: 700 20px/1.25 'Inter Tight', sans-serif; letter-spacing: -0.01em">Alex lädt dich als Social Media ins Prepped HQ ein</h1>
+          <span style="color: var(--mu)">Für <strong style="color: var(--tx); font-weight: 600">sophie@prepped.at</strong> · Link gilt noch 6 Tage</span>
+        </div>
+        <div class="fe">
+          <label class="lb" for="ename">Name</label>
+          <input id="ename" class="eing gr" autocomplete="name" placeholder="Vor- und Nachname" value="{{eName}}" onChange="{{eNameTippen}}">
+          <sc-if value="{{eNameFehlerDa}}" hint-placeholder-val="{{ false }}"><span style="color: var(--er); font-size: 12px">Bitte gib deinen Namen ein.</span></sc-if>
+        </div>
+        <sc-if value="{{ePwModus}}" hint-placeholder-val="{{ true }}">
+          <div class="fe">
+            <label class="lb" for="epw">Passwort</label>
+            <input id="epw" class="eing gr" type="password" autocomplete="new-password" value="{{ePw}}" onChange="{{ePwTippen}}" aria-describedby="staerke">
+            <div aria-hidden="true" style="display: flex; gap: 4px">
+              <sc-for list="{{balken}}" as="s" hint-placeholder-count="4"><span style="flex: 1; height: 4px; border-radius: 2px; background: {{s.farbe}}"></span></sc-for>
+            </div>
+            <span id="staerke" style="font-size: 12px; color: {{staerkeFarbe}}">{{staerkeText}}</span>
+          </div>
+          <button class="lk" style="align-self: flex-start" onClick="{{passkeyModus}}">Stattdessen Passkey anlegen</button>
+        </sc-if>
+        <sc-if value="{{ePkModus}}" hint-placeholder-val="{{ false }}">
+          <div style="border: 1px solid var(--ln); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; line-height: 1.45">
+            <strong style="font-weight: 600">Passkey anlegen</strong>
+            <span style="color: var(--mu)">{{pkText}}</span>
+            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap">
+              <button class="kn" onClick="{{pkAnlegen}}">{{pkKnopf}}</button>
+              <button class="lk" onClick="{{passwortModus}}">Doch lieber Passwort</button>
+            </div>
+          </div>
+        </sc-if>
+        <label style="display: flex; align-items: flex-start; gap: 8px; cursor: pointer; line-height: 1.45">
+          <input type="checkbox" checked="{{eDs}}" onChange="{{eDsUm}}" style="width: 16px; height: 16px; margin: 1px 0 0; accent-color: #111">
+          <span>Ich habe die <a href="#" onClick="{{dsLink}}">Datenschutzhinweise für das Team</a> gelesen.</span>
+        </label>
+        <sc-if value="{{eFehlerDa}}" hint-placeholder-val="{{ false }}">
+          <div role="alert" style="background: var(--erbg); color: var(--er); border-radius: 6px; padding: 10px 12px">{{eFehler}}</div>
+        </sc-if>
+        <button class="kn voll gr" onClick="{{kontoAnlegen}}">Konto anlegen</button>
+        <button class="lk" style="align-self: flex-start; color: var(--mu)" onClick="{{zurLogin}}">Ich habe schon ein Konto</button>
+      </sc-if>
+    </section>
+
+    <sc-if value="{{einladungLinkZeigen}}" hint-placeholder-val="{{ true }}">
+      <button class="lk" style="align-self: center; color: var(--mu); font-size: 12px" onClick="{{zuEinladung}}">Einladungslink geöffnet? (Demo)</button>
+    </sc-if>
+  </main>
+
+  <footer style="padding: 20px 0 24px; font-size: 12px; color: var(--mu); text-align: center">team.prepped.at · nur für das Prepped-Team · getrennt von Prepped-Konten</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = {
+      dunkel: false, schritt: 'login',
+      mail: '', pw: '', fehler: null, feldFehler: {}, versuche: 0,
+      konto: null, code: '', ersatz: false, codeFehler: '', vertrauen: true, tipp: true, perPasskey: false,
+      vMail: '', vFehler: '',
+      eName: '', ePw: '', eModus: 'pw', pkFertig: false, eDs: false, eFehler: '', eNameFehler: false,
+    };
+  }
+  konten() {
+    return { 'alex@prepped.at': { name: 'Alex', zweiFa: true }, 'mia@prepped.at': { name: 'Mia', zweiFa: false }, 'jonas@prepped.at': { name: 'Jonas', zweiFa: true }, 'lena@prepped.at': { name: 'Lena', zweiFa: false } };
+  }
+  staerke(pw) {
+    if (!pw) return 0;
+    let p = 0;
+    if (pw.length >= 8) p++;
+    if (pw.length >= 12) p++;
+    if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) p++;
+    if (/[0-9]/.test(pw) || /[^A-Za-z0-9]/.test(pw)) p++;
+    if (pw.length < 8) p = Math.min(p, 1) || 1;
+    return Math.min(p, 4);
+  }
+  renderVals() {
+    const s = this.state;
+    const set = (x) => this.setState(x);
+    const K = this.konten();
+    const gesperrt = s.versuche >= 5;
+    const anmelden = () => {
+      const st = this.state;
+      if (st.versuche >= 5) return;
+      const m = st.mail.trim().toLowerCase();
+      const ff = {};
+      if (!m) ff.mail = 'Bitte gib deine E-Mail-Adresse ein.';
+      else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)) ff.mail = 'Das sieht nicht wie eine E-Mail-Adresse aus.';
+      if (!st.pw) ff.pw = 'Bitte gib dein Passwort ein.';
+      if (ff.mail || ff.pw) { set({ feldFehler: ff, fehler: null }); return; }
+      if (!m.endsWith('@prepped.at') || st.pw !== 'demo') {
+        const v = st.versuche + 1;
+        set({ versuche: v, feldFehler: {}, fehler: v >= 5 ? 'Zu viele Versuche, warte 1 Minute.' : 'E-Mail oder Passwort stimmt nicht. Noch ' + (5 - v) + (5 - v === 1 ? ' Versuch.' : ' Versuche.'), pw: '' });
+        return;
+      }
+      const lokal = m.split('@')[0];
+      const k = K[m] || { name: lokal.charAt(0).toUpperCase() + lokal.slice(1).split('.')[0], zweiFa: false };
+      set({ konto: k, versuche: 0, fehler: null, feldFehler: {}, perPasskey: false, schritt: k.zweiFa ? 'code' : 'fertig', code: '', codeFehler: '', ersatz: false, tipp: true });
+    };
+    const bestaetigen = () => {
+      const st = this.state;
+      const c = st.code.trim();
+      if (!c) { set({ codeFehler: st.ersatz ? 'Bitte gib einen Ersatzcode ein.' : 'Bitte gib den 6-stelligen Code ein.' }); return; }
+      const ok = st.ersatz ? /^[A-Za-z0-9]{4}-?[A-Za-z0-9]{4}$/.test(c) : /^\d{6}$/.test(c);
+      if (!ok) { set({ codeFehler: st.ersatz ? 'Dieser Ersatzcode passt nicht. Format: ABCD-1234.' : 'Der Code passt nicht. Nimm den aktuellen aus deiner App, er wechselt alle 30 Sekunden.' }); return; }
+      set({ schritt: 'fertig', codeFehler: '' });
+    };
+    const zurLogin = () => set({ schritt: 'login', fehler: null, feldFehler: {}, vFehler: '', eFehler: '' });
+    const st = this.staerke(s.ePw);
+    const stInfo = [['Mindestens 8 Zeichen, besser 12 oder mehr.', 'var(--mu)'], ['Schwach: noch zu kurz oder zu einfach.', 'var(--er)'], ['Geht so: länger oder mit Zahlen wird es stärker.', 'var(--mu)'], ['Gut.', 'var(--ok)'], ['Stark.', 'var(--ok)']][st];
+    const balkenFarbe = st <= 1 ? 'var(--er)' : st === 2 ? '#d4a017' : '#c6f432';
+    const k = s.konto || { name: 'Alex', zweiFa: true };
+    const fertigText = s.konto && s.konto.neu
+      ? 'Dein Konto ist angelegt. Alex hat dir die Rolle Social Media gegeben: Social-Planer, Kalender, Chat und Wissen.'
+      : s.perPasskey ? 'Mit Passkey angemeldet. Kein Code nötig.'
+      : k.zweiFa ? (s.vertrauen ? 'Bestätigt. Dieses Gerät fragt 30 Tage lang nicht mehr nach dem Code.' : 'Bestätigt. Beim nächsten Mal fragen wir wieder nach dem Code.')
+      : 'Du bist angemeldet.';
+    return {
+      wurzel: s.dunkel ? 'hq dk' : 'hq',
+      dunkelText: s.dunkel ? 'Hell' : 'Dunkel', dunkelUm: () => set({ dunkel: !s.dunkel }),
+      ist: { login: s.schritt === 'login', code: s.schritt === 'code', fertig: s.schritt === 'fertig', vergessen: s.schritt === 'vergessen', gesendet: s.schritt === 'gesendet', einladung: s.schritt === 'einladung' },
+      einladungLinkZeigen: s.schritt === 'login',
+
+      mail: s.mail, mailTippen: (e) => set({ mail: e.target.value }),
+      pw: s.pw, pwTippen: (e) => set({ pw: e.target.value }),
+      enter: (e) => { if (e.key === 'Enter') anmelden(); },
+      mailFehlerDa: !!s.feldFehler.mail, mailFehler: s.feldFehler.mail || '', mailFalsch: !!s.feldFehler.mail,
+      pwFehlerDa: !!s.feldFehler.pw, pwFehler: s.feldFehler.pw || '', pwFalsch: !!s.feldFehler.pw,
+      fehlerDa: !!s.fehler, fehlerText: s.fehler || '',
+      gesperrt, anmelden,
+      entsperren: () => set({ versuche: 0, fehler: null }),
+      passkey: () => set({ konto: K['alex@prepped.at'], perPasskey: true, schritt: 'fertig', fehler: null, feldFehler: {}, tipp: false }),
+      zuVergessen: () => set({ schritt: 'vergessen', vMail: this.state.mail, vFehler: '' }),
+
+      codeErklaerung: s.ersatz ? 'Gib einen deiner Ersatzcodes ein. Jeder Code funktioniert nur einmal.' : 'Gib den 6-stelligen Code aus deiner Authenticator-App ein. Demo: beliebige 6 Ziffern.',
+      codeLabel: s.ersatz ? 'Ersatzcode' : 'Code aus der App',
+      codeModus: s.ersatz ? 'text' : 'numeric', codeMax: s.ersatz ? 9 : 6, codePlatz: s.ersatz ? 'ABCD-1234' : '000000',
+      code: s.code, codeTippen: (e) => set({ code: e.target.value, codeFehler: '' }),
+      codeEnter: (e) => { if (e.key === 'Enter') bestaetigen(); },
+      codeFehlerDa: !!s.codeFehler, codeFehler: s.codeFehler,
+      vertrauen: s.vertrauen, vertrauenUm: () => set({ vertrauen: !this.state.vertrauen }),
+      bestaetigen,
+      ersatzLink: s.ersatz ? 'Code aus der App verwenden' : 'Ersatzcode verwenden',
+      ersatzUm: () => set({ ersatz: !this.state.ersatz, code: '', codeFehler: '' }),
+      zurueck: () => set({ schritt: 'login', pw: '' }),
+
+      willkommen: (s.konto && s.konto.neu ? 'Willkommen im Team, ' : 'Willkommen zurück, ') + k.name,
+      fertigText,
+      tippZeigen: s.tipp && !k.zweiFa && !s.perPasskey, tippZu: () => set({ tipp: false }),
+      neuStart: () => set({ schritt: 'login', mail: '', pw: '', konto: null, code: '', perPasskey: false }),
+
+      vMail: s.vMail, vMailTippen: (e) => set({ vMail: e.target.value, vFehler: '' }),
+      vFehlerDa: !!s.vFehler, vFehler: s.vFehler,
+      linkSenden: () => {
+        const v = this.state.vMail.trim();
+        if (!v) { set({ vFehler: 'Bitte gib deine E-Mail-Adresse ein.' }); return; }
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { set({ vFehler: 'Das sieht nicht wie eine E-Mail-Adresse aus.' }); return; }
+        set({ schritt: 'gesendet', vMail: v });
+      },
+      zurLogin,
+
+      zuEinladung: () => set({ schritt: 'einladung', eFehler: '', eNameFehler: false }),
+      eName: s.eName, eNameTippen: (e) => set({ eName: e.target.value, eNameFehler: false }),
+      eNameFehlerDa: s.eNameFehler,
+      ePwModus: s.eModus === 'pw', ePkModus: s.eModus === 'pk',
+      ePw: s.ePw, ePwTippen: (e) => set({ ePw: e.target.value }),
+      balken: [1, 2, 3, 4].map((i) => ({ farbe: i <= st ? balkenFarbe : 'var(--ln)' })),
+      staerkeText: stInfo[0], staerkeFarbe: stInfo[1],
+      passkeyModus: () => set({ eModus: 'pk' }), passwortModus: () => set({ eModus: 'pw' }),
+      pkText: s.pkFertig ? 'Passkey für dieses Gerät ist bereit. Du meldest dich künftig mit Fingerabdruck, Gesicht oder Geräte-PIN an.' : 'Dein Gerät fragt gleich nach Fingerabdruck, Gesicht oder Geräte-PIN. Kein Passwort nötig.',
+      pkKnopf: s.pkFertig ? 'Passkey angelegt' : 'Passkey jetzt anlegen',
+      pkAnlegen: () => set({ pkFertig: true, eFehler: '' }),
+      eDs: s.eDs, eDsUm: () => set({ eDs: !this.state.eDs, eFehler: '' }),
+      dsLink: (e) => e.preventDefault(),
+      eFehlerDa: !!s.eFehler, eFehler: s.eFehler,
+      kontoAnlegen: () => {
+        const t = this.state;
+        const name = t.eName.trim();
+        if (!name) { set({ eNameFehler: true, eFehler: '' }); return; }
+        if (t.eModus === 'pw' && this.staerke(t.ePw) < 3) { set({ eFehler: 'Das Passwort ist noch zu schwach. Nimm mindestens 12 Zeichen oder lege einen Passkey an.' }); return; }
+        if (t.eModus === 'pk' && !t.pkFertig) { set({ eFehler: 'Lege zuerst den Passkey an.' }); return; }
+        if (!t.eDs) { set({ eFehler: 'Bitte bestätige die Datenschutzhinweise.' }); return; }
+        set({ konto: { name: name.split(' ')[0], zweiFa: false, neu: true }, schritt: 'fertig', perPasskey: false, tipp: t.eModus === 'pw', eFehler: '' });
+      },
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Prepped HQ – Plan &amp; Architektur</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.hq{--bg:#f2f2ec;--fl:#ffffff;--tx:#111111;--mu:#5c5c55;--ln:#dcdcd3;--so:#e9e9e1}
+.hq.dk{--bg:#0d0d0c;--fl:#171716;--tx:#f2f2ec;--mu:#a3a399;--ln:#2c2c29;--so:#232321}
+.kn{height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--ln);background:var(--fl);color:var(--tx);font:500 13px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.kn:hover{border-color:var(--mu)}
+.kn.voll{background:#c6f432;border-color:#c6f432;color:#111}
+.zt{font:600 11px Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mu)}
+a{color:var(--tx)}a:hover{color:var(--mu)}
+.eing{height:34px;border:1px solid var(--ln);border-radius:6px;padding:0 10px;font:400 13px Inter,sans-serif;background:var(--fl);color:var(--tx);box-sizing:border-box;width:100%}
+.sek{background:var(--fl);border:1px solid var(--ln);border-radius:8px}
+.kopf{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--ln)}
+.h2{margin:0;font:700 14px 'Inter Tight',sans-serif}
+.th{text-align:left;padding:8px 10px;border-bottom:1px solid var(--ln)}
+.td{padding:8px 10px;border-bottom:1px solid var(--ln);vertical-align:top}
+.mo{font:500 12px 'JetBrains Mono',monospace;white-space:nowrap}
+.nb{font-size:12px;color:var(--mu)}
+.sel{width:auto;height:28px;font-size:12px}
+.bx{position:absolute;box-sizing:border-box;border:1px solid var(--ln);border-radius:6px;background:var(--fl);padding:7px 10px;display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mu)}
+.bx strong{font:600 13px Inter,sans-serif;color:var(--tx)}
+.li{position:absolute;background:var(--mu)}
+.lt{position:absolute;font-size:11px;color:var(--mu);background:var(--bg);padding:0 4px}
+</style>
+</helmet>
+<div class="{{wurzel}}" style="display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--bg); color: var(--tx); font-family: Inter, sans-serif; font-size: 13px">
+  <dc-import name="Nav" aktiv="plan" hint-size="232px,900px"></dc-import>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <div role="note" style="display: flex; align-items: center; gap: 8px; padding: 6px 24px; background: #111111; color: #c9c9c0; font-size: 12px">
+      <strong style="color: #f2f2ec; font-weight: 600">Nur zur Besprechung</strong><span>· kommt später nicht ins Menü · erklärt, was aus dem Prepped-Admin wird und wie das HQ gebaut wird</span>
+    </div>
+    <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 24px; border-bottom: 1px solid var(--ln); background: var(--fl)">
+      <nav aria-label="Brotkrume" style="font-size: 13px; color: var(--mu)">HQ <span aria-hidden="true">/</span> <strong style="color: var(--tx); font-weight: 600">Plan &amp; Architektur</strong></nav>
+      <div style="flex: 1"></div>
+      <span class="nb">Stand 16.12.2026 · Grundlage: Prepped-Repo, lib/admin-menue.ts, lib/db/schema.ts</span>
+      <button class="kn" onClick="{{dunkelUm}}" aria-label="Hell oder dunkel">{{dunkelText}}</button>
+      <button class="kn voll" onClick="{{fragenAuf}}">Offene Fragen ({{fragenOffen}})</button>
+    </header>
+
+    <div style="padding: 20px 24px 0; display: flex; flex-direction: column; gap: 4px">
+      <h1 style="margin: 0; font: 700 22px 'Inter Tight', sans-serif; letter-spacing: -0.01em">Plan &amp; Architektur</h1>
+      <span style="color: var(--mu)">{{satz}}</span>
+    </div>
+    <div role="tablist" aria-label="Themen" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 10px 24px 0; border-bottom: 1px solid var(--ln)">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+        <button role="tab" aria-selected="{{t.aktiv}}" onClick="{{t.waehlen}}" style="height: 36px; padding: 0 12px; border: 0; border-bottom: 2px solid {{t.linie}}; margin-bottom: -1px; background: transparent; cursor: pointer; font: 600 13px Inter, sans-serif; color: {{t.fg}}">{{t.name}}</button>
+      </sc-for>
+    </div>
+
+    <div style="padding: 16px 24px 32px; display: flex; flex-direction: column; gap: 16px; max-width: 1280px; box-sizing: border-box; width: 100%">
+
+      <sc-if value="{{istMigration}}" hint-placeholder-val="{{ true }}">
+        <section class="sek" style="display: flex; flex-wrap: wrap">
+          <div style="flex: 1 1 260px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; border-right: 1px solid var(--ln)"><span class="zt">Bleibt im Prepped-Admin</span><span style="line-height: 1.5"><strong style="font-weight: 600">Admin-Zeug (Schulen, Klassen, Kurse, Fächer, Inhalte, Medien) bleibt im Prepped-Admin.</strong> Dazu Prüfungen, Pläne, Rechtstexte: gehört zur Lernplattform und zu den Daten der Schüler:innen.</span></div>
+          <div style="flex: 1 1 260px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; border-right: 1px solid var(--ln)"><span class="zt">Im HQ über Schnittstelle</span><span style="line-height: 1.5">Zahlen, KI-Kosten, Technik-Status, Prepped-Nutzer eingeschränkt, Postfach-Eingang (Feedback, Meldungen, Wünsche), neue Schul-Anfragen aus <span class="mo">schul_anfrage</span> (nur lesen).</span></div>
+          <div style="flex: 1 1 260px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px"><span class="zt">Neu im HQ</span><span style="line-height: 1.5">Chat, Aufgaben, Kalender, Social, Wissen, Team &amp; Zugänge, KI verbinden (eigenes Claude oder ChatGPT) – und neu: Schulen (Schul-CRM), Förderungen &amp; Fristen, Releases (GitHub API), Wochenbericht (Mo 7:30), Marken-Ordner, Zugänge (ohne Passwörter).</span></div>
+        </section>
+        <section class="sek">
+          <div class="kopf">
+            <h2 class="h2" style="flex: 1">Heute im Prepped-Admin → morgen ({{migZahl}})</h2>
+            <label class="nb" style="display: flex; align-items: center; gap: 6px">Einstufung<select class="eing sel" value="{{migWert}}" onChange="{{migW}}"><sc-for list="{{migFilter}}" as="f" hint-placeholder-count="8"><option value="{{f.name}}">{{f.text}}</option></sc-for></select></label>
+          </div>
+          <div style="overflow-x: auto">
+            <table style="width: 100%; min-width: 860px; border-collapse: separate; border-spacing: 0">
+              <thead><tr>
+                <th scope="col" class="th" style="width: 26%; padding-left: 14px"><span class="zt">Funktion</span></th>
+                <th scope="col" class="th" style="width: 11%"><span class="zt">Einstufung</span></th>
+                <th scope="col" class="th" style="width: 18%"><span class="zt">Zukünftiger Ort</span></th>
+                <th scope="col" class="th" style="width: 38%"><span class="zt">Begründung</span></th>
+                <th scope="col" class="th" style="width: 7%"><span class="zt">Aufwand</span></th>
+              </tr></thead>
+              <tbody>
+                <sc-for list="{{migration}}" as="m" hint-placeholder-count="12">
+                  <tr>
+                    <td class="td" style="padding-left: 14px"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">{{m.f}}</span><span style="font: 500 11px 'JetBrains Mono', monospace; color: var(--mu); word-break: break-all">{{m.d}}</span></span></td>
+                    <td class="td"><span class="mo" style="font-size: 11px; color: {{m.fg}}">{{m.e}}</span></td>
+                    <td class="td"><span style="font-weight: {{m.gew}}">{{m.o}}</span></td>
+                    <td class="td"><span style="color: var(--mu); line-height: 1.45">{{m.b}}</span></td>
+                    <td class="td"><span class="mo">{{m.a}}</span></td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{istKaufen}}" hint-placeholder-val="{{ false }}">
+        <section class="sek">
+          <div class="kopf"><h2 class="h2" style="flex: 1">Bauen oder kaufen – je Modul</h2><span class="nb">Option anklicken zum Vergleichen · €/Monat grob, 5 Personen, Preise vor Kauf prüfen</span></div>
+          <div style="overflow-x: auto">
+            <table style="width: 100%; min-width: 1000px; border-collapse: separate; border-spacing: 0">
+              <thead><tr>
+                <th scope="col" class="th" style="width: 13%; padding-left: 14px"><span class="zt">Modul</span></th>
+                <th scope="col" class="th" style="width: 36%"><span class="zt">Eigenbau / Integration / Open Source</span></th>
+                <th scope="col" class="th" style="width: 9%"><span class="zt">€/Monat</span></th>
+                <th scope="col" class="th" style="width: 18%"><span class="zt">Aufwand · Wartung · Daten</span></th>
+                <th scope="col" class="th" style="width: 24%"><span class="zt">Empfehlung</span></th>
+              </tr></thead>
+              <tbody>
+                <sc-for list="{{kaufen}}" as="k" hint-placeholder-count="9">
+                  <tr>
+                    <td class="td" style="padding-left: 14px"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">{{k.modul}}</span><span class="nb">{{k.neuText}}</span></span></td>
+                    <td class="td"><div style="display: flex; flex-wrap: wrap; gap: 4px">
+                      <sc-for list="{{k.optionen}}" as="o" hint-placeholder-count="3">
+                        <button onClick="{{o.waehlen}}" aria-pressed="{{o.aktiv}}" style="padding: 4px 8px; border-radius: 5px; border: 1px solid {{o.rand}}; background: {{o.bg}}; color: {{o.fg}}; cursor: pointer; font: 500 12px Inter, sans-serif; text-align: left"><span style="display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; opacity: .8">{{o.art}}</span>{{o.name}}</button>
+                      </sc-for>
+                    </div></td>
+                    <td class="td"><span class="mo">{{k.kosten}}</span></td>
+                    <td class="td"><span style="display: flex; flex-direction: column; gap: 2px; font-size: 12px"><span>Aufwand {{k.aufwand}} · {{k.wartung}}</span><span style="color: {{k.dsFarbe}}">{{k.ds}}</span></span></td>
+                    <td class="td"><span style="display: flex; flex-direction: column; gap: 3px"><span style="font-weight: 600">{{k.empf}}</span><span style="color: var(--mu); font-size: 12px; line-height: 1.4">{{k.warum}}</span></span></td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 16px; padding: 12px 14px; align-items: baseline">
+            <span>Laufende Kosten mit dieser Auswahl: <strong style="font: 700 16px 'Inter Tight', sans-serif">ca. {{summe}} €/Monat</strong></span>
+            <span class="nb">{{abweichung}}</span>
+            <button class="kn" onClick="{{empfehlungZurueck}}">Empfehlung wiederherstellen</button>
+          </div>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{istArchitektur}}" hint-placeholder-val="{{ false }}">
+        <section class="sek">
+          <div class="kopf"><h2 class="h2" style="flex: 1">So hängt es zusammen</h2><span class="nb">Gleicher Server wie prepped.at, eigene Container</span></div>
+          <div style="overflow-x: auto; padding: 16px 14px">
+            <div style="position: relative; width: 960px; height: 470px; background: var(--bg); border-radius: 6px">
+              <div class="li" style="left: 170px; top: 68px; width: 50px; height: 1px"></div>
+              <div class="li" style="left: 400px; top: 68px; width: 50px; height: 1px"></div>
+              <div class="li" style="left: 650px; top: 68px; width: 80px; height: 1px"></div>
+              <div class="li" style="left: 480px; top: 106px; width: 1px; height: 94px"></div>
+              <div class="li" style="left: 400px; top: 200px; width: 80px; height: 1px"></div>
+              <div class="li" style="left: 630px; top: 106px; width: 1px; height: 189px"></div>
+              <div class="li" style="left: 630px; top: 295px; width: 100px; height: 1px"></div>
+              <div class="li" style="left: 560px; top: 106px; width: 1px; height: 244px"></div>
+              <div class="li" style="left: 80px; top: 350px; width: 800px; height: 1px"></div>
+              <div class="li" style="left: 400px; top: 280px; width: 160px; height: 1px"></div>
+              <span class="lt" style="left: 168px; top: 48px">HTTPS</span>
+              <span class="lt" style="left: 662px; top: 48px">SQL</span>
+              <span class="lt" style="left: 404px; top: 206px">SSE</span>
+              <span class="lt" style="left: 636px; top: 226px">nur lesen, Schlüssel</span>
+              <span class="lt" style="left: 90px; top: 328px">ausgehend, je Dienst ein eigener Schlüssel</span>
+              <span class="lt" style="left: 470px; top: 262px">Volume</span>
+              <div class="bx" style="left: 20px; top: 40px; width: 150px"><strong>Browser</strong>Team, Handy oder Laptop</div>
+              <div class="bx" style="left: 220px; top: 40px; width: 180px"><strong>team.prepped.at</strong>Caddy, TLS, nur EU-Login</div>
+              <div class="bx" style="left: 450px; top: 30px; width: 200px; height: 76px; border: 2px solid var(--tx)"><strong>HQ-App</strong>Next.js 16, eigener Container, better-auth (Passkey, 2FA), Wochenbericht-Job Mo 7:30</div>
+              <div class="bx" style="left: 730px; top: 40px; width: 200px"><strong>HQ-Datenbank</strong>Postgres, eigene, Volltextsuche</div>
+              <div class="bx" style="left: 200px; top: 170px; width: 200px"><strong>Echtzeit</strong>Postgres LISTEN/NOTIFY + Server-Sent Events, kein Redis</div>
+              <div class="bx" style="left: 730px; top: 250px; width: 200px"><strong>Prepped-App</strong>prepped.at, eigene DB. Liefert Zahlen, Konten-Basisdaten, Schul-Anfragen (schul_anfrage); schreibt Zugriffe ins Protokoll</div>
+              <div class="bx" style="left: 200px; top: 250px; width: 200px; border-style: dashed"><strong>HQ-Speicher</strong>Volume hq-dateien: Anhänge, Marken-Ordner, nachts gesichert</div>
+              <sc-for list="{{extern}}" as="x" hint-placeholder-count="7">
+                <div class="li" style="left: {{x.mitte}}; top: 350px; width: 1px; height: 30px"></div>
+                <div class="bx" style="left: {{x.links}}; top: 380px; width: 118px; height: 66px"><strong>{{x.name}}</strong>{{x.info}}</div>
+              </sc-for>
+            </div>
+          </div>
+          <ul style="margin: 0; padding: 0 14px 14px 32px; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 6px 24px; line-height: 1.5">
+            <li>Gleicher Server wie prepped.at (Docker + Caddy), HQ als eigener Container <span class="mo">hq-app</span> + <span class="mo">hq-db</span>.</li>
+            <li>Auto-Update wie Prepped: alle 2 Minuten GitHub prüfen, ohne Ausfall über die Weiche (docs/betrieb.md).</li>
+            <li>HQ-Speicher (Anhänge, Marken-Ordner) in eigenem Volume, nicht im Prepped-Upload-Ordner.</li>
+            <li>Suche mit Postgres-Volltext (deutsch) über Chat, Aufgaben, Wissen, Postfach, Schulen. Kein Elasticsearch.</li>
+            <li>Backups nachts: HQ-Datenbank + Speicher, gleicher Weg wie Prepped (zweiter Server per SSH).</li>
+            <li>Keine Schülerinhalte im HQ: Lese-Schnittstelle liefert nur Zahlen, Konten-Basisdaten und Schul-Anfragen; Notfall-Einsicht nur Owner, mit Grund, protokolliert.</li>
+            <li>Releases über die GitHub API (Tags, PRs), Zugänge nur als Liste – Passwörter bleiben im Passwort-Manager.</li>
+          </ul>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{istDatenbank}}" hint-placeholder-val="{{ false }}">
+        <section class="sek">
+          <div class="kopf">
+            <h2 class="h2" style="flex: 1">Neue Tabellen in der HQ-Datenbank ({{dbZahl}})</h2>
+            <label class="nb" style="display: flex; align-items: center; gap: 6px">Bereich<select class="eing sel" value="{{dbWert}}" onChange="{{dbW}}"><sc-for list="{{dbFilter}}" as="f" hint-placeholder-count="8"><option value="{{f.name}}">{{f.text}}</option></sc-for></select></label>
+          </div>
+          <div style="overflow-x: auto">
+            <table style="width: 100%; min-width: 760px; border-collapse: separate; border-spacing: 0">
+              <thead><tr>
+                <th scope="col" class="th" style="width: 20%; padding-left: 14px"><span class="zt">Tabelle</span></th>
+                <th scope="col" class="th" style="width: 12%"><span class="zt">Bereich</span></th>
+                <th scope="col" class="th" style="width: 36%"><span class="zt">Zweck</span></th>
+                <th scope="col" class="th" style="width: 32%"><span class="zt">Wichtige Spalten</span></th>
+              </tr></thead>
+              <tbody>
+                <sc-for list="{{tabellen}}" as="d" hint-placeholder-count="20">
+                  <tr>
+                    <td class="td" style="padding-left: 14px"><span class="mo" style="font-weight: 600">{{d.n}}</span><span style="font: 600 10px Inter, sans-serif; color: var(--mu); margin-left: 6px">{{d.neu}}</span></td>
+                    <td class="td"><span class="nb">{{d.b}}</span></td>
+                    <td class="td"><span>{{d.z}}</span></td>
+                    <td class="td"><span style="font: 500 11px 'JetBrains Mono', monospace; color: var(--mu)">{{d.s}}</span></td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+          <div style="padding: 10px 14px; font-size: 12px; color: var(--mu); line-height: 1.5">Prepped hat schon <span class="mo">einladung</span>, <span class="mo">protokoll</span>, <span class="mo">schule</span> und <span class="mo">schul_anfrage</span> (lib/db/schema.ts). Kein Konflikt: das HQ hat eine eigene Datenbank (Drizzle wie in Prepped). <span class="mo">schul_anfrage</span> bleibt in Prepped und wird nur gelesen (schule, ort, name, rolle, email, nachricht, status neu / in Kontakt / erledigt); <span class="mo">schule_kontakt</span> merkt sich nur die ID.</div>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{istRoadmap}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+          <sc-for list="{{phasen}}" as="p" hint-placeholder-count="4">
+            <section class="sek" style="flex: 1 1 230px; min-width: 0">
+              <div style="padding: 12px 14px; border-bottom: 1px solid var(--ln); display: flex; flex-direction: column; gap: 3px"><span class="zt">{{p.wann}}</span><h2 class="h2">{{p.name}}</h2><span class="nb">{{p.ziel}}</span></div>
+              <sc-for list="{{p.punkte}}" as="r" hint-placeholder-count="5">
+                <button onClick="{{r.oeffnen}}" style="display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; padding: 9px 14px; border: 0; border-bottom: 1px solid var(--ln); background: {{r.bg}}; color: var(--tx); cursor: pointer; font: 400 13px Inter, sans-serif">
+                  <span style="display: flex; align-items: center; gap: 8px; width: 100%"><span style="flex: 1; font-weight: 600">{{r.name}}</span><span class="mo" style="font-size: 11px; color: {{r.prioFg}}">{{r.prio}}</span></span>
+                  <span style="font-size: 12px; color: var(--mu)">{{r.zeile}}</span>
+                </button>
+              </sc-for>
+            </section>
+          </sc-for>
+        </div>
+        <span class="nb">Punkte 1–3. Priorität = Nutzen + Dringlichkeit doppelt, minus Aufwand: P1 ab 8, P2 ab 6, sonst P3. „neu“ = in Runde 2 dazugekommen. Funktion anklicken für Details.</span>
+      </sc-if>
+
+      <sc-if value="{{istNicht}}" hint-placeholder-val="{{ false }}">
+        <section class="sek">
+          <div class="kopf"><h2 class="h2" style="flex: 1">Bewusst nicht bauen</h2><span class="nb">Jede Zeile spart Wochen. Neu prüfen erst in der genannten Phase.</span></div>
+          <div style="overflow-x: auto">
+            <table style="width: 100%; min-width: 760px; border-collapse: separate; border-spacing: 0">
+              <thead><tr>
+                <th scope="col" class="th" style="width: 24%; padding-left: 14px"><span class="zt">Nicht bauen</span></th>
+                <th scope="col" class="th" style="width: 44%"><span class="zt">Warum nicht</span></th>
+                <th scope="col" class="th" style="width: 32%"><span class="zt">Stattdessen</span></th>
+              </tr></thead>
+              <tbody>
+                <sc-for list="{{nicht}}" as="x" hint-placeholder-count="10">
+                  <tr>
+                    <td class="td" style="padding-left: 14px"><span style="font-weight: 600">{{x.was}}</span></td>
+                    <td class="td"><span style="color: var(--mu); line-height: 1.45">{{x.warum}}</span></td>
+                    <td class="td"><span>{{x.statt}}</span></td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </sc-if>
+    </div>
+  </main>
+
+  <sc-if value="{{detailOffen}}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{detailZu}}" style="position: fixed; inset: 0; background: rgba(17,17,17,.35); z-index: 40; display: flex; justify-content: flex-end">
+      <aside role="dialog" aria-label="Funktion im Detail" onClick="{{stopp}}" style="width: 420px; max-width: 92vw; height: 100%; overflow-y: auto; box-sizing: border-box; background: var(--fl); color: var(--tx); border-left: 1px solid var(--ln); padding: 18px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; align-items: center; gap: 8px"><span class="zt" style="flex: 1">{{detail.phase}}</span><button class="kn" onClick="{{detailZu}}">Schließen</button></div>
+        <h2 style="margin: 0; font: 700 18px 'Inter Tight', sans-serif">{{detail.name}}</h2>
+        <span class="mo" style="color: var(--mu)"><span style="color: {{detail.prioFg}}">{{detail.prio}}</span> · Nutzen {{detail.n}} · Dringend {{detail.d}} · Aufwand {{detail.a}}</span>
+        <p style="margin: 0; line-height: 1.5">{{detail.text}}</p>
+        <div style="display: flex; flex-direction: column; gap: 4px"><span class="zt">Hängt ab von</span><span>{{detail.ab}}</span></div>
+        <div style="display: flex; flex-direction: column; gap: 4px"><span class="zt">Fertig, wenn</span><span>{{detail.fertig}}</span></div>
+      </aside>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{fragen}}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{fragenZu}}" style="position: fixed; inset: 0; background: rgba(17,17,17,.35); z-index: 40; display: flex; align-items: flex-start; justify-content: center; padding-top: 12vh">
+      <div role="dialog" aria-label="Offene Fragen" onClick="{{stopp}}" style="width: 520px; max-width: 92vw; background: var(--fl); color: var(--tx); border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.25); padding: 18px; display: flex; flex-direction: column">
+        <div style="display: flex; align-items: center; margin-bottom: 8px"><strong style="flex: 1; font: 700 15px 'Inter Tight', sans-serif">Offene Fragen für die Besprechung</strong><button class="kn" onClick="{{fragenZu}}">Fertig</button></div>
+        <sc-for list="{{fragenListe}}" as="q" hint-placeholder-count="5">
+          <label style="display: flex; align-items: flex-start; gap: 10px; padding: 9px 2px; border-bottom: 1px solid var(--ln); cursor: pointer"><input type="checkbox" checked="{{q.geklaert}}" onChange="{{q.umschalten}}" style="width: 16px; height: 16px; margin-top: 1px; accent-color: #111"><span style="flex: 1; text-decoration: {{q.strich}}; color: {{q.farbe}}">{{q.text}}</span></label>
+        </sc-for>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.kaufen = [
+      { modul: 'Chat', o: [['Eigenbau', 'schlank: Kanäle, DMs, Threads', 0], ['Integration', 'Slack Pro', 45], ['Open Source', 'Mattermost', 8]], w: 0, aufwand: 'M', wartung: 'gering, eigener Code', ds: 'eigene DB, EU', empf: 'Eigenbau, schlank', warum: 'Alex will eine Oberfläche. Nur Kanäle, DMs, Erwähnungen, Suche; keine Anrufe.' },
+      { modul: 'Aufgaben', o: [['Eigenbau', 'Liste + Board, PRE-IDs', 0], ['Integration', 'Linear', 45], ['Open Source', 'Plane', 8]], w: 0, aufwand: 'M', wartung: 'gering', ds: 'eigene DB, EU', empf: 'Eigenbau, schlank', warum: 'Verknüpfung mit Chat, Postfach und Wünschen ist der eigentliche Nutzen. Keine Sprints, keine Zeiterfassung.' },
+      { modul: 'Kalender', o: [['Eigenbau', 'eigener CalDAV-Server', 0], ['Integration', 'Google-Kalender-Sync', 0], ['Open Source', 'Nextcloud', 8]], w: 1, aufwand: 'S', wartung: 'sehr gering', ds: 'Google, EU-Region', empf: 'Integration', warum: 'Termine bleiben in Google Kalender, das HQ zeigt und legt an. Kein eigener Kalender-Server.' },
+      { modul: 'Wissen', o: [['Eigenbau', 'Seiten + Versionen', 0], ['Integration', 'Notion', 50], ['Open Source', 'Outline', 8]], w: 0, aufwand: 'M', wartung: 'gering', ds: 'eigene DB, EU', empf: 'Eigenbau, einfach', warum: 'Markdown-Seiten mit Versionen reichen; die eigene KI kann sie direkt durchsuchen.' },
+      { modul: 'Social-Planer', o: [['Eigenbau', 'direkt an Plattform-APIs', 0], ['Integration', 'Buffer', 24], ['Open Source', 'Mixpost', 8]], w: 1, aufwand: 'M', wartung: 'gering', ds: 'Buffer (USA), nur Posts', empf: 'Integration Buffer', warum: 'Planung und Freigabe im HQ, gepostet wird über Buffer. Eigene API-Anbindung an TikTok und Instagram ist teuer zu warten.' },
+      { modul: 'Postfach', o: [['Eigenbau', 'IMAP/SMTP vom Mail-Server', 0], ['Integration', 'Help Scout', 50], ['Open Source', 'Chatwoot', 8]], w: 0, aufwand: 'M', wartung: 'mittel', ds: 'eigener Mail-Server', empf: 'Eigenbau auf Mail-Server', warum: 'Bestehende Adressen bleiben. Dazu kommen Feedback, Meldungen, Wünsche aus Prepped in denselben Eingang.' },
+      { modul: 'Zahlen', o: [['Eigenbau', 'Schnittstelle + Diagramme', 0], ['Integration', 'PostHog-Dashboards', 0], ['Open Source', 'Metabase', 8]], w: 0, aufwand: 'S', wartung: 'gering', ds: 'nur Summen, keine Namen', empf: 'Eigenbau + PostHog-Links', warum: 'Wenige feste Kennzahlen im HQ; Tiefe Auswertung bleibt in PostHog.' },
+      { modul: 'KI-Assistent', o: [['Eigenbau', 'HQ-Connector (MCP) für Claude, ChatGPT & Co.', 0], ['Integration', 'Notion AI', 50], ['Open Source', 'eigenes Modell', 40]], w: 0, aufwand: 'M', wartung: 'mittel', ds: 'nur HQ-Daten, keine Schülerinhalte', empf: 'Eigener MCP-Connector, keine eingebaute KI', warum: 'Keine eingebaute KI nötig: jede Person nutzt ihr eigenes Claude oder ChatGPT, HQ gibt nur Daten im Rahmen ihrer Rolle frei.' },
+      { modul: 'Team & Zugänge', o: [['Eigenbau', 'better-auth wie Prepped', 0], ['Integration', 'Google-Login (SSO)', 0], ['Open Source', 'Authentik', 8]], w: 0, aufwand: 'S', wartung: 'gering', ds: 'eigene DB, EU', empf: 'Eigenbau', warum: 'Passkey und Pflicht-2FA sind in Prepped schon gelöst; gleicher Baustein, eigene Konten.' },
+      { modul: 'Schulen (Schul-CRM)', neu: 1, o: [['Eigenbau', 'Kontakte + Verlauf, Quelle schul_anfrage', 0], ['Integration', 'HubSpot Starter', 20], ['Open Source', 'Twenty CRM', 8]], w: 0, aufwand: 'M', wartung: 'gering', ds: 'eigene DB, EU · Lehrkräfte-Kontakte', empf: 'Eigenbau, schlank', warum: 'Neue Anfragen kommen schon in Prepped (schul_anfrage) an; ein fremdes CRM müsste sie doppelt halten.' },
+      { modul: 'Förderungen & Fristen', neu: 1, o: [['Eigenbau', 'Liste + Erinnerungen', 0], ['Integration', 'Notion-Datenbank', 10], ['Open Source', 'Baserow', 8]], w: 0, aufwand: 'S', wartung: 'sehr gering', ds: 'eigene DB, EU', empf: 'Eigenbau', warum: 'Wenige Anträge (aws, FFG), aber harte Fristen; Erinnerung in Heute und Kalender reicht.' },
+      { modul: 'Releases', neu: 1, o: [['Eigenbau', 'Versionen selbst pflegen', 0], ['Integration', 'GitHub API', 0], ['Open Source', 'Release Drafter', 0]], w: 1, aufwand: 'S', wartung: 'sehr gering', ds: 'nur Code-Infos, keine Nutzerdaten', empf: 'Integration GitHub API', warum: 'Tags und PRs liegen schon in GitHub; HQ ergänzt nur kurze Notizen und postet in #releases.' },
+      { modul: 'Wochenbericht', neu: 1, o: [['Eigenbau', 'Vorlage + Anthropic, Mo 7:30', 3], ['Integration', 'Notion AI', 50], ['Open Source', 'Metabase-Abo-Mail', 8]], w: 0, aufwand: 'S', wartung: 'gering', ds: 'nur Summen, keine Namen', empf: 'Eigenbau, automatisch', warum: 'Ersetzt die Monatsbericht-Mail; Zahlen, Aufgaben, Social und Postfach stehen schon im HQ.' },
+      { modul: 'Marken-Ordner', neu: 1, o: [['Eigenbau', 'Dateien im HQ-Speicher', 0], ['Integration', 'Google-Drive-Ordner', 0], ['Open Source', 'Nextcloud', 8]], w: 0, aufwand: 'S', wartung: 'gering', ds: 'HQ-Speicher, EU', empf: 'Eigenbau, klein', warum: 'Nur Logos, Farben, Vorlagen; Sarah (extern) bekommt Zugriff, ohne Google-Konto der Firma.' },
+      { modul: 'Zugänge', neu: 1, o: [['Eigenbau', 'Liste wer hat was, ohne Passwörter', 0], ['Integration', '1Password Teams', 20], ['Open Source', 'Vaultwarden', 5]], w: 0, aufwand: 'S', wartung: 'sehr gering', ds: 'keine Passwörter im HQ', empf: 'Eigenbau (nur Übersicht)', warum: 'Zeigt Dienst, Person, Ablaufdatum. Passwörter bleiben im Passwort-Manager.' },
+    ];
+    this.state = {
+      dunkel: false, tab: 'migration', migFilter: 'Alle', dbFilter: 'Alle', detailId: null, fragen: false,
+      wahl: this.kaufen.map((k) => k.w),
+      geklaert: {},
+    };
+  }
+  renderVals() {
+    const s = this.state;
+    const tabs = [['migration', 'Heute → HQ'], ['kaufen', 'Bauen oder kaufen'], ['architektur', 'Architektur'], ['datenbank', 'Datenbank'], ['roadmap', 'Roadmap'], ['nicht', 'Nicht bauen']]
+      .map(([id, name]) => ({ name, aktiv: s.tab === id, linie: s.tab === id ? '#c6f432' : 'transparent', fg: s.tab === id ? 'var(--tx)' : 'var(--mu)', waehlen: () => this.setState({ tab: id }) }));
+
+    const A = 'Prepped-Admin', H = 'HQ über Schnittstelle', N = 'HQ, neu';
+    const mig = [
+      ['Übersicht', 'app/admin/page.tsx', 'IMPROVE', 'Beides', 'Kennzahlen wandern ins HQ „Heute“. Die Zu-tun-Liste für Schulen bleibt im Admin.', 'S'],
+      ['Alle Schulen', 'app/admin/schulen/', 'REUSE', A, 'Gehört zur Lernplattform, Schuldaten bleiben in der Prepped-Datenbank.', 'S'],
+      ['Klassen, Kurse, Prüfungen', 'app/admin/klassen/ · kurse/ · pruefungen/', 'REUSE', A, 'Unterricht und minderjährige Nutzer:innen, hat im HQ nichts verloren.', 'S'],
+      ['Anfragen (Schulen)', 'app/admin/anfragen/ · Tabelle schul_anfrage', 'MERGE', 'HQ Schulen + Admin', 'Neue Einträge aus schul_anfrage (lib/db/schema.ts) erscheinen im HQ unter Schulen und im Postfach neben schulen@. Schule anlegen bleibt im Admin.', 'M'],
+      ['Alle Personen', 'app/admin/nutzer/', 'REDESIGN', H, 'Im HQ nur Basisdaten und Support-Aktionen. Private Lernseiten, Tutor-Chats, Uploads nie; Notfall-Einsicht nur Owner mit Grund.', 'L'],
+      ['Namen prüfen', 'app/admin/namen/', 'REUSE', A, 'Moderation im Produkt, bleibt wo sie ist.', 'S'],
+      ['Einladungen & Codes, Einladungslinks', 'app/admin/einladungen/ · einladungslinks/', 'REUSE', A, 'Produktfunktion. Im HQ nur die Zahl eingelöster Einladungen.', 'S'],
+      ['Tester & Schalter', 'app/admin/tester/', 'IMPROVE', 'Beides', 'Schalten bleibt im Admin; HQ zeigt, welche Schalter gerade an sind (für #releases).', 'S'],
+      ['Pläne', 'app/admin/plaene/', 'REUSE', A, 'Bezahlen ist bis 31.8.2027 aus. Später Abo-Zahlen im HQ unter Zahlen.', 'S'],
+      ['Postfach: Alles', 'app/admin/postfach/', 'REBUILD', 'HQ Postfach', 'Ein Eingang für Mails (IMAP) und Prepped-Meldungen, mit Zuständigkeit und Status.', 'L'],
+      ['Vorschläge', 'app/admin/vorschlaege/', 'REUSE', A, 'Stoff freigeben ist eine inhaltliche Entscheidung im Produkt.', 'S'],
+      ['Mitschriften', 'app/admin/mitschriften/', 'REUSE', A, 'Inhalte von Schüler:innen, bleiben in Prepped.', 'S'],
+      ['Wünsche', 'app/admin/wuensche/', 'MERGE', 'HQ Postfach', 'Landen im Postfach-Eingang, mit einem Klick als PRE-Aufgabe.', 'M'],
+      ['Feedback', 'app/admin/feedback/', 'MERGE', 'HQ Postfach', 'Gleicher Eingang wie Mails, Lena beantwortet alles an einem Ort.', 'M'],
+      ['Umfragen', 'app/admin/umfragen/', 'IMPROVE', 'Beides', 'Stellen an/aus bleibt im Admin, Auswertung erscheint unter Zahlen.', 'S'],
+      ['Meldungen', 'app/admin/meldungen/', 'MERGE', 'HQ Postfach', 'Fehlermeldungen zu Lernseiten im Eingang; die Lernseite selbst prüft man im Admin.', 'M'],
+      ['KI', 'app/admin/ki/', 'IMPROVE', 'Beides', 'Modelle, Limits, Schlüssel bleiben im Admin. KI-Kosten im HQ unter Zahlen.', 'M'],
+      ['Inhalte: Fächer, Themen, Hochladen, Von Schüler:innen', 'app/admin/faecher/ · stoff/ · hochladen/ · schueler-stoff/', 'REUSE', A, 'Kern der Lernplattform.', 'S'],
+      ['Medien', 'app/admin/medien/ · material/', 'REUSE', A, 'Medien für Lernseiten. Social-Bilder liegen im HQ getrennt.', 'S'],
+      ['Server: Zustand & Backup', 'app/admin/system/', 'IMPROVE', H, 'HQ zeigt die Ampel (Datenbank, Mail, KI, Backup). Knöpfe bleiben im Admin.', 'M'],
+      ['Server: Hintergrund', 'app/admin/jobs/', 'REUSE', A, 'Gescheiterte Jobs kommen als Alarm ins HQ „Heute“.', 'S'],
+      ['Server: Updates', 'app/admin/updates/', 'IMPROVE', 'Beides', 'Version und Änderungen im HQ unter Releases (GitHub API) und in #releases.', 'S'],
+      ['Server: Überwachung', 'app/admin/ueberwachung/', 'MERGE', H, 'Server-Alarme und Sentry-Fehler an einem Ort im HQ.', 'M'],
+      ['E-Mail', 'app/admin/email/', 'REUSE', A, 'Mails von Prepped an Nutzer:innen. Das HQ hat eigenen IMAP/SMTP-Zugang.', 'S'],
+      ['Sicherheit', 'app/admin/sicherheit/', 'IMPROVE', A, 'Dazu: Schlüssel für die HQ-Lese-Schnittstelle ausstellen und sperren.', 'S'],
+      ['Impressum & Datenschutz', 'app/admin/rechtliches/', 'REUSE', A, 'Rechtstexte der Lernplattform.', 'S'],
+      ['Nutzung', 'app/admin/nutzung/', 'REDESIGN', H, 'Zahlen ins HQ (mit PostHog). Die Kostenbremse bleibt im Admin.', 'M'],
+      ['Protokoll', 'app/admin/protokoll/', 'REUSE', A, 'Bleibt. Das HQ führt ein eigenes Team-Protokoll; Notfall-Einsichten stehen in beiden.', 'S'],
+      ['Monatsbericht-Mail', 'app/admin/einstellungen/MonatsberichtFormular.tsx', 'REMOVE', 'entfällt', 'Ersetzt durch den HQ-Wochenbericht (Mo 7:30). Erst abschalten, wenn das HQ läuft.', 'S'],
+      ['Chat', 'neu (HQ)', 'NEW', N, 'Kanäle, DMs, Threads. Ersetzt WhatsApp-Gruppen.', 'M'],
+      ['Aufgaben', 'neu (HQ)', 'NEW', N, 'PRE-Aufgaben, Projekte, Board.', 'M'],
+      ['Kalender', 'neu (HQ)', 'NEW', N, 'Ansicht + Sync mit Google Kalender.', 'S'],
+      ['Social-Planer', 'neu (HQ)', 'NEW', N, 'Planen, freigeben, über Buffer posten.', 'M'],
+      ['Wissen', 'neu (HQ)', 'NEW', N, 'Seiten mit Versionen, durchsuchbar.', 'M'],
+      ['Team & Zugänge', 'neu (HQ)', 'NEW', N, 'Eigene Konten, Rollen, 2FA, Protokoll.', 'S'],
+      ['Schulen (Schul-CRM)', 'neu (HQ) · liest schul_anfrage', 'NEW', N, 'Schulen als Kontakte mit Verlauf und nächstem Schritt. Quelle für neue Anfragen: Prepped-Tabelle schul_anfrage, nur lesen.', 'M'],
+      ['Förderungen & Fristen', 'neu (HQ)', 'NEW', N, 'Anträge wie aws Preseed, Fristen mit Erinnerung in Heute.', 'S'],
+      ['Releases', 'Integration GitHub API', 'NEW', 'HQ, Integration', 'Tags und PRs aus GitHub, kurze Notiz dazu, Post in #releases.', 'S'],
+      ['Wochenbericht', 'neu (HQ)', 'NEW', N, 'Automatisch Mo 7:30 aus Zahlen, Aufgaben, Social, Postfach; Alex prüft vor dem Versand.', 'S'],
+      ['Marken-Ordner', 'neu (HQ) · HQ-Speicher', 'NEW', N, 'Logos, Farben, Vorlagen als Dateien im HQ-Speicher.', 'S'],
+      ['Zugänge', 'neu (HQ)', 'NEW', N, 'Wer hat Zugang zu welchem Dienst, bis wann. Ohne Passwörter.', 'S'],
+      ['KI verbinden', 'neu (HQ)', 'NEW', N, 'Jede Person verbindet ihr eigenes Claude, ChatGPT oder eine andere MCP-KI, mit ihren Rollenrechten.', 'M'],
+    ];
+    const stufen = ['REUSE', 'IMPROVE', 'REDESIGN', 'MERGE', 'REBUILD', 'REMOVE', 'NEW'];
+    const migration = mig.filter((m) => s.migFilter === 'Alle' || m[2] === s.migFilter).map(([f, d, e, o, b, a]) => ({ f, d, e, o, b, a, fg: e === 'REMOVE' ? '#b91c1c' : e === 'REUSE' ? 'var(--mu)' : 'var(--tx)', gew: o === A ? 400 : 600 }));
+    const migFilter = ['Alle', ...stufen].map((n) => ({ name: n, text: `${n} (${n === 'Alle' ? mig.length : mig.filter((m) => m[2] === n).length})` }));
+
+    const kaufen = this.kaufen.map((k, i) => {
+      const w = s.wahl[i], opt = k.o[w];
+      return {
+        ...k, neuText: k.neu ? 'neu in Runde 2' : '', kosten: opt[2] === 0 ? '0 €' : 'ca. ' + opt[2] + ' €', dsFarbe: k.ds.includes('USA') ? '#b45309' : 'var(--tx)',
+        optionen: k.o.map((o, j) => ({ art: o[0] + (j === k.w ? ' · empfohlen' : ''), name: o[1], aktiv: j === w, bg: j === w ? '#111' : 'var(--fl)', fg: j === w ? '#f2f2ec' : 'var(--tx)', rand: j === k.w ? '#c6f432' : 'var(--ln)', waehlen: () => { const n = [...this.state.wahl]; n[i] = j; this.setState({ wahl: n }); } })),
+      };
+    });
+    const summe = this.kaufen.reduce((x, k, i) => x + k.o[s.wahl[i]][2], 0);
+    const abw = this.kaufen.filter((k, i) => s.wahl[i] !== k.w).length;
+
+    const extern = [['Google Kalender', 'Termine je Person'], ['Buffer', 'Social-Posts'], ['Sentry', 'Fehler, Uptime'], ['PostHog', 'Nutzung (EU)'], ['GitHub', 'PRs, Releases'], ['Mail IMAP/SMTP', '4 Adressen'], ['Claude / ChatGPT', 'MCP-Connector']]
+      .map(([name, info], i) => ({ name, info, links: (20 + i * 132) + 'px', mitte: (79 + i * 132) + 'px' }));
+
+    const tab = [
+      ['team_konto', 'Konto', 'Team-Mitglied, getrennt von Prepped-Konten', 'id, name, mail, rolle_id, zfa_an, passkey, bis'],
+      ['team_sitzung', 'Konto', 'Angemeldete Geräte, Beenden möglich', 'konto_id, geraet, ort_grob, zuletzt'],
+      ['rolle', 'Konto', 'Owner, Admin, … und eigene Rollen', 'id, name, eigen, gesperrt'],
+      ['rolle_recht', 'Konto', 'Matrix Bereich/Aktion × Rolle', 'rolle_id, recht, stufe (voll, lesen, keins)'],
+      ['einladung', 'Konto', 'Offene Einladungen mit Befristung', 'mail, rolle_id, bis, bereiche, token, gesendet'],
+      ['kanal', 'Chat', 'Kanäle wie #general, #bugs, auch DMs', 'id, name, art (kanal, dm), archiviert'],
+      ['kanal_mitglied', 'Chat', 'Wer ist in welchem Kanal, gelesen bis', 'kanal_id, konto_id, gelesen_bis, stumm'],
+      ['nachricht', 'Chat', 'Nachrichten und Thread-Antworten', 'kanal_id, autor_id, text, eltern_id, suchtext'],
+      ['nachricht_reaktion', 'Chat', 'Reaktionen auf Nachrichten', 'nachricht_id, konto_id, zeichen'],
+      ['projekt', 'Aufgaben', 'Projekte wie Matura 2027, Prepped HQ', 'id, name, farbe, status'],
+      ['aufgabe', 'Aufgaben', 'PRE-Aufgaben mit Status und Frist', 'nummer, titel, projekt_id, zust_id, prio, frist, quelle'],
+      ['aufgabe_kommentar', 'Aufgaben', 'Kommentare und Verlauf', 'aufgabe_id, autor_id, text'],
+      ['termin', 'Kalender', 'Spiegel der Google-Termine + HQ-eigene', 'google_id, titel, start, ende, teilnehmer'],
+      ['post', 'Social', 'Geplante Posts mit Freigabe', 'titel, text, status, freigabe_von, geplant_fuer'],
+      ['post_kanal', 'Social', 'Post je Kanal, Buffer-Verweis', 'post_id, kanal (instagram, tiktok, …), buffer_id'],
+      ['wissen_seite', 'Wissen', 'Seiten wie Hashtag-Regeln', 'titel, pfad, inhalt_md, suchtext'],
+      ['wissen_version', 'Wissen', 'Jede gespeicherte Fassung', 'seite_id, autor_id, inhalt_md, zeit'],
+      ['postfach_gespraech', 'Postfach', 'Ein Fall: Mail, Feedback, Meldung, Wunsch', 'quelle, adresse, betreff, zust_id, status'],
+      ['postfach_nachricht', 'Postfach', 'Einzelne Mails und Antworten', 'gespraech_id, richtung, message_id, text'],
+      ['protokoll', 'System', 'Alle Admin-Aktionen im HQ, 1 Jahr', 'wer, was, ziel, art, zeit'],
+      ['schule_kontakt', 'Schulen', 'Schule im CRM mit Ansprechperson und nächstem Schritt', 'prepped_schule_id, schul_anfrage_id, name, ort, kontakt_mail, status, zust_id', 1],
+      ['schule_verlauf', 'Schulen', 'Anrufe, Mails, Termine, Notizen je Schule', 'schule_kontakt_id, art, text, autor_id, zeit', 1],
+      ['frist', 'Förderungen', 'Fristen mit Erinnerung (Förderung, Behörde, Vertrag)', 'titel, datum, art, zust_id, erinnern_tage, erledigt', 1],
+      ['antrag', 'Förderungen', 'Förderanträge wie aws Preseed, FFG', 'stelle, programm, betrag, status, frist_id, unterlagen', 1],
+      ['release_notiz', 'Releases', 'Kurze Notiz zu einem GitHub-Release', 'github_tag, pr_nummern, text_md, gepostet_in', 1],
+      ['bericht', 'Bericht', 'Wochenbericht, automatisch Mo 7:30', 'kw, jahr, inhalt_md, zahlen_json, status (entwurf, geprüft, gesendet)', 1],
+      ['marken_datei', 'Marke', 'Logos, Schriften, Vorlagen im HQ-Speicher', 'pfad, name, art, version, hochgeladen_von, groesse', 1],
+      ['zugang', 'Zugänge', 'Wer hat Zugang zu welchem Dienst, ohne Passwörter', 'dienst, konto_id, rolle_dort, seit, bis, verwaltet_in', 1],
+    ];
+    const bereiche = ['Alle', 'Neu in Runde 2', ...new Set(tab.map((t) => t[1]))];
+    const passt = (t, f) => f === 'Alle' || (f === 'Neu in Runde 2' ? !!t[4] : t[1] === f);
+    const tabellen = tab.filter((t) => passt(t, s.dbFilter)).map(([n, b, z, sp, neu]) => ({ n, b, z, s: sp, neu: neu ? 'NEU' : '' }));
+    const dbFilter = bereiche.map((n) => ({ name: n, text: `${n} (${tab.filter((t) => passt(t, n)).length})` }));
+
+    const ph = [
+      ['Phase 1', 'Gründer-Arbeitsplatz', 'Jänner–März 2027', 'Alex arbeitet täglich im HQ statt in fünf Tabs.', '#c6f432', [
+        ['Heute-Cockpit', 3, 3, 2, 'Startseite mit „Braucht dich“, Aufgaben, Terminen, Kennzahlen.', 'Lese-Schnittstelle Prepped', 'Alex öffnet morgens nur noch das HQ.'],
+        ['Lese-Schnittstelle zu Prepped', 3, 3, 2, 'Interner Endpunkt mit Schlüssel: Zahlen, Konten-Basisdaten, Status. Jeder Zugriff im Prepped-Protokoll.', 'Schlüssel unter app/admin/sicherheit/', 'Zahlen im HQ stimmen mit Admin → Übersicht überein.'],
+        ['Postfach-Eingang', 3, 3, 3, 'IMAP/SMTP für 4 Adressen plus Feedback, Meldungen, Wünsche aus Prepped.', 'Mail-Server-Zugang', 'Lena beantwortet alles im HQ.'],
+        ['Aufgaben, schlank', 3, 2, 2, 'Liste und Board, PRE-Nummern, Projekte.', 'team_konto', 'Keine Aufgaben mehr in Notizen-Apps.'],
+        ['Kalender-Sync Google', 2, 2, 1, 'Termine lesen und anlegen, je Person.', 'Google-Zugang', 'Termine erscheinen in Heute.'],
+        ['Förderungen & Fristen', 3, 3, 1, 'Anträge und Fristen mit Erinnerung in Heute, z. B. aws Preseed (Frist 18.12.).', 'Aufgaben', 'Keine Frist wird mehr knapp bemerkt.', 1],
+        ['Wochenbericht (Mo 7:30)', 3, 2, 1, 'Automatischer Bericht aus Zahlen, Aufgaben, Social, Postfach; ersetzt die Monatsbericht-Mail.', 'Lese-Schnittstelle, Aufgaben', 'Alex liest montags nur noch den Bericht.', 1],
+      ]],
+      ['Phase 2', 'Kleines Team 2–5', 'April–Juni 2027', 'Mia, Jonas, Lena und Sarah arbeiten mit.', '#111111', [
+        ['Team & Zugänge', 3, 3, 1, 'Eigene Konten, Rollen, 2FA freiwillig (Pflicht einschaltbar), Protokoll, befristete Zugänge.', 'Phase 1', 'Sarah kommt nur in Social hinein.'],
+        ['Chat', 3, 2, 2, 'Kanäle, DMs, Threads, Erwähnungen, Suche. Echtzeit über SSE.', 'Team & Zugänge', 'WhatsApp-Gruppe ist leer.'],
+        ['Social-Planer mit Buffer', 3, 2, 2, 'Planen, Freigabe durch Alex, gepostet über Buffer.', 'Buffer-Zugang', 'Kein Post geht ohne Freigabe raus.'],
+        ['Wissen', 2, 1, 2, 'Seiten mit Versionen, z. B. Hashtag-Regeln, Onboarding.', 'Team & Zugänge', 'Neue Leute finden Antworten ohne zu fragen.'],
+        ['Prepped-Nutzer, eingeschränkt', 2, 2, 2, 'Support-Ansicht mit Basisdaten, Notfall-Einsicht nur Owner.', 'Lese-Schnittstelle', 'Lena löst Login-Probleme ohne Prepped-Admin.'],
+        ['Schulen (Schul-CRM)', 3, 2, 2, 'Schulen als Kontakte mit Verlauf. Neue Anfragen kommen aus der Prepped-Tabelle schul_anfrage (nur lesen).', 'Lese-Schnittstelle, Postfach', 'Jede Schulanfrage hat eine zuständige Person und einen nächsten Schritt.', 1],
+        ['Zugänge (ohne Passwörter)', 2, 3, 1, 'Wer hat Zugang zu Buffer, Google, Stripe & Co., bis wann. Passwörter bleiben im Passwort-Manager.', 'Team & Zugänge', 'Sarahs Zugänge laufen am 31.1.2027 sichtbar aus.', 1],
+        ['Marken-Ordner', 2, 2, 1, 'Logos, Farben, Vorlagen als Dateien im HQ-Speicher, auch für Sarah.', 'HQ-Speicher, Team & Zugänge', 'Niemand schickt Logos mehr per Mail.', 1],
+      ]],
+      ['Phase 3', 'Wachstum', 'Juli–Dezember 2027', 'Bezahlen startet, mehr Anfragen.', '#a3a399', [
+        ['Finanzen & MRR', 3, 2, 2, 'Abo-Zahlen aus Stripe, sobald Bezahlen am 1.9.2027 startet.', 'Stripe an', 'MRR steht täglich in Heute.'],
+        ['KI verbinden', 2, 1, 2, 'Eigenes Claude oder ChatGPT liest und entwirft in HQ, mit Rollenrechten und Protokoll.', 'Volltextsuche', 'Antworten verweisen immer auf eine Quelle.'],
+        ['Releases (GitHub API)', 2, 1, 1, 'Tags und PRs aus GitHub mit kurzer Notiz, automatisch in #releases.', 'GitHub-Zugang, Chat', 'Mia weiß bei jedem Update, was neu ist.', 1],
+        ['Automatisierungen', 2, 1, 2, 'Wunsch → Aufgabe, Alarm → #bugs, Release → #releases.', 'Phase 2', 'Weniger Abschreiben zwischen Bereichen.'],
+        ['Handy-Ansicht (PWA)', 2, 1, 1, 'HQ auf dem Handy installierbar, Push für Erwähnungen.', 'Chat', 'Freigaben gehen auch unterwegs.'],
+      ]],
+      ['Phase 4', 'Scale', 'ab 2028', 'Mehr als 10 Personen, mehrere Teams.', '#5c5c55', [
+        ['Schul-Verträge im CRM', 2, 1, 2, 'Verträge und Lizenzen je Schule im Schul-CRM ergänzen.', 'Schulen (Phase 2)', 'Jede Kooperation hat ihren Vertrag am selben Ort.'],
+        ['Mehrere Teams', 1, 1, 2, 'Bereiche je Team, eigene Kanäle und Boards.', 'Rollen', 'Teams sehen nur ihre Bereiche.'],
+        ['Audit-Export', 1, 1, 1, 'Protokoll als CSV für Prüfungen.', 'Protokoll', 'Export auf Knopfdruck.'],
+      ]],
+    ];
+    const prio = (n, d, a) => { const w = 2 * n + 2 * d - a; return w >= 8 ? 'P1' : w >= 6 ? 'P2' : 'P3'; };
+    const pStil = { P1: '#b91c1c', P2: 'var(--tx)', P3: 'var(--mu)' };
+    let det = null;
+    const phasen = ph.map(([kurz, name, wann, ziel, farbe, punkte], pi) => ({
+      name: kurz + ' · ' + name, wann, ziel, farbe,
+      punkte: punkte.map(([pn, n, d, a, text, ab, fertig, neu], ri) => {
+        const id = pi + '-' + ri, pr = prio(n, d, a);
+        const r = { name: pn, n, d, a, prio: pr, prioFg: pStil[pr], zeile: (neu ? 'neu · ' : '') + `Nutzen ${n} · Dringend ${d} · Aufwand ${a}`, text, ab, fertig, phase: kurz + ' · ' + name, bg: s.detailId === id ? 'var(--so)' : 'transparent', oeffnen: () => this.setState({ detailId: id }) };
+        if (s.detailId === id) det = r;
+        return r;
+      }),
+    }));
+
+    const nicht = [
+      ['Eigene Videokonferenz', 'WebRTC, TURN-Server, Aufnahmen: Monate Arbeit für etwas, das Google Meet gratis kann.', 'Meet-Link automatisch im Termin'],
+      ['Eigenes Buchhaltungssystem', 'Rechtlich heikel (BAO, Belege, UVA), gehört zum Steuerberater.', 'Buchhaltungs-Software + Steuerberater; HQ zeigt nur Summen'],
+      ['Eigener E-Mail-Server', 'Zustellbarkeit, Spam, Sicherheit: Dauerbaustelle.', 'Bestehender Mail-Server per IMAP/SMTP'],
+      ['A/B-Test-System', 'Bei ~340 Aktiven am Tag gibt es kaum belastbare Ergebnisse.', 'PostHog-Experimente, wenn wirklich nötig'],
+      ['Eigene Rechnungsstellung', 'Bezahlen ist bis 31.8.2027 aus; Rechnungen danach sind Stripe-Standard.', 'Stripe-Rechnungen ab 1.9.2027'],
+      ['Eigene Mobile-App fürs HQ vor Phase 3', 'Zwei Stores, Reviews, Updates für 5 Personen lohnen nicht.', 'Responsive Web, ab Phase 3 als PWA'],
+      ['Direkte Anbindung an TikTok/Instagram', 'App-Prüfungen und ständige API-Änderungen.', 'Buffer'],
+      ['Eigenes Analytics/Tracking', 'Doppelt zu PostHog, mehr Datenschutz-Risiko bei Minderjährigen.', 'PostHog (EU, nur mit Zustimmung, nie unter 14)'],
+      ['Eigene Dateiablage als Drive-Ersatz', 'Versionen, Freigaben, Vorschau: großer Aufwand.', 'Google Drive verlinken; nur der kleine Marken-Ordner liegt im HQ-Speicher'],
+      ['Passwort-Tresor im HQ', 'Ein Leck im HQ wäre sonst ein Leck aller Dienste.', 'Zugänge nur als Liste, Passwörter im Passwort-Manager'],
+      ['Zeiterfassung, Urlaubsplanung', 'Bei 5 Personen reicht ein Kalender; Lenas 15 h laufen über die Lohnverrechnung.', 'Google Kalender + Lohnverrechnung'],
+    ].map(([was, warum, statt]) => ({ was, warum, statt }));
+
+    const fr = ['Läuft das HQ auf demselben Server oder lieber auf einem zweiten kleinen?', 'Wer darf Notfall-Einsicht außer Alex – niemand?', 'Bleibt WhatsApp für Notfälle (Server down) erlaubt?', 'Reicht Buffer Essentials für 4 Kanäle oder braucht Mia Team?', 'Soll Sarah nach dem 31.1.2027 als Extern verlängert werden?', 'Wer pflegt das Schul-CRM – Alex allein oder auch Lena?'];
+    const fragenListe = fr.map((text, i) => { const g = !!s.geklaert[i]; return { text, geklaert: g, strich: g ? 'line-through' : 'none', farbe: g ? 'var(--mu)' : 'var(--tx)', umschalten: () => this.setState({ geklaert: { ...this.state.geklaert, [i]: !g } }) }; });
+
+    return {
+      wurzel: s.dunkel ? 'hq dk' : 'hq',
+      dunkelText: s.dunkel ? 'Hell' : 'Dunkel', dunkelUm: () => this.setState({ dunkel: !s.dunkel }),
+      tabs, istMigration: s.tab === 'migration', istKaufen: s.tab === 'kaufen', istArchitektur: s.tab === 'architektur', istDatenbank: s.tab === 'datenbank', istRoadmap: s.tab === 'roadmap', istNicht: s.tab === 'nicht',
+      satz: `${mig.length} Funktionen eingeordnet: ${mig.filter((m) => m[3] === A).length} bleiben im Prepped-Admin, ${mig.filter((m) => m[2] === 'NEW').length} kommen neu ins HQ · ${fr.length - Object.values(s.geklaert).filter(Boolean).length} Fragen offen.`,
+      migration, migFilter, migZahl: migration.length, migWert: s.migFilter, migW: (e) => this.setState({ migFilter: e.target.value }), dbWert: s.dbFilter, dbW: (e) => this.setState({ dbFilter: e.target.value }),
+      kaufen, summe, abweichung: abw ? `${abw} Abweichung${abw > 1 ? 'en' : ''} von der Empfehlung` : 'entspricht der Empfehlung', empfehlungZurueck: () => this.setState({ wahl: this.kaufen.map((k) => k.w) }),
+      extern, tabellen, dbFilter, dbZahl: tabellen.length,
+      phasen, detailOffen: !!det, detail: det || { phase: '', name: '', prio: '', prioFg: '', n: '', d: '', a: '', text: '', ab: '', fertig: '' }, detailZu: () => this.setState({ detailId: null }), stopp: (e) => e.stopPropagation(),
+      nicht,
+      fragen: s.fragen, fragenAuf: () => this.setState({ fragen: true }), fragenZu: () => this.setState({ fragen: false }), fragenListe, fragenOffen: fr.length - Object.values(s.geklaert).filter(Boolean).length,
+    };
+  }
+}
+</script>
+</body>
+</html>

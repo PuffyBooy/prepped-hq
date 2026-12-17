@@ -1,0 +1,773 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Prepped HQ – Chat</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.hq{--bg:#f2f2ec;--fl:#ffffff;--tx:#111111;--mu:#5c5c55;--ln:#dcdcd3;--so:#e9e9e1}
+.hq.dk{--bg:#0d0d0c;--fl:#171716;--tx:#f2f2ec;--mu:#a3a399;--ln:#2c2c29;--so:#232321}
+.kn{height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--ln);background:var(--fl);color:var(--tx);font:500 13px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.kn:hover{border-color:var(--mu)}
+.kn.voll{background:#c6f432;border-color:#c6f432;color:#111}
+.zt{font:600 11px Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mu)}
+a{color:var(--tx)}a:hover{color:var(--mu)}
+.eing{height:34px;border:1px solid var(--ln);border-radius:6px;padding:0 10px;font:400 13px Inter,sans-serif;background:var(--fl);color:var(--tx);box-sizing:border-box;width:100%}
+.ch{display:flex;align-items:center;gap:7px;width:100%;height:26px;padding:0 8px;border:0;border-radius:5px;background:transparent;color:var(--tx);font:400 13px Inter,sans-serif;cursor:pointer;text-align:left}
+.ch:hover,.mn:hover,.nz:hover,.nz.erw{background:var(--so)}
+.ab{display:flex;align-items:center;gap:6px;flex:1;height:24px;padding:0 4px;border:0;background:transparent;cursor:pointer;font:600 11px Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mu);text-align:left}
+.mn{display:block;box-sizing:border-box;width:100%;text-align:left;padding:6px 12px;border:0;background:transparent;color:var(--tx);font:400 13px Inter,sans-serif;cursor:pointer;text-decoration:none}
+.ik{width:28px;height:28px;flex:0 0 auto;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--mu);font:600 13px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.ik:hover{border-color:var(--ln);color:var(--tx)}.ik[aria-pressed=true]{background:var(--so);color:var(--tx)}
+.nz .fz,.nz .ak{opacity:0}.nz:hover .fz,.nz:hover .ak,.ak:focus,.ak[aria-expanded=true]{opacity:1}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ov{position:fixed;inset:0;background:rgba(17,17,17,.35);z-index:40;display:flex;align-items:flex-start;justify-content:center;padding-top:14vh}
+.dl{background:var(--fl);color:var(--tx);border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.25);padding:18px;display:flex;flex-direction:column;gap:12px}
+.fd{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--mu)}.zr{display:flex;align-items:center}.nb{font-size:12px;color:var(--mu)}
+.av{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;border-radius:6px;font:700 10px Inter,sans-serif;color:#111}
+.el{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
+</helmet>
+<div class="{{wurzel}}" style="display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--bg); color: var(--tx); font-family: Inter, sans-serif; font-size: 13px">
+  <dc-import name="Nav" aktiv="chat" hint-size="232px,900px"></dc-import>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <header class="zr" style="flex-wrap: wrap; gap: 10px; padding: 7px 20px; border-bottom: 1px solid var(--ln); background: var(--fl)">
+      <nav aria-label="Brotkrume" style="font-size: 13px; color: var(--mu)">HQ <span aria-hidden="true">/</span> <strong style="color: var(--tx); font-weight: 600">Chat</strong></nav>
+      <div style="flex: 1"></div>
+      <button class="kn" onClick="{{dunkelUm}}" aria-label="Hell oder dunkel" style="height: 30px">{{dunkelText}}</button>
+      <button class="kn" onClick="{{kanalNeuAuf}}" style="height: 30px">+ Kanal</button>
+    </header>
+
+    <sc-if value="{{toastDa}}" hint-placeholder-val="{{ false }}">
+      <div class="zr" role="status" style="position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 50; max-width: 90vw; gap: 12px; padding: 8px 10px 8px 14px; border-radius: 8px; background: #111111; color: #f2f2ec; font-size: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.2)">
+        <span style="min-width: 0">{{toastText}}</span>
+        <sc-if value="{{toastHatLink}}" hint-placeholder-val="{{ true }}"><a href="{{toastHref}}" style="color: #c6f432; font-weight: 600">{{toastLink}}</a></sc-if>
+        <button onClick="{{toastZu}}" aria-label="Meldung schließen" style="border: 0; background: transparent; color: #f2f2ec; cursor: pointer; font-size: 14px">×</button>
+      </div>
+    </sc-if>
+
+    <div style="display: flex; flex-wrap: wrap; flex: 1; min-height: 0; align-items: stretch">
+      <aside aria-label="Kanäle und Nachrichten" style="flex: 1 1 196px; max-width: 220px; box-sizing: border-box; border-right: 1px solid var(--ln); background: var(--fl); padding: 10px 8px; display: flex; flex-direction: column; gap: 1px">
+        <label class="zr" style="gap: 6px; border: 1px solid var(--ln); border-radius: 6px; padding: 0 8px; background: var(--bg); margin-bottom: 6px">
+          <span class="vh">Kanäle und Nachrichten durchsuchen</span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="color: var(--mu)"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input value="{{suche}}" onChange="{{sucheTippen}}" placeholder="Überall suchen …" style="flex: 1; min-width: 0; height: 28px; border: 0; background: transparent; color: var(--tx); font: 400 12px Inter, sans-serif; outline: none">
+        </label>
+
+        <sc-if value="{{sucht}}" hint-placeholder-val="{{ false }}">
+          <div class="zt" style="padding: 4px 8px">Treffer ({{trefferZahl}})</div>
+          <sc-for list="{{treffer}}" as="t" hint-placeholder-count="2">
+            <button class="ch" onClick="{{t.springen}}" style="height: auto; padding: 5px 8px; flex-direction: column; align-items: flex-start; gap: 1px"><span class="nb" style="font-size: 11px">{{t.ort}} · {{t.wer}}</span><span style="font-size: 12px; line-height: 1.35">{{t.text}}</span></button>
+          </sc-for>
+          <sc-if value="{{keineTreffer}}" hint-placeholder-val="{{ false }}"><div class="nb" style="padding: 4px 8px 8px">Keine Nachricht gefunden.</div></sc-if>
+        </sc-if>
+
+        <div class="zr" style="padding: 2px 0 0">
+          <button class="ab" onClick="{{kanaeleUm}}" aria-expanded="{{kanaeleOffen}}"><span aria-hidden="true" style="width: 10px">{{kanaelePfeil}}</span>Kanäle</button>
+          <button class="ik" onClick="{{kanalNeuAuf}}" aria-label="Kanal anlegen" style="width: 22px; height: 22px">+</button>
+        </div>
+        <sc-for list="{{kanaeleListe}}" as="c" hint-placeholder-count="8">
+          <button class="ch" onClick="{{c.waehlen}}" aria-current="{{c.aktuell}}" style="background: {{c.bg}}; color: {{c.fg}}; font-weight: {{c.fw}}">
+            <sc-if value="{{c.privat}}" hint-placeholder-val="{{ false }}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="color: var(--mu); flex: 0 0 auto"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></sc-if>
+            <sc-if value="{{c.offen}}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="width: 11px; text-align: center; color: var(--mu); font-weight: 400">#</span></sc-if>
+            <span class="el">{{c.name}}</span>
+            <span class="vh">{{c.hinweis}}</span>
+            <sc-if value="{{c.hatZahl}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="min-width: 18px; height: 16px; padding: 0 5px; box-sizing: border-box; border-radius: 8px; background: {{c.zBg}}; color: {{c.zFg}}; font: 700 11px/16px Inter, sans-serif; text-align: center">{{c.zahl}}</span></sc-if>
+          </button>
+        </sc-for>
+        <button class="ch" onClick="{{browserAuf}}" style="color: var(--mu); font-size: 12px"><span aria-hidden="true" style="width: 11px; text-align: center">…</span>Alle Kanäle</button>
+
+        <div class="zr" style="padding: 10px 0 0">
+          <button class="ab" onClick="{{dmsUm}}" aria-expanded="{{dmsOffen}}"><span aria-hidden="true" style="width: 10px">{{dmsPfeil}}</span>Direkt</button>
+        </div>
+        <sc-for list="{{dmsListe}}" as="d" hint-placeholder-count="5">
+          <button class="ch" onClick="{{d.waehlen}}" aria-current="{{d.aktuell}}" style="background: {{d.bg}}; color: var(--tx); font-weight: {{d.fw}}">
+            <span class="av" style="position: relative; width: 16px; height: 16px; border-radius: 4px; background: {{d.farbe}}; font-size: 7px">{{d.kurz}}<span aria-hidden="true" style="position: absolute; right: -2px; bottom: -2px; width: 6px; height: 6px; border-radius: 50%; border: 2px solid var(--fl); background: {{d.punkt}}"></span></span>
+            <span class="el">{{d.name}}</span>
+            <span class="vh">{{d.statusText}}</span>
+            <sc-if value="{{d.extern}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 400; color: #b45309">extern</span></sc-if>
+            <sc-if value="{{d.hatZahl}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="min-width: 18px; height: 16px; padding: 0 5px; box-sizing: border-box; border-radius: 8px; background: var(--tx); color: var(--fl); font: 700 11px/16px Inter, sans-serif; text-align: center">{{d.zahl}}</span></sc-if>
+          </button>
+        </sc-for>
+
+        <div class="zr" style="padding: 10px 0 0">
+          <button class="ab" onClick="{{gespUm}}" aria-expanded="{{gespOffen}}"><span aria-hidden="true" style="width: 10px">{{gespPfeil}}</span>Gespeichert ({{gespeichertZahl}})</button>
+        </div>
+        <sc-if value="{{gespOffen}}" hint-placeholder-val="{{ false }}">
+          <sc-for list="{{gespeichertListe}}" as="g" hint-placeholder-count="2">
+            <button class="ch" onClick="{{g.springen}}" style="height: auto; padding: 5px 8px; flex-direction: column; align-items: flex-start; gap: 1px"><span class="nb" style="font-size: 11px">{{g.ort}} · {{g.wer}}</span><span style="font-size: 12px; line-height: 1.35">{{g.text}}</span></button>
+          </sc-for>
+          <sc-if value="{{keinGespeichert}}" hint-placeholder-val="{{ false }}"><div class="nb" style="padding: 4px 8px">Über „…“ an einer Nachricht speichern.</div></sc-if>
+        </sc-if>
+      </aside>
+
+      <section aria-label="Unterhaltung" style="flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column">
+        <div class="zr" style="position: sticky; top: 0; z-index: 15; flex-wrap: wrap; gap: 6px; min-height: 42px; padding: 4px 10px 4px 20px; box-sizing: border-box; border-bottom: 1px solid var(--ln); background: var(--fl)">
+          <h1 style="margin: 0; font: 700 16px 'Inter Tight', sans-serif; letter-spacing: -0.01em; white-space: nowrap">{{kopfTitel}}</h1>
+          <sc-if value="{{kopfExtern}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; color: #b45309">extern</span></sc-if>
+          <span aria-hidden="true" style="width: 1px; height: 14px; background: var(--ln); margin: 0 4px"></span>
+          <span class="el" style="color: var(--mu); font-size: 12px; flex-basis: 120px">{{kopfThema}}</span>
+          <sc-if value="{{kanalSucheOffen}}" hint-placeholder-val="{{ false }}">
+            <label class="zr" style="gap: 6px; width: 200px; height: 28px; padding: 0 8px; box-sizing: border-box; border: 1px solid var(--ln); border-radius: 6px; background: var(--bg)">
+              <span class="vh">In {{kopfTitel}} suchen</span>
+              <input value="{{kanalSuche}}" onChange="{{kanalSucheTippen}}" placeholder="In {{kopfTitel}} suchen …" style="flex: 1; min-width: 0; border: 0; background: transparent; color: var(--tx); font: 400 12px Inter, sans-serif; outline: none">
+            </label>
+          </sc-if>
+          <button class="ik" onClick="{{mitgliederAuf}}" aria-label="Mitglieder: {{mitgliederZahl}}" style="width: auto; padding: 0 6px">
+            <span class="zr" aria-hidden="true"><sc-for list="{{kopfLeute}}" as="k" hint-placeholder-count="3"><span class="av" style="width: 18px; height: 18px; border-radius: 4px; border: 2px solid var(--fl); margin-left: {{k.ml}}; background: {{k.bg}}; color: {{k.fg}}; font-size: 7px">{{k.kurz}}</span></sc-for></span>
+            <span style="font: 500 12px Inter, sans-serif">{{mitgliederZahl}}</span>
+          </button>
+          <button class="ik" onClick="{{pinsAuf}}" aria-label="Angeheftet: {{pinZahl}}" style="width: auto; padding: 0 6px">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 4h6l-1 6 3 3H7l3-3z"/><path d="M12 13v8"/></svg>
+            <span style="font: 500 12px Inter, sans-serif">{{pinZahl}}</span>
+          </button>
+          <button class="ik" onClick="{{kanalSucheUm}}" aria-pressed="{{kanalSucheOffen}}" aria-label="In diesem Kanal suchen"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+          <button class="ik" onClick="{{panelUm}}" aria-pressed="{{panelDa}}" aria-label="Seitenleiste ein- oder ausblenden"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
+          <button class="ik" onClick="{{kopfMenueUm}}" aria-label="Kanal-Optionen" aria-haspopup="menu" aria-expanded="{{kopfMenueOffen}}">…</button>
+          <sc-if value="{{kopfMenueOffen}}" hint-placeholder-val="{{ false }}">
+            <div role="menu" aria-label="Kanal-Optionen" style="position: absolute; right: 10px; top: 40px; z-index: 25; width: 240px; padding: 4px 0; background: var(--fl); border: 1px solid var(--ln); border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.14)">
+              <a class="mn" role="menuitem" href="Team.dc.html">Mitglieder verwalten</a>
+              <div class="zt" style="padding: 8px 12px 4px; border-top: 1px solid var(--ln); margin-top: 4px">Benachrichtigungen</div>
+              <sc-for list="{{benachOptionen}}" as="o" hint-placeholder-count="3">
+                <button class="mn" role="menuitemradio" aria-checked="{{o.an}}" onClick="{{o.waehlen}}" style="display: flex; gap: 8px"><span aria-hidden="true" style="width: 12px">{{o.haken}}</span>{{o.name}}</button>
+              </sc-for>
+              <sc-if value="{{kopfIstKanal}}" hint-placeholder-val="{{ true }}">
+                <button class="mn" role="menuitem" onClick="{{aboUm}}" style="border-top: 1px solid var(--ln); margin-top: 4px">{{aboText}}</button>
+              </sc-if>
+            </div>
+          </sc-if>
+        </div>
+
+        <sc-if value="{{nichtAbo}}" hint-placeholder-val="{{ false }}">
+          <div class="zr" style="flex-wrap: wrap; gap: 10px; padding: 6px 20px; border-bottom: 1px solid var(--ln); background: var(--so); font-size: 12px">
+            <span style="flex: 1">Du hast {{kopfTitel}} nicht abonniert und siehst ihn nur gerade.</span>
+            <button class="kn" onClick="{{aboUm}}" style="height: 26px">Beitreten</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{kanalSucht}}" hint-placeholder-val="{{ false }}">
+          <div class="zr" role="status" style="gap: 10px; padding: 6px 20px; border-bottom: 1px solid var(--ln); background: var(--so); font-size: 12px">
+            <span style="flex: 1">{{kanalSucheText}}</span>
+            <button class="kn" onClick="{{kanalSucheWeg}}" style="height: 26px">Zurücksetzen</button>
+          </div>
+        </sc-if>
+
+        <div style="flex: 1; padding: 0 0 8px">
+          <sc-for list="{{nachrichten}}" as="n" hint-placeholder-count="12">
+            <sc-if value="{{n.trenner}}" hint-placeholder-val="{{ false }}">
+              <div class="zr" role="separator" style="gap: 10px; padding: 10px 20px 4px"><span style="flex: 1; height: 1px; background: var(--ln)"></span><span class="zt" style="font-size: 10px">{{n.tagText}}</span><span style="flex: 1; height: 1px; background: var(--ln)"></span></div>
+            </sc-if>
+            <article class="nz {{n.cls}}" style="position: relative; display: flex; gap: 10px; padding: {{n.pad}}">
+              <sc-if value="{{n.kopf}}" hint-placeholder-val="{{ true }}"><span class="av" aria-hidden="true" style="width: 28px; height: 28px; margin-top: 2px; background: {{n.bg}}; color: {{n.fg}}">{{n.kurz}}</span></sc-if>
+              <sc-if value="{{n.folge}}" hint-placeholder-val="{{ false }}"><span class="fz" style="width: 28px; flex: 0 0 auto; padding-top: 3px; text-align: right; font: 500 9px 'JetBrains Mono', monospace; color: var(--mu)">{{n.zeit}}</span></sc-if>
+              <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+                <sc-if value="{{n.kopf}}" hint-placeholder-val="{{ true }}">
+                  <div class="zr" style="flex-wrap: wrap; gap: 6px; line-height: 17px">
+                    <strong style="font-weight: 600">{{n.name}}</strong>
+                    <sc-if value="{{n.extern}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; color: #b45309">extern</span></sc-if>
+                    <sc-if value="{{n.bot}}" hint-placeholder-val="{{ false }}"><span style="padding: 0 4px; border: 1px solid var(--ln); border-radius: 3px; font: 600 10px Inter, sans-serif; color: var(--mu)">App</span></sc-if>
+                    <span style="font: 500 11px 'JetBrains Mono', monospace; color: var(--mu)">{{n.zeit}}</span>
+                    <span class="nb" style="font-size: 11px">{{n.marken}}</span>
+                  </div>
+                </sc-if>
+                <p style="margin: 0; line-height: 1.45"><sc-for list="{{n.teile}}" as="t" hint-placeholder-count="1"><span style="background: {{t.bg}}; font-weight: {{t.w}}; padding: {{t.pad}}; border-radius: 4px">{{t.t}}</span></sc-for></p>
+                <sc-if value="{{n.folgeMarken}}" hint-placeholder-val="{{ false }}"><span class="nb" style="font-size: 11px">{{n.marken}}</span></sc-if>
+                <sc-if value="{{n.hatDatei}}" hint-placeholder-val="{{ false }}">
+                  <div class="zr" style="gap: 8px; max-width: 340px; height: 30px; padding: 0 10px; border: 1px solid var(--ln); border-radius: 6px; background: var(--fl)">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" style="color: var(--mu)"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/></svg>
+                    <span class="el" style="font-weight: 500; font-size: 12px">{{n.dateiName}}</span>
+                    <span class="nb" style="font-size: 11px">{{n.dateiGroesse}}</span>
+                  </div>
+                </sc-if>
+                <sc-if value="{{n.hatLinks}}" hint-placeholder-val="{{ false }}">
+                  <div style="display: flex; flex-wrap: wrap; gap: 6px">
+                    <sc-for list="{{n.links}}" as="l" hint-placeholder-count="1"><a href="{{l.href}}" style="display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 4px; background: var(--so); font: 500 11px 'JetBrains Mono', monospace; text-decoration: none">{{l.label}}</a></sc-for>
+                  </div>
+                </sc-if>
+                <sc-if value="{{n.hatFuss}}" hint-placeholder-val="{{ false }}">
+                  <div class="zr" style="flex-wrap: wrap; gap: 5px">
+                    <sc-for list="{{n.reaktionen}}" as="r" hint-placeholder-count="1"><button onClick="{{r.um}}" aria-pressed="{{r.ich}}" aria-label="Reaktion {{r.z}}, {{r.n}}" style="height: 20px; padding: 0 7px; border-radius: 10px; border: 1px solid {{r.rand}}; background: {{r.bg}}; color: var(--tx); font: 500 11px Inter, sans-serif; cursor: pointer">{{r.z}} {{r.n}}</button></sc-for>
+                    <sc-if value="{{n.hatAntworten}}" hint-placeholder-val="{{ false }}">
+                      <button onClick="{{n.threadAuf}}" class="zr" style="gap: 5px; height: 22px; border: 0; border-radius: 4px; background: transparent; padding: 0 4px; color: var(--tx); font: 600 12px Inter, sans-serif; cursor: pointer">
+                        <span class="zr" aria-hidden="true"><sc-for list="{{n.antwortLeute}}" as="w" hint-placeholder-count="2"><span class="av" style="width: 16px; height: 16px; border-radius: 4px; margin-right: 2px; background: {{w.bg}}; color: {{w.fg}}; font-size: 7px">{{w.kurz}}</span></sc-for></span>
+                        <span style="text-decoration: underline">{{n.antwortText}}</span>
+                        <span style="font-weight: 400; color: var(--mu)">zuletzt {{n.antwortZuletzt}}</span>
+                      </button>
+                    </sc-if>
+                  </div>
+                </sc-if>
+                <sc-if value="{{n.gesehen}}" hint-placeholder-val="{{ false }}"><span class="nb" style="font-size: 11px">{{n.gesehenText}}</span></sc-if>
+              </div>
+              <button class="ik ak" onClick="{{n.menueUm}}" aria-label="Aktionen zur Nachricht" aria-expanded="{{n.menueOffen}}" style="position: absolute; right: 14px; top: -6px; width: 26px; height: 24px; border-color: var(--ln); background: var(--fl)">…</button>
+              <sc-if value="{{n.menueOffen}}" hint-placeholder-val="{{ false }}">
+                <div role="menu" style="position: absolute; right: 14px; top: 20px; z-index: 20; width: 230px; padding: 4px 0; background: var(--fl); border: 1px solid var(--ln); border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.14)">
+                  <sc-for list="{{n.aktionen}}" as="a" hint-placeholder-count="8"><button class="mn" role="menuitem" onClick="{{a.tun}}" style="border-top: {{a.linie}}">{{a.name}}</button></sc-for>
+                </div>
+              </sc-if>
+            </article>
+          </sc-for>
+          <sc-if value="{{leer}}" hint-placeholder-val="{{ false }}"><div style="padding: 40px 20px; color: var(--mu); text-align: center">{{leerText}}</div></sc-if>
+        </div>
+
+        <div style="position: sticky; bottom: 0; z-index: 10; background: var(--bg); padding: 6px 20px 12px">
+          <div style="border: 1px solid var(--ln); border-radius: 8px; background: var(--fl)">
+            <sc-if value="{{anhangDa}}" hint-placeholder-val="{{ false }}">
+              <div class="zr" style="gap: 8px; margin: 6px 6px 0; padding: 4px 8px; border-radius: 6px; background: var(--so); font-size: 12px">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/></svg>
+                <span style="flex: 1">{{anhangName}}</span>
+                <button class="ik" onClick="{{anhangWeg}}" aria-label="Anhang entfernen" style="width: 22px; height: 22px">×</button>
+              </div>
+            </sc-if>
+            <div class="zr" style="gap: 4px; padding: 4px">
+              <label class="vh" for="chat-eingabe">Nachricht schreiben</label>
+              <input id="chat-eingabe" class="eing" value="{{entwurf}}" onChange="{{tippen}}" onKeyDown="{{enter}}" placeholder="{{platzhalter}}" style="border: 0; flex: 1; height: 32px">
+              <button class="ik" onClick="{{mentionUm}}" aria-label="Person erwähnen" aria-expanded="{{mentionOffen}}">@</button>
+              <button class="ik" onClick="{{anhangUm}}" aria-label="Datei anhängen"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.5l-8.5 8.5a5 5 0 0 1-7-7L14 5.5a3.5 3.5 0 0 1 5 5L10.5 19a2 2 0 0 1-3-3L15 8.5"/></svg></button>
+              <button class="kn voll" onClick="{{senden}}" style="height: 30px">Senden</button>
+            </div>
+            <sc-if value="{{mentionOffen}}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; flex-wrap: wrap; gap: 6px; padding: 0 8px 8px">
+                <sc-for list="{{mentionListe}}" as="m" hint-placeholder-count="4"><button class="kn" onClick="{{m.einfuegen}}" style="height: 26px; font-size: 12px">@{{m.name}}</button></sc-for>
+              </div>
+            </sc-if>
+          </div>
+        </div>
+      </section>
+
+      <sc-if value="{{panelDa}}" hint-placeholder-val="{{ true }}">
+        <aside aria-label="{{panelTitel}}" style="flex: 1 1 260px; max-width: 300px; box-sizing: border-box; border-left: 1px solid var(--ln); background: var(--fl); display: flex; flex-direction: column">
+          <div class="zr" style="gap: 6px; min-height: 42px; padding: 0 8px 0 14px; box-sizing: border-box; border-bottom: 1px solid var(--ln)">
+            <h2 style="margin: 0; font: 700 14px 'Inter Tight', sans-serif">{{panelTitel}}</h2>
+            <span class="el nb">{{panelOrt}}</span>
+            <button class="ik" onClick="{{panelZu}}" aria-label="{{panelZuText}}">×</button>
+          </div>
+
+          <sc-if value="{{threadDa}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--ln)">
+              <span class="av" aria-hidden="true" style="width: 26px; height: 26px; background: {{tu.bg}}; color: {{tu.fg}}">{{tu.kurz}}</span>
+              <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                <div><strong style="font-weight: 600">{{tu.name}}</strong> <span style="font: 500 11px 'JetBrains Mono', monospace; color: var(--mu)">{{tu.zeit}}</span></div>
+                <p style="margin: 0; line-height: 1.45"><sc-for list="{{tu.teile}}" as="t" hint-placeholder-count="1"><span style="background: {{t.bg}}; font-weight: {{t.w}}; padding: {{t.pad}}; border-radius: 4px">{{t.t}}</span></sc-for></p>
+                <sc-if value="{{tu.hatDatei}}" hint-placeholder-val="{{ false }}"><span class="nb">Anhang: {{tu.dateiName}} · {{tu.dateiGroesse}}</span></sc-if>
+              </div>
+            </div>
+            <div class="zt" style="padding: 8px 14px 2px">{{threadZahl}}</div>
+            <sc-for list="{{threadAntworten}}" as="r" hint-placeholder-count="3">
+              <div style="display: flex; gap: 8px; padding: 5px 14px">
+                <span class="av" aria-hidden="true" style="width: 22px; height: 22px; border-radius: 5px; background: {{r.bg}}; color: {{r.fg}}; font-size: 9px">{{r.kurz}}</span>
+                <div style="flex: 1; min-width: 0">
+                  <div><strong style="font-weight: 600">{{r.name}}</strong> <span style="font: 500 11px 'JetBrains Mono', monospace; color: var(--mu)">{{r.zeit}}</span></div>
+                  <p style="margin: 1px 0 0; line-height: 1.45"><sc-for list="{{r.teile}}" as="t" hint-placeholder-count="1"><span style="background: {{t.bg}}; font-weight: {{t.w}}; padding: {{t.pad}}; border-radius: 4px">{{t.t}}</span></sc-for></p>
+                </div>
+              </div>
+            </sc-for>
+            <div style="display: flex; gap: 6px; padding: 10px 14px 14px">
+              <label class="vh" for="thread-eingabe">Im Thread antworten</label>
+              <input id="thread-eingabe" class="eing" value="{{threadEntwurf}}" onChange="{{threadTippen}}" onKeyDown="{{threadEnter}}" placeholder="Antworten …" style="height: 32px">
+              <button class="kn" onClick="{{threadSenden}}">Senden</button>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{infoDa}}" hint-placeholder-val="{{ true }}">
+            <div style="padding: 8px 8px 14px; display: flex; flex-direction: column; gap: 2px">
+              <div class="zr"><button class="ab" onClick="{{pinsKlapp}}" aria-expanded="{{pinsOffen}}"><span aria-hidden="true" style="width: 10px">{{pinsPfeil}}</span>Angeheftet ({{pinZahl}})</button></div>
+              <sc-if value="{{pinsOffen}}" hint-placeholder-val="{{ true }}">
+                <sc-for list="{{pins}}" as="p" hint-placeholder-count="2">
+                  <div style="margin: 0 4px 4px; padding: 6px 8px; border: 1px solid var(--ln); border-radius: 6px; display: flex; flex-direction: column; gap: 2px">
+                    <div class="zr" style="gap: 6px"><strong style="font-weight: 600; font-size: 12px">{{p.wer}}</strong><span class="el nb" style="font-size: 11px">{{p.zeit}}</span><button onClick="{{p.loesen}}" style="border: 0; background: transparent; padding: 0; color: var(--mu); font: 500 11px Inter, sans-serif; text-decoration: underline; cursor: pointer">Lösen</button></div>
+                    <span style="font-size: 12px; line-height: 1.4">{{p.text}}</span>
+                  </div>
+                </sc-for>
+                <sc-if value="{{keinePins}}" hint-placeholder-val="{{ false }}"><div class="nb" style="padding: 2px 8px 6px">Noch nichts angeheftet. „…“ an einer Nachricht, dann Anheften.</div></sc-if>
+              </sc-if>
+
+              <div class="zr" style="padding-top: 6px"><button class="ab" onClick="{{dateienKlapp}}" aria-expanded="{{dateienOffen}}"><span aria-hidden="true" style="width: 10px">{{dateienPfeil}}</span>Dateien ({{dateiZahl}})</button></div>
+              <sc-if value="{{dateienOffen}}" hint-placeholder-val="{{ true }}">
+                <sc-for list="{{dateien}}" as="f" hint-placeholder-count="3">
+                  <div class="zr" style="gap: 8px; padding: 4px 8px">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" style="color: var(--mu); flex: 0 0 auto"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/></svg>
+                    <span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span class="el" style="font-size: 12px; font-weight: 500">{{f.name}}</span><span class="nb" style="font-size: 11px">{{f.info}}</span></span>
+                  </div>
+                </sc-for>
+                <sc-if value="{{keineDateien}}" hint-placeholder-val="{{ false }}"><div class="nb" style="padding: 2px 8px 6px">Noch keine Dateien geteilt.</div></sc-if>
+              </sc-if>
+
+              <div class="zr" style="padding-top: 6px"><button class="ab" onClick="{{leuteKlapp}}" aria-expanded="{{leuteOffen}}"><span aria-hidden="true" style="width: 10px">{{leutePfeil}}</span>Mitglieder · {{onlineText}}</button><a href="Team.dc.html" style="font-size: 11px; color: var(--mu); padding-right: 6px">Verwalten</a></div>
+              <sc-if value="{{leuteOffen}}" hint-placeholder-val="{{ true }}">
+                <sc-for list="{{leuteListe}}" as="u" hint-placeholder-count="4">
+                  <div class="zr" style="gap: 8px; padding: 3px 8px">
+                    <span class="av" style="position: relative; width: 22px; height: 22px; border-radius: 5px; background: {{u.bg}}; color: {{u.fg}}; font-size: 8px">{{u.kurz}}<span aria-hidden="true" style="position: absolute; right: -2px; bottom: -2px; width: 6px; height: 6px; border-radius: 50%; border: 2px solid var(--fl); background: {{u.punkt}}"></span></span>
+                    <span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span class="el" style="font-size: 12px; font-weight: 500">{{u.name}}</span><span class="el nb" style="font-size: 11px">{{u.status}}</span></span>
+                    <sc-if value="{{u.extern}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; color: #b45309">extern</span></sc-if>
+                  </div>
+                </sc-for>
+              </sc-if>
+            </div>
+          </sc-if>
+        </aside>
+      </sc-if>
+    </div>
+  </main>
+
+  <sc-if value="{{browserDa}}" hint-placeholder-val="{{ false }}">
+    <div class="ov" onClick="{{browserZu}}" style="padding-top: 10vh">
+      <div class="dl" role="dialog" aria-label="Alle Kanäle" onClick="{{stopp}}" style="width: 540px; max-width: 92vw">
+        <div class="zr"><strong style="flex: 1; font: 700 15px 'Inter Tight', sans-serif">Alle Kanäle ({{alleZahl}})</strong><button class="kn" onClick="{{browserZu}}">Schließen</button></div>
+        <label class="fd">Kanal suchen<input class="eing" value="{{browserSuche}}" onChange="{{browserTippen}}" placeholder="Name oder Thema"></label>
+        <div style="max-height: 46vh; overflow-y: auto; border: 1px solid var(--ln); border-radius: 8px">
+          <sc-for list="{{browserListe}}" as="b" hint-placeholder-count="6">
+            <div class="zr" style="gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--ln)">
+              <button onClick="{{b.oeffnen}}" style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; border: 0; background: transparent; padding: 0; text-align: left; cursor: pointer; color: var(--tx); font: 500 13px Inter, sans-serif"><span>{{b.zeichen}} {{b.name}}</span><span style="font: 400 12px Inter, sans-serif; color: var(--mu)">{{b.info}}</span></button>
+              <button class="kn" onClick="{{b.aboUm}}" aria-pressed="{{b.abo}}" style="height: 28px">{{b.aboText}}</button>
+            </div>
+          </sc-for>
+          <sc-if value="{{browserLeer}}" hint-placeholder-val="{{ false }}"><div style="padding: 16px 12px; color: var(--mu)">Kein Kanal mit diesem Namen.</div></sc-if>
+        </div>
+        <button class="kn" onClick="{{kanalNeuAuf}}" style="align-self: flex-start">Neuen Kanal anlegen</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{modalDa}}" hint-placeholder-val="{{ false }}">
+    <div class="ov" onClick="{{modalZu}}">
+      <div class="dl" role="dialog" aria-label="{{modalKopf}}" onClick="{{stopp}}" style="width: 460px; max-width: 92vw">
+        <div class="zr"><strong style="flex: 1; font: 700 15px 'Inter Tight', sans-serif">{{modalKopf}}</strong><button class="kn" onClick="{{modalZu}}">Abbrechen</button></div>
+        <span class="nb">Aus Nachricht von {{modalQuelle}}. Die Nachricht wird verknüpft.</span>
+        <label class="fd">Titel<input class="eing" value="{{modalTitel}}" onChange="{{modalTitelTippen}}"></label>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px">
+          <label class="fd" style="flex: 1 1 180px">Projekt
+            <select class="eing" value="{{modalProjekt}}" onChange="{{modalProjektWahl}}"><sc-for list="{{projekte}}" as="o" hint-placeholder-count="8"><option value="{{o.name}}">{{o.name}}</option></sc-for></select>
+          </label>
+          <label class="fd" style="flex: 1 1 140px">Zuständig
+            <select class="eing" value="{{modalWer}}" onChange="{{modalWerWahl}}"><sc-for list="{{leute}}" as="o" hint-placeholder-count="5"><option value="{{o.name}}">{{o.name}}</option></sc-for></select>
+          </label>
+        </div>
+        <sc-if value="{{istTermin}}" hint-placeholder-val="{{ false }}">
+          <label class="fd">Wann
+            <select class="eing" value="{{modalWann}}" onChange="{{modalWannWahl}}"><sc-for list="{{wannListe}}" as="o" hint-placeholder-count="3"><option value="{{o.name}}">{{o.name}}</option></sc-for></select>
+          </label>
+        </sc-if>
+        <button class="kn voll" onClick="{{modalOk}}" style="justify-content: center; height: 36px">{{modalKnopf}}</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{kanalModal}}" hint-placeholder-val="{{ false }}">
+    <div class="ov" onClick="{{kanalModalZu}}" style="z-index: 45">
+      <div class="dl" role="dialog" aria-label="Kanal anlegen" onClick="{{stopp}}" style="width: 420px; max-width: 92vw">
+        <div class="zr"><strong style="flex: 1; font: 700 15px 'Inter Tight', sans-serif">Neuer Kanal</strong><button class="kn" onClick="{{kanalModalZu}}">Abbrechen</button></div>
+        <label class="fd">Name<input class="eing" value="{{neuName}}" onChange="{{neuNameTippen}}" placeholder="z. B. schulkooperationen"></label>
+        <fieldset style="border: 1px solid var(--ln); border-radius: 6px; margin: 0; padding: 8px 12px; display: flex; flex-direction: column; gap: 6px">
+          <legend class="zt" style="padding: 0 4px">Sichtbarkeit</legend>
+          <label class="zr" style="gap: 8px; cursor: pointer"><input type="radio" name="sicht" checked="{{oeffentlich}}" onChange="{{oeffentlichWahl}}" style="accent-color: #111">Öffentlich <span class="nb">alle im Team (ohne Externe)</span></label>
+          <label class="zr" style="gap: 8px; cursor: pointer"><input type="radio" name="sicht" checked="{{privat}}" onChange="{{privatWahl}}" style="accent-color: #111">Privat <span class="nb">nur eingeladene Personen</span></label>
+        </fieldset>
+        <button class="kn voll" onClick="{{kanalAnlegen}}" style="justify-content: center; height: 36px">Kanal anlegen</button>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const roh = {
+      general: [
+        ['mb', 'gestern', '17:40', 'Die Weihnachtsfeier ist fix: Fr 19.12. ab 18:00 beim Heurigen in Grinzing. Wer kommt mit?', { r: [['+1', 4, 1]], a: [['jl', '17:52', 'Bin dabei, komme aber erst gegen 19:00.'], ['lk', '18:01', 'Ich auch! Darf ich wen mitnehmen?'], ['ah', '18:10', 'Klar, Lena. Ich reserviere für 7.']] }],
+        ['ah', 'gestern', '18:05', 'Kurze Info: Vom 24.12. bis 6.1. machen wir Pause. Support läuft in der Zeit nur über die Notfall-Rotation.', { r: [['✓', 3]], pin: 1 }],
+        ['lk', 'heute', '08:30', 'Guten Morgen! Ich bin heute erst ab 13:00 da, schau aber zwischendurch aufs Handy.'],
+        ['jl', 'heute', '08:41', 'Hinweis: Staging ist heute zwischen 11:00 und 11:30 kurz weg (Datenbank-Update).'],
+        ['jl', 'heute', '09:15', '@Alex hast du um 10:30 kurz Zeit für den Upload-Bug? Details in #bugs.'],
+        ['ah', 'heute', '09:32', 'Ja, 10:30 passt. Ich komm in den Call.'],
+        ['mb', 'heute', '10:02', 'Reminder: Bitte bis morgen eure liebsten Lernmythen für das Karussell „5 Lernmythen“ in #social posten.', { r: [['+1', 2]] }],
+        ['mb', 'heute', '10:03', 'Gerne auch Sachen, die ihr selbst in der Schule geglaubt habt.'],
+      ],
+      announcements: [
+        ['ah', 'mo', '09:00', 'Ab Jänner: montags 09:30 kurzes Weekly im Videocall, maximal 20 Minuten.', { pin: 1 }],
+        ['ah', 'gestern', '12:15', 'Prepped hat 2.900 Konten erreicht. Danke euch allen!', { r: [['+1', 4], ['ha', 1]] }],
+      ],
+      product: [
+        ['mb', 'gestern', '11:05', 'Viele in den Kommentaren fragen nach einem Dunkelmodus für die Lernseiten.'],
+        ['jl', 'gestern', '11:20', 'Wäre schnell gemacht, würde ich nach dem neuen Pricing einplanen.'],
+        ['lk', 'gestern', '11:31', 'Im Support kam das diese Woche auch zweimal vor.', { r: [['+1', 2]] }],
+        ['ah', 'heute', '09:20', 'Dunkelmodus kommt auf die Liste für Jänner. Erst Upload-Fix und KI-Caching.'],
+      ],
+      development: [
+        ['jl', 'gestern', '10:22', 'Migration für die Tabelle lernseiten_versionen ist gemerged. RLS-Regeln sind drin, bitte nicht direkt auf prod anfassen.'],
+        ['ah', 'gestern', '13:45', 'Wie schauen die KI-Kosten aus? +31 % diese Woche ist mir aufgefallen.'],
+        ['jl', 'gestern', '14:03', 'Liegt am längeren Kontext beim Tutor. Ich bau Caching für die Lernseiten-Zusammenfassungen ein, sollte ca. 25 % sparen.', { a: [['ah', '14:10', 'Wann wäre das realistisch?'], ['jl', '14:12', 'Anfang Jänner, nach dem Upload-Fix.'], ['ah', '14:15', 'Passt. Bitte als Aufgabe anlegen.']] }],
+        ['jl', 'gestern', '16:10', 'Die Caddy-Konfiguration liegt jetzt im Repo unter infra/caddy, nicht mehr nur am Server.'],
+        ['jl', 'heute', '08:20', 'Staging hat jetzt den Upload in Stücken. Bitte nur mit Testkonten probieren.'],
+        ['jl', 'heute', '09:50', 'Kurze Frage: Passkey-Pflicht auch für Sarah? Sie hat nur ein älteres Android-Handy. @Alex'],
+        ['ah', 'heute', '10:10', 'Ja, Passkey bleibt Pflicht. Bis sie ein neues Handy hat, Ausnahme mit Authenticator-App, bitte im Protokoll vermerken.'],
+      ],
+      bugs: [
+        ['lk', 'gestern', '16:20', 'Zwei Schüler:innen melden, dass der Upload bei ihren Skripten hängen bleibt. Beide Dateien über 20 MB.'],
+        ['lk', 'gestern', '16:21', 'Screenshot von einer der beiden Meldungen (Namen entfernt):', { d: ['upload-haengt-bei-87.png', '420 KB'] }],
+        ['bot', 'gestern', '16:34', 'Neuer Fehler: UploadError 413 Request body too large · prepped.at/upload · 14 Ereignisse in 1 Std', { r: [['!', 2]] }],
+        ['jl', 'gestern', '16:52', 'Schau ich mir an. Sieht nach dem Body-Limit im Caddy aus, nicht nach unserem Code.', { a: [['ah', '17:01', 'Danke! Betrifft das auch die Handy-Ansicht?'], ['jl', '17:05', 'Ja, gleicher Endpunkt. Der Fix gilt für beide.'], ['lk', '17:12', 'Ich sag den zwei Bescheid, dass wir dran sind.']] }],
+        ['jl', 'gestern', '16:55', 'Aufgabe ist angelegt, nehm ich morgen früh als Erstes.', { l: ['PRE-138'] }],
+        ['mb', 'gestern', '17:20', 'Unter dem TikTok-Reel fragt auch jemand, warum sein PDF nicht hochlädt. Soll ich auf den Support verweisen?'],
+        ['lk', 'gestern', '17:26', 'Ja, schick ihn an support@, dann haben wir alles an einer Stelle.', { r: [['+1', 1]] }],
+        ['bot', 'gestern', '22:47', 'Uptime: prepped.at/api/health nicht erreichbar (Timeout 10 s)'],
+        ['bot', 'gestern', '22:51', 'Uptime: prepped.at/api/health wieder erreichbar · Ausfall 4 Min'],
+        ['jl', 'gestern', '23:05', 'War der Neustart nach dem Docker-Update. Ich verschieb das Update-Fenster auf 04:00.', { r: [['✓', 1]] }],
+        ['bot', 'heute', '07:12', 'Neuer Fehler: TypeError Cannot read properties of undefined (reading ‚abschnitte‘) · /lernseite/[id] · seit v2026.12.16 · 6 Ereignisse'],
+        ['jl', 'heute', '07:30', 'Kommt von der neuen Vorschau, wenn eine Lernseite noch leer ist. Kleiner Fix, geht mit dem Upload-Fix mit.'],
+        ['jl', 'heute', '08:58', 'Fix ist auf staging: Limit auf 50 MB, dazu Upload in 5-MB-Stücken mit Fortschrittsbalken.', { d: ['upload-chunks-staging.mov', '8,4 MB'], pin: 1 }],
+        ['jl', 'heute', '09:10', '@Alex sollen wir den Fix heute noch einspielen? Das Auto-Update würde ihn um 12:00 mitnehmen.', { r: [['+1', 1]] }],
+        ['lk', 'heute', '09:24', 'Hab auf staging mit einer 38-MB-PDF getestet: läuft durch, der Fortschrittsbalken passt.', { r: [['✓', 2]] }],
+        ['ah', 'heute', '09:40', 'Super, dann heute einspielen. @Lena bitte danach die zwei Schüler:innen informieren.'],
+        ['lk', 'heute', '09:42', 'Mach ich, sobald es live ist.'],
+        ['bot', 'heute', '10:05', 'Status geändert: TypeError ‚abschnitte‘ auf staging gelöst · 0 Ereignisse seit 08:58'],
+        ['mb', 'heute', '10:31', '@Alex darf ich den Fix schon in der Story erwähnen („größere Dateien gehen jetzt“) oder erst nach dem Release?'],
+      ],
+      design: [
+        ['sw', 'gestern', '10:40', 'Neue Icon-Vorlagen für Stories liegen im Ordner Marke/Stories.', { d: ['story-icons-dez.fig', '3,1 MB'] }],
+        ['mb', 'gestern', '11:02', 'Danke Sarah, schau ich mir heute an.'],
+        ['sw', 'heute', '08:35', 'Karussell-Vorlage für „5 Lernmythen“ ist angelegt, 1080 × 1350, Inter Tight für Überschriften.', { d: ['lernmythen-vorlage.fig', '1,8 MB'] }],
+      ],
+      social: [
+        ['sw', 'gestern', '14:10', 'Erster Schnitt vom Reel „Vergessenskurve“ ist fertig. Farben sind noch nicht final.', { d: ['reel-entwurf-v1.mp4', '12 MB'] }],
+        ['mb', 'gestern', '15:02', 'Sehr gut! Das Text-Overlay in Sekunde 3 bitte größer, am Handy kaum lesbar.'],
+        ['sw', 'heute', '09:05', 'Version 2 mit größerem Overlay und Limetten-Akzent:', { d: ['reel-entwurf-v2.mp4', '14 MB'], r: [['+1', 2], ['✓', 1]], a: [['mb', '09:12', 'Viel besser. Abspann 1 Sekunde kürzer?'], ['sw', '09:20', 'Mach ich, kommt bis Mittag.'], ['ah', '09:35', 'Von mir aus freigegeben, sobald der Abspann passt.']] }],
+        ['mb', 'heute', '09:41', 'Hab 3 Posts für nächste Woche eingeplant. Das Reel geht Do 18.12. um 18:00 auf Instagram und TikTok.', { l: ['PRE-141'] }],
+        ['mb', 'heute', '10:12', '@Alex die Story „Matura-Countdown“ geht heute um 18:00 raus, magst du noch drüberschauen?'],
+        ['ah', 'heute', '10:20', 'Mach ich nach dem Mittag.'],
+      ],
+      marketing: [
+        ['mb', 'gestern', '09:30', 'Für den Marketing Launch Jänner brauch ich bis 22.12. die finalen Preise für die Landingpage.'],
+        ['ah', 'gestern', '09:48', 'Plus bleibt bei 6,99 € pro Monat, bezahlt wird aber erst ab 1.9.2027.'],
+      ],
+      support: [
+        ['lk', 'gestern', '11:20', 'Neue Anfrage einer Mutter: Sie möchte das Konto ihrer Tochter (13) löschen lassen. Wie ist der Ablauf?'],
+        ['ah', 'gestern', '11:34', 'Identität über die hinterlegte Eltern-Mail bestätigen lassen, dann löschen und im Protokoll vermerken.', { pin: 1 }],
+        ['lk', 'gestern', '15:48', 'BRG Wien 19 hat an schulen@ geschrieben, die wollen 3 Klassen freischalten.'],
+        ['lk', 'heute', '08:55', 'Hab 4 Mails in support@ beantwortet. Zwei davon wegen dem Upload-Problem, verweise auf #bugs.', { l: ['PRE-138'] }],
+        ['lk', 'heute', '09:58', '@Alex dürfen wir bei der Löschanfrage auch die Tutor-Chats sofort löschen oder gibt es eine Frist?'],
+        ['ah', 'heute', '10:05', 'Sofort löschen, keine Wartefrist. Danke fürs Nachfragen!', { r: [['+1', 1]] }],
+      ],
+      ideas: [
+        ['lk', 'gestern', '13:10', 'Idee: Lernseite als PDF exportieren. Fragen Schüler:innen im Support ständig.', { r: [['+1', 3]] }],
+        ['mb', 'gestern', '13:25', 'Passt perfekt zu Matura 2027.'],
+      ],
+      releases: [
+        ['jl', 'gestern', '07:04', 'v2026.12.15 ist live: neue Fehlerseite, Passkey-Anmeldung auf älteren iPhones repariert.'],
+        ['jl', 'heute', '07:05', 'v2026.12.16 ist live: schnellere Lernseiten-Vorschau, 2 kleine Fixes.', { r: [['✓', 2]] }],
+      ],
+      growth: [
+        ['mb', 'gestern', '18:30', 'TikTok gestern: 3 neue Videos, im Schnitt 4.200 Aufrufe.'],
+        ['ah', 'heute', '10:15', 'Schon 41 neue Registrierungen heute, die meisten über TikTok.'],
+        ['mb', 'heute', '10:18', 'Das Reel vom Montag läuft richtig gut, 18.000 Aufrufe.'],
+      ],
+      founders: [
+        ['ah', 'gestern', '20:10', 'Notiz: aws-Antwort bis 18.12. vorbereiten, Unterlagen liegen im Drive.', { l: ['PRE-117'] }],
+      ],
+      'dm-jonas': [
+        ['jl', 'heute', '09:02', 'Ich würde den Upload-Fix um 12:00 mit dem Auto-Update einspielen, ok?'],
+        ['ah', 'heute', '09:05', 'Ja, mach. Schreib bitte kurz in #releases, wenn er draußen ist.'],
+        ['jl', 'heute', '09:06', 'Mach ich. Danach nehm ich mir das KI-Caching vor.', { r: [['+1', 1, 1]] }],
+        ['jl', 'heute', '10:24', 'Bin jetzt im Call, Link ist im Kalender.'],
+      ],
+      'dm-mia': [
+        ['mb', 'heute', '09:44', 'Hast du um 15:30 Zeit für die Social-Wochenplanung?'],
+        ['ah', 'heute', '09:50', 'Ja, schick mir den Link.'],
+        ['mb', 'heute', '09:51', 'Ist im Kalender. Bring bitte die Zahlen vom LinkedIn-Post mit.'],
+      ],
+      'dm-lena': [
+        ['lk', 'gestern', '17:02', 'Ich bin morgen erst ab 13:00 da, Uni-Prüfung am Vormittag.'],
+        ['ah', 'gestern', '17:10', 'Kein Problem, viel Erfolg!'],
+      ],
+      'dm-sarah': [
+        ['sw', 'heute', '08:20', 'Hallo Alex, darf ich für die Karussell-Grafiken Inter Tight als Überschrift verwenden?'],
+        ['ah', 'heute', '08:40', 'Ja, gerne. Die Vorlagen sind in Wissen unter Marke.'],
+      ],
+      'dm-gruppe': [
+        ['mb', 'gestern', '16:00', 'Sarah, schaffst du bis Freitag 5 Slides für „5 Lernmythen“?'],
+        ['sw', 'gestern', '16:20', 'Ja, erster Entwurf kommt Donnerstag.'],
+      ],
+    };
+    const nachrichten = {};
+    let nr = 0;
+    Object.keys(roh).forEach((k) => {
+      nachrichten[k] = roh[k].map(([wer, tag, zeit, text, x]) => {
+        const o = x || {};
+        nr += 1;
+        return { id: 'm' + nr, wer, tag, zeit, text, pin: !!o.pin, reaktionen: (o.r || []).map(([z, n, ich]) => ({ z, n, ich: !!ich })), antworten: (o.a || []).map(([w, zt, t]) => ({ wer: w, zeit: zt, text: t })), datei: o.d ? { name: o.d[0], groesse: o.d[1] } : null, links: (o.l || []).map((id) => ({ label: id, href: 'Aufgaben.dc.html' })) };
+      });
+    });
+    const alle = ['ah', 'mb', 'jl', 'lk'];
+    const kanal = (id, thema, leute, privat) => ({ id, name: id, thema, leute, privat: !!privat });
+    this.state = {
+      dunkel: false, aktiv: 'bugs', suche: '', entwurf: '', threadEntwurf: '', thread: null, menue: null,
+      modal: null, kanalModal: false, neuName: '', neuPrivat: false, toast: null, panel: true, kanalSuche: '', kanalSucheOffen: false,
+      mention: false, anhang: false, kopfMenue: false, browser: false, browserSuche: '',
+      offen: { kanaele: true, dms: true, gesp: false, pins: true, dateien: true, leute: true },
+      abo: ['general', 'announcements', 'development', 'bugs', 'social', 'support', 'releases', 'founders'], benach: { social: 'Nur Erwähnungen', growth: 'Stumm' }, gespeichert: [{ k: 'support', id: nachrichten.support[1].id }],
+      nachrichten, mid: nr, aufgabeNr: 151, ideeNr: 24,
+      ungelesen: { general: 3, announcements: 1, development: 4, bugs: 0, social: 5, support: 2, releases: 1, growth: 3, 'dm-jonas': 1, 'dm-sarah': 1 },
+      kanaele: [
+        kanal('general', 'Alles, was alle angeht', alle), kanal('announcements', 'Nur wichtige Ankündigungen', alle), kanal('product', 'Was Prepped als Nächstes kann', alle),
+        kanal('development', 'Technik, Deploys, Architektur', ['ah', 'jl']), kanal('bugs', 'Fehler melden und verfolgen · Sentry schreibt mit', alle), kanal('design', 'Marke, Grafiken, Vorlagen', ['ah', 'mb', 'sw']),
+        kanal('social', 'Instagram, TikTok, LinkedIn, YouTube Shorts', ['ah', 'mb', 'sw']), kanal('marketing', 'Launch Jänner, Landingpage, Kampagnen', ['ah', 'mb']), kanal('support', 'Anfragen aus support@ und schulen@', ['ah', 'lk', 'jl']),
+        kanal('ideas', 'Ideen sammeln, ohne Druck', alle), kanal('releases', 'Was live gegangen ist', alle), kanal('growth', 'Registrierungen, Kanäle, Experimente', ['ah', 'mb']),
+        kanal('founders', 'Finanzierung, Verträge, Interna', ['ah'], true),
+      ],
+    };
+  }
+  renderVals() {
+    const s = this.state;
+    const P = {
+      ah: { name: 'Alex Hoebe', vor: 'Alex', kurz: 'AH', bg: '#c6f432', fg: '#111' },
+      mb: { name: 'Mia Berger', vor: 'Mia', kurz: 'MB', bg: '#fde68a', fg: '#111' },
+      jl: { name: 'Jonas Leitner', vor: 'Jonas', kurz: 'JL', bg: '#bfdbfe', fg: '#111' },
+      lk: { name: 'Lena Kraus', vor: 'Lena', kurz: 'LK', bg: '#fecaca', fg: '#111' },
+      sw: { name: 'Sarah Wimmer', vor: 'Sarah', kurz: 'SW', bg: '#ddd6fe', fg: '#111', extern: true },
+      bot: { name: 'Sentry', vor: 'Sentry', kurz: 'S', bg: '#111111', fg: '#f2f2ec', bot: true },
+    };
+    const ST = {
+      ah: { online: true, text: 'online · das bist du' },
+      mb: { online: true, text: 'online' },
+      jl: { online: true, text: 'online · im Call bis 11:00' },
+      lk: { online: false, text: 'abwesend · Uni bis 13:00' },
+      sw: { online: false, text: 'zuletzt aktiv 08:41 · Zugang bis 31.1.2027' },
+    };
+    const dms = [
+      { id: 'dm-mia', name: 'Mia Berger', wer: 'mb', leute: ['ah', 'mb'] },
+      { id: 'dm-jonas', name: 'Jonas Leitner', wer: 'jl', leute: ['ah', 'jl'] },
+      { id: 'dm-lena', name: 'Lena Kraus', wer: 'lk', leute: ['ah', 'lk'] },
+      { id: 'dm-sarah', name: 'Sarah Wimmer', wer: 'sw', leute: ['ah', 'sw'], extern: true },
+      { id: 'dm-gruppe', name: 'Mia, Sarah', wer: 'mb', leute: ['ah', 'mb', 'sw'], gruppe: true, extern: true },
+    ].map((d) => ({ ...d, online: ST[d.wer].online }));
+    const TAGE = { mo: 'Montag, 14. Dezember', gestern: 'Gestern · Dienstag, 15. Dezember', heute: 'Heute · Mittwoch, 16. Dezember' };
+    const TAGK = { mo: 'Mo', gestern: 'gestern', heute: 'heute' };
+    const ortName = (k) => { const d = dms.find((x) => x.id === k); if (d) return d.gruppe ? 'Gruppe ' + d.name : 'DM ' + d.name.split(' ')[0]; const c = s.kanaele.find((x) => x.id === k); return c ? '#' + c.name : k; };
+    const jetzt = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+    const minuten = (z) => { const [h, m] = z.split(':').map(Number); return h * 60 + m; };
+    const kurzText = (t, n) => (t.length > n ? t.slice(0, n - 1) + '…' : t);
+    const teile = (text) => text.split(/(@[A-Za-zÄÖÜäöüß]+)/).filter(Boolean).map((t) => (t[0] === '@'
+      ? { t, bg: t === '@Alex' ? 'var(--so)' : 'transparent', w: '600', pad: t === '@Alex' ? '0 3px' : '0' }
+      : { t, bg: 'transparent', w: '400', pad: '0' }));
+    const aendere = (k, id, fn) => this.setState({ nachrichten: { ...this.state.nachrichten, [k]: this.state.nachrichten[k].map((m) => (m.id === id ? fn(m) : m)) } });
+    const wechseln = (k) => this.setState({ aktiv: k, ungelesen: { ...this.state.ungelesen, [k]: 0 }, thread: null, menue: null, mention: false, kopfMenue: false, browser: false, kanalSuche: '', kanalSucheOffen: false });
+    const toast = (text, href, link) => this.setState({ toast: { text, href, link } });
+    const aboUm = (id) => { const an = this.state.abo.includes(id); const c = this.state.kanaele.find((x) => x.id === id); this.setState({ abo: an ? this.state.abo.filter((x) => x !== id) : [...this.state.abo, id], kopfMenue: false, toast: { text: (an ? 'Abo beendet: #' : 'Abonniert: #') + (c ? c.name : id), href: 'Chat.dc.html', link: '' } }); };
+    const klapp = (feld) => () => this.setState({ offen: { ...this.state.offen, [feld]: !this.state.offen[feld] } });
+    const erwIn = (k) => { const z = s.ungelesen[k] || 0; return z ? (s.nachrichten[k] || []).slice(-z).filter((m) => /@Alex\b/.test(m.text)).length : 0; };
+    const avatar = (w) => ({ kurz: P[w].kurz, bg: P[w].bg, fg: P[w].fg });
+
+    const ARTEN = {
+      aufgabe: { kopf: 'Als Aufgabe anlegen', knopf: 'Aufgabe anlegen', projekt: 'Prepped HQ', wer: 'Alex' },
+      bug: { kopf: 'Als Bug melden', knopf: 'Bug melden', projekt: 'Prepped Mobile Experience', wer: 'Jonas' },
+      idee: { kopf: 'Als Produktidee speichern', knopf: 'Idee speichern', projekt: 'KI-Tutor verbessern', wer: 'Alex' },
+      termin: { kopf: 'Kalendertermin daraus', knopf: 'Termin anlegen', projekt: 'Prepped HQ', wer: 'Alex' },
+      social: { kopf: 'Als Social-Post-Idee', knopf: 'Post-Idee speichern', projekt: 'Marketing Launch Jänner', wer: 'Mia' },
+    };
+    const oeffneModal = (art, k, m) => {
+      const basis = m.text.replace(/@[A-Za-zÄÖÜäöüß]+\s?/g, '').replace(/[:\s]+$/, '').trim();
+      this.setState({ menue: null, modal: { art, k, id: m.id, quelle: P[m.wer].vor + ' in ' + ortName(k), titel: (art === 'bug' ? 'Bug: ' : '') + kurzText(basis, 80), projekt: ARTEN[art].projekt, wer: ARTEN[art].wer, wann: 'Do 17.12. 10:00' } });
+    };
+
+    const kopfKanal = s.kanaele.find((c) => c.id === s.aktiv);
+    const kopfDm = dms.find((d) => d.id === s.aktiv);
+    const alleN = s.nachrichten[s.aktiv] || [];
+    const kq = s.kanalSuche.trim().toLowerCase();
+    const liste = kq ? alleN.filter((m) => (m.text + ' ' + P[m.wer].name).toLowerCase().includes(kq)) : alleN;
+    let letzteEigene = -1;
+    liste.forEach((m, i) => { if (m.wer === 'ah') letzteEigene = i; });
+    const gesehenText = kopfDm ? (kopfDm.gruppe ? 'Gesehen von Mia' : (kopfDm.online ? 'Gesehen von ' + P[kopfDm.wer].vor : 'Zugestellt, noch nicht gesehen')) : 'Gesehen von Mia, Jonas';
+
+    const nachrichten = liste.map((m, i) => {
+      const p = P[m.wer];
+      const v = liste[i - 1];
+      const erw = /@Alex\b/.test(m.text);
+      const gesp = s.gespeichert.some((g) => g.id === m.id);
+      const trenner = i === 0 || v.tag !== m.tag;
+      const folge = !trenner && v.wer === m.wer && minuten(m.zeit) - minuten(v.zeit) <= 10;
+      const marken = [m.pin ? 'angeheftet' : '', gesp ? 'gespeichert' : ''].filter(Boolean).join(' · ');
+      const reaktionen = m.reaktionen.map((r, ri) => ({
+        ...r, bg: r.ich ? 'var(--so)' : 'var(--fl)', rand: r.ich ? 'var(--tx)' : 'var(--ln)',
+        um: () => aendere(s.aktiv, m.id, (x) => ({ ...x, reaktionen: x.reaktionen.map((y, yi) => (yi === ri ? { ...y, n: y.n + (y.ich ? -1 : 1), ich: !y.ich } : y)).filter((y) => y.n > 0) })),
+      }));
+      const k = s.aktiv;
+      const threadAuf = () => this.setState({ thread: { k, id: m.id }, menue: null, threadEntwurf: '' });
+      const aktionen = [
+        { name: 'Im Thread antworten', tun: threadAuf },
+        { name: 'Als Aufgabe anlegen', tun: () => oeffneModal('aufgabe', k, m) },
+        { name: 'Als Bug melden', tun: () => oeffneModal('bug', k, m) },
+        { name: 'Als Produktidee speichern', tun: () => oeffneModal('idee', k, m) },
+        { name: 'Kalendertermin daraus', tun: () => oeffneModal('termin', k, m) },
+        { name: 'Als Social-Post-Idee', tun: () => oeffneModal('social', k, m) },
+        { name: gesp ? 'Aus Gespeichert entfernen' : 'Speichern', tun: () => { this.setState({ menue: null, gespeichert: gesp ? this.state.gespeichert.filter((g) => g.id !== m.id) : [{ k, id: m.id }, ...this.state.gespeichert] }); toast(gesp ? 'Aus „Gespeichert“ entfernt.' : 'Nachricht gespeichert. Du findest sie links unter „Gespeichert“.', 'Chat.dc.html', ''); } },
+        { name: m.pin ? 'Lösen' : 'Anheften', tun: () => { this.setState({ menue: null }); aendere(k, m.id, (x) => ({ ...x, pin: !x.pin })); toast(m.pin ? 'Nachricht gelöst.' : 'Nachricht in ' + ortName(k) + ' angeheftet.', 'Chat.dc.html', ''); } },
+      ].map((a, ai) => ({ ...a, linie: ai === 6 || ai === 1 ? '1px solid var(--ln)' : '0' }));
+      const antwortWer = [];
+      m.antworten.forEach((r) => { if (!antwortWer.includes(r.wer)) antwortWer.push(r.wer); });
+      return {
+        id: m.id, name: p.name, kurz: p.kurz, bg: p.bg, fg: p.fg, extern: !!p.extern, bot: !!p.bot, zeit: m.zeit,
+        trenner, tagText: TAGE[m.tag], teile: teile(m.text), kopf: !folge, folge,
+        pad: folge ? '1px 20px 1px' : (trenner ? '3px 20px 2px' : '7px 20px 2px'),
+        cls: erw ? 'erw' : '', marken, folgeMarken: folge && !!marken,
+        hatDatei: !!m.datei, dateiName: m.datei ? m.datei.name : '', dateiGroesse: m.datei ? m.datei.groesse : '',
+        links: m.links, hatLinks: m.links.length > 0, reaktionen,
+        hatAntworten: m.antworten.length > 0, antwortText: m.antworten.length === 1 ? '1 Antwort' : m.antworten.length + ' Antworten',
+        antwortZuletzt: m.antworten.length ? m.antworten[m.antworten.length - 1].zeit : '',
+        antwortLeute: antwortWer.slice(0, 3).map(avatar),
+        threadAuf,
+        hatFuss: reaktionen.length > 0 || m.antworten.length > 0,
+        gesehen: i === letzteEigene, gesehenText,
+        menueOffen: s.menue === m.id, menueUm: () => this.setState({ menue: this.state.menue === m.id ? null : m.id, kopfMenue: false }), aktionen,
+      };
+    });
+
+    const q = s.suche.trim().toLowerCase();
+    const zeile = (an) => ({ aktuell: an ? 'page' : 'false', bg: an ? 'var(--so)' : 'transparent' });
+    const kanaeleListe = s.kanaele.filter((c) => {
+      if (q) return c.name.includes(q);
+      const an = c.id === s.aktiv;
+      if (!s.abo.includes(c.id) && !an) return false;
+      return s.offen.kanaele || an || ((s.ungelesen[c.id] || 0) > 0 && s.benach[c.id] !== 'Stumm');
+    }).map((c) => {
+      const an = c.id === s.aktiv; const z = s.ungelesen[c.id] || 0; const stumm = s.benach[c.id] === 'Stumm'; const e = stumm ? 0 : erwIn(c.id);
+      return {
+        name: c.name, privat: !!c.privat, offen: !c.privat, ...zeile(an), fg: stumm ? 'var(--mu)' : 'var(--tx)', fw: (z && !stumm) || an ? '600' : '400',
+        hatZahl: z > 0 && !stumm && !an, zahl: z, zBg: e ? 'var(--tx)' : 'transparent', zFg: e ? 'var(--fl)' : 'var(--tx)',
+        hinweis: [c.privat ? 'privat' : '', stumm ? 'stumm' : '', z && !stumm ? z + ' ungelesen' : '', e ? e + ' Erwähnung' : ''].filter(Boolean).join(', '), waehlen: () => wechseln(c.id),
+      };
+    });
+    const dmsListe = dms.filter((d) => (q ? d.name.toLowerCase().includes(q) : (s.offen.dms || d.id === s.aktiv || (s.ungelesen[d.id] || 0) > 0))).map((d) => {
+      const an = d.id === s.aktiv; const z = s.ungelesen[d.id] || 0;
+      return { name: d.name, kurz: d.gruppe ? 'MS' : P[d.wer].kurz, farbe: d.gruppe ? 'var(--so)' : P[d.wer].bg, punkt: d.online ? '#3f9d3f' : '#a3a399', statusText: (d.online ? 'online' : 'abwesend') + (z ? ', ' + z + ' ungelesen' : ''), extern: !!d.extern, ...zeile(an), fw: z || an ? '600' : '400', hatZahl: z > 0 && !an, zahl: z, waehlen: () => wechseln(d.id) };
+    });
+    const treffer = [];
+    if (q) Object.keys(s.nachrichten).forEach((k) => s.nachrichten[k].forEach((m) => { if (m.text.toLowerCase().includes(q) && treffer.length < 8) treffer.push({ ort: ortName(k), wer: P[m.wer].vor, text: kurzText(m.text, 70), springen: () => wechseln(k) }); }));
+    const gespeichertListe = s.gespeichert.map((g) => { const m = (s.nachrichten[g.k] || []).find((x) => x.id === g.id); return m ? { ort: ortName(g.k), wer: P[m.wer].vor, text: kurzText(m.text, 60), springen: () => wechseln(g.k) } : null; }).filter(Boolean);
+    const pins = alleN.filter((m) => m.pin).map((m) => ({ wer: P[m.wer].vor, text: kurzText(m.text, 110), zeit: TAGK[m.tag] + ' ' + m.zeit, loesen: () => aendere(s.aktiv, m.id, (x) => ({ ...x, pin: false })) }));
+    const dateien = alleN.filter((m) => m.datei).slice().reverse().map((m) => ({ name: m.datei.name, info: m.datei.groesse + ' · ' + P[m.wer].vor + ' · ' + TAGK[m.tag] + ' ' + m.zeit }));
+    const leuteK = kopfDm ? kopfDm.leute : (kopfKanal ? kopfKanal.leute : []);
+    const leuteListe = leuteK.map((w) => ({ ...avatar(w), name: P[w].name, status: ST[w].text, punkt: ST[w].online ? '#3f9d3f' : '#a3a399', extern: !!P[w].extern, on: ST[w].online }))
+      .sort((a, b) => Number(b.on) - Number(a.on));
+    const onlineZahl = leuteListe.filter((u) => u.on).length;
+    const bq = s.browserSuche.trim().toLowerCase();
+    const browserListe = s.kanaele.filter((c) => !bq || (c.name + ' ' + c.thema).toLowerCase().includes(bq)).map((c) => {
+      const abo = s.abo.includes(c.id);
+      return { name: c.name, zeichen: c.privat ? '' : '#', info: (c.privat ? 'Privat · ' : '') + c.thema + ' · ' + c.leute.length + (c.leute.length === 1 ? ' Mitglied' : ' Mitglieder'), abo, aboText: abo ? 'Abonniert' : 'Beitreten', aboUm: () => aboUm(c.id), oeffnen: () => wechseln(c.id) };
+    });
+
+    const senden = () => {
+      const t = this.state.entwurf.trim();
+      if (!t && !this.state.anhang) return;
+      const mid = this.state.mid + 1; const k = this.state.aktiv;
+      const neu = { id: 'm' + mid, wer: 'ah', tag: 'heute', zeit: jetzt(), text: t || 'Anhang:', pin: false, reaktionen: [], antworten: [], datei: this.state.anhang ? { name: 'screenshot-upload-fehler.png', groesse: '1,2 MB' } : null, links: [] };
+      this.setState({ mid, entwurf: '', anhang: false, mention: false, kanalSuche: '', nachrichten: { ...this.state.nachrichten, [k]: [...(this.state.nachrichten[k] || []), neu] } });
+    };
+    const th = s.thread ? (s.nachrichten[s.thread.k] || []).find((m) => m.id === s.thread.id) : null;
+    const threadSenden = () => {
+      const t = this.state.threadEntwurf.trim(); if (!t || !this.state.thread) return;
+      const { k, id } = this.state.thread;
+      this.setState({ threadEntwurf: '' });
+      aendere(k, id, (x) => ({ ...x, antworten: [...x.antworten, { wer: 'ah', zeit: jetzt(), text: t }] }));
+    };
+    const tu = th ? { name: P[th.wer].name, kurz: P[th.wer].kurz, bg: P[th.wer].bg, fg: P[th.wer].fg, zeit: th.zeit, teile: teile(th.text), hatDatei: !!th.datei, dateiName: th.datei ? th.datei.name : '', dateiGroesse: th.datei ? th.datei.groesse : '' } : { name: '', kurz: '', bg: '', fg: '', zeit: '', teile: [], hatDatei: false, dateiName: '', dateiGroesse: '' };
+
+    const md = s.modal;
+    const setModal = (feld) => (e) => this.state.modal && this.setState({ modal: { ...this.state.modal, [feld]: e.target.value } });
+    const modalOk = () => {
+      const st = this.state; const mo = st.modal; if (!mo || !mo.titel.trim()) return;
+      let chip; let href; let text; const neu = { modal: null };
+      if (mo.art === 'aufgabe' || mo.art === 'bug') {
+        const id = 'PRE-' + st.aufgabeNr; neu.aufgabeNr = st.aufgabeNr + 1; href = 'Aufgaben.dc.html';
+        chip = '→ ' + id + (mo.art === 'bug' ? ' Bug' : ' Aufgabe'); text = (mo.art === 'bug' ? 'Bug ' : 'Aufgabe ') + id + ' „' + kurzText(mo.titel, 50) + '“ angelegt · ' + mo.wer + ' · ' + mo.projekt;
+      } else if (mo.art === 'idee') {
+        neu.ideeNr = st.ideeNr + 1; href = 'Plan.dc.html'; chip = '→ Idee #' + st.ideeNr; text = 'Produktidee #' + st.ideeNr + ' gespeichert · ' + mo.projekt;
+      } else if (mo.art === 'termin') {
+        href = 'Kalender.dc.html'; chip = '→ Termin ' + mo.wann; text = 'Termin „' + kurzText(mo.titel, 50) + '“ am ' + mo.wann + ' für ' + mo.wer + ' eingetragen';
+      } else {
+        href = 'Social.dc.html'; chip = '→ Social-Idee'; text = 'Social-Post-Idee für ' + mo.wer + ' gespeichert · ' + mo.projekt;
+      }
+      neu.toast = { text, href, link: 'Öffnen' };
+      neu.nachrichten = { ...st.nachrichten, [mo.k]: st.nachrichten[mo.k].map((m) => (m.id === mo.id ? { ...m, links: [...m.links, { label: chip, href }] } : m)) };
+      this.setState(neu);
+    };
+    const kanalAnlegen = () => {
+      const name = this.state.neuName.trim().toLowerCase().replace(/^#/, '').replace(/\s+/g, '-');
+      if (!name) return;
+      if (this.state.kanaele.some((c) => c.name === name)) { toast('#' + name + ' gibt es schon.', 'Chat.dc.html', ''); return; }
+      const mid = this.state.mid + 1; const id = 'k-' + name;
+      this.setState({
+        kanalModal: false, neuName: '', mid, aktiv: id, thread: null, menue: null, kanalSuche: '', kanalSucheOffen: false, abo: [...this.state.abo, id], offen: { ...this.state.offen, kanaele: true },
+        kanaele: [...this.state.kanaele, { id, name, thema: this.state.neuPrivat ? 'Privater Kanal · nur Eingeladene' : 'Neuer Kanal', leute: ['ah'], privat: this.state.neuPrivat }],
+        nachrichten: { ...this.state.nachrichten, [id]: [{ id: 'm' + mid, wer: 'ah', tag: 'heute', zeit: jetzt(), text: 'Willkommen in #' + name + '! Hier geht es los.', pin: false, reaktionen: [], antworten: [], datei: null, links: [] }] },
+        toast: { text: (this.state.neuPrivat ? 'Privater ' : 'Öffentlicher ') + 'Kanal #' + name + ' angelegt.', href: 'Team.dc.html', link: 'Mitglieder einladen' },
+      });
+    };
+
+    const kanalTitel = kopfDm ? kopfDm.name : (kopfKanal ? (kopfKanal.privat ? '' : '#') + kopfKanal.name : '');
+    const benach = s.benach[s.aktiv] || 'Alle';
+    const pfeil = (an) => (an ? '▾' : '▸');
+    const panelDa = s.panel || !!th;
+    const infoAuf = (feld) => () => this.setState({ panel: true, thread: null, kopfMenue: false, offen: { ...this.state.offen, [feld]: true } });
+    return {
+      wurzel: s.dunkel ? 'hq dk' : 'hq',
+      dunkelText: s.dunkel ? 'Hell' : 'Dunkel', dunkelUm: () => this.setState({ dunkel: !s.dunkel }),
+      toastDa: !!s.toast, toastText: s.toast ? s.toast.text : '', toastHref: s.toast ? s.toast.href : '', toastLink: s.toast ? s.toast.link : '', toastHatLink: !!(s.toast && s.toast.link), toastZu: () => this.setState({ toast: null }),
+      suche: s.suche, sucheTippen: (e) => this.setState({ suche: e.target.value }), sucht: !!q, treffer, trefferZahl: treffer.length, keineTreffer: !!q && treffer.length === 0,
+      kanaeleListe, dmsListe, gespeichertListe, gespeichertZahl: gespeichertListe.length, keinGespeichert: gespeichertListe.length === 0,
+      kanaeleOffen: s.offen.kanaele, kanaelePfeil: pfeil(s.offen.kanaele), kanaeleUm: klapp('kanaele'),
+      dmsOffen: s.offen.dms, dmsPfeil: pfeil(s.offen.dms), dmsUm: klapp('dms'),
+      gespOffen: s.offen.gesp, gespPfeil: pfeil(s.offen.gesp), gespUm: klapp('gesp'),
+      browserAuf: () => this.setState({ browser: true, browserSuche: '' }), browserZu: () => this.setState({ browser: false }), browserDa: s.browser,
+      browserSuche: s.browserSuche, browserTippen: (e) => this.setState({ browserSuche: e.target.value }), browserListe, browserLeer: browserListe.length === 0, alleZahl: s.kanaele.length,
+      kanalNeuAuf: () => this.setState({ kanalModal: true, neuName: '', neuPrivat: false, browser: false }),
+      kopfTitel: kanalTitel, kopfExtern: !!(kopfDm && kopfDm.extern),
+      kopfThema: kopfDm ? (kopfDm.gruppe ? 'Gruppe mit Mia Berger und Sarah Wimmer (extern)' : ST[kopfDm.wer].text) : (kopfKanal ? (kopfKanal.privat ? 'Privat · ' : '') + kopfKanal.thema : ''),
+      kopfLeute: leuteK.slice(0, 3).map((w, i) => ({ ...avatar(w), ml: i ? '-6px' : '0' })),
+      kopfMenueOffen: s.kopfMenue, kopfMenueUm: () => this.setState({ kopfMenue: !s.kopfMenue, menue: null }),
+      mitgliederZahl: leuteK.length, mitgliederAuf: infoAuf('leute'), pinsAuf: infoAuf('pins'),
+      kanalSucheOffen: s.kanalSucheOffen, kanalSuche: s.kanalSuche, kanalSucheTippen: (e) => this.setState({ kanalSuche: e.target.value }),
+      kanalSucheUm: () => this.setState({ kanalSucheOffen: !s.kanalSucheOffen, kanalSuche: '' }), kanalSucheWeg: () => this.setState({ kanalSuche: '', kanalSucheOffen: false }),
+      kanalSucht: !!kq, kanalSucheText: liste.length + (liste.length === 1 ? ' Nachricht' : ' Nachrichten') + ' mit „' + s.kanalSuche.trim() + '“ in ' + kanalTitel,
+      benachOptionen: ['Alle', 'Nur Erwähnungen', 'Stumm'].map((v) => ({ name: v, an: v === benach ? 'true' : 'false', haken: v === benach ? '✓' : '', waehlen: () => this.setState({ kopfMenue: false, benach: { ...this.state.benach, [this.state.aktiv]: v }, toast: { text: 'Benachrichtigungen für ' + kanalTitel + ': ' + v, href: 'Chat.dc.html', link: '' } }) })),
+      kopfIstKanal: !!kopfKanal, aboText: kopfKanal && s.abo.includes(kopfKanal.id) ? 'Kanal nicht mehr abonnieren' : 'Kanal abonnieren',
+      aboUm: () => kopfKanal && aboUm(kopfKanal.id), nichtAbo: !!kopfKanal && !s.abo.includes(kopfKanal.id),
+      panelDa, panelUm: () => this.setState({ panel: !panelDa, thread: null }),
+      panelTitel: th ? 'Thread' : 'Im Kanal', panelOrt: th ? 'in ' + ortName(s.thread.k) : kanalTitel,
+      panelZu: () => (th ? this.setState({ thread: null }) : this.setState({ panel: false })), panelZuText: th ? 'Thread schließen' : 'Seitenleiste schließen',
+      infoDa: !th,
+      pinZahl: pins.length, pins, keinePins: pins.length === 0, pinsOffen: s.offen.pins, pinsPfeil: pfeil(s.offen.pins), pinsKlapp: klapp('pins'),
+      dateien, dateiZahl: dateien.length, keineDateien: dateien.length === 0, dateienOffen: s.offen.dateien, dateienPfeil: pfeil(s.offen.dateien), dateienKlapp: klapp('dateien'),
+      leuteListe, onlineText: leuteListe.length + ', ' + onlineZahl + ' online', leuteOffen: s.offen.leute, leutePfeil: pfeil(s.offen.leute), leuteKlapp: klapp('leute'),
+      nachrichten, leer: nachrichten.length === 0, leerText: kq ? 'Keine Nachricht mit „' + s.kanalSuche.trim() + '“ in ' + kanalTitel + '.' : 'Noch keine Nachrichten. Schreib die erste.',
+      entwurf: s.entwurf, tippen: (e) => this.setState({ entwurf: e.target.value }), enter: (e) => { if (e.key === 'Enter') senden(); }, senden,
+      platzhalter: 'Nachricht an ' + kanalTitel,
+      anhangDa: s.anhang, anhangName: 'screenshot-upload-fehler.png · 1,2 MB', anhangUm: () => this.setState({ anhang: true }), anhangWeg: () => this.setState({ anhang: false }),
+      mentionOffen: s.mention, mentionUm: () => this.setState({ mention: !s.mention }),
+      mentionListe: ['Mia', 'Jonas', 'Lena', 'Sarah'].map((n) => ({ name: n, einfuegen: () => this.setState({ entwurf: (this.state.entwurf ? this.state.entwurf.replace(/\s*$/, ' ') : '') + '@' + n + ' ', mention: false }) })),
+      threadDa: !!th, tu,
+      threadZahl: th ? (th.antworten.length === 1 ? '1 Antwort' : th.antworten.length + ' Antworten') : '',
+      threadAntworten: th ? th.antworten.map((r) => ({ name: P[r.wer].name, kurz: P[r.wer].kurz, bg: P[r.wer].bg, fg: P[r.wer].fg, zeit: r.zeit, teile: teile(r.text) })) : [],
+      threadEntwurf: s.threadEntwurf, threadTippen: (e) => this.setState({ threadEntwurf: e.target.value }), threadEnter: (e) => { if (e.key === 'Enter') threadSenden(); }, threadSenden,
+      modalDa: !!md, modalKopf: md ? ARTEN[md.art].kopf : '', modalKnopf: md ? ARTEN[md.art].knopf : '', modalQuelle: md ? md.quelle : '',
+      modalTitel: md ? md.titel : '', modalTitelTippen: setModal('titel'), modalProjekt: md ? md.projekt : '', modalProjektWahl: setModal('projekt'),
+      modalWer: md ? md.wer : '', modalWerWahl: setModal('wer'), istTermin: !!md && md.art === 'termin', modalWann: md ? md.wann : '', modalWannWahl: setModal('wann'),
+      projekte: ['Prepped HQ', 'Prepped Mobile Experience', 'Onboarding Redesign', 'Matura 2027', 'KI-Tutor verbessern', 'Neues Pricing', 'Marketing Launch Jänner', 'Schulkooperationen'].map((name) => ({ name })),
+      leute: ['Alex', 'Mia', 'Jonas', 'Lena', 'Sarah (extern)'].map((name) => ({ name })),
+      wannListe: ['Do 17.12. 10:00', 'Fr 18.12. 14:00', 'Mo 21.12. 09:30'].map((name) => ({ name })),
+      modalZu: () => this.setState({ modal: null }), modalOk, stopp: (e) => e.stopPropagation(),
+      kanalModal: s.kanalModal, kanalModalZu: () => this.setState({ kanalModal: false }),
+      neuName: s.neuName, neuNameTippen: (e) => this.setState({ neuName: e.target.value }),
+      oeffentlich: !s.neuPrivat, privat: s.neuPrivat, oeffentlichWahl: () => this.setState({ neuPrivat: false }), privatWahl: () => this.setState({ neuPrivat: true }),
+      kanalAnlegen,
+    };
+  }
+}
+</script>
+</body>
+</html>

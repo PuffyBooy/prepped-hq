@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Prepped HQ – Heute</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.hq{--bg:#f2f2ec;--fl:#ffffff;--tx:#111111;--mu:#5c5c55;--ln:#dcdcd3;--so:#e9e9e1}
+.hq.dk{--bg:#0d0d0c;--fl:#171716;--tx:#f2f2ec;--mu:#a3a399;--ln:#2c2c29;--so:#232321}
+.kn{height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--ln);background:var(--fl);color:var(--tx);font:500 13px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.kn:hover{border-color:var(--mu)}
+.kn.voll{background:#c6f432;border-color:#c6f432;color:#111}
+.zt{font:600 11px Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mu)}
+a{color:var(--tx)}a:hover{color:var(--mu)}
+.eing{height:34px;border:1px solid var(--ln);border-radius:6px;padding:0 10px;font:400 13px Inter,sans-serif;background:var(--fl);color:var(--tx);box-sizing:border-box;width:100%}
+</style>
+</helmet>
+<div class="{{wurzel}}" style="display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--bg); color: var(--tx); font-family: Inter, sans-serif; font-size: 13px">
+  <dc-import name="Nav" aktiv="heute" hint-size="232px,900px"></dc-import>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 24px; border-bottom: 1px solid var(--ln); background: var(--fl)">
+      <nav aria-label="Brotkrume" style="font-size: 13px; color: var(--mu)">HQ <span aria-hidden="true">/</span> <strong style="color: var(--tx); font-weight: 600">Heute</strong></nav>
+      <div style="flex: 1"></div>
+      <span style="color: var(--mu)">Mittwoch, 16. Dezember · KW 51</span>
+      <button class="kn" onClick="{{dunkelUm}}" aria-label="Hell oder dunkel">{{dunkelText}}</button>
+      <button class="kn voll" onClick="{{neuAuf}}">+ Neu</button>
+    </header>
+
+    <div style="padding: 20px 24px 8px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px">
+      <h1 style="margin: 0; font: 700 22px 'Inter Tight', sans-serif; letter-spacing: -0.01em">Guten Morgen, Alex.</h1>
+      <span style="color: var(--mu)">{{zusammenfassung}}</span>
+    </div>
+
+    <section aria-label="Kennzahlen" style="margin: 8px 24px 0; background: var(--fl); border: 1px solid var(--ln); border-radius: 8px">
+      <div style="display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--ln)">
+        <span class="zt" style="flex: 1">Prepped gerade</span>
+        <sc-for list="{{zeitraeume}}" as="z" hint-placeholder-count="3">
+          <button onClick="{{z.waehlen}}" style="height: 26px; padding: 0 10px; border-radius: 5px; border: 0; cursor: pointer; font: 600 12px Inter, sans-serif; background: {{z.bg}}; color: {{z.fg}}">{{z.name}}</button>
+        </sc-for>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr))">
+        <sc-for list="{{kennzahlen}}" as="k" hint-placeholder-count="6">
+          <a href="Zahlen.dc.html" style="display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-right: 1px solid var(--ln); text-decoration: none; color: var(--tx)">
+            <span style="color: var(--mu); font-size: 12px">{{k.name}}</span>
+            <span style="display: flex; align-items: baseline; gap: 8px"><strong style="font: 600 20px 'Inter Tight', sans-serif">{{k.wert}}</strong><span style="font: 500 11px 'JetBrains Mono', monospace; color: {{k.trendFarbe}}">{{k.trend}}</span></span>
+            <svg width="100%" height="26" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"><polyline points="{{k.punkte}}" fill="none" stroke="{{k.linie}}" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>
+          </a>
+        </sc-for>
+      </div>
+    </section>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 16px; padding: 16px 24px 32px; align-items: flex-start">
+      <div style="flex: 3 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+        <section style="background: var(--fl); border: 1px solid var(--ln); border-radius: 8px">
+          <div style="display: flex; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--ln)"><h2 style="margin: 0; flex: 1; font: 700 14px 'Inter Tight', sans-serif">Braucht dich ({{brauchtZahl}})</h2><span style="color: var(--mu); font-size: 12px">Freigaben, Erwähnungen, Alarme</span></div>
+          <sc-for list="{{braucht}}" as="b" hint-placeholder-count="4">
+            <div style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--ln)">
+              <span style="font: 600 10px Inter, sans-serif; padding: 3px 7px; border-radius: 4px; background: {{b.tagBg}}; color: {{b.tagFg}}; flex: 0 0 auto; min-width: 64px; text-align: center">{{b.tag}}</span>
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 500">{{b.titel}}</span><span style="color: var(--mu); font-size: 12px">{{b.info}}</span></span>
+              <a class="kn" href="{{b.href}}" style="text-decoration: none">Öffnen</a>
+              <button class="kn voll" onClick="{{b.erledigen}}">{{b.aktion}}</button>
+            </div>
+          </sc-for>
+          <sc-if value="{{nichtsOffen}}" hint-placeholder-val="{{ false }}"><div style="padding: 24px 14px; color: var(--mu)">Alles erledigt. Nichts wartet auf dich.</div></sc-if>
+        </section>
+
+        <section style="background: var(--fl); border: 1px solid var(--ln); border-radius: 8px">
+          <div style="display: flex; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--ln)"><h2 style="margin: 0; flex: 1; font: 700 14px 'Inter Tight', sans-serif">Meine Aufgaben heute</h2><span style="color: var(--mu); font-size: 12px">{{aufgabenStand}}</span><a href="Aufgaben.dc.html" style="margin-left: 12px; font-size: 12px">Alle Aufgaben</a></div>
+          <sc-for list="{{aufgaben}}" as="a" hint-placeholder-count="5">
+            <label style="display: flex; align-items: center; gap: 12px; padding: 9px 14px; border-bottom: 1px solid var(--ln); cursor: pointer">
+              <input type="checkbox" checked="{{a.fertig}}" onChange="{{a.umschalten}}" style="width: 16px; height: 16px; accent-color: #111">
+              <span style="font: 500 11px 'JetBrains Mono', monospace; color: var(--mu); width: 64px">{{a.id}}</span>
+              <span style="flex: 1; min-width: 0; text-decoration: {{a.strich}}; color: {{a.farbe}}">{{a.titel}}</span>
+              <span style="font-size: 12px; color: var(--mu)">{{a.projekt}}</span>
+              <span style="font: 600 11px Inter, sans-serif; color: {{a.prioFarbe}}; width: 52px; text-align: right">{{a.prio}}</span>
+            </label>
+          </sc-for>
+        </section>
+      </div>
+
+      <div style="flex: 2 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+        <section style="background: var(--fl); border: 1px solid var(--ln); border-radius: 8px">
+          <div style="display: flex; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--ln)"><h2 style="margin: 0; flex: 1; font: 700 14px 'Inter Tight', sans-serif">Heute</h2><a href="Kalender.dc.html" style="font-size: 12px">Kalender</a></div>
+          <sc-for list="{{termine}}" as="t" hint-placeholder-count="4">
+            <div style="display: flex; gap: 12px; padding: 9px 14px; border-bottom: 1px solid var(--ln)">
+              <span style="font: 500 12px 'JetBrains Mono', monospace; width: 44px; color: var(--mu)">{{t.zeit}}</span>
+              <span style="width: 3px; border-radius: 2px; background: {{t.farbe}}"></span>
+              <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 500">{{t.titel}}</span><span style="font-size: 12px; color: var(--mu)">{{t.info}}</span></span>
+            </div>
+          </sc-for>
+        </section>
+
+        <section style="background: var(--fl); border: 1px solid var(--ln); border-radius: 8px">
+          <div style="display: flex; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--ln)"><h2 style="margin: 0; flex: 1; font: 700 14px 'Inter Tight', sans-serif">Team</h2><span style="font-size: 12px; color: var(--mu)">3 von 4 online</span></div>
+          <div style="display: flex; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--ln); flex-wrap: wrap">
+            <sc-for list="{{leute}}" as="l" hint-placeholder-count="4">
+              <span style="display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 4px; border-radius: 999px; background: var(--so); font-size: 12px"><span style="position: relative; width: 22px; height: 22px; border-radius: 50%; background: {{l.bg}}; color: #111; font: 700 10px Inter, sans-serif; display: flex; align-items: center; justify-content: center">{{l.kurz}}<span style="position: absolute; right: -1px; bottom: -1px; width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--so); background: {{l.status}}"></span></span>{{l.name}}</span>
+            </sc-for>
+          </div>
+          <sc-for list="{{feed}}" as="f" hint-placeholder-count="5">
+            <div style="display: flex; gap: 10px; padding: 9px 14px; border-bottom: 1px solid var(--ln); font-size: 12px; line-height: 1.45">
+              <strong style="font-weight: 600; flex: 0 0 auto">{{f.wer}}</strong><span style="flex: 1; color: var(--tx)">{{f.was}}</span><span style="color: var(--mu); flex: 0 0 auto">{{f.wann}}</span>
+            </div>
+          </sc-for>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <sc-if value="{{neu}}" hint-placeholder-val="{{ false }}">
+    <div style="position: fixed; inset: 0; background: rgba(17,17,17,.35); z-index: 40; display: flex; align-items: flex-start; justify-content: center; padding-top: 14vh">
+      <div role="dialog" aria-label="Neu anlegen" style="width: 460px; max-width: 92vw; background: var(--fl); color: var(--tx); border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.25); padding: 18px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; align-items: center"><strong style="flex: 1; font: 700 15px 'Inter Tight', sans-serif">Neu anlegen</strong><button class="kn" onClick="{{neuZu}}">Abbrechen</button></div>
+        <div style="display: flex; gap: 6px">
+          <sc-for list="{{arten}}" as="r" hint-placeholder-count="3"><button onClick="{{r.waehlen}}" style="flex: 1; height: 32px; border-radius: 6px; border: 1px solid var(--ln); cursor: pointer; font: 600 12px Inter, sans-serif; background: {{r.bg}}; color: {{r.fg}}">{{r.name}}</button></sc-for>
+        </div>
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--mu)">Titel<input class="eing" value="{{entwurf}}" onChange="{{entwurfTippen}}" placeholder="z. B. Instagram-Story zur Matura-Woche"></label>
+        <button class="kn voll" onClick="{{anlegen}}" style="justify-content: center; height: 36px">{{anlegenText}}</button>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = {
+      dunkel: false, zeitraum: '7 Tage', neu: false, art: 'Aufgabe', entwurf: '',
+      erledigt: {},
+      braucht: [
+        { id: 1, tag: 'Freigabe', titel: 'Reel „Vergessenskurve“ für Instagram + TikTok', info: 'Mia · geplant Do 18:00 · wartet seit 12 Min', href: 'Social.dc.html', aktion: 'Freigeben' },
+        { id: 2, tag: 'Alarm', titel: 'Upload bricht bei großen PDFs ab (14× in 1 Std)', info: 'Sentry · prepped.at · PRE-138 ist Jonas zugewiesen', href: 'Aufgaben.dc.html', aktion: 'Gesehen' },
+        { id: 3, tag: 'Erwähnung', titel: '@Alex sollen wir den Fix heute noch einspielen?', info: 'Jonas in #bugs · vor 1 Std', href: 'Chat.dc.html', aktion: 'Erledigt' },
+        { id: 4, tag: 'Postfach', titel: 'BRG Wien 19 fragt nach Schul-Zugang für 3 Klassen', info: 'schulen@prepped.at · heute 08:14 · noch niemand zuständig', href: 'Postfach.dc.html', aktion: 'Ich übernehme' },
+      ],
+      aufgaben: [
+        { id: 'PRE-129', titel: 'Datenschutz-Text für Bezahlen fertig machen', projekt: 'Neues Pricing', prio: 'Hoch' },
+        { id: 'PRE-141', titel: 'Wochenplan Social mit Mia durchgehen', projekt: 'Marketing', prio: 'Mittel' },
+        { id: 'PRE-142', titel: 'Onboarding-Mail Schritt 2 freigeben', projekt: 'Onboarding', prio: 'Mittel' },
+        { id: 'PRE-117', titel: 'Antwort an Förderstelle aws (Frist 18.12.)', projekt: 'Finanzierung', prio: 'Hoch' },
+        { id: 'PRE-150', titel: 'HQ-Entwurf durchklicken und Feedback geben', projekt: 'Prepped HQ', prio: 'Niedrig' },
+      ],
+      feed: [
+        { wer: 'Mia', was: 'hat 3 Posts für nächste Woche eingeplant', wann: '09:41' },
+        { wer: 'Jonas', was: 'hat PRE-138 auf „In Arbeit“ gesetzt', wann: '09:20' },
+        { wer: 'Lena', was: 'hat 4 Mails in support@ beantwortet', wann: '08:55' },
+        { wer: 'System', was: 'Update v2026.12.16 auf prepped.at eingespielt', wann: '07:02' },
+        { wer: 'Mia', was: 'hat „Hashtag-Regeln“ in Wissen bearbeitet', wann: 'gestern' },
+      ],
+    };
+  }
+  renderVals() {
+    const s = this.state;
+    const reihen = {
+      '7 Tage': [[12, 18, 15, 22, 30, 27, 41], [210, 230, 220, 260, 300, 280, 340], [40, 52, 48, 61, 70, 66, 83], [3.1, 4.2, 5.8, 4.9, 6.4, 5.1, 8.7], [2, 4, 3, 6, 5, 4, 5], [1, 0, 2, 1, 0, 3, 14]],
+      '30 Tage': [[8, 9, 12, 10, 14, 13, 15, 18, 17, 20, 22, 21, 26, 24, 27, 29, 31, 30, 33, 35, 32, 36, 38, 37, 39, 40, 38, 42, 41, 41], [150, 160, 170, 165, 180, 190, 200, 195, 210, 220, 215, 230, 240, 235, 250, 260, 255, 270, 280, 275, 290, 300, 295, 310, 320, 315, 330, 335, 340, 340], [30, 32, 35, 33, 38, 40, 42, 41, 45, 47, 46, 50, 52, 51, 55, 57, 56, 60, 62, 61, 65, 67, 66, 70, 72, 71, 75, 78, 80, 83], [3, 3.2, 3.1, 3.5, 3.8, 3.6, 4, 4.2, 4.1, 4.5, 4.4, 4.8, 5, 4.9, 5.2, 5.5, 5.3, 5.8, 6, 5.9, 6.2, 6.5, 6.3, 6.8, 7, 6.9, 7.2, 7.8, 8.1, 8.7], [1, 2, 3, 2, 4, 3, 5, 4, 3, 5, 4, 6, 5, 4, 6, 5, 4, 6, 5, 7, 6, 5, 4, 6, 5, 4, 6, 5, 4, 5], [0, 1, 0, 2, 1, 0, 1, 3, 0, 1, 2, 0, 1, 0, 2, 1, 0, 1, 3, 1, 0, 2, 1, 0, 1, 2, 1, 0, 3, 14]],
+      '90 Tage': [[2, 3, 3, 4, 5, 6, 8, 9, 11, 13, 16, 20, 26, 33, 41], [40, 50, 60, 70, 85, 100, 120, 140, 160, 185, 210, 240, 270, 310, 340], [5, 7, 9, 12, 15, 18, 22, 27, 32, 38, 45, 53, 62, 72, 83], [0.8, 1, 1.3, 1.6, 2, 2.4, 2.9, 3.4, 4, 4.7, 5.4, 6.1, 6.9, 7.8, 8.7], [0, 1, 1, 2, 2, 3, 2, 3, 4, 3, 4, 5, 4, 5, 5], [0, 0, 1, 0, 2, 1, 0, 1, 2, 1, 0, 3, 1, 2, 14]],
+    };
+    const r = reihen[s.zeitraum];
+    const linie = (werte) => { const mx = Math.max(...werte), mn = Math.min(...werte); return werte.map((w, i) => `${(i / (werte.length - 1) * 100).toFixed(1)},${(23 - (w - mn) / ((mx - mn) || 1) * 20).toFixed(1)}`).join(' '); };
+    const basis = [
+      { name: 'Neue Registrierungen', wert: { '7 Tage': '165', '30 Tage': '742', '90 Tage': '1.890' }, trend: '+12 %', gut: true },
+      { name: 'Aktiv heute', wert: { '7 Tage': '340', '30 Tage': '340', '90 Tage': '340' }, trend: '+8 %', gut: true },
+      { name: 'Lernseiten gebaut', wert: { '7 Tage': '420', '30 Tage': '1.610', '90 Tage': '3.980' }, trend: '+19 %', gut: true },
+      { name: 'KI-Kosten', wert: { '7 Tage': '38,20 €', '30 Tage': '151 €', '90 Tage': '312 €' }, trend: '+31 %', gut: false },
+      { name: 'Offene Mails', wert: { '7 Tage': '5', '30 Tage': '5', '90 Tage': '5' }, trend: '±0', gut: true },
+      { name: 'Fehler (Sentry)', wert: { '7 Tage': '21', '30 Tage': '38', '90 Tage': '61' }, trend: 'Spitze', gut: false },
+    ];
+    const kennzahlen = basis.map((k, i) => ({ name: k.name, wert: k.wert[s.zeitraum], trend: k.trend, trendFarbe: k.gut ? (s.dunkel ? '#c6f432' : '#3f6212') : '#b91c1c', punkte: linie(r[i]), linie: k.gut ? (s.dunkel ? '#c6f432' : '#111111') : '#b91c1c' }));
+    const tagStil = { Freigabe: ['#c6f432', '#111'], Alarm: ['#b91c1c', '#fff'], 'Erwähnung': ['#111111', '#f2f2ec'], Postfach: ['#e7e5e4', '#111'] };
+    const braucht = s.braucht.map((b) => ({ ...b, tagBg: tagStil[b.tag][0], tagFg: tagStil[b.tag][1], erledigen: () => this.setState({ braucht: this.state.braucht.filter((x) => x.id !== b.id), feed: [{ wer: 'Alex', was: b.aktion + ': ' + b.titel, wann: 'jetzt' }, ...this.state.feed] }) }));
+    const prioF = { Hoch: '#b91c1c', Mittel: '#b45309', Niedrig: 'var(--mu)' };
+    const aufgaben = s.aufgaben.map((a) => { const f = !!s.erledigt[a.id]; return { ...a, fertig: f, strich: f ? 'line-through' : 'none', farbe: f ? 'var(--mu)' : 'var(--tx)', prioFarbe: prioF[a.prio], umschalten: () => this.setState({ erledigt: { ...this.state.erledigt, [a.id]: !f } }) }; });
+    const fertigZahl = aufgaben.filter((a) => a.fertig).length;
+    const arten = ['Aufgabe', 'Post', 'Termin'].map((n) => ({ name: n, bg: s.art === n ? '#111' : 'var(--fl)', fg: s.art === n ? '#f2f2ec' : 'var(--tx)', waehlen: () => this.setState({ art: n }) }));
+    const anlegen = () => {
+      const t = this.state.entwurf.trim(); if (!t) return;
+      const neu = { neu: false, entwurf: '', feed: [{ wer: 'Alex', was: `hat ${this.state.art === 'Post' ? 'einen Post' : this.state.art === 'Termin' ? 'einen Termin' : 'eine Aufgabe'} angelegt: ${t}`, wann: 'jetzt' }, ...this.state.feed] };
+      if (this.state.art === 'Aufgabe') neu.aufgaben = [...this.state.aufgaben, { id: 'PRE-' + (151 + this.state.aufgaben.length), titel: t, projekt: 'Eingang', prio: 'Mittel' }];
+      this.setState(neu);
+    };
+    return {
+      wurzel: s.dunkel ? 'hq dk' : 'hq',
+      dunkelText: s.dunkel ? 'Hell' : 'Dunkel', dunkelUm: () => this.setState({ dunkel: !s.dunkel }),
+      zusammenfassung: `${s.braucht.length} Dinge warten auf dich, ${aufgaben.length - fertigZahl} Aufgaben für heute, 2 Termine.`,
+      zeitraeume: Object.keys(reihen).map((n) => ({ name: n, bg: s.zeitraum === n ? '#111' : 'transparent', fg: s.zeitraum === n ? '#f2f2ec' : 'var(--mu)', waehlen: () => this.setState({ zeitraum: n }) })),
+      kennzahlen, braucht, brauchtZahl: s.braucht.length, nichtsOffen: s.braucht.length === 0,
+      aufgaben, aufgabenStand: `${fertigZahl} von ${aufgaben.length} erledigt`,
+      termine: [
+        { zeit: '15:30', titel: 'Social-Wochenplanung', info: 'Mia, Alex · Videocall', farbe: '#c6f432' },
+        { zeit: '17:00', titel: 'Call mit BRG Wien 19 (Schulzugang)', info: 'Alex · Telefon', farbe: '#111111' },
+        { zeit: '18:00', titel: 'Post: Story „Matura-Countdown“', info: 'Instagram · geplant', farbe: '#a3a399' },
+        { zeit: 'Fr', titel: 'Frist: aws Preseed-Antwort', info: 'Finanzierung', farbe: '#b91c1c' },
+      ],
+      leute: [
+        { name: 'Alex', kurz: 'AH', bg: '#c6f432', status: '#3f9d3f' },
+        { name: 'Mia', kurz: 'MB', bg: '#fde68a', status: '#3f9d3f' },
+        { name: 'Jonas', kurz: 'JL', bg: '#bfdbfe', status: '#3f9d3f' },
+        { name: 'Lena', kurz: 'LK', bg: '#fecaca', status: '#a3a399' },
+      ],
+      feed: s.feed.slice(0, 7),
+      neu: s.neu, neuAuf: () => this.setState({ neu: true }), neuZu: () => this.setState({ neu: false }),
+      arten, entwurf: s.entwurf, entwurfTippen: (e) => this.setState({ entwurf: e.target.value }), anlegen, anlegenText: s.art + ' anlegen',
+    };
+  }
+}
+</script>
+</body>
+</html>

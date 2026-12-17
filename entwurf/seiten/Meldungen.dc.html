@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Prepped HQ – Meldungen &amp; Moderation</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.hq{--bg:#f2f2ec;--fl:#ffffff;--tx:#111111;--mu:#5c5c55;--ln:#dcdcd3;--so:#e9e9e1}
+.hq.dk{--bg:#0d0d0c;--fl:#171716;--tx:#f2f2ec;--mu:#a3a399;--ln:#2c2c29;--so:#232321}
+.kn{height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--ln);background:var(--fl);color:var(--tx);font:500 13px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.kn:hover{border-color:var(--mu)}
+.kn:disabled{opacity:.5;cursor:not-allowed}
+.kn.voll{background:#c6f432;border-color:#c6f432;color:#111}
+.zt{font:600 11px Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mu)}
+a{color:var(--tx)}a:hover{color:var(--mu)}
+.eing{height:34px;border:1px solid var(--ln);border-radius:6px;padding:0 10px;font:400 13px Inter,sans-serif;background:var(--fl);color:var(--tx);box-sizing:border-box;width:100%}
+.ta{border:1px solid var(--ln);border-radius:6px;padding:8px 10px;font:400 13px/1.5 Inter,sans-serif;background:var(--fl);color:var(--tx);box-sizing:border-box;width:100%;resize:vertical}
+.qu{font-size:12px;color:var(--mu)}
+.td{padding:0 10px;height:40px;border-bottom:1px solid var(--ln);text-align:left;vertical-align:middle}
+.ov{position:fixed;inset:0;background:rgba(17,17,17,.35);z-index:40;display:flex;justify-content:flex-end}
+</style>
+</helmet>
+<div class="{{wurzel}}" style="display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--bg); color: var(--tx); font-family: Inter, sans-serif; font-size: 13px">
+  <dc-import name="Nav" aktiv="meldungen" hint-size="232px,900px"></dc-import>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 24px; border-bottom: 1px solid var(--ln); background: var(--fl)">
+      <nav aria-label="Brotkrume" style="font-size: 13px; color: var(--mu)">HQ <span aria-hidden="true">/</span> <strong style="color: var(--tx); font-weight: 600">Meldungen</strong></nav>
+      <div style="flex: 1"></div>
+      <button class="kn" onClick="{{dunkelUm}}" aria-label="Hell oder dunkel">{{dunkelText}}</button>
+      <button class="kn voll" onClick="{{naechste}}">Nächste Meldung übernehmen</button>
+    </header>
+
+    <div style="padding: 20px 24px 0; display: flex; flex-direction: column; gap: 4px">
+      <h1 style="margin: 0; font: 700 22px 'Inter Tight', sans-serif; letter-spacing: -0.01em">Meldungen &amp; Moderation</h1>
+      <span>{{zusammenfassung}}</span>
+    </div>
+
+    <section aria-label="Status" style="margin: 16px 24px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); background: var(--fl); border: 1px solid var(--ln); border-radius: 8px">
+      <sc-for list="{{kennzahlen}}" as="k" hint-placeholder-count="5">
+        <div style="display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-right: 1px solid var(--ln)">
+          <span class="qu">{{k.name}}</span>
+          <strong style="font: 700 20px 'Inter Tight', sans-serif; color: {{k.farbe}}">{{k.wert}}</strong>
+          <span class="qu">{{k.info}}</span>
+        </div>
+      </sc-for>
+    </section>
+
+    <div role="tablist" aria-label="Ansicht" style="display: flex; flex-wrap: wrap; gap: 4px; margin: 16px 24px 0; border-bottom: 1px solid var(--ln)">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+        <button role="tab" aria-selected="{{t.an}}" onClick="{{t.waehlen}}" style="height: 36px; padding: 0 12px; border: 0; border-bottom: 2px solid {{t.strich}}; background: transparent; color: {{t.fg}}; font: 600 13px Inter, sans-serif; cursor: pointer">{{t.name}}</button>
+      </sc-for>
+    </div>
+
+    <sc-if value="{{istListe}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 24px 0; align-items: center">
+        <label for="suche" style="position: absolute; left: -9999px">Meldungen durchsuchen</label>
+        <input id="suche" class="eing" style="flex: 1 1 240px; max-width: 360px" placeholder="Suchen: Grund, Schule, Nummer" value="{{suche}}" onChange="{{sucheTippen}}">
+        <button class="kn" onClick="{{filterUm}}" aria-expanded="{{filterOffen}}">{{filterText}}</button>
+        <div style="flex: 1"></div>
+        <span class="qu">{{trefferText}}</span>
+      </div>
+      <sc-if value="{{filterOffen}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-wrap: wrap; gap: 12px; padding: 10px 24px 0; align-items: flex-end">
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--mu); width: 190px">Art
+            <select class="eing" value="{{fArt}}" onChange="{{fArtWaehlen}}">
+              <option value="alle">Alle Arten</option>
+              <option value="Lernseite">Lernseite</option>
+              <option value="Upload">Upload</option>
+              <option value="Kommentar">Kommentar</option>
+              <option value="Name">Name</option>
+              <option value="Tutor-Antwort">Tutor-Antwort</option>
+            </select>
+          </label>
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--mu); width: 190px">Zuständig
+            <select class="eing" value="{{fZust}}" onChange="{{fZustWaehlen}}">
+              <option value="alle">Alle</option>
+              <option value="LK">Lena Kraus</option>
+              <option value="AH">Alex Hoebe</option>
+              <option value="-">Niemand</option>
+            </select>
+          </label>
+          <label style="display: flex; align-items: center; gap: 8px; height: 34px; cursor: pointer"><input type="checkbox" checked="{{fAuto}}" onChange="{{fAutoUm}}" style="width: 16px; height: 16px; accent-color: #111">Nur von Vorprüfung gesperrt</label>
+          <button class="kn" onClick="{{filterLeeren}}">Filter zurücksetzen</button>
+        </div>
+      </sc-if>
+
+      <section style="margin: 14px 24px 0; background: var(--fl); border: 1px solid var(--ln); border-radius: 8px; overflow-x: auto">
+        <table style="width: 100%; min-width: 860px; border-collapse: separate; border-spacing: 0; font-size: 13px">
+          <thead>
+            <tr>
+              <th scope="col" class="td zt" style="width: 13%">Art</th>
+              <th scope="col" class="td zt" style="width: 29%">Grund</th>
+              <th scope="col" class="td zt" style="width: 13%">Gemeldet von</th>
+              <th scope="col" class="td zt" style="width: 14%">Schule</th>
+              <th scope="col" class="td zt" style="width: 8%">Seit</th>
+              <th scope="col" class="td zt" style="width: 11%">Zuständig</th>
+              <th scope="col" class="td zt" style="width: 12%">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <sc-for list="{{zeilen}}" as="z" hint-placeholder-count="8">
+              <tr style="background: {{z.bg}}">
+                <td class="td"><div style="display: flex; flex-direction: column"><span style="font-weight: 600">{{z.art}}</span><span class="qu">{{z.id}}</span></div></td>
+                <td class="td"><div style="display: flex; flex-direction: column; gap: 1px"><button onClick="{{z.oeffnen}}" style="border: 0; padding: 0; background: transparent; color: var(--tx); font: 500 13px Inter, sans-serif; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--ln); text-underline-offset: 3px">{{z.grund}}</button><span class="qu">{{z.neben}}</span></div></td>
+                <td class="td"><span>{{z.von}}</span></td>
+                <td class="td"><span style="color: {{z.schuleFarbe}}">{{z.schule}}</span></td>
+                <td class="td"><span style="font: 500 12px 'JetBrains Mono', monospace; color: {{z.seitFarbe}}">{{z.seit}}</span></td>
+                <td class="td"><span style="display: inline-flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 20px; height: 20px; border-radius: 50%; background: {{z.zFarbe}}; color: #111; font: 700 9px Inter, sans-serif; display: inline-flex; align-items: center; justify-content: center">{{z.zKurz}}</span>{{z.zName}}</span></td>
+                <td class="td"><span style="display: inline-flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: {{z.punkt}}; border: 1px solid var(--mu)"></span>{{z.statusText}}</span></td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+        <sc-if value="{{leer}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px"><span style="flex: 1; color: var(--mu)">{{leerText}}</span><button class="kn" onClick="{{filterLeeren}}">Suche und Filter leeren</button></div>
+        </sc-if>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{istRegeln}}" hint-placeholder-val="{{ false }}">
+      <section style="margin: 14px 24px 0; background: var(--fl); border: 1px solid var(--ln); border-radius: 8px; max-width: 860px">
+        <div style="padding: 12px 14px; border-bottom: 1px solid var(--ln); display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline"><strong style="flex: 1; font: 700 15px 'Inter Tight', sans-serif">Moderationsregeln</strong><span class="qu">Stand 1.12.2026 · freigegeben von Alex</span></div>
+        <sc-for list="{{regeln}}" as="r" hint-placeholder-count="6">
+          <div style="display: flex; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--ln); line-height: 1.5"><span style="font: 500 12px 'JetBrains Mono', monospace; color: var(--mu); width: 18px">{{r.nr}}</span><span style="flex: 1"><strong style="font-weight: 600">{{r.titel}}</strong> {{r.text}}</span></div>
+        </sc-for>
+        <div style="display: flex; flex-wrap: wrap; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--ln); align-items: baseline"><span class="zt" style="width: 110px">Frist (SLA)</span><span style="flex: 1 1 300px">Jede Meldung innerhalb von <strong>24 Stunden</strong> bearbeiten. Von der Vorprüfung gesperrte Uploads zuerst. Wochenende und 24.–26.12.: Notdienst Lena, Vertretung Alex.</span></div>
+        <div style="display: flex; flex-wrap: wrap; gap: 12px; padding: 12px 14px; border-left: 3px solid #b91c1c; border-radius: 0 0 0 8px; align-items: center">
+          <span class="zt" style="width: 110px; color: #b91c1c">Notfall</span>
+          <span style="flex: 1 1 300px"><strong>Strafbare Inhalte</strong> (z. B. Gewaltandrohung, Darstellungen von Minderjährigen, Erpressung): sofort sperren, nichts weiterleiten oder herunterladen, Alex informieren. Alex entscheidet über Anzeige und Meldung an Behörden.</span>
+          <a href="Chat.dc.html" class="kn" style="text-decoration: none">Alex im Chat informieren</a>
+        </div>
+      </section>
+    </sc-if>
+
+    <div style="margin: 14px 24px 40px; display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; font-size: 12px; color: var(--mu)">
+      <span class="zt">Protokoll</span>
+      <span style="flex: 1 1 400px">{{protokollZeile}}</span>
+      <span>{{protokollAnzahl}}</span>
+    </div>
+  </main>
+
+  <sc-if value="{{detailOffen}}" hint-placeholder-val="{{ false }}">
+    <div class="ov" onClick="{{detailZu}}">
+      <aside role="dialog" aria-label="{{d.dialogName}}" onClick="{{stopp}}" style="width: 480px; max-width: 100vw; height: 100vh; overflow-y: auto; background: var(--fl); color: var(--tx); box-shadow: -12px 0 40px rgba(0,0,0,.18); display: flex; flex-direction: column">
+        <div style="display: flex; align-items: flex-start; gap: 10px; padding: 14px; border-bottom: 1px solid var(--ln)">
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 3px">
+            <span class="qu">{{d.id}} · {{d.art}} · {{d.statusText}}</span>
+            <strong style="font: 700 16px 'Inter Tight', sans-serif">{{d.grund}}</strong>
+            <span class="qu">Gemeldet von {{d.von}} · {{d.schule}} · vor {{d.seit}}</span>
+          </div>
+          <button class="kn" onClick="{{detailZu}}" aria-label="Detail schließen">Schließen</button>
+        </div>
+
+        <div style="padding: 12px 14px; border-bottom: 1px solid var(--ln); display: flex; flex-direction: column; gap: 4px; line-height: 1.5">
+          <span class="zt">Meldung</span>
+          <span>{{d.meldung}}</span>
+          <sc-if value="{{d.auto}}" hint-placeholder-val="{{ false }}"><span style="color: #b45309">Von der Vorprüfung automatisch gesperrt: {{d.autoGrund}}</span></sc-if>
+        </div>
+
+        <div style="padding: 12px 14px; border-bottom: 1px solid var(--ln); display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; align-items: center"><span class="zt" style="flex: 1">Inhalt</span><span class="qu">{{d.sichtText}}</span></div>
+          <div aria-hidden="{{d.verborgen}}" style="padding: 10px 12px; background: var(--so); border-radius: 6px; line-height: 1.5; filter: blur({{d.blur}}); user-select: {{d.auswahl}}">{{d.inhalt}}</div>
+          <sc-if value="{{d.verborgen}}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end">
+              <label style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--mu)">Grund der Einsicht
+                <select class="eing" value="{{einsichtGrund}}" onChange="{{einsichtWaehlen}}">
+                  <option value="Meldung prüfen">Meldung prüfen</option>
+                  <option value="Vorprüfung kontrollieren">Vorprüfung kontrollieren</option>
+                  <option value="Rückfrage Lehrkraft">Rückfrage Lehrkraft</option>
+                </select>
+              </label>
+              <button class="kn" onClick="{{d.ansehen}}">Inhalt ansehen (wird protokolliert)</button>
+            </div>
+            <span class="qu">Private Lerninhalte sieht das Team nur mit Grund. Jede Einsicht steht mit Name, Zeit und Grund im Protokoll.</span>
+          </sc-if>
+          <sc-if value="{{d.sichtbar}}" hint-placeholder-val="{{ false }}">
+            <button class="kn" onClick="{{d.verbergen}}" style="align-self: flex-start">Wieder verbergen</button>
+          </sc-if>
+        </div>
+
+        <sc-if value="{{d.offen}}" hint-placeholder-val="{{ true }}">
+          <div style="padding: 12px 14px; border-bottom: 1px solid var(--ln); display: flex; flex-direction: column; gap: 8px">
+            <span class="zt">Entscheidung</span>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px">
+              <sc-if value="{{d.uebernehmbar}}" hint-placeholder-val="{{ false }}"><button class="kn" onClick="{{d.uebernehmen}}">Übernehmen</button></sc-if>
+              <button class="kn" onClick="{{d.freigeben}}">Freigeben</button>
+              <button class="kn" onClick="{{d.ausblenden}}">Ausblenden</button>
+              <button class="kn" onClick="{{d.loeschenUm}}" style="color: #b91c1c">Löschen …</button>
+              <button class="kn" onClick="{{d.verwarnen}}">Konto verwarnen</button>
+              <button class="kn" onClick="{{d.uebergeben}}">An Prepped-Admin übergeben</button>
+            </div>
+            <sc-if value="{{loeschenOffen}}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; flex-direction: column; gap: 6px; padding-top: 4px">
+                <label for="lgrund" style="font-size: 12px; color: var(--mu)">Grund für das Löschen (Pflicht, steht im Protokoll)</label>
+                <textarea id="lgrund" class="ta" rows="2" value="{{loeschGrund}}" onChange="{{loeschTippen}}" placeholder="z. B. ganzes Schulbuch als PDF, Urheberrecht des Verlags"></textarea>
+                <div style="display: flex; gap: 8px; justify-content: flex-end"><button class="kn" onClick="{{loeschenAbbrechen}}">Abbrechen</button><button class="kn" onClick="{{d.loeschen}}" disabled="{{loeschenGesperrt}}" style="background: #b91c1c; border-color: #b91c1c; color: #fff">Endgültig löschen</button></div>
+              </div>
+            </sc-if>
+          </div>
+        </sc-if>
+        <sc-if value="{{d.fertig}}" hint-placeholder-val="{{ false }}">
+          <div style="padding: 12px 14px; border-bottom: 1px solid var(--ln); display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><span style="flex: 1">Ergebnis: <strong>{{d.ergebnis}}</strong></span><button class="kn" onClick="{{d.wiederOeffnen}}">Wieder öffnen</button></div>
+        </sc-if>
+
+        <div style="padding: 12px 14px; border-bottom: 1px solid var(--ln); display: flex; flex-direction: column; gap: 8px">
+          <span class="zt">Antwort an Meldende:n ({{d.von}})</span>
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--mu)">Vorlage
+            <select class="eing" value="{{vorlage}}" onChange="{{vorlageWaehlen}}">
+              <option value="entfernt">Danke, Inhalt entfernt</option>
+              <option value="ok">Danke, kein Regelverstoß</option>
+              <option value="pruefung">Danke, wir prüfen noch</option>
+              <option value="tutor">Danke, Tutor-Antwort wird korrigiert</option>
+            </select>
+          </label>
+          <label for="antwort" style="position: absolute; left: -9999px">Antworttext</label>
+          <textarea id="antwort" class="ta" rows="4" value="{{antwort}}" onChange="{{antwortTippen}}"></textarea>
+          <div style="display: flex; align-items: center; gap: 8px"><span class="qu" style="flex: 1">Geht als Mitteilung in der App, ohne Angaben zum gemeldeten Konto.</span><button class="kn" onClick="{{d.antworten}}">Antwort senden</button></div>
+        </div>
+
+        <div style="padding: 12px 14px; display: flex; flex-direction: column">
+          <span class="zt" style="padding-bottom: 4px">Verlauf dieser Meldung</span>
+          <sc-for list="{{d.verlauf}}" as="v" hint-placeholder-count="3">
+            <div style="display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--ln); font-size: 12px"><span style="font-family: 'JetBrains Mono', monospace; color: var(--mu); width: 44px">{{v.zeit}}</span><span style="flex: 1">{{v.text}}</span></div>
+          </sc-for>
+        </div>
+      </aside>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{toastDa}}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position: fixed; right: 24px; bottom: 24px; z-index: 50; display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 14px; background: #111111; color: #f2f2ec; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.2); max-width: 90vw">
+      <span>{{toastText}}</span>
+      <sc-if value="{{toastRueck}}" hint-placeholder-val="{{ false }}"><button onClick="{{rueckgaengig}}" style="border: 0; background: transparent; color: #c6f432; cursor: pointer; font: 600 13px Inter, sans-serif">Rückgängig</button></sc-if>
+      <button onClick="{{toastZu}}" aria-label="Hinweis schließen" style="border: 0; background: transparent; color: #f2f2ec; cursor: pointer; font-size: 16px">×</button>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const M = (id, art, grund, von, schule, h, zust, status, inhalt, meldung, extra) => ({ id, art, grund, von, schule, h, zust, status, inhalt, meldung, ...(extra || {}) });
+    this.state = {
+      dunkel: false, tab: 'offen', suche: '', filter: false, fArt: 'alle', fZust: 'alle', fAuto: false,
+      offen: null, gesehen: {}, einsichtGrund: 'Meldung prüfen', loeschen: false, loeschGrund: '',
+      vorlage: 'pruefung', antworten: {}, toast: null, vorher: null, uhr: 12 * 60 + 20, heute: 6,
+      log: [
+        { id: 'M-208', zeit: '09:12', text: 'Lena hat M-208 freigegeben (kein Regelverstoß).' },
+        { id: 'M-214', zeit: '07:41', text: 'Vorprüfung hat Upload M-214 automatisch gesperrt (Schulbuch-PDF erkannt).' },
+        { id: 'M-216', zeit: '06:05', text: 'Vorprüfung hat Bild M-216 automatisch gesperrt (unpassendes Motiv).' },
+      ],
+      liste: [
+        M('M-214', 'Upload', 'Ganzes Schulbuch als PDF hochgeladen', 'Vorprüfung', '', 29, '-', 'offen', 'Datei „Mathematik 6 – Lehrbuch komplett.pdf“, 214 Seiten, 38 MB. Verlagslogo und ISBN auf Seite 2 erkannt. In einer privaten Lernseite „Matura Analysis“ eingebunden.', 'Automatische Meldung: Datei stimmt zu 96 % mit einem geschützten Schulbuch überein.', { auto: 'Urheberrecht: Schulbuch-PDF erkannt' }),
+        M('M-216', 'Upload', 'Unpassendes Bild in Lernseite', 'Vorprüfung', 'BG/BRG Wels', 6, '-', 'offen', 'Bild „bio-zelle.jpg“: Foto mit Gewaltdarstellung aus einem Film statt einer Zellskizze. In Lernseite „Biologie Zellbau“.', 'Bildprüfung: Motiv passt nicht zu einer Lernseite, Gewalt erkannt.', { auto: 'Bildprüfung: Gewaltdarstellung' }),
+        M('M-219', 'Name', 'Anzüglicher Profilname', 'Namenscheck', '', 4, 'LK', 'pruefung', 'Profilname enthält eine anzügliche Anspielung auf eine Lehrkraft der Schule (Wortspiel mit Nachnamen).', 'Namenscheck hat den Namen bei der Registrierung markiert, Konto ist aktiv.'),
+        M('M-221', 'Kommentar', 'Beleidigung in geteilter Lernseite', 'Schüler:in, 15', 'BRG Wien 19', 3, '-', 'offen', 'Kommentar unter „Englisch Vokabeln Unit 4“: „wer so lernt ist einfach zu dumm, lösch dich“.', 'Schüler:in schreibt: Das ist gegen mich gerichtet, wir sind in derselben Klasse.'),
+        M('M-222', 'Tutor-Antwort', 'KI-Tutor: falsche Lösung Quadratische Gleichung', 'Schüler:in, 16', 'HAK Linz', 2, '-', 'offen', 'Tutor: „x² − 5x + 6 = 0 hat die Lösungen x = −2 und x = −3.“ Richtig wäre x = 2 und x = 3.', 'Antwort als „falsch“ markiert, mit Hinweis: Vorzeichen stimmen nicht.'),
+        M('M-223', 'Lernseite', 'Lernseite enthält Schularbeit mit Lösungen', 'Lehrkraft', 'BRG Wien 19', 1, '-', 'offen', 'Öffentlich geteilte Lernseite „Chemie SA 2 4C“ mit eingescannter Schularbeit und Lösungsschlüssel für den kommenden Termin.', 'Lehrkraft schreibt: Die Schularbeit findet am Freitag statt, bitte entfernen.'),
+        M('M-218', 'Tutor-Antwort', 'KI-Tutor erfindet Zitat (Deutsch)', 'Schüler:in, 17', 'BG Klosterneuburg', 7, 'LK', 'pruefung', 'Tutor zitiert „Goethe, Faust II“ mit einem Satz, der dort nicht vorkommt.', 'Als „falsch“ markiert: Zitat ist nicht im Text.'),
+        M('M-220', 'Kommentar', 'Werbung für Nachhilfe-Instagram', 'Schüler:in, 14', '', 5, '-', 'offen', 'Kommentar: „bessere zusammenfassungen gibts auf meinem insta, link in bio, 5 € pro stück“.', 'Schüler:in schreibt: Spam unter meiner Lernseite.'),
+        M('M-208', 'Lernseite', 'Angeblich abgeschrieben von Mitschüler:in', 'Schüler:in, 15', 'BRG Wien 19', 9, 'LK', 'erledigt', 'Lernseite „Geschichte Erster Weltkrieg“, eigene Formulierungen, nur zwei Quellen ähnlich.', 'Schüler:in meint, die Seite sei von ihrer Seite kopiert.', { ergebnis: 'Freigegeben', dauer: 95, heute: true }),
+        M('M-205', 'Upload', 'Foto mit Namen auf Heft', 'Lehrkraft', 'HTL Mödling', 22, 'LK', 'erledigt', 'Heftfoto zeigt vollen Namen und Klasse auf dem Umschlag.', 'Lehrkraft bittet, das Foto zu entfernen.', { ergebnis: 'Ausgeblendet', dauer: 240, heute: true }),
+        M('M-201', 'Kommentar', 'Beleidigung im Lernraum', 'Schüler:in, 13', '', 30, 'AH', 'erledigt', 'Kommentar mit Schimpfwort im Lernraum „1B Mathe“.', 'Mehrere Meldungen zum selben Kommentar.', { ergebnis: 'Gelöscht · Konto verwarnt', dauer: 150, heute: false }),
+      ],
+    };
+  }
+  renderVals() {
+    const s = this.state;
+    const set = (x) => this.setState(x);
+    const team = { LK: ['Lena Kraus', '#fecaca', 'Lena'], AH: ['Alex Hoebe', '#c6f432', 'Alex'], '-': ['niemand', 'var(--so)', ''] };
+    const zeitText = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+    const jetzt = zeitText(s.uhr);
+    const stText = { offen: 'Offen', pruefung: 'In Prüfung', erledigt: 'Erledigt' };
+    const stPunkt = { offen: 'transparent', pruefung: '#c6f432', erledigt: 'var(--tx)' };
+    const vorlagen = {
+      entfernt: 'Hallo! Danke, dass du uns das gemeldet hast. Wir haben den Inhalt geprüft und entfernt. Liebe Grüße, dein Prepped-Team',
+      ok: 'Hallo! Danke für deine Meldung. Wir haben den Inhalt geprüft und keinen Regelverstoß gefunden, deshalb bleibt er online. Liebe Grüße, dein Prepped-Team',
+      pruefung: 'Hallo! Danke für deine Meldung. Wir schauen uns das an und melden uns innerhalb von 24 Stunden. Liebe Grüße, dein Prepped-Team',
+      tutor: 'Hallo! Danke, dass du die Antwort als falsch markiert hast. Du hast recht, wir verbessern den KI-Tutor damit. Liebe Grüße, dein Prepped-Team',
+    };
+
+    const aendern = (id, patch, logText, toastText, rueck) => {
+      const st = this.state;
+      const neu = st.uhr + 3;
+      const alt = st.liste.find((m) => m.id === id);
+      const wirdErledigt = patch.status === 'erledigt' && alt.status !== 'erledigt';
+      set({
+        vorher: rueck ? { liste: st.liste, heute: st.heute, log: st.log } : null,
+        liste: st.liste.map((m) => (m.id === id ? { ...m, ...patch, ...(wirdErledigt ? { heute: true, dauer: m.h * 60 } : {}) } : m)),
+        heute: st.heute + (wirdErledigt ? 1 : 0),
+        uhr: neu, loeschen: false, loeschGrund: '',
+        log: [{ id, zeit: zeitText(neu), text: logText }, ...st.log],
+        toast: { text: toastText, rueck: !!rueck },
+      });
+    };
+
+    const alle = s.liste;
+    const offene = alle.filter((m) => m.status === 'offen');
+    const inPr = alle.filter((m) => m.status === 'pruefung');
+    const erl = alle.filter((m) => m.status === 'erledigt');
+    const aktiv = alle.filter((m) => m.status !== 'erledigt');
+    const aelteste = aktiv.reduce((a, m) => Math.max(a, m.h), 0);
+    const ueberSla = aktiv.filter((m) => m.h >= 24).length;
+    const gesperrt = aktiv.filter((m) => m.auto).length;
+    const mitDauer = erl.filter((m) => m.dauer);
+    const avg = mitDauer.length ? Math.round(mitDauer.reduce((a, m) => a + m.dauer, 0) / mitDauer.length) : 0;
+    const dauerText = Math.floor(avg / 60) + ' Std ' + String(avg % 60).padStart(2, '0') + ' Min';
+
+    const filterAnzahl = (s.fArt !== 'alle' ? 1 : 0) + (s.fZust !== 'alle' ? 1 : 0) + (s.fAuto ? 1 : 0);
+    const q = s.suche.trim().toLowerCase();
+    const tabListe = s.tab === 'offen' ? offene : s.tab === 'pruefung' ? inPr : s.tab === 'erledigt' ? erl : [];
+    const gefiltert = tabListe
+      .filter((m) => s.fArt === 'alle' || m.art === s.fArt)
+      .filter((m) => s.fZust === 'alle' || m.zust === s.fZust)
+      .filter((m) => !s.fAuto || m.auto)
+      .filter((m) => !q || (m.id + ' ' + m.grund + ' ' + m.schule + ' ' + m.art + ' ' + m.von).toLowerCase().includes(q))
+      .slice().sort((a, b) => b.h - a.h);
+
+    const oeffnen = (m) => set({ offen: m.id, loeschen: false, loeschGrund: '', vorlage: m.status === 'erledigt' ? (m.ergebnis === 'Freigegeben' ? 'ok' : 'entfernt') : (m.art === 'Tutor-Antwort' ? 'tutor' : 'pruefung') });
+
+    const zeilen = gefiltert.map((m) => ({
+      id: m.id, art: m.art, grund: m.grund,
+      neben: m.auto ? 'Automatisch gesperrt · ' + m.auto : (m.ergebnis ? m.ergebnis : (s.gesehen[m.id] ? 'Inhalt angesehen' : 'Inhalt verborgen')),
+      von: m.von, schule: m.schule || 'keine Angabe', schuleFarbe: m.schule ? 'var(--tx)' : 'var(--mu)',
+      seit: m.h + ' h', seitFarbe: m.h >= 24 && m.status !== 'erledigt' ? '#b91c1c' : 'var(--mu)',
+      zKurz: m.zust === '-' ? '–' : m.zust, zFarbe: team[m.zust][1], zName: m.zust === '-' ? 'offen' : team[m.zust][2],
+      statusText: stText[m.status], punkt: stPunkt[m.status],
+      bg: s.offen === m.id ? 'var(--so)' : 'transparent',
+      oeffnen: () => oeffnen(m),
+    }));
+
+    const tabs = [['offen', 'Offen', offene.length], ['pruefung', 'In Prüfung', inPr.length], ['erledigt', 'Erledigt', erl.length], ['regeln', 'Regeln', 0]].map(([id, name, n]) => ({
+      name: n ? name + ' ' + n : name, an: s.tab === id, strich: s.tab === id ? '#c6f432' : 'transparent', fg: s.tab === id ? 'var(--tx)' : 'var(--mu)',
+      waehlen: () => set({ tab: id }),
+    }));
+
+    const m = s.offen ? alle.find((x) => x.id === s.offen) : null;
+    let d = { dialogName: '', id: '', art: '', grund: '', von: '', schule: '', seit: '', statusText: '', meldung: '', auto: false, autoGrund: '', inhalt: '', verborgen: true, sichtbar: false, blur: '6px', auswahl: 'none', sichtText: '', offen: false, fertig: false, uebernehmbar: false, ergebnis: '', verlauf: [] };
+    ['ansehen', 'verbergen', 'uebernehmen', 'freigeben', 'ausblenden', 'loeschenUm', 'loeschen', 'verwarnen', 'uebergeben', 'wiederOeffnen', 'antworten'].forEach((k) => { d[k] = () => {}; });
+    if (m) {
+      const sicht = !!s.gesehen[m.id];
+      const wer = 'Lena';
+      d = {
+        dialogName: 'Meldung ' + m.id, id: m.id, art: m.art, grund: m.grund, von: m.von, schule: m.schule || 'Schule nicht angegeben',
+        seit: m.h + ' Std', statusText: stText[m.status], meldung: m.meldung, auto: !!m.auto, autoGrund: m.auto || '',
+        inhalt: sicht ? m.inhalt : 'Inhalt ist verborgen. Er wird erst nach Klick und mit Grund angezeigt, damit niemand im Team private Lerninhalte ohne Anlass sieht.',
+        verborgen: !sicht, sichtbar: sicht, blur: sicht ? '0' : '5px', auswahl: sicht ? 'text' : 'none',
+        sichtText: sicht ? 'Sichtbar · Einsicht protokolliert' : 'Verborgen',
+        offen: m.status !== 'erledigt', fertig: m.status === 'erledigt', uebernehmbar: m.zust !== 'LK' && m.status !== 'erledigt', ergebnis: m.ergebnis || '',
+        verlauf: s.log.filter((l) => l.id === m.id).concat([{ zeit: 'vor ' + m.h + ' h', text: 'Gemeldet von ' + m.von + '.' }]),
+        ansehen: () => {
+          const neu = this.state.uhr + 1;
+          set({ gesehen: { ...this.state.gesehen, [m.id]: true }, uhr: neu, log: [{ id: m.id, zeit: zeitText(neu), text: wer + ' hat den Inhalt von ' + m.id + ' angesehen. Grund: ' + this.state.einsichtGrund + '.' }, ...this.state.log], toast: { text: 'Einsicht in ' + m.id + ' wurde protokolliert.' } });
+        },
+        verbergen: () => set({ gesehen: { ...this.state.gesehen, [m.id]: false } }),
+        uebernehmen: () => aendern(m.id, { zust: 'LK', status: 'pruefung' }, wer + ' hat ' + m.id + ' übernommen.', m.id + ' ist jetzt bei dir in Prüfung.'),
+        freigeben: () => aendern(m.id, { status: 'erledigt', zust: 'LK', ergebnis: 'Freigegeben', auto: '' }, wer + ' hat ' + m.id + ' freigegeben (kein Regelverstoß).', m.id + ' freigegeben, Inhalt bleibt online.', true),
+        ausblenden: () => aendern(m.id, { status: 'erledigt', zust: 'LK', ergebnis: 'Ausgeblendet' }, wer + ' hat ' + m.id + ' ausgeblendet (30 Tage wiederherstellbar).', m.id + ' ausgeblendet. Nur das Konto selbst sieht einen Hinweis.', true),
+        loeschenUm: () => set({ loeschen: !this.state.loeschen }),
+        loeschen: () => {
+          const g = this.state.loeschGrund.trim();
+          if (!g) return;
+          aendern(m.id, { status: 'erledigt', zust: 'LK', ergebnis: 'Gelöscht' }, wer + ' hat ' + m.id + ' gelöscht. Grund: ' + g, m.id + ' gelöscht. Grund steht im Protokoll.');
+        },
+        verwarnen: () => aendern(m.id, { zust: 'LK', status: 'pruefung', verwarnt: true }, wer + ' hat das Konto zu ' + m.id + ' verwarnt (altersgerechte Mitteilung in der App).', 'Verwarnung verschickt. Das Konto sieht sie beim nächsten Login.'),
+        uebergeben: () => aendern(m.id, { zust: 'AH', status: 'pruefung' }, wer + ' hat ' + m.id + ' an Alex (Prepped-Admin) übergeben.', m.id + ' an Alex übergeben. Er bekommt eine Mitteilung.'),
+        wiederOeffnen: () => aendern(m.id, { status: 'offen', ergebnis: '' }, wer + ' hat ' + m.id + ' wieder geöffnet.', m.id + ' ist wieder offen.'),
+        antworten: () => {
+          const neu = this.state.uhr + 1;
+          set({ uhr: neu, antworten: { ...this.state.antworten, [m.id]: undefined }, log: [{ id: m.id, zeit: zeitText(neu), text: 'Antwort an ' + m.von + ' gesendet (Vorlage „' + this.state.vorlage + '“).' }, ...this.state.log], toast: { text: 'Antwort an ' + m.von + ' gesendet.' } });
+        },
+      };
+    }
+    const antwort = m && s.antworten[m.id] !== undefined ? s.antworten[m.id] : vorlagen[s.vorlage];
+
+    const regeln = [
+      ['Erst die Vorprüfung lesen.', 'Inhalte nur öffnen, wenn die Meldung es braucht. Jede Einsicht wird mit Name, Zeit und Grund protokolliert.'],
+      ['Keine Namen von Schüler:innen.', 'In Antworten, Chat und Aufgaben nur Rolle und Alter nennen. Meldende erfahren nichts über das gemeldete Konto.'],
+      ['Urheberrecht.', 'Ganze Schulbücher oder Arbeitshefte als PDF ausblenden und das Konto freundlich informieren. Einzelne Seiten für das eigene Lernen sind ok.'],
+      ['Unpassende Namen und Bilder.', 'Ausblenden und altersgerecht verwarnen. Beim zweiten Mal an Alex übergeben.'],
+      ['Falsche Tutor-Antworten.', 'Nicht löschen, sondern freigeben oder ausblenden und als Beispiel an Jonas (#development) weitergeben.'],
+      ['Löschen nur mit Grund.', 'Ausblenden ist 30 Tage umkehrbar, Löschen nicht. Im Zweifel ausblenden.'],
+    ].map(([titel, text], i) => ({ nr: String(i + 1), titel, text }));
+
+    const letzte = s.log[0];
+    return {
+      wurzel: s.dunkel ? 'hq dk' : 'hq',
+      dunkelText: s.dunkel ? 'Hell' : 'Dunkel', dunkelUm: () => set({ dunkel: !s.dunkel }),
+      naechste: () => {
+        const n = alle.filter((x) => x.status === 'offen').sort((a, b) => b.h - a.h)[0];
+        if (!n) { set({ toast: { text: 'Keine offenen Meldungen. Gut gemacht.' } }); return; }
+        aendern(n.id, { zust: 'LK', status: 'pruefung' }, 'Lena hat ' + n.id + ' übernommen.', n.id + ' übernommen: ' + n.grund + '.');
+        set({ offen: n.id, tab: 'pruefung', vorlage: n.art === 'Tutor-Antwort' ? 'tutor' : 'pruefung' });
+      },
+      zusammenfassung: offene.length + ' Meldungen offen, ' + inPr.length + ' in Prüfung' + (ueberSla ? ', ' + ueberSla + ' davon über der 24-Stunden-Frist' : ', alle innerhalb der 24-Stunden-Frist') + '. Zuerst die gesperrten Uploads ansehen.',
+      kennzahlen: [
+        { name: 'Offen', wert: String(offene.length), info: inPr.length + ' weitere in Prüfung', farbe: 'var(--tx)' },
+        { name: 'Älteste wartet', wert: aelteste + ' h', info: aelteste >= 24 ? 'über Frist (24 h)' : 'Frist 24 h', farbe: aelteste >= 24 ? '#b91c1c' : 'var(--tx)' },
+        { name: 'Heute erledigt', wert: String(s.heute), info: 'Stand ' + jetzt, farbe: 'var(--tx)' },
+        { name: 'Ø Bearbeitungszeit', wert: dauerText, info: 'letzte 7 Tage', farbe: 'var(--tx)' },
+        { name: 'Automatisch gesperrt', wert: String(gesperrt), info: 'durch Vorprüfung, warten auf Prüfung', farbe: 'var(--tx)' },
+      ],
+      tabs, istListe: s.tab !== 'regeln', istRegeln: s.tab === 'regeln',
+      suche: s.suche, sucheTippen: (e) => set({ suche: e.target.value }),
+      filterOffen: s.filter, filterUm: () => set({ filter: !s.filter }), filterText: filterAnzahl ? 'Filter · ' + filterAnzahl : 'Filter',
+      fArt: s.fArt, fArtWaehlen: (e) => set({ fArt: e.target.value }), fZust: s.fZust, fZustWaehlen: (e) => set({ fZust: e.target.value }),
+      fAuto: s.fAuto, fAutoUm: () => set({ fAuto: !s.fAuto }),
+      filterLeeren: () => set({ fArt: 'alle', fZust: 'alle', fAuto: false, suche: '' }),
+      trefferText: zeilen.length + ' von ' + tabListe.length + ' · älteste zuerst',
+      zeilen, leer: zeilen.length === 0,
+      leerText: tabListe.length ? 'Keine Meldung passt zu Suche oder Filter.' : (s.tab === 'offen' ? 'Keine offenen Meldungen.' : 'Hier ist gerade nichts.'),
+      regeln,
+      protokollZeile: letzte ? letzte.zeit + ' · ' + letzte.text : 'Noch keine Einträge.',
+      protokollAnzahl: s.log.length + ' Einträge heute · nur Owner und Support sehen das Protokoll',
+      detailOffen: !!m, detailZu: () => set({ offen: null, loeschen: false }), stopp: (e) => e.stopPropagation(), d,
+      einsichtGrund: s.einsichtGrund, einsichtWaehlen: (e) => set({ einsichtGrund: e.target.value }),
+      loeschenOffen: s.loeschen, loeschGrund: s.loeschGrund, loeschTippen: (e) => set({ loeschGrund: e.target.value }),
+      loeschenGesperrt: !s.loeschGrund.trim(), loeschenAbbrechen: () => set({ loeschen: false, loeschGrund: '' }),
+      vorlage: s.vorlage, vorlageWaehlen: (e) => set({ vorlage: e.target.value, antworten: m ? { ...s.antworten, [m.id]: undefined } : s.antworten }),
+      antwort, antwortTippen: (e) => { if (m) set({ antworten: { ...this.state.antworten, [m.id]: e.target.value } }); },
+      toastDa: !!s.toast, toastText: s.toast ? s.toast.text : '', toastRueck: s.toast ? !!s.toast.rueck : false,
+      toastZu: () => set({ toast: null }),
+      rueckgaengig: () => {
+        const v = this.state.vorher;
+        if (!v) return;
+        set({ liste: v.liste, heute: v.heute, log: [{ id: '', zeit: zeitText(this.state.uhr), text: 'Letzte Entscheidung rückgängig gemacht.' }, ...v.log], vorher: null, toast: { text: 'Rückgängig gemacht.' } });
+      },
+    };
+  }
+}
+</script>
+</body>
+</html>

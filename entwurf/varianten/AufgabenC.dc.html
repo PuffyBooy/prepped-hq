@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Prepped HQ – Aufgaben (Entwurf C)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.hq{--bg:#f2f2ec;--fl:#ffffff;--tx:#111111;--mu:#5c5c55;--ln:#dcdcd3;--so:#e9e9e1}
+.hq.dk{--bg:#0d0d0c;--fl:#171716;--tx:#f2f2ec;--mu:#a3a399;--ln:#2c2c29;--so:#232321}
+.kn{height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--ln);background:var(--fl);color:var(--tx);font:500 13px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.kn:hover{border-color:var(--mu)}
+.kn.voll{background:#c6f432;border-color:#c6f432;color:#111}
+.zt{font:600 11px Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mu)}
+a{color:var(--tx)}a:hover{color:var(--mu)}
+.eing{height:34px;border:1px solid var(--ln);border-radius:6px;padding:0 10px;font:400 13px Inter,sans-serif;background:var(--fl);color:var(--tx);box-sizing:border-box;width:100%}
+.ch{display:flex;align-items:center;gap:7px;width:100%;height:26px;padding:0 8px;border:0;border-radius:5px;background:transparent;color:var(--tx);font:400 13px Inter,sans-serif;cursor:pointer;text-align:left}
+.ch:hover,.mn:hover,.nz:hover,.nz.erw{background:var(--so)}
+.ab{display:flex;align-items:center;gap:6px;flex:1;height:24px;padding:0 4px;border:0;background:transparent;cursor:pointer;font:600 11px Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mu);text-align:left}
+.mn{display:block;box-sizing:border-box;width:100%;text-align:left;padding:6px 12px;border:0;background:transparent;color:var(--tx);font:400 13px Inter,sans-serif;cursor:pointer;text-decoration:none}
+.ik{width:28px;height:28px;flex:0 0 auto;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--mu);font:600 13px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.ik:hover{border-color:var(--ln);color:var(--tx)}.ik[aria-pressed=true]{background:var(--so);color:var(--tx)}
+.nz .fz,.nz .ak{opacity:0}.nz:hover .fz,.nz:hover .ak,.ak:focus,.ak[aria-expanded=true]{opacity:1}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.fd{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--mu)}.zr{display:flex;align-items:center}.nb{font-size:12px;color:var(--mu)}
+.av{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;border-radius:6px;font:700 10px Inter,sans-serif;color:#111}
+.el{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;border:0;background:transparent;padding:0;text-align:left;cursor:pointer;color:var(--tx);font:400 13px Inter,sans-serif}
+</style>
+</helmet>
+<div class="{{wurzel}}" style="display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--bg); color: var(--tx); font-family: Inter, sans-serif; font-size: 13px">
+  <dc-import name="Nav" aktiv="aufgaben" hint-size="232px,900px"></dc-import>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <header class="zr" style="flex-wrap: wrap; gap: 10px; padding: 7px 20px; border-bottom: 1px solid var(--ln); background: var(--fl)">
+      <nav aria-label="Brotkrume" style="font-size: 13px; color: var(--mu)">HQ <span aria-hidden="true">/</span> <strong style="color: var(--tx); font-weight: 600">Aufgaben (Entwurf C)</strong></nav>
+      <div style="flex: 1"></div>
+      <button class="kn" onClick="{{dunkelUm}}" aria-label="Hell oder dunkel" style="height: 30px">{{dunkelText}}</button>
+      <a class="kn" href="Aufgaben.dc.html" style="height: 30px; box-sizing: border-box; text-decoration: none">Entwurf A</a>
+    </header>
+
+    <sc-if value="{{toastDa}}" hint-placeholder-val="{{ false }}">
+      <div class="zr" role="status" style="position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 50; max-width: 90vw; gap: 12px; padding: 8px 10px 8px 14px; border-radius: 8px; background: #111111; color: #f2f2ec; font-size: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.2)">
+        <span style="min-width: 0">{{toastText}}</span>
+        <sc-if value="{{toastHatUndo}}" hint-placeholder-val="{{ true }}"><button onClick="{{toastUndo}}" style="border: 0; background: transparent; padding: 0; color: #c6f432; font: 600 12px Inter, sans-serif; cursor: pointer">Rückgängig</button></sc-if>
+        <button onClick="{{toastZu}}" aria-label="Meldung schließen" style="border: 0; background: transparent; color: #f2f2ec; cursor: pointer; font-size: 14px">×</button>
+      </div>
+    </sc-if>
+
+    <div style="display: flex; flex-wrap: wrap; flex: 1; min-height: 0; align-items: stretch">
+      <aside aria-label="Aufgabenlisten" style="flex: 1 1 196px; max-width: 220px; box-sizing: border-box; border-right: 1px solid var(--ln); background: var(--fl); padding: 10px 8px; display: flex; flex-direction: column; gap: 1px">
+        <sc-for list="{{listen}}" as="c" hint-placeholder-count="4">
+          <button class="ch" onClick="{{c.waehlen}}" aria-current="{{c.aktuell}}" style="background: {{c.bg}}; font-weight: {{c.fw}}">
+            <span aria-hidden="true" style="width: 11px; text-align: center; color: {{c.zFarbe}}; font-weight: 600">{{c.zeichen}}</span>
+            <span class="el">{{c.name}}</span>
+            <sc-if value="{{c.hatZahl}}" hint-placeholder-val="{{ true }}"><span style="min-width: 18px; height: 16px; padding: 0 5px; box-sizing: border-box; border-radius: 8px; background: {{c.zBg}}; color: {{c.zFg}}; font: 700 11px/16px Inter, sans-serif; text-align: center">{{c.zahl}}</span></sc-if>
+          </button>
+        </sc-for>
+        <div class="zr" style="padding: 10px 0 0">
+          <button class="ab" onClick="{{projUm}}" aria-expanded="{{projOffen}}"><span aria-hidden="true" style="width: 10px">{{projPfeil}}</span>Projekte</button>
+        </div>
+        <sc-if value="{{projOffen}}" hint-placeholder-val="{{ true }}">
+          <sc-for list="{{projekte}}" as="c" hint-placeholder-count="9">
+            <button class="ch" onClick="{{c.waehlen}}" aria-current="{{c.aktuell}}" style="background: {{c.bg}}; font-weight: {{c.fw}}">
+              <span aria-hidden="true" style="width: 11px; text-align: center; color: var(--mu); font-weight: 400">#</span>
+              <span class="el">{{c.name}}</span>
+              <span style="font: 700 11px Inter, sans-serif; color: {{c.zFg}}">{{c.zahl}}</span>
+            </button>
+          </sc-for>
+        </sc-if>
+      </aside>
+
+      <section aria-label="Aufgaben" style="flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column">
+        <div class="zr" style="position: sticky; top: 0; z-index: 15; flex-wrap: wrap; gap: 6px; min-height: 42px; padding: 4px 10px 4px 20px; box-sizing: border-box; border-bottom: 1px solid var(--ln); background: var(--fl)">
+          <h1 style="margin: 0; font: 700 16px 'Inter Tight', sans-serif; letter-spacing: -0.01em; white-space: nowrap">{{kopfTitel}}</h1>
+          <span aria-hidden="true" style="width: 1px; height: 14px; background: var(--ln); margin: 0 4px"></span>
+          <span class="el" style="color: var(--mu); font-size: 12px; flex-basis: 80px">{{offenZahl}} offen{{filterText}}</span>
+          <span class="zr" role="group" aria-label="Nach Person filtern" style="gap: 2px">
+            <sc-for list="{{kopfLeute}}" as="k" hint-placeholder-count="5"><button onClick="{{k.um}}" aria-pressed="{{k.an}}" aria-label="Nur {{k.name}}" class="av" style="width: 22px; height: 22px; border: 2px solid {{k.rand}}; cursor: pointer; padding: 0; background: {{k.bg}}; opacity: {{k.op}}; font-size: 8px">{{k.kurz}}</button></sc-for>
+          </span>
+          <sc-if value="{{sucheOffen}}" hint-placeholder-val="{{ false }}">
+            <label class="zr" style="gap: 6px; width: 180px; height: 28px; padding: 0 8px; box-sizing: border-box; border: 1px solid var(--ln); border-radius: 6px; background: var(--bg)">
+              <span class="vh">Aufgaben durchsuchen</span>
+              <input value="{{suche}}" onChange="{{sucheTippen}}" placeholder="Titel oder PRE-Nummer …" style="flex: 1; min-width: 0; border: 0; background: transparent; color: var(--tx); font: 400 12px Inter, sans-serif; outline: none">
+            </label>
+          </sc-if>
+          <button class="ik" onClick="{{sucheUm}}" aria-pressed="{{sucheOffen}}" aria-label="Aufgaben durchsuchen"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+          <span class="zr" role="group" aria-label="Ansicht" style="gap: 0; border: 1px solid var(--ln); border-radius: 6px; padding: 1px">
+            <button class="ik" onClick="{{boardWahl}}" aria-pressed="{{istBoard}}" style="width: auto; height: 24px; padding: 0 8px; font-size: 12px">Board</button>
+            <button class="ik" onClick="{{listeWahl}}" aria-pressed="{{istListe}}" style="width: auto; height: 24px; padding: 0 8px; font-size: 12px">Liste</button>
+          </span>
+          <button class="ik" onClick="{{panelUm}}" aria-pressed="{{panelDa}}" aria-label="Seitenleiste ein- oder ausblenden"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
+        </div>
+
+        <sc-if value="{{neuDa}}" hint-placeholder-val="{{ true }}">
+          <div style="padding: 6px 0 4px; border-bottom: 1px solid var(--ln)">
+            <div class="zr" style="gap: 8px; padding: 2px 20px 2px">
+              <span class="zt" style="flex: 1">Neu für dich ({{neuZahl}})</span>
+              <button onClick="{{neuAlleWeg}}" style="border: 0; background: transparent; padding: 0; color: var(--mu); font: 500 11px Inter, sans-serif; text-decoration: underline; cursor: pointer">Alle als gelesen</button>
+            </div>
+            <sc-for list="{{neuListe}}" as="n" hint-placeholder-count="3">
+              <div class="nz zr" style="position: relative; gap: 10px; padding: 4px 14px 4px 20px">
+                <span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: #c6f432; box-shadow: 0 0 0 1px rgba(17,17,17,.25); flex: 0 0 auto; margin-left: -12px"></span>
+                <span class="av" aria-hidden="true" style="width: 28px; height: 28px; background: {{n.bg}}">{{n.kurz}}</span>
+                <button class="kt" onClick="{{n.oeffnen}}" style="flex-direction: row; align-items: center; gap: 6px">
+                  <span class="el" style="font-weight: 600">{{n.vor}} <span style="font: 500 12px 'JetBrains Mono', monospace">{{n.id}}</span> {{n.nach}}</span>
+                  <span class="el nb" style="flex: 0 1 auto; max-width: 40%">{{n.titel}}</span>
+                </button>
+                <span style="font: 500 11px 'JetBrains Mono', monospace; color: var(--mu)">{{n.zeit}}</span>
+                <button class="ik" onClick="{{n.weg}}" aria-label="Als gelesen markieren" style="width: 24px; height: 24px">×</button>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{istBoard}}" hint-placeholder-val="{{ true }}">
+          <div style="flex: 1; display: flex; flex-wrap: wrap; align-items: stretch; padding-bottom: 8px">
+            <sc-for list="{{spalten}}" as="s" hint-placeholder-count="5">
+              <div role="region" aria-label="{{s.name}}" style="flex: {{s.flex}}; min-width: 0; box-sizing: border-box; border-left: {{s.linie}}; display: flex; flex-direction: column">
+                <sc-if value="{{s.zu}}" hint-placeholder-val="{{ false }}">
+                  <button onClick="{{s.um}}" aria-expanded="false" aria-label="{{s.name}} ({{s.zahl}}) ausklappen" class="ch" style="flex-direction: column; height: auto; flex: 1; padding: 12px 0; gap: 8px; border-radius: 0; align-items: center">
+                    <span style="font: 700 11px Inter, sans-serif">{{s.zahl}}</span>
+                    <span class="zt" style="writing-mode: vertical-rl">{{s.name}}</span>
+                  </button>
+                </sc-if>
+                <sc-if value="{{s.auf}}" hint-placeholder-val="{{ true }}">
+                  <div class="zr" style="gap: 6px; height: 32px; padding: 0 10px 0 12px">
+                    <h2 class="zt" style="margin: 0">{{s.name}}</h2>
+                    <span style="font: 700 11px Inter, sans-serif; color: var(--mu)">{{s.zahl}}</span>
+                    <span style="flex: 1"></span>
+                    <sc-if value="{{s.klappbar}}" hint-placeholder-val="{{ false }}"><button class="ik" onClick="{{s.um}}" aria-expanded="true" aria-label="{{s.name}} einklappen" style="width: 22px; height: 22px">‹</button></sc-if>
+                  </div>
+                  <sc-for list="{{s.karten}}" as="a" hint-placeholder-count="5">
+                    <article class="nz {{a.cls}}" style="position: relative; display: flex; gap: 8px; padding: 7px 10px 7px 12px; border-top: 1px solid var(--ln)">
+                      <span class="av" aria-hidden="true" style="width: 28px; height: 28px; margin-top: 1px; background: {{a.bg}}">{{a.kurz}}</span>
+                      <button class="kt" onClick="{{a.oeffnen}}" aria-label="{{a.id}} {{a.titel}} öffnen">
+                        <strong style="font-weight: 600; line-height: 1.3">{{a.titel}}</strong>
+                        <span style="font: 500 11px 'JetBrains Mono', monospace; color: var(--mu)">{{a.id}} · <span style="color: {{a.datFarbe}}">{{a.dat}}</span></span>
+                        <span class="zr" style="flex-wrap: wrap; gap: 3px; margin-top: 1px"><sc-for list="{{a.pills}}" as="p" hint-placeholder-count="2"><span style="height: 16px; padding: 0 5px; border-radius: 3px; background: var(--so); color: {{p.fg}}; font: 500 10px/16px Inter, sans-serif">{{p.t}}</span></sc-for></span>
+                      </button>
+                      <button class="ik ak" onClick="{{a.weiter}}" aria-label="{{a.weiterLabel}}" title="{{a.weiterLabel}}" style="position: absolute; right: 6px; top: 6px; width: 24px; height: 22px; border-color: var(--ln); background: var(--fl)">{{a.weiterZeichen}}</button>
+                    </article>
+                  </sc-for>
+                  <sc-if value="{{s.leer}}" hint-placeholder-val="{{ false }}"><div class="nb" style="padding: 10px 12px; border-top: 1px solid var(--ln)">Nichts hier.</div></sc-if>
+                </sc-if>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{istListe}}" hint-placeholder-val="{{ false }}">
+          <div style="flex: 1; padding: 0 0 8px">
+            <sc-for list="{{gruppen}}" as="g" hint-placeholder-count="4">
+              <div class="zr" role="separator" style="gap: 10px; padding: 10px 20px 4px"><span style="flex: 1; height: 1px; background: var(--ln)"></span><span class="zt" style="font-size: 10px">{{g.name}} · {{g.zahl}}</span><span style="flex: 1; height: 1px; background: var(--ln)"></span></div>
+              <sc-for list="{{g.karten}}" as="a" hint-placeholder-count="4">
+                <article class="nz {{a.cls}}" style="position: relative; display: flex; gap: 10px; padding: 5px 20px">
+                  <span class="av" aria-hidden="true" style="width: 28px; height: 28px; margin-top: 1px; background: {{a.bg}}">{{a.kurz}}</span>
+                  <button class="kt" onClick="{{a.oeffnen}}" aria-label="{{a.id}} {{a.titel}} öffnen">
+                    <span class="zr" style="gap: 6px; line-height: 17px"><strong class="el" style="flex: 0 1 auto; font-weight: 600">{{a.titel}}</strong><span style="font: 500 11px 'JetBrains Mono', monospace; color: var(--mu)">{{a.id}}</span></span>
+                    <span class="zr" style="flex-wrap: wrap; gap: 4px; font-size: 12px; color: var(--mu)"><span style="color: {{a.datFarbe}}">{{a.dat}}</span><span>· {{a.projekt}}</span><sc-for list="{{a.pills}}" as="p" hint-placeholder-count="2"><span style="height: 16px; padding: 0 5px; border-radius: 3px; background: var(--so); color: {{p.fg}}; font: 500 10px/16px Inter, sans-serif">{{p.t}}</span></sc-for></span>
+                  </button>
+                  <button class="ik ak" onClick="{{a.weiter}}" aria-label="{{a.weiterLabel}}" title="{{a.weiterLabel}}" style="position: absolute; right: 14px; top: 6px; width: 24px; height: 22px; border-color: var(--ln); background: var(--fl)">{{a.weiterZeichen}}</button>
+                </article>
+              </sc-for>
+            </sc-for>
+          </div>
+        </sc-if>
+        <sc-if value="{{leer}}" hint-placeholder-val="{{ false }}"><div style="padding: 30px 20px; color: var(--mu); text-align: center">Keine Aufgabe passt. Filter oder Suche zurücksetzen.</div></sc-if>
+
+        <div style="position: sticky; bottom: 0; z-index: 10; background: var(--bg); padding: 6px 20px 12px">
+          <div style="border: 1px solid var(--ln); border-radius: 8px; background: var(--fl)">
+            <div class="zr" style="gap: 4px; padding: 4px">
+              <label class="vh" for="neu-eingabe">Neue Aufgabe anlegen</label>
+              <input id="neu-eingabe" class="eing" value="{{entwurf}}" onChange="{{tippen}}" onKeyDown="{{enter}}" placeholder="Neue Aufgabe … @Person bis Fr" style="border: 0; flex: 1; height: 32px">
+              <button class="ik" onClick="{{mentionUm}}" aria-label="Person zuweisen" aria-expanded="{{mentionOffen}}">@</button>
+              <button class="kn voll" onClick="{{anlegen}}" style="height: 30px">Anlegen</button>
+            </div>
+            <sc-if value="{{mentionOffen}}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; flex-wrap: wrap; gap: 6px; padding: 0 8px 8px">
+                <sc-for list="{{mentionListe}}" as="m" hint-placeholder-count="5"><button class="kn" onClick="{{m.einfuegen}}" style="height: 26px; font-size: 12px">@{{m.name}}</button></sc-for>
+              </div>
+            </sc-if>
+            <sc-if value="{{vorschauDa}}" hint-placeholder-val="{{ false }}"><div class="nb" style="padding: 0 12px 7px; font-size: 11px">{{vorschau}}</div></sc-if>
+          </div>
+        </div>
+      </section>
+
+      <sc-if value="{{panelDa}}" hint-placeholder-val="{{ true }}">
+        <aside aria-label="Aufgabe" style="flex: 1 1 260px; max-width: 300px; box-sizing: border-box; border-left: 1px solid var(--ln); background: var(--fl); display: flex; flex-direction: column">
+          <div class="zr" style="gap: 6px; min-height: 42px; padding: 0 8px 0 14px; box-sizing: border-box; border-bottom: 1px solid var(--ln)">
+            <h2 style="margin: 0; font: 700 14px 'Inter Tight', sans-serif">{{panelTitel}}</h2>
+            <span class="el nb">{{panelOrt}}</span>
+            <button class="ik" onClick="{{panelZu}}" aria-label="Seitenleiste schließen">×</button>
+          </div>
+          <sc-if value="{{keinSel}}" hint-placeholder-val="{{ false }}"><div class="nb" style="padding: 16px 14px">Aufgabe anklicken, um sie hier zu öffnen.</div></sc-if>
+          <sc-if value="{{selDa}}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--ln)">
+              <span class="av" aria-hidden="true" style="width: 26px; height: 26px; background: {{sel.bg}}">{{sel.kurz}}</span>
+              <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+                <strong style="font-weight: 600; line-height: 1.35">{{sel.titel}}</strong>
+                <sc-if value="{{sel.hatBeschr}}" hint-placeholder-val="{{ true }}"><p style="margin: 0; line-height: 1.45; color: var(--mu); font-size: 12px">{{sel.beschr}}</p></sc-if>
+              </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 76px 1fr; gap: 4px 8px; align-items: center; padding: 8px 14px; border-bottom: 1px solid var(--ln); font-size: 12px">
+              <label class="nb" for="f-status">Status</label>
+              <select id="f-status" class="eing" value="{{sel.status}}" onChange="{{statusWahl}}" style="height: 28px; font-size: 12px"><option value="Eingang">Eingang</option><option value="Geplant">Geplant</option><option value="In Arbeit">In Arbeit</option><option value="Review">Review</option><option value="Erledigt">Erledigt</option></select>
+              <label class="nb" for="f-wer">Zuständig</label>
+              <select id="f-wer" class="eing" value="{{sel.wer}}" onChange="{{werWahl}}" style="height: 28px; font-size: 12px"><option value="Alex">Alex Hoebe</option><option value="Mia">Mia Berger</option><option value="Jonas">Jonas Leitner</option><option value="Lena">Lena Kraus</option><option value="Sarah">Sarah Wimmer (extern)</option></select>
+              <label class="nb" for="f-prio">Priorität</label>
+              <select id="f-prio" class="eing" value="{{sel.prio}}" onChange="{{prioWahl}}" style="height: 28px; font-size: 12px"><option value="Hoch">Hoch</option><option value="Mittel">Mittel</option><option value="Niedrig">Niedrig</option></select>
+              <span class="nb">Fällig</span><span style="color: {{sel.datFarbe}}">{{sel.dat}}</span>
+              <span class="nb">Projekt</span><span class="el">{{sel.projekt}}</span>
+            </div>
+            <div class="zt" style="padding: 8px 14px 2px">Unteraufgaben · {{sel.unterText}}</div>
+            <sc-for list="{{sel.unter}}" as="u" hint-placeholder-count="3">
+              <label class="zr" style="gap: 8px; padding: 3px 14px; font-size: 12px; cursor: pointer"><input type="checkbox" checked="{{u.f}}" onChange="{{u.um}}" style="accent-color: #111; margin: 0"><span style="text-decoration: {{u.deko}}; color: {{u.fg}}">{{u.t}}</span></label>
+            </sc-for>
+            <sc-if value="{{sel.keineUnter}}" hint-placeholder-val="{{ false }}"><div class="nb" style="padding: 2px 14px">Keine.</div></sc-if>
+            <div class="zt" style="padding: 10px 14px 2px; border-top: 1px solid var(--ln); margin-top: 8px">{{sel.kommText}}</div>
+            <sc-for list="{{sel.komm}}" as="r" hint-placeholder-count="3">
+              <sc-if value="{{r.sys}}" hint-placeholder-val="{{ false }}"><div class="nb" style="padding: 3px 14px 3px 44px; font-size: 11px">{{r.text}} · {{r.wann}}</div></sc-if>
+              <sc-if value="{{r.msg}}" hint-placeholder-val="{{ true }}">
+                <div style="display: flex; gap: 8px; padding: 5px 14px">
+                  <span class="av" aria-hidden="true" style="width: 22px; height: 22px; border-radius: 5px; background: {{r.bg}}; font-size: 9px">{{r.kurz}}</span>
+                  <div style="flex: 1; min-width: 0">
+                    <div><strong style="font-weight: 600">{{r.wer}}</strong> <span style="font: 500 11px 'JetBrains Mono', monospace; color: var(--mu)">{{r.wann}}</span></div>
+                    <p style="margin: 1px 0 0; line-height: 1.45">{{r.text}}</p>
+                  </div>
+                </div>
+              </sc-if>
+            </sc-for>
+            <div style="display: flex; gap: 6px; padding: 10px 14px 14px">
+              <label class="vh" for="antwort-eingabe">Kommentar schreiben</label>
+              <input id="antwort-eingabe" class="eing" value="{{antwort}}" onChange="{{antwortTippen}}" onKeyDown="{{antwortEnter}}" placeholder="Antworten …" style="height: 32px">
+              <button class="kn" onClick="{{antwortSenden}}">Senden</button>
+            </div>
+          </sc-if>
+        </aside>
+      </sc-if>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const U = (txt) => txt ? txt.split('|').map((t) => ({ t: t.replace(/^\+/, ''), f: t[0] === '+' })) : [];
+    const K = (wer, text, wann, sys) => ({ wer, text, wann, sys: !!sys });
+    const A = (id, titel, status, wer, prio, faellig, projekt, labels, x) => ({ id, titel, status, wer, prio, faellig, projekt, labels: labels.split(','), beschr: '', unter: [], komm: [], ...(x || {}) });
+    this.state = {
+      dunkel: false, bereich: 'alle', person: null, ansicht: 'board', panelDa: false, offen: 'PRE-138',
+      sucheOffen: false, suche: '', erledigtAuf: false, projOffen: true, entwurf: '', mentionOffen: false,
+      antwort: '', toast: null, undo: null,
+      neu: [
+        { id: 'PRE-149', wer: 'Lena', vor: 'Lena hat dich bei', nach: 'erwähnt', zeit: '10:12' },
+        { id: 'PRE-138', wer: 'Jonas', vor: '', nach: 'ist im Review', zeit: '09:58' },
+        { id: 'PRE-151', wer: 'Mia', vor: 'Mia hat', nach: 'dir zugewiesen', zeit: '09:40' },
+      ],
+      aufgaben: [
+        A('PRE-129', 'Datenschutz-Text für Bezahlen fertig machen', 'In Arbeit', 'Alex', 'Hoch', '2026-12-14', 'Neues Pricing', 'Recht', { beschr: 'Datenschutzerklärung um Stripe ergänzen. Muss vor dem Einschalten von Plus fertig sein; Hinweis auf Eltern-Einwilligung bei Minderjährigen.', unter: U('+Entwurf vom Anwalt einholen|+Abschnitt Stripe ergänzen|Hinweis Eltern-Einwilligung|Im Checkout verlinken'), komm: [K('Jonas', 'Checkout-Link ist vorbereitet, braucht nur noch die finale URL.', 'gestern 17:12'), K('Alex', 'Anwalt meldet sich bis Donnerstag.', 'heute 08:30')] }),
+        A('PRE-133', 'TikTok-Konto verifizieren', 'Geplant', 'Mia', 'Hoch', '2026-12-15', 'TikTok-Start', 'Social', { beschr: 'Business-Konto verifizieren lassen (Firmenbuchauszug + Domain-Nachweis per DNS).', unter: U('+Firmenbuchauszug hochladen|Domain-Nachweis per DNS|Antwort von TikTok abwarten'), komm: [K('Mia', 'TikTok will einen DNS-Eintrag. @Jonas kannst du den setzen?', 'gestern 15:02')] }),
+        A('PRE-138', 'Bug: Upload bricht bei großen PDFs (>20 MB) ab', 'Review', 'Jonas', 'Hoch', '2026-12-17', 'KI-Tutor verbessern', 'Bug,Technik', { beschr: 'Uploads über 20 MB brechen nach ca. 30 s ab (Sentry: 14× in 1 Std). Body-Limit im Proxy; Upload soll in Teilen laufen.', unter: U('+Fehler nachstellen|+Proxy-Timeout prüfen|+Upload in Teilen|Test mit 80-MB-PDF'), komm: [K('Jonas', 'Kann ich nachstellen, Timeout liegt bei 30 s.', 'heute 09:22'), K('Alex', 'Sollen wir den Fix heute noch einspielen?', 'heute 09:40'), K('Jonas', 'hat Status geändert: In Arbeit → Review', 'heute 09:58', 1), K('Jonas', 'Fix ist auf staging: Limit 50 MB, Upload in 5-MB-Stücken. Bitte kurz durchklicken.', 'heute 09:58')] }),
+        A('PRE-141', 'Wochenplan Social KW 52', 'Review', 'Mia', 'Mittel', '2026-12-18', 'Marketing Launch Jänner', 'Social,Content', { beschr: '7 Posts für Instagram, TikTok, LinkedIn und YouTube Shorts. Heute 15:30 gemeinsam durchgehen.', unter: U('+Themen sammeln|+Texte schreiben|+In Buffer einplanen|Freigabe Alex'), komm: [K('Mia', 'Reel „Vergessenskurve“ ist für Do 18:00 eingeplant.', 'heute 09:41')] }),
+        A('PRE-142', 'Onboarding-Mail Schritt 2 freigeben', 'Review', 'Alex', 'Mittel', '2026-12-17', 'Onboarding Redesign', 'Content', { beschr: 'Zweite Mail nach der Registrierung: „So baust du deine erste Lernseite“. Text Mia, Layout Sarah.', unter: U('+Text|+Layout|Freigabe') }),
+        A('PRE-117', 'Antwort an aws (Preseed-Förderung, Frist 18.12.)', 'Geplant', 'Alex', 'Hoch', '2026-12-18', '', 'Finanzen', { beschr: 'Rückfragen zum Finanzplan: Nutzerzahlen, KI-Kosten pro Konto, Zeitplan Bezahlen ab 1.9.2027.', unter: U('+Nutzerzahlen exportieren|KI-Kosten pro Konto erklären|Finanzplan 2027 anpassen') }),
+        A('PRE-150', 'HQ-Entwurf durchklicken und Feedback geben', 'Eingang', 'Alex', 'Niedrig', '2026-12-19', 'Prepped HQ', 'Design'),
+        A('PRE-120', 'Wöchentlicher Social-Report (jeden Montag)', 'Geplant', 'Mia', 'Mittel', '2026-12-21', 'Marketing Launch Jänner', 'Social'),
+        A('PRE-145', 'Reel „Vergessenskurve“ schneiden + Untertitel', 'Review', 'Mia', 'Mittel', '2026-12-18', 'Marketing Launch Jänner', 'Social,Content', { unter: U('+Schnitt|+Untertitel|Cover'), komm: [K('Sarah', 'Cover kommt heute Nachmittag.', 'heute 10:05')] }),
+        A('PRE-144', 'Karussell „5 Lernmythen“ gestalten', 'In Arbeit', 'Sarah', 'Mittel', '2026-12-19', 'Marketing Launch Jänner', 'Design,Social', { unter: U('+Textvorlage von Mia|Slides 1–5|Export 1080×1350') }),
+        A('PRE-139', 'Passkey-Login auf iOS zeigt Fehler', 'Geplant', 'Jonas', 'Mittel', '2026-12-19', 'Prepped Mobile Experience', 'Bug,Technik', { beschr: 'Passkey-Anmeldung auf dem iPhone bricht mit „Unbekannter Fehler“ ab. Anmeldung per Mail funktioniert.' }),
+        A('PRE-135', 'Lernseiten-Übersicht mobil als Bottom-Sheet', 'In Arbeit', 'Jonas', 'Mittel', '2027-01-08', 'Prepped Mobile Experience', 'Design,Technik', { unter: U('+Entwurf von Sarah|Komponente bauen|Test auf Android') }),
+        A('PRE-131', 'Fächerwahl in 1 Schritt statt 3', 'Erledigt', 'Jonas', 'Mittel', '2026-12-15', 'Onboarding Redesign', 'Design,Technik'),
+        A('PRE-147', 'Matura-Fahrplan Mathe AHS als Lernpfad', 'Geplant', 'Alex', 'Mittel', '2027-01-15', 'Matura 2027', 'Content'),
+        A('PRE-148', 'Matura-Kampagne: Landingpage-Texte', 'Eingang', 'Mia', 'Mittel', '2027-01-22', 'Matura 2027', 'Content,Social'),
+        A('PRE-125', 'Tutor: Quellen bei Antworten anzeigen', 'In Arbeit', 'Jonas', 'Hoch', '2027-01-12', 'KI-Tutor verbessern', 'Technik', { unter: U('+Quellen aus der Lernseite mitgeben|Anzeige im Chat|Feedback-Knopf') }),
+        A('PRE-127', 'KI-Kosten pro Lernseite um 20 % senken', 'Review', 'Jonas', 'Mittel', '2026-12-18', 'KI-Tutor verbessern', 'Technik,Finanzen', { beschr: 'Prompt-Caching für lange PDFs aktivieren. Ziel: unter 0,9 Cent pro Lernseite.' }),
+        A('PRE-146', 'Preisseite für Plus (6,99 €/Monat) bauen', 'Eingang', 'Jonas', 'Mittel', '2027-01-08', 'Neues Pricing', 'Technik,Design'),
+        A('PRE-130', 'Stripe-Testmodus einrichten', 'Erledigt', 'Jonas', 'Niedrig', '2026-12-15', 'Neues Pricing', 'Technik,Finanzen'),
+        A('PRE-143', 'Rückruf BRG Wien 19: Schul-Zugang für 3 Klassen', 'In Arbeit', 'Alex', 'Hoch', '2026-12-16', 'Schulkooperationen', 'Schulen'),
+        A('PRE-137', 'Infoblatt Schulpaket (PDF) für Direktionen', 'Geplant', 'Sarah', 'Niedrig', '2027-01-14', 'Schulkooperationen', 'Design,Schulen'),
+        A('PRE-149', 'Support-Makros für Passkey- und 2FA-Fragen', 'In Arbeit', 'Lena', 'Mittel', '2026-12-18', 'Prepped HQ', 'Content', { unter: U('+Passkey einrichten|+Handy verloren|2FA mit Authenticator-App'), komm: [K('Lena', '@Alex kannst du die Makros zur Authenticator-App kurz gegenlesen? Will sie morgen aktivieren.', 'heute 10:12')] }),
+        A('PRE-134', 'Rückstand in support@ abbauen (12 Mails)', 'In Arbeit', 'Lena', 'Hoch', '2026-12-17', 'Prepped HQ', 'Content'),
+        A('PRE-132', 'FAQ „Ist Prepped gratis?“ aktualisieren', 'Geplant', 'Lena', 'Niedrig', '2026-12-19', 'Neues Pricing', 'Content'),
+        A('PRE-128', 'TikTok: erste 5 Videos vorproduzieren', 'Geplant', 'Mia', 'Mittel', '2027-01-09', 'TikTok-Start', 'Social,Content'),
+        A('PRE-151', 'Story „Matura-Countdown“ für heute 18:00 freigeben', 'Review', 'Alex', 'Hoch', '2026-12-16', 'Marketing Launch Jänner', 'Social', { beschr: 'Story-Serie mit Countdown-Sticker, 4 Slides. Text Mia, Grafik Sarah. Geht um 18:00 über Buffer raus.', unter: U('+Slides von Sarah|+Text von Mia|Freigabe Alex'), komm: [K('Mia', 'hat dir die Aufgabe zugewiesen', 'heute 09:40', 1), K('Mia', 'Liegt in Buffer, braucht nur noch dein OK.', 'heute 09:41')] }),
+        A('PRE-153', 'LinkedIn-Post „Warum wir Lernseiten selbst bauen lassen“', 'In Arbeit', 'Mia', 'Mittel', '2026-12-17', 'Marketing Launch Jänner', 'Social,Content', { unter: U('+Entwurf|Zitat Alex einholen|Grafik') }),
+        A('PRE-124', 'Buffer mit TikTok-Konto verbinden', 'Eingang', 'Mia', 'Niedrig', '', 'TikTok-Start', 'Social'),
+        A('PRE-158', 'Bug: Formeln fehlen im PDF-Export der Lernseite', 'Eingang', 'Jonas', 'Mittel', '', 'KI-Tutor verbessern', 'Bug,Technik', { beschr: 'Brüche und Wurzeln werden beim Export als Rohtext ausgegeben. 3 Meldungen über support@.' }),
+        A('PRE-136', 'Retro Sprint 50 ins Wissen übertragen', 'Erledigt', 'Alex', 'Niedrig', '2026-12-14', 'Prepped HQ', 'Content'),
+        A('PRE-140', 'Instagram-Highlights neu ordnen + Cover', 'Erledigt', 'Sarah', 'Niedrig', '2026-12-15', 'Marketing Launch Jänner', 'Design,Social'),
+      ],
+    };
+  }
+  renderVals() {
+    const s = this.state;
+    const HEUTE = '2026-12-16';
+    const WT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+    const ST = ['Eingang', 'Geplant', 'In Arbeit', 'Review', 'Erledigt'];
+    const P = { Alex: ['AH', '#c6f432', 'Alex Hoebe'], Mia: ['MB', '#fde68a', 'Mia Berger'], Jonas: ['JL', '#bfdbfe', 'Jonas Leitner'], Lena: ['LK', '#fecaca', 'Lena Kraus'], Sarah: ['SW', '#ddd6fe', 'Sarah Wimmer'] };
+    const PROJ = ['Prepped Mobile Experience', 'Onboarding Redesign', 'Matura 2027', 'KI-Tutor verbessern', 'Neues Pricing', 'Marketing Launch Jänner', 'TikTok-Start', 'Schulkooperationen', 'Prepped HQ'];
+    const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const dat = (x) => { const p = x.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); };
+    const fmt = (x) => {
+      if (!x) return 'ohne Datum';
+      if (x === HEUTE) return 'heute';
+      if (x === '2026-12-17') return 'morgen';
+      const d = dat(x);
+      if (x < HEUTE) return 'überfällig seit ' + WT[d.getDay()];
+      return WT[d.getDay()] + ' ' + d.getDate() + '.' + (d.getMonth() + 1) + '.';
+    };
+    const offenA = (a) => a.status !== 'Erledigt';
+    const ueberf = (a) => offenA(a) && !!a.faellig && a.faellig < HEUTE;
+    const alle = s.aufgaben;
+    const sel = alle.find((a) => a.id === s.offen) || null;
+
+    const aendere = (id, fn, log) => this.setState({
+      aufgaben: this.state.aufgaben.map((a) => a.id !== id ? a : { ...a, ...fn(a), komm: log ? [...a.komm, { wer: 'Alex', text: log, wann: 'jetzt', sys: true }] : a.komm }),
+    });
+    const setzeStatus = (id, st, mitUndo) => {
+      const a = this.state.aufgaben.find((x) => x.id === id);
+      if (!a || a.status === st) return;
+      aendere(id, () => ({ status: st }), 'hat Status geändert: ' + a.status + ' → ' + st);
+      this.setState({ toast: id + ' → ' + st, undo: mitUndo ? { id, st: a.status } : null });
+    };
+    const oeffne = (id) => () => this.setState({ offen: id, panelDa: true, antwort: '', neu: this.state.neu.filter((n) => n.id !== id) });
+
+    const passt = {
+      meine: (a) => a.wer === 'Alex',
+      heute: (a) => a.faellig === HEUTE,
+      ueber: ueberf,
+      alle: () => true,
+    };
+    const imBereich = (a) => passt[s.bereich] ? passt[s.bereich](a) : a.projekt === s.bereich;
+    const q = s.suche.trim().toLowerCase();
+    const sicht = alle.filter((a) => imBereich(a) && (!s.person || a.wer === s.person) && (!q || (a.id + ' ' + a.titel).toLowerCase().includes(q)));
+    const offenZahl = sicht.filter(offenA).length;
+
+    const karte = (a) => {
+      const i = ST.indexOf(a.status);
+      const naechst = i < 4 ? ST[i + 1] : 'Review';
+      const pills = [];
+      if (a.prio === 'Hoch' && offenA(a)) pills.push({ t: 'Hoch', fg: '#b91c1c' });
+      a.labels.slice(0, 2).forEach((l) => pills.push({ t: l, fg: 'var(--mu)' }));
+      if (a.unter.length) pills.push({ t: a.unter.filter((u) => u.f).length + '/' + a.unter.length, fg: 'var(--mu)' });
+      return {
+        id: a.id, titel: a.titel, projekt: a.projekt || 'ohne Projekt', kurz: P[a.wer][0], bg: P[a.wer][1],
+        dat: fmt(a.faellig), datFarbe: ueberf(a) ? '#b91c1c' : 'var(--mu)', pills,
+        cls: a.id === s.offen && s.panelDa ? 'erw' : '',
+        oeffnen: oeffne(a.id),
+        weiter: () => setzeStatus(a.id, naechst, true),
+        weiterLabel: i < 4 ? 'Weiter nach ' + naechst : 'Wieder öffnen (Review)',
+        weiterZeichen: i < 4 ? '→' : '←',
+      };
+    };
+    const ordnen = (xs) => xs.slice().sort((a, b) => (a.faellig || '9999').localeCompare(b.faellig || '9999'));
+
+    const spalten = ST.map((st) => {
+      const xs = ordnen(sicht.filter((a) => a.status === st));
+      const zu = st === 'Erledigt' && !s.erledigtAuf;
+      return {
+        name: st, zahl: xs.length, zu, auf: !zu, klappbar: st === 'Erledigt', leer: xs.length === 0,
+        flex: zu ? '0 0 44px' : '1 1 150px', linie: st === 'Eingang' ? '0' : '1px solid var(--ln)',
+        karten: xs.map(karte), um: () => this.setState({ erledigtAuf: !this.state.erledigtAuf }),
+      };
+    });
+    const gruppen = ST.map((st) => {
+      const xs = ordnen(sicht.filter((a) => a.status === st));
+      return { name: st, zahl: xs.length, karten: xs.map(karte), da: xs.length > 0 };
+    }).filter((g) => g.da);
+
+    const listeEintrag = (key, name, zeichen, n, warn) => {
+      const an = s.bereich === key;
+      return {
+        name, zeichen, zahl: n, hatZahl: n > 0, aktuell: an ? 'page' : 'false',
+        bg: an ? 'var(--so)' : 'transparent', fw: an ? 600 : 400,
+        zFarbe: warn ? '#b91c1c' : 'var(--mu)', zBg: warn ? '#b91c1c' : 'var(--so)', zFg: warn ? '#ffffff' : 'var(--tx)',
+        waehlen: () => this.setState({ bereich: key }),
+      };
+    };
+    const listen = [
+      listeEintrag('meine', 'Meine', '@', alle.filter((a) => offenA(a) && a.wer === 'Alex').length),
+      listeEintrag('heute', 'Heute', '○', alle.filter((a) => offenA(a) && a.faellig === HEUTE).length),
+      listeEintrag('ueber', 'Überfällig', '!', alle.filter(ueberf).length, true),
+      listeEintrag('alle', 'Alle', '≡', alle.filter(offenA).length),
+    ];
+    const projekte = PROJ.map((p) => {
+      const e = listeEintrag(p, p, '#', alle.filter((a) => offenA(a) && a.projekt === p).length);
+      return { ...e, zFg: e.zahl ? 'var(--tx)' : 'var(--mu)' };
+    });
+    const bereichName = ({ meine: 'Meine', heute: 'Heute', ueber: 'Überfällig', alle: 'Alle' })[s.bereich] || s.bereich;
+
+    // Composer
+    const parse = (txt) => {
+      let t = txt, wer = 'Alex', faellig = '';
+      const m = t.match(/@(\w+)/);
+      if (m) { const k = Object.keys(P).find((n) => n.toLowerCase() === m[1].toLowerCase()); if (k) { wer = k; t = t.replace(m[0], ''); } }
+      const b = t.match(/\bbis\s+(\S+)/i);
+      if (b) {
+        const w = b[1].replace(/\.$/, '').toLowerCase();
+        const d = new Date(2026, 11, 16);
+        const wi = WT.findIndex((x) => x.toLowerCase() === w.slice(0, 2));
+        const dm = w.match(/^(\d{1,2})\.(\d{1,2})/);
+        if (w === 'heute') faellig = HEUTE;
+        else if (w === 'morgen') { d.setDate(17); faellig = iso(d); }
+        else if (dm) faellig = iso(new Date(Number(dm[2]) < 12 ? 2027 : 2026, Number(dm[2]) - 1, Number(dm[1])));
+        else if (wi >= 0) { d.setDate(16 + ((wi - 3 + 7) % 7 || 7)); faellig = iso(d); }
+        if (faellig) t = t.replace(b[0], '');
+      }
+      return { titel: t.replace(/\s+/g, ' ').trim(), wer, faellig };
+    };
+    const ent = parse(s.entwurf);
+    const projektNeu = PROJ.includes(s.bereich) ? s.bereich : '';
+    const anlegen = () => {
+      const e = parse(this.state.entwurf);
+      if (!e.titel) return;
+      const nr = Math.max(...this.state.aufgaben.map((a) => Number(a.id.slice(4)))) + 1;
+      const id = 'PRE-' + nr;
+      const neu = { id, titel: e.titel, status: 'Eingang', wer: e.wer, prio: 'Mittel', faellig: e.faellig, projekt: projektNeu, labels: [], beschr: '', unter: [], komm: [{ wer: 'Alex', text: 'hat die Aufgabe angelegt', wann: 'jetzt', sys: true }] };
+      this.setState({ aufgaben: [neu, ...this.state.aufgaben], entwurf: '', mentionOffen: false, offen: id, toast: id + ' im Eingang angelegt', undo: null });
+    };
+
+    // Panel
+    const selV = sel ? {
+      ...sel, kurz: P[sel.wer][0], bg: P[sel.wer][1], hatBeschr: !!sel.beschr,
+      dat: fmt(sel.faellig), datFarbe: ueberf(sel) ? '#b91c1c' : 'var(--tx)', projekt: sel.projekt || 'ohne Projekt',
+      unterText: sel.unter.filter((u) => u.f).length + ' von ' + sel.unter.length, keineUnter: !sel.unter.length,
+      unter: sel.unter.map((u, i) => ({ ...u, deko: u.f ? 'line-through' : 'none', fg: u.f ? 'var(--mu)' : 'var(--tx)',
+        um: () => aendere(sel.id, (a) => ({ unter: a.unter.map((x, j) => j === i ? { ...x, f: !x.f } : x) })) })),
+      kommText: 'Verlauf · ' + sel.komm.filter((k) => !k.sys).length + ' Kommentare',
+      komm: sel.komm.map((k) => ({ ...k, msg: !k.sys, kurz: P[k.wer][0], bg: P[k.wer][1], text: k.sys ? P[k.wer][2].split(' ')[0] + ' ' + k.text : k.text })),
+    } : { kurz: '', bg: '', unter: [], komm: [] };
+    const senden = () => {
+      const t = this.state.antwort.trim();
+      if (!t || !sel) return;
+      this.setState({ antwort: '', aufgaben: this.state.aufgaben.map((a) => a.id === sel.id ? { ...a, komm: [...a.komm, { wer: 'Alex', text: t, wann: 'jetzt', sys: false }] } : a) });
+    };
+
+    return {
+      wurzel: s.dunkel ? 'hq dk' : 'hq',
+      dunkelText: s.dunkel ? 'Hell' : 'Dunkel',
+      dunkelUm: () => this.setState({ dunkel: !s.dunkel }),
+      toastDa: !!s.toast, toastText: s.toast || '', toastHatUndo: !!s.undo,
+      toastUndo: () => { const u = this.state.undo; if (u) { setzeStatus(u.id, u.st, false); this.setState({ toast: u.id + ' zurück nach ' + u.st }); } },
+      toastZu: () => this.setState({ toast: null, undo: null }),
+      listen, projekte,
+      projOffen: s.projOffen, projPfeil: s.projOffen ? '▾' : '▸', projUm: () => this.setState({ projOffen: !s.projOffen }),
+      kopfTitel: '# ' + bereichName, offenZahl,
+      filterText: (s.person ? ' · nur ' + s.person : '') + (q ? ' · Suche „' + s.suche.trim() + '“' : ''),
+      kopfLeute: Object.keys(P).map((n) => ({
+        name: P[n][2], kurz: P[n][0], bg: P[n][1], an: s.person === n,
+        rand: s.person === n ? 'var(--tx)' : 'var(--fl)', op: !s.person || s.person === n ? 1 : 0.45,
+        um: () => this.setState({ person: this.state.person === n ? null : n }),
+      })),
+      sucheOffen: s.sucheOffen, suche: s.suche,
+      sucheTippen: (e) => this.setState({ suche: e.target.value }),
+      sucheUm: () => this.setState({ sucheOffen: !s.sucheOffen, suche: '' }),
+      istBoard: s.ansicht === 'board', istListe: s.ansicht === 'liste',
+      boardWahl: () => this.setState({ ansicht: 'board' }), listeWahl: () => this.setState({ ansicht: 'liste' }),
+      panelDa: s.panelDa, panelUm: () => this.setState({ panelDa: !s.panelDa }), panelZu: () => this.setState({ panelDa: false }),
+      neuDa: s.neu.length > 0, neuZahl: s.neu.length,
+      neuListe: s.neu.map((n) => {
+        const a = alle.find((x) => x.id === n.id);
+        return { ...n, kurz: P[n.wer][0], bg: P[n.wer][1], titel: a ? a.titel : '', oeffnen: oeffne(n.id), weg: () => this.setState({ neu: this.state.neu.filter((x) => x !== n) }) };
+      }),
+      neuAlleWeg: () => this.setState({ neu: [] }),
+      spalten, gruppen, leer: sicht.length === 0,
+      entwurf: s.entwurf, tippen: (e) => this.setState({ entwurf: e.target.value }),
+      enter: (e) => { if (e.key === 'Enter') anlegen(); }, anlegen,
+      mentionOffen: s.mentionOffen, mentionUm: () => this.setState({ mentionOffen: !s.mentionOffen }),
+      mentionListe: Object.keys(P).map((n) => ({ name: n, einfuegen: () => this.setState({ entwurf: (this.state.entwurf.replace(/@\w+\s?/, '').trim() + ' @' + n + ' ').trimStart(), mentionOffen: false }) })),
+      vorschauDa: !!ent.titel,
+      vorschau: 'Wird angelegt: „' + ent.titel + '“ · ' + P[ent.wer][2] + ' · ' + (ent.faellig ? fmt(ent.faellig) : 'ohne Datum') + ' · ' + (projektNeu || 'ohne Projekt') + ' · Eingang',
+      panelTitel: sel ? sel.id : 'Aufgabe', panelOrt: sel ? '# ' + (sel.projekt || 'ohne Projekt') : '',
+      selDa: !!sel, keinSel: !sel, sel: selV,
+      statusWahl: (e) => sel && setzeStatus(sel.id, e.target.value, true),
+      werWahl: (e) => sel && aendere(sel.id, () => ({ wer: e.target.value }), 'hat zugewiesen an ' + e.target.value),
+      prioWahl: (e) => sel && aendere(sel.id, () => ({ prio: e.target.value }), 'hat Priorität gesetzt: ' + e.target.value),
+      antwort: s.antwort, antwortTippen: (e) => this.setState({ antwort: e.target.value }),
+      antwortEnter: (e) => { if (e.key === 'Enter') senden(); }, antwortSenden: senden,
+    };
+  }
+}
+</script>
+</body>
+</html>
