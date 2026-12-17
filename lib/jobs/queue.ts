@@ -16,6 +16,15 @@ export async function jobAnlegen(art: string, daten: unknown = {}): Promise<void
   await db().execute(sql`insert into job (art, daten_json) values (${art}, ${JSON.stringify(daten)}::jsonb)`);
 }
 
+/** Legt einen Job dieser Art nur an, wenn noch keiner wartet oder läuft (für den Zeitplan im Worker) */
+export async function jobEinplanen(art: string, daten: unknown = {}): Promise<void> {
+  await db().execute(sql`
+    insert into job (art, daten_json)
+    select ${art}, ${JSON.stringify(daten)}::jsonb
+    where not exists (select 1 from job where art = ${art} and status in ('wartet', 'laeuft'))
+  `);
+}
+
 /** Holt den nächsten Job (oder null) und sperrt ihn für diesen Worker. */
 export async function jobHolen(): Promise<Job | null> {
   const zeilen = await db().execute<{ id: string; art: string; daten_json: unknown; versuche: number }>(sql`

@@ -6,13 +6,28 @@
  */
 import { writeFileSync } from "node:fs";
 import { schliesseDb } from "../lib/db";
-import { jobFehler, jobFertig, jobHolen, type Job } from "../lib/jobs/queue";
+import { abgelaufeneKontenSperren, aufraeumen } from "../lib/jobs/aufraeumen";
+import { jobEinplanen, jobFehler, jobFertig, jobHolen, type Job } from "../lib/jobs/queue";
 
 const LEBENSZEICHEN = process.env.HQ_WORKER_LEBT ?? "/tmp/worker-lebt";
 const TAKT_MS = 5_000;
 
 /** Job-Arten und ihre Funktionen. Jede Etappe trägt hier ihre Jobs ein. */
-const JOBS: Record<string, (job: Job) => Promise<void>> = {};
+const JOBS: Record<string, (job: Job) => Promise<void>> = {
+  // Etappe 1: Externe Konten sperren sich am Ablaufdatum selbst
+  "konten-ablauf": async () => {
+    const n = await abgelaufeneKontenSperren();
+    if (n > 0) console.log(`Worker: ${n} Konto/Konten am Ablaufdatum gesperrt.`);
+  },
+  aufraeumen: async () => aufraeumen(),
+};
+
+/** Zeitplan: Jede Art läuft alle `alleMs`. Ein Lauf entsteht nur, wenn nicht schon einer wartet oder läuft. */
+const ZEITPLAN: { art: string; alleMs: number }[] = [
+  { art: "konten-ablauf", alleMs: 60_000 },
+  { art: "aufraeumen", alleMs: 24 * 60 * 60_000 },
+];
+const zuletzt = new Map<string, number>();
 
 let beenden = false;
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
@@ -37,6 +52,11 @@ lebenszeichen();
 
 while (!beenden) {
   try {
+    for (const eintrag of ZEITPLAN) {
+      if (Date.now() - (zuletzt.get(eintrag.art) ?? 0) < eintrag.alleMs) continue;
+      zuletzt.set(eintrag.art, Date.now());
+      await jobEinplanen(eintrag.art);
+    }
     const job = await jobHolen();
     lebenszeichen();
     if (!job) {

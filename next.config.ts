@@ -6,7 +6,8 @@ const nextConfig: NextConfig = {
   // Die Regel „Next-Doku in node_modules/next/dist/docs/ lesen“ steht schon in CLAUDE.md.
   // Ohne diese Schalter schreibt `next dev` bei jedem Start eine AGENTS.md ins Repo.
   agentRules: false,
-  experimental: { agentUpgrade: false },
+  // authInterrupts: nötig für forbidden() = Seite „Kein Zugriff“ mit Status 403 (lib/sitzung.ts, app/forbidden.tsx)
+  experimental: { agentUpgrade: false, authInterrupts: true },
   // Läuft hinter dem gemeinsamen Eingang (Caddy), der Browser sieht nur team.prepped.at
   async headers() {
     return [

@@ -1,8 +1,10 @@
 /**
  * Menü-Aufbau nach docs/SEITEN.md (3 Gruppen). „Plan & Architektur“ und „Review-Modus“ aus dem Entwurf
- * kommen nicht in die App. Rechte (Punkte ohne Recht ausblenden) folgen in Etappe 1 über lib/rechte.ts.
+ * kommen nicht in die App. Welche Punkte jemand sieht, bestimmt lib/rechte.ts (Punkte ohne Recht werden nicht
+ * angezeigt); die Seite dahinter prüft das Recht trotzdem selbst am Server.
  *
- * `bereit` = Seite existiert schon. Alle anderen Punkte werden als ausgegraut gezeigt, bis ihre Etappe gebaut ist.
+ * `bereit` = Seite existiert schon. Alle anderen Punkte führen auf eine Platzhalter-Seite („Kommt in Etappe N“),
+ * die ebenfalls das Recht prüft (app/(hq)/[bereich]/page.tsx).
  */
 
 export type MenuePunkt = {
@@ -11,6 +13,8 @@ export type MenuePunkt = {
   name: string;
   href: string;
   bereit: boolean;
+  /** in welcher Etappe die Seite gebaut wird (docs/PLAN.md) */
+  etappe: number;
 };
 
 export type MenueGruppe = {
@@ -18,42 +22,47 @@ export type MenueGruppe = {
   punkte: MenuePunkt[];
 };
 
-const p = (bereich: string, name: string, bereit = false): MenuePunkt => ({
+const p = (bereich: string, name: string, etappe: number, bereit = false): MenuePunkt => ({
   bereich,
   name,
   href: `/${bereich === "heute" ? "" : bereich}`,
   bereit,
+  etappe,
 });
 
 export const MENUE: MenueGruppe[] = [
   {
     name: "Arbeiten",
-    punkte: [p("heute", "Heute", true), p("chat", "Chat"), p("aufgaben", "Aufgaben"), p("kalender", "Kalender")],
+    punkte: [p("heute", "Heute", 2, true), p("chat", "Chat", 3), p("aufgaben", "Aufgaben", 4), p("kalender", "Kalender", 5)],
   },
   {
     name: "Bereiche",
     punkte: [
-      p("social", "Social Media"),
-      p("marke", "Marken-Ordner"),
-      p("postfach", "Postfach"),
-      p("meldungen", "Meldungen"),
-      p("schulen", "Schulen"),
-      p("wissen", "Wissen"),
+      p("social", "Social Media", 9),
+      p("marke", "Marken-Ordner", 9),
+      p("postfach", "Postfach", 7),
+      p("meldungen", "Meldungen", 8),
+      p("schulen", "Schulen", 8),
+      p("wissen", "Wissen", 9),
     ],
   },
   {
     name: "Firma",
     punkte: [
-      p("zahlen", "Zahlen"),
-      p("server", "Server & Status"),
-      p("ki", "KI verbinden"),
-      p("bericht", "Wochenbericht"),
-      p("roadmap", "Roadmap & Wünsche"),
-      p("umfragen", "Umfragen"),
-      p("releases", "Releases"),
-      p("foerderungen", "Förderungen & Fristen"),
-      p("nutzer", "Prepped-Nutzer"),
-      p("team", "Team & Zugänge"),
+      p("zahlen", "Zahlen", 6),
+      p("server", "Server & Status", 6),
+      p("ki", "KI verbinden", 11),
+      p("bericht", "Wochenbericht", 10),
+      p("roadmap", "Roadmap & Wünsche", 8),
+      p("umfragen", "Umfragen", 8),
+      p("releases", "Releases", 10),
+      p("foerderungen", "Förderungen & Fristen", 5),
+      p("nutzer", "Prepped-Nutzer", 6),
+      p("team", "Team & Zugänge", 1, true),
     ],
   },
 ];
+
+export const ALLE_PUNKTE: MenuePunkt[] = MENUE.flatMap((g) => g.punkte);
+
+export const punktVon = (bereich: string): MenuePunkt | undefined => ALLE_PUNKTE.find((x) => x.bereich === bereich);
