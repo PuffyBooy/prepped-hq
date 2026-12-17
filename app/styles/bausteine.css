@@ -59,6 +59,60 @@
   color: var(--mu);
 }
 
+/* Die EINE Haupt-Aktion einer Seite, rechtsbündig unter dem Seitenkopf */
+.seitenaktion {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 0 24px 8px;
+}
+
+@media (max-width: 640px) {
+  .seitenaktion {
+    padding: 0 16px 8px;
+  }
+}
+
+/* Abschnittskopf in einer Fläche: Titel links, Hinweis/Aktionen rechts */
+.abschnitt-kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--ln);
+}
+
+.abschnitt-kopf h2 {
+  font: 700 14px var(--schrift-titel), "Inter Tight", sans-serif;
+  flex: 1 1 auto;
+}
+
+.zeile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 40px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--ln);
+}
+
+.zeile:last-child {
+  border-bottom: 0;
+}
+
+.person {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.person .name {
+  font-weight: 600;
+}
+
 /* ---------- Tabs ---------- */
 
 .tabs {

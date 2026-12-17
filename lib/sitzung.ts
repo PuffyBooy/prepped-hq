@@ -3,7 +3,7 @@ import { forbidden, redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { cache } from "react";
 import { auth } from "@/lib/auth";
-import { darf, zfaPflichtAn, hatZweitenFaktor, zugriffFuerKonto, type Zugriff } from "@/lib/rechte";
+import { darf, hatZweitenFaktor, KeinZugriffFehler, zfaPflichtAn, zugriffFuerKonto, type Zugriff } from "@/lib/rechte";
 import { sichtbareBereiche, type Aktion } from "@/lib/rechte-regeln";
 import { MENUE } from "@/lib/menue";
 
@@ -33,6 +33,24 @@ export async function seitenZugriff(bereich: string, aktion: Aktion = "lesen"): 
   if (!darf(z, bereich, aktion)) forbidden();
   if ((await zfaPflichtAn()) && !hatZweitenFaktor(z)) redirect("/konto?pflicht=1");
   return z;
+}
+
+/**
+ * Für Server-Actions: wer ruft das auf? Ohne Anmeldung, bei gesperrtem Konto und bei offener 2FA-Pflicht wird
+ * abgelehnt (die Seiten leiten um, eine Action kann das nicht, sie muss ablehnen). Das Recht für die einzelne
+ * Aktion prüfen danach die Funktionen in lib/team/* selbst.
+ */
+export async function aktionsZugriff(): Promise<Zugriff> {
+  const z = await aktuellerZugriff();
+  if (!z) throw new KeinZugriffFehler("Bitte melde dich an.");
+  if ((await zfaPflichtAn()) && !hatZweitenFaktor(z)) throw new KeinZugriffFehler("Richte zuerst 2FA ein (unter „Mein Konto“).");
+  return z;
+}
+
+/** Id der Sitzung dieses Browsers (um in der Liste „diese Sitzung“ zu markieren) */
+export async function aktuelleSitzungId(): Promise<string | null> {
+  const s = await auth().api.getSession({ headers: await headers() });
+  return s?.session.id ?? null;
 }
 
 /** Erste Seite, die diese Person sehen darf (Ziel nach der Anmeldung, wenn „Heute“ nicht erlaubt ist) */
