@@ -2,6 +2,7 @@
   "name": "prepped-hq",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "description": "Prepped HQ – interne Firmen-Plattform von Prepped (team.prepped.at)",
   "scripts": {
     "dev": "next dev --port 3040",
@@ -12,7 +13,8 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/migrate.ts",
-    "seed": "tsx scripts/seed.ts"
+    "seed": "tsx scripts/seed.ts",
+    "worker": "tsx scripts/worker.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",

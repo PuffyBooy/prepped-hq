@@ -1,0 +1,67 @@
+/**
+ * hq-worker: dasselbe Image wie hq-app, kein Port (HQ_ROLLE=worker).
+ * Arbeitet Hintergrund-Jobs aus der Tabelle `job` ab und führt später den Zeitplan aus (Kalender-Sync,
+ * Fristen-Erinnerungen, Wochenbericht Mo 7:30, Mail-Abholung …). In Etappe 0 gibt es noch keine Job-Arten;
+ * der Worker läuft, hält die Datenbank-Verbindung und meldet dem Docker-Healthcheck, dass er lebt.
+ */
+import { writeFileSync } from "node:fs";
+import { schliesseDb } from "../lib/db";
+import { jobFehler, jobFertig, jobHolen, type Job } from "../lib/jobs/queue";
+
+const LEBENSZEICHEN = process.env.HQ_WORKER_LEBT ?? "/tmp/worker-lebt";
+const TAKT_MS = 5_000;
+
+/** Job-Arten und ihre Funktionen. Jede Etappe trägt hier ihre Jobs ein. */
+const JOBS: Record<string, (job: Job) => Promise<void>> = {};
+
+let beenden = false;
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+  process.on(signal, () => {
+    console.log(`Worker: ${signal} erhalten, beende nach dem laufenden Job.`);
+    beenden = true;
+  });
+}
+
+const warten = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+function lebenszeichen() {
+  try {
+    writeFileSync(LEBENSZEICHEN, String(Date.now()));
+  } catch {
+    // nur für den Healthcheck; ein Fehler hier darf den Worker nicht stoppen
+  }
+}
+
+console.log("Worker gestartet.");
+lebenszeichen();
+
+while (!beenden) {
+  try {
+    const job = await jobHolen();
+    lebenszeichen();
+    if (!job) {
+      await warten(TAKT_MS);
+      continue;
+    }
+    const funktion = JOBS[job.art];
+    if (!funktion) {
+      console.error(`Worker: unbekannte Job-Art „${job.art}“ (${job.id}).`);
+      await jobFehler(job.id, Number.MAX_SAFE_INTEGER);
+      continue;
+    }
+    try {
+      await funktion(job);
+      await jobFertig(job.id);
+    } catch (fehler) {
+      console.error(`Worker: Job ${job.art} (${job.id}) fehlgeschlagen:`, fehler);
+      await jobFehler(job.id, job.versuche);
+    }
+  } catch (fehler) {
+    // Datenbank kurz weg: nicht abstürzen, später nochmal versuchen
+    console.error("Worker: Fehler im Takt:", fehler instanceof Error ? fehler.message : fehler);
+    await warten(TAKT_MS);
+  }
+}
+
+await schliesseDb();
+console.log("Worker beendet.");

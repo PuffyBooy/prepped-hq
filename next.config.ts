@@ -1,8 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Kleines Image für Docker: nur nötige Dateien (siehe Dockerfile)
-  output: "standalone",
+  // Kein „standalone“: Das Image enthält node_modules, damit Migrationen, Seed und Worker (tsx) im selben Image laufen.
   poweredByHeader: false,
   // Die Regel „Next-Doku in node_modules/next/dist/docs/ lesen“ steht schon in CLAUDE.md.
   // Ohne diese Schalter schreibt `next dev` bei jedem Start eine AGENTS.md ins Repo.
