@@ -1,0 +1,105 @@
+# ---------------------------------------------------------------
+# Alles, was für das HQ auf dem Server läuft (Ordner ~/prepped-hq, Installationsname prepped-hq):
+#   hq-db     = PostgreSQL 17, nur im internen Docker-Netz erreichbar (kein offener Port), Volume hq-db-daten
+#   hq-app    = die Webseite (Next.js), HQ_ROLLE=web, nur auf 127.0.0.1:APP_PORT (Standard 3040).
+#               Der gemeinsame Eingang (Caddy, Prepped-Repo, Ordner eingang/) leitet team.prepped.at dorthin.
+#   hq-worker = dasselbe Image ohne Port, HQ_ROLLE=worker: Hintergrund-Jobs und Zeitplan.
+#
+# Alle Werte kommen aus der Datei .env (siehe .env.example). Stil wie in Prepped (docker-compose.yml).
+# Protokolle (docker compose logs): je Dienst höchstens 5 Dateien à 10 MB, danach werden die ältesten überschrieben.
+# ---------------------------------------------------------------
+x-protokoll: &protokoll
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  hq-db:
+    logging: *protokoll
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-hq}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD fehlt in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-hq}
+    volumes:
+      - hq-db-daten:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  hq-app:
+    logging: *protokoll
+    build:
+      context: .
+    # Fertig gebaut von GitHub Actions (.github/workflows/ci.yml); am Server wird nicht gebaut.
+    image: ${HQ_BILD:-ghcr.io/puffybooy/prepped-hq}:${HQ_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      hq-db:
+        condition: service_healthy
+    mem_limit: ${APP_MEM:-1g}
+    environment: &umgebung
+      HQ_ROLLE: web
+      HQ_URL: ${HQ_URL:-https://team.prepped.at}
+      DATABASE_URL: postgres://${POSTGRES_USER:-hq}:${POSTGRES_PASSWORD}@hq-db:5432/${POSTGRES_DB:-hq}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-}
+      HQ_VERSCHLUESSELUNG_SCHLUESSEL: ${HQ_VERSCHLUESSELUNG_SCHLUESSEL:-}
+      HQ_DATEIEN: /app/dateien
+      PREPPED_INTERN_URL: ${PREPPED_INTERN_URL:-http://127.0.0.1:3020}
+      PREPPED_HQ_SCHLUESSEL: ${PREPPED_HQ_SCHLUESSEL:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      BUFFER_TOKEN: ${BUFFER_TOKEN:-}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      POSTHOG_PROJEKT_ID: ${POSTHOG_PROJEKT_ID:-}
+      POSTHOG_API_KEY: ${POSTHOG_API_KEY:-}
+      STALWART_URL: ${STALWART_URL:-http://127.0.0.1:8080}
+      STALWART_ADMIN_TOKEN: ${STALWART_ADMIN_TOKEN:-}
+      BREVO_SMTP_USER: ${BREVO_SMTP_USER:-}
+      BREVO_SMTP_PASSWORT: ${BREVO_SMTP_PASSWORT:-}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+    volumes: &dateien
+      # Anhänge aus Chat, Aufgaben und Postfach sowie der Marken-Ordner (backup.sh sichert sie mit)
+      - hq-dateien:/app/dateien
+    ports:
+      # nur auf 127.0.0.1: von außen nicht erreichbar, nur für den gemeinsamen Eingang auf dem Server
+      - "127.0.0.1:${APP_PORT:-3040}:3040"
+    healthcheck: &gesund
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3040/api/gesund').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 40s
+      retries: 3
+
+  hq-worker:
+    logging: *protokoll
+    # dasselbe Image wie hq-app, ohne Port
+    image: ${HQ_BILD:-ghcr.io/puffybooy/prepped-hq}:${HQ_TAG:-latest}
+    # nie selbst holen: das Image legt scripts/deploy.sh lokal bereit
+    pull_policy: never
+    restart: unless-stopped
+    depends_on:
+      hq-db:
+        condition: service_healthy
+    cpus: ${WORKER_CPUS:-0.5}
+    mem_limit: ${WORKER_MEM:-512m}
+    environment:
+      <<: *umgebung
+      HQ_ROLLE: worker
+    volumes: *dateien
+    healthcheck:
+      # Der Worker schreibt alle paar Sekunden ein Lebenszeichen; älter als 60 Sekunden = ungesund
+      test: ["CMD", "sh", "-c", "test -n \"$(find /tmp/worker-lebt -mmin -1 2>/dev/null)\""]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+
+volumes:
+  hq-db-daten:
+  hq-dateien:

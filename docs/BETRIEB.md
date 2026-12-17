@@ -1,0 +1,144 @@
+# Betrieb – Prepped HQ
+
+Stand 17.12.2026. Server-Einrichtung Schritt für Schritt. Technik: `docs/ARCHITEKTUR.md`, Abschnitt „Betrieb“.
+Das HQ läuft auf **demselben Server wie prepped.at** (Oracle Cloud Frankfurt, ARM, Ubuntu, Docker + Caddy), aber mit
+**eigenen Containern, eigener Datenbank, eigenen Geheimnissen, eigenen Backups und eigenem Auto-Update**.
+
+Wer macht was: Die Schritte mit **(Alex)** musst du selbst machen (DNS, Anmeldungen, Passwörter). Den Rest kann
+Claude Code am Server für dich ausführen.
+
+## Überblick
+
+| Was | Wert |
+|---|---|
+| Ordner am Server | `~/prepped-hq` |
+| Installationsname | `prepped-hq` (`COMPOSE_PROJECT_NAME`) |
+| Container | `hq-app` (Webseite), `hq-worker` (Hintergrund), `hq-db` (PostgreSQL 17) |
+| Port | nur `127.0.0.1:3040`, von außen nicht erreichbar |
+| Adresse | `https://team.prepped.at` über den gemeinsamen Eingang (Caddy) |
+| Image | `ghcr.io/puffybooy/prepped-hq`, gebaut von GitHub Actions für ARM |
+
+## 1. Voraussetzungen prüfen
+
+Am Server (SSH):
+
+```bash
+docker --version && docker compose version     # Docker mit Compose-Plugin
+docker ps --format '{{.Names}}'                # der gemeinsame Eingang und Prepped laufen
+free -m                                        # genug freier Arbeitsspeicher (HQ braucht ca. 1,5 GB Reserve)
+```
+
+Reicht der Arbeitsspeicher nicht, braucht das HQ einen zweiten kleinen Server (offene Frage 2 in `docs/PLAN.md`).
+
+## 2. DNS und Eingang (Alex)
+
+1. **(Alex)** Bei World4You (DNS) einen `A`-Eintrag `team` → IP des Servers anlegen (dieselbe IP wie `prepped.at`).
+2. Der gemeinsame Eingang muss `team.prepped.at` kennen. Das ist ein **eigener PR im Prepped-Repo**
+   (`PuffyBooy/Prepped`): `team` zu den festen Subdomains in `app/api/intern/tls-erlaubt/route.ts` und ein Block
+   `team.prepped.at → 127.0.0.1:3040` in `eingang/Caddyfile`. Erst nach dem Merge dort und dem Auto-Update von
+   Prepped bekommt `team.prepped.at` sein Zertifikat. Die Änderungen dort (nach dem Stil der bestehenden Dateien):
+
+   ```ts
+   // app/api/intern/tls-erlaubt/route.ts
+   const FESTE_SUBDOMAINS = ["www", "test", "test-sc", "sacrecoeur", "team"];
+   ```
+
+   ```caddyfile
+   # eingang/Caddyfile – Prepped HQ (eigene Installation, Ordner ~/prepped-hq)
+   team.{$BASIS_DOMAIN} {
+   	import seite {$HQ_PORT}
+   }
+   ```
+
+   Dazu `HQ_PORT=3040` in `~/eingang/.env` und als Umgebungsvariable des Eingangs in dessen `docker-compose.yml`
+   (wie `SC_PORT`). Die Block-Reihenfolge ist egal, `team.…` muss nur vor dem Sammelblock `https://` stehen.
+
+## 3. Ordner und `.env` anlegen
+
+```bash
+cd ~
+git clone https://github.com/PuffyBooy/prepped-hq.git prepped-hq
+cd prepped-hq
+cp .env.example .env
+chmod 600 .env
+```
+
+Dann `.env` bearbeiten. **Geheimnisse gehören nur in diese Datei**, nie ins Repo:
+
+```bash
+openssl rand -base64 32     # für POSTGRES_PASSWORD, BETTER_AUTH_SECRET, HQ_VERSCHLUESSELUNG_SCHLUESSEL, BACKUP_PASSPHRASE
+```
+
+Für Etappe 0 sind nur diese Werte nötig: `COMPOSE_PROJECT_NAME=prepped-hq`, `APP_PORT=3040`,
+`HQ_URL=https://team.prepped.at`, `POSTGRES_PASSWORD`, `BACKUP_PASSPHRASE`. Die anderen Schlüssel (Google, Buffer,
+Brevo, Stalwart …) trägst du erst ein, wenn die jeweilige Etappe gebaut wird; fehlt einer, zeigt das HQ einen ruhigen
+Hinweis statt eines Fehlers.
+
+**(Alex)** Notiere `POSTGRES_PASSWORD`, `HQ_VERSCHLUESSELUNG_SCHLUESSEL` und `BACKUP_PASSPHRASE` im Passwort-Manager.
+Ohne `BACKUP_PASSPHRASE` kann kein Backup wiederhergestellt werden, ohne `HQ_VERSCHLUESSELUNG_SCHLUESSEL` sind
+gespeicherte Zugangsdaten unlesbar.
+
+## 4. Image holen und erster Start
+
+Das Paket auf ghcr.io ist privat. Einmalig anmelden **(Alex)**: auf GitHub einen Token mit dem Recht
+`read:packages` erstellen (Settings → Developer settings → Personal access tokens), dann am Server:
+
+```bash
+echo '<TOKEN>' | docker login ghcr.io -u PuffyBooy --password-stdin
+```
+
+Das Image gibt es erst, wenn die Tests auf `main` grün waren (GitHub → Actions → CI). Dann:
+
+```bash
+bash scripts/deploy.sh          # holt den neuesten Stand von main, sichert, migriert, startet, prüft /api/gesund
+docker compose ps               # hq-app, hq-worker, hq-db: alle „healthy“
+curl -s http://127.0.0.1:3040/api/gesund
+```
+
+Erwartet: `{"status":"ok","datenbank":"ok"}`. Danach `https://team.prepped.at` im Browser öffnen: leere HQ-Seite mit
+Menü, hell und dunkel umschaltbar.
+
+Beispieldaten (nur zum Ausprobieren, nicht auf dem Live-Server nötig):
+`docker compose run --rm --no-deps hq-app node_modules/.bin/tsx scripts/seed.ts`
+
+## 5. Auto-Update alle 2 Minuten
+
+Ablauf wie bei Prepped: GitHub Actions bauen das Image nur nach grünen Tests. Der Server fragt alle 2 Minuten, ob
+auf `main` ein neuer Stand mit fertigem Image da ist (`scripts/auto-update.sh`). Wenn ja: Sicherung, Image tauschen,
+Migrationen, `/api/gesund` prüfen, sonst automatisch zurück zur vorigen Version (`scripts/deploy.sh`).
+
+Einrichten mit cron (`crontab -e`):
+
+```cron
+*/2 * * * * cd ~/prepped-hq && bash scripts/auto-update.sh >> backups/auto-update-cron.log 2>&1
+```
+
+Was zuletzt passiert ist: `cat backups/.update-status`. Von Hand zurück: `bash scripts/deploy.sh --vorher`.
+
+## 6. Backups um 03:30
+
+`scripts/backup.sh` macht `pg_dump` (verschlüsselt mit `BACKUP_PASSPHRASE`) plus das Volume `hq-dateien`, behält
+14 Nächte; vor jedem Update läuft es ebenfalls. Einrichten mit cron:
+
+```cron
+30 3 * * * cd ~/prepped-hq && bash scripts/backup.sh >> backups/backup.log 2>&1
+```
+
+**Offsite-Kopie:** dieselbe Stelle wie bei Prepped. Wie Prepped das macht, steht in dessen Betriebsanleitung. Die
+Kopie von `~/prepped-hq/backups/` dorthin wird dort eingetragen, sobald Alex den Ort bestätigt hat (offener Punkt).
+
+Wiederherstellen (Test in Etappe 12 geplant):
+
+```bash
+openssl enc -d -aes-256-cbc -pbkdf2 -in backups/db_<STAND>.dump.enc -pass env:BACKUP_PASSPHRASE \
+  | docker compose exec -T hq-db pg_restore -U hq -d hq --clean --if-exists
+```
+
+## 7. Probleme
+
+| Was | Tun |
+|---|---|
+| `/api/gesund` antwortet 503 | `docker compose logs hq-db hq-app`: meist falsches `POSTGRES_PASSWORD` in `.env` oder Datenbank noch am Starten |
+| `team.prepped.at` zeigt keine Seite | Eingang/DNS prüfen: PR im Prepped-Repo gemergt? `A`-Eintrag gesetzt? |
+| Update bleibt aus | `cat backups/.update-status`, `tail backups/auto-update.log`; gibt es das Image zum Commit? (GitHub → Packages) |
+| Prepped ist langsam | `docker stats`: Wenn der RAM knapp ist, `APP_MEM`/`WORKER_MEM` in `.env` senken oder zweiten Server nehmen |

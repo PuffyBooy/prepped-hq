@@ -58,7 +58,8 @@ while (!beenden) {
     }
   } catch (fehler) {
     // Datenbank kurz weg: nicht abstürzen, später nochmal versuchen
-    console.error("Worker: Fehler im Takt:", fehler instanceof Error ? fehler.message : fehler);
+    const text = fehler instanceof Error ? fehler.message : String(fehler);
+    console.error("Worker: Fehler im Takt (Datenbank erreichbar?):", text.split("\n")[0]);
     await warten(TAKT_MS);
   }
 }
