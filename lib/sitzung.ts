@@ -12,7 +12,10 @@ import { MENUE } from "@/lib/menue";
  * Konto gesperrt oder Zugriff abgelaufen = abgemeldet. `cache` hält das Ergebnis nur für diese eine Anfrage.
  */
 export const aktuellerZugriff = cache(async (): Promise<Zugriff | null> => {
-  const sitzung = await auth().api.getSession({ headers: await headers() });
+  // Zuerst headers(): Das markiert die Seite als „dynamisch“ (pro Anfrage). Erst danach darf die Datenbank angefasst
+  // werden, sonst versucht `next build` beim Vorab-Rendern eine Verbindung (und scheitert ohne Datenbank).
+  const kopf = await headers();
+  const sitzung = await auth().api.getSession({ headers: kopf });
   if (!sitzung) return null;
   return zugriffFuerKonto(sitzung.user.id);
 });
@@ -49,7 +52,8 @@ export async function aktionsZugriff(): Promise<Zugriff> {
 
 /** Id der Sitzung dieses Browsers (um in der Liste „diese Sitzung“ zu markieren) */
 export async function aktuelleSitzungId(): Promise<string | null> {
-  const s = await auth().api.getSession({ headers: await headers() });
+  const kopf = await headers();
+  const s = await auth().api.getSession({ headers: kopf });
   return s?.session.id ?? null;
 }
 

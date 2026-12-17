@@ -10,7 +10,10 @@ export function Kopfzeile({ seite, aktion }: { seite: string; aktion?: ReactNode
       </nav>
       <div className="platz" />
       <ThemeUmschalter />
-      {aktion}
+      {/* Platz für die EINE Haupt-Aktion: entweder `aktion` (Server) oder ein Client-Teil der Seite, der hier einhakt */}
+      <span id="kopf-aktion" style={{ display: "contents" }}>
+        {aktion}
+      </span>
     </header>
   );
 }

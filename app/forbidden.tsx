@@ -4,6 +4,8 @@ import { Seitenkopf } from "@/components/seitenkopf";
 import { Seitenrahmen } from "@/components/seitenrahmen";
 
 // Wird von forbidden() gezeigt (Status 403): angemeldet, aber ohne Recht für diesen Bereich.
+export const dynamic = "force-dynamic";
+
 export default function KeinZugriff() {
   return (
     <Seitenrahmen seite="Kein Zugriff">

@@ -30,6 +30,11 @@ jobs:
           --health-retries 20
     env:
       DATABASE_URL: postgres://hq:nur-fuer-ci@127.0.0.1:5432/hq
+      # nur für diese Testläufe, nirgends sonst gültig (kein echtes Geheimnis)
+      BETTER_AUTH_SECRET: nur-fuer-ci-tests-0123456789abcdef0123456789abcdef
+      HQ_URL: http://localhost:3040
+      HQ_LOGIN_BREMSE_MAX: "200"
+      CI: "true"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -47,6 +52,12 @@ jobs:
           npm run seed
       - name: Build
         run: npm run build
+      - name: Browser-Tests (Login, Einladung, Rechte je Rolle, 2FA)
+        run: |
+          npx playwright install --with-deps chromium
+          npm run start &
+          curl --retry 30 --retry-delay 2 --retry-connrefused --fail -s -o /dev/null http://localhost:3040/api/gesund
+          npm run test:e2e
 
   image:
     # nur nach grünen Tests und nur auf main

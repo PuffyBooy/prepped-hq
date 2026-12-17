@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, lt, sql } from "drizzle-orm";
+import { and, eq, isNotNull, lt } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { bestaetigung, bremse, konto, protokoll, teamSitzung } from "@/lib/db/schema";
 import { PROTOKOLL_TAGE, protokolliere, SYSTEM } from "@/lib/protokoll";
@@ -36,5 +36,5 @@ export async function aufraeumen(jetzt: Date = new Date()): Promise<void> {
   await db().delete(teamSitzung).where(lt(teamSitzung.expiresAt, jetzt));
   await db().delete(bestaetigung).where(lt(bestaetigung.expiresAt, jetzt));
   await db().delete(bremse).where(lt(bremse.lastRequest, jetzt.getTime() - 24 * 60 * 60 * 1000));
-  await db().delete(protokoll).where(sql`${protokoll.zeit} < ${new Date(jetzt.getTime() - PROTOKOLL_TAGE * 24 * 60 * 60 * 1000)}`);
+  await db().delete(protokoll).where(lt(protokoll.zeit, new Date(jetzt.getTime() - PROTOKOLL_TAGE * 24 * 60 * 60 * 1000)));
 }
