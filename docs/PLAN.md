@@ -15,18 +15,36 @@ Für jede Etappe gilt zusätzlich (wird nicht jedes Mal wiederholt):
 
 ## Etappe 0 – Grundgerüst und Server
 
-- [ ] Next.js 16 + TypeScript + ESLint, `npm run dev/build/lint/typecheck/test`.
+Stand 17.12.2026 (Branch `etappe-0-grundgeruest`): Code ist geschrieben und committet. Haken nur dort, wo es auch
+wirklich geprüft wurde. Auf Alex' Mac gibt es kein Docker und kein `gh`, deshalb ist alles mit Docker, Postgres und
+GitHub **noch nicht getestet** (siehe Hinweise je Punkt).
+
+- [x] Next.js 16 + TypeScript + ESLint, `npm run dev/build/lint/typecheck/test` (lint, typecheck, 13 Tests und Build
+      laufen grün; `dev` liefert die Seite mit Status 200).
 - [ ] Docker Compose (`hq-app`, `hq-worker`, `hq-db`), Dockerfile (ARM + x86), `.env.example`, `.gitignore`.
+      Dateien sind geschrieben, aber **nicht gebaut und nicht gestartet** (kein Docker am Mac). Offen: Image bauen
+      (u. a. ob `next start` ohne `typescript` im geschnittenen `node_modules` die `next.config.ts` lesen kann),
+      Compose starten, beide Healthchecks prüfen.
 - [ ] Drizzle mit Migrationen, `npm run db:generate`, `npm run db:migrate`, `npm run seed`.
+      `db:generate` läuft (Migration `drizzle/0000_…sql` mit `einstellung` und `job`). `db:migrate` und `seed` sind
+      **noch nicht gegen Postgres 17 gelaufen**. Das prüft auch die CI.
 - [ ] Design-Grundlage: CSS-Variablen hell/dunkel, Inter + Inter Tight selbst gehostet, Prepped-Logo aus
       `lib/logo.ts` (Prepped-Repo) übernommen.
+      Gebaut: Variablen aus dem Entwurf, Schriften in `app/fonts/` (kein Aufruf an Google, geprüft), Logo 1:1 kopiert
+      mit Herkunft im Kopf der Datei. **Noch nicht im Browser angeschaut** (hell/dunkel, 390 px, Tastatur).
 - [ ] Bausteine in `components/`: Seitenrahmen mit Menü (3 Gruppen, einklappbar), Kopfzeile (Brotkrume, Hell/Dunkel,
       eine Haupt-Aktion), H1 + Satz, Tabs (max. 5), Suchfeld + eingeklappter Filter, Tabelle, Seitenpanel, Dialog,
       Leerzustand, Status (Punkt + Wort), Avatar.
-- [ ] `api/gesund` (prüft Datenbank).
-- [ ] GitHub Actions: Tests + Image nach `ghcr.io/puffybooy/prepped-hq` (ARM).
+      Alle gebaut (nur `Seitenrahmen`, Menü, Kopfzeile, H1 + Satz sind schon auf der Seite im Einsatz). **Noch nicht
+      im Browser geprüft**, vor allem Tabs, Filter, Panel und Dialog.
+- [ ] `api/gesund` (prüft Datenbank). Antwort 503 bei fehlender Datenbank ist getestet, **200 mit echter Datenbank
+      noch nicht**.
+- [ ] GitHub Actions: Tests + Image nach `ghcr.io/puffybooy/prepped-hq` (ARM). `.github/workflows/ci.yml` ist
+      geschrieben, **noch nie gelaufen** (erst nach Push).
 - [ ] `docs/BETRIEB.md`: Server-Einrichtung Schritt für Schritt (Ordner `~/prepped-hq`, `.env`, erster Start,
       Auto-Update alle 2 Min. wie Prepped, Backups 03:30).
+      Dazu `scripts/deploy.sh`, `auto-update.sh`, `backup.sh`: Syntax geprüft (`bash -n`), **nicht am Server
+      ausprobiert**.
 - [ ] **PR im Prepped-Repo:** `team` zu den festen Subdomains in `app/api/intern/tls-erlaubt/route.ts`, Block
       `team.prepped.at → 127.0.0.1:3040` in `eingang/Caddyfile`. DNS-Eintrag `team` → Server (Alex).
 
