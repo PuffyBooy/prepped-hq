@@ -54,14 +54,37 @@ laufen unverändert weiter.
 
 ## Etappe 1 – Login, Team & Zugänge
 
+Stand 17.12.2026 (Branch `etappe-1-login-team`). Haken nur dort, wo es lokal wirklich geprüft wurde: 79 Tests mit echter
+Postgres-17-Datenbank und 10 Browser-Tests (Chrome über Playwright). GitHub Actions ist für diesen Branch noch nicht gelaufen.
+
 - [ ] better-auth: Passwort, Passkey, TOTP-2FA freiwillig (Hinweis nach Login), „Gerät 30 Tage vertrauen“,
       Passwort vergessen (Mail über Brevo-Relay, bis der Mail-Bereich steht).
-- [ ] `npm run owner:erstellen` legt Alex als Owner an.
-- [ ] Einladungen (Link 7 Tage, Rolle, Bereiche, Ablaufdatum für Externe), Konto anlegen über Einladung.
-- [ ] Rollen + Rechte-Matrix (`lib/rechte.ts`), eigene Rollen, Vorschau „So sieht das Menü für diese Rolle aus“.
-- [ ] Seite Team & Zugänge mit Tabs: Team, Zugänge (Liste ohne Passwörter), Rechte, Sitzungen, Protokoll; dazu
-      Allgemein (Firmenname, Zeitzone, Arbeitszeit, 2FA-Pflicht ein/aus).
-- [ ] Externe Konten sperren sich am Ablaufdatum selbst (Worker-Job).
+      Geprüft im Browser: Anmelden mit Passwort, 2FA einrichten und beim Anmelden mit Code bestätigen, Passkey
+      (virtueller Authenticator) anlegen und damit anmelden, Hinweis „Richte 2FA ein“. **Offen:** „Passwort vergessen“
+      und „Neues Passwort“ sind gebaut, aber nicht durchgespielt (Brevo ist nicht verbunden, am Server geht keine Mail
+      raus). „Diesem Gerät 30 Tage vertrauen“ ist der Standard des Plugins und der Haken steht im Formular, dass das
+      Gerät danach wirklich nicht mehr nach dem Code fragt, habe ich nicht geprüft. Ersatzcodes sind gebaut, ein
+      Ersatzcode-Login nicht getestet.
+- [x] `npm run owner:erstellen` legt Alex als Owner an (fragt Name, Mail und Passwort versteckt ab; lokal und im
+      Container geprüft; legt nur den ersten Owner an).
+- [x] Einladungen (Link 7 Tage, Rolle, Bereiche, Ablaufdatum für Externe), Konto anlegen über Einladung. Der Link
+      ist nur als Hash gespeichert, gilt einmal und 7 Tage, „Erneut senden“ macht den alten Link ungültig.
+      Ohne Brevo zeigt das HQ den Link zum Kopieren.
+- [x] Rollen + Rechte-Matrix (`lib/rechte.ts`), eigene Rollen, Vorschau „So sieht das Menü für diese Rolle aus“.
+      Rechte je Rolle gegen die Datenbank getestet; jede Fachfunktion in `lib/team/` prüft das Recht selbst.
+- [x] Seite Team & Zugänge mit Tabs: Team, Zugänge (Liste ohne Passwörter), Rechte, Sitzungen, Protokoll; dazu
+      Allgemein (Firmenname, Zeitzone, Arbeitszeit, 2FA-Pflicht ein/aus). Hell, dunkel und 390 px ohne waagrechtes
+      Scrollen der Seite geprüft. Ladezustand und Fehlerzustand der Tabellen sind gebaut, aber nicht im Browser gesehen.
+- [x] Externe Konten sperren sich am Ablaufdatum selbst (Worker-Job). Der Job lief im Container; ab dem Ablaufdatum
+      lässt der Server die Person außerdem schon vorher nicht mehr herein (`bis` wird bei jeder Anfrage geprüft).
+
+Abweichungen von `docs/SEITEN.md` und `docs/ARCHITEKTUR.md`:
+- „Allgemein“ steht im Tab „Rechte“ (so bleibt es bei 5 Tabs, wie in `docs/SEITEN.md` vorgesehen).
+- Sitzungen zeigen die IP statt „Ort grob“: Eine Ortung aus der IP habe ich nicht gebaut (Datensparsamkeit).
+- Die 2FA-Pflicht lässt sich nur einschalten, wenn der Owner selbst 2FA oder einen Passkey hat, sonst sperrt sie ihn aus.
+- „Passwort vergessen“: Link 30 Minuten (wie im Entwurf), Passwörter mindestens 12 Zeichen.
+- Ein Konto ohne Mail-Verbindung kann sein Passwort nicht zurücksetzen. Der Notfallweg (Owner ohne Zugang) ist in
+  `docs/BETRIEB.md` nur beschrieben, nicht durchgespielt.
 
 **Fertig, wenn:** Alex lädt Mia (Social Media) und Sarah (Extern bis 31.1.2027) ein, beide können sich anmelden,
 Sarah sieht im Menü nur Social Media und Marken-Ordner und bekommt bei direktem Aufruf anderer Seiten „Kein Zugriff“,
