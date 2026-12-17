@@ -51,8 +51,9 @@ function erstelleAuth() {
       minPasswordLength: MIN_PASSWORT_LAENGE,
       maxPasswordLength: MAX_PASSWORT_LAENGE,
       autoSignIn: false,
-      // „Passwort vergessen“: Link 1 Stunde gültig. Ohne verbundenes Brevo geht keine Mail raus (docs/MAIL.md).
-      resetPasswordTokenExpiresIn: 60 * 60,
+      // „Passwort vergessen“: Link 30 Minuten gültig (wie im Entwurf, Login.dc.html). Ohne verbundenes Brevo geht
+      // keine Mail raus (docs/MAIL.md).
+      resetPasswordTokenExpiresIn: 30 * 60,
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: async ({ user, token }) => {
         // gesperrte Konten bekommen keinen Link; die Antwort an die Person bleibt gleich (kein Verraten, wer ein Konto hat)

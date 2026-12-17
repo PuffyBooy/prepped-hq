@@ -40,7 +40,7 @@ export function passwortVergessenMail(an: string, link: string): Promise<MailErg
       "",
       `Neues Passwort festlegen: ${link}`,
       "",
-      "Der Link gilt 1 Stunde. Wenn du das nicht warst, ignoriere diese Mail. Dein Passwort bleibt dann, wie es ist.",
+      "Der Link gilt 30 Minuten. Wenn du das nicht warst, ignoriere diese Mail. Dein Passwort bleibt dann, wie es ist.",
       "",
       "Prepped HQ",
     ].join("\n"),

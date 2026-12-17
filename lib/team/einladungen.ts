@@ -72,18 +72,22 @@ export async function einladungZurueckziehen(z: Zugriff, id: string): Promise<vo
   await protokolliere(z.akteur, "Einladung zurückgezogen", weg.mail, "einladung");
 }
 
-export type EinladungInfo = { id: string; mail: string; rolleName: string; einladerName: string; bis: Date | null };
+export type EinladungInfo = { id: string; mail: string; rolleName: string; einladerName: string; bis: Date | null; gueltigBis: Date; resttage: number };
+
+const TAG_MS = 24 * 60 * 60 * 1000;
 
 /** Ist der Link gültig (richtiger Token, nicht abgelaufen, nicht benutzt)? Sonst `null`, ohne zu verraten, warum. */
 export async function einladungPruefen(token: string): Promise<EinladungInfo | null> {
   if (token.length < 20 || token.length > 200) return null;
   const [e] = await db()
-    .select({ id: einladung.id, mail: einladung.mail, bis: einladung.bis, rolleName: rolle.name, einlader: konto.name })
+    .select({ id: einladung.id, mail: einladung.mail, bis: einladung.bis, gueltigBis: einladung.gueltigBis, rolleName: rolle.name, einlader: konto.name })
     .from(einladung)
     .innerJoin(rolle, eq(einladung.rolleId, rolle.id))
     .leftJoin(konto, eq(einladung.eingeladenVon, konto.id))
     .where(and(eq(einladung.tokenHash, tokenHash(token)), isNull(einladung.angenommenAm), gt(einladung.gueltigBis, new Date())));
-  return e ? { id: e.id, mail: e.mail, rolleName: e.rolleName, einladerName: e.einlader ?? "Das Team", bis: e.bis } : null;
+  if (!e) return null;
+  const resttage = Math.max(1, Math.ceil((e.gueltigBis.getTime() - Date.now()) / TAG_MS));
+  return { id: e.id, mail: e.mail, rolleName: e.rolleName, einladerName: e.einlader ?? "Das Team", bis: e.bis, gueltigBis: e.gueltigBis, resttage };
 }
 
 export async function offeneEinladungen() {

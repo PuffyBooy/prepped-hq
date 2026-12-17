@@ -19,7 +19,11 @@ export function absender(): string {
 }
 
 export async function mailSenden(an: string, betreff: string, text: string): Promise<MailErgebnis> {
-  if (!mailVerbunden()) return { gesendet: false, grund: "nicht-verbunden" };
+  if (!mailVerbunden()) {
+    // Nur beim Entwickeln (nie im Betrieb, dort stünden Links mit Token im Protokoll): Mail in der Konsole zeigen
+    if (process.env.NODE_ENV !== "production") console.log(`[Mail nicht verbunden] an ${an}: ${betreff}\n${text}`);
+    return { gesendet: false, grund: "nicht-verbunden" };
+  }
   try {
     const sender = nodemailer.createTransport({
       host: "smtp-relay.brevo.com",

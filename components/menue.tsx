@@ -3,14 +3,19 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { Avatar } from "@/components/avatar";
 import { Logo } from "@/components/logo";
 import { MENUE } from "@/lib/menue";
 
+export type MenuePerson = { name: string; rolle: string; farbe: string };
+
 /**
- * Linke Spalte nach docs/SEITEN.md: Logo, Suche (⌘K kommt in Etappe 2), drei Gruppen (jede einklappbar),
- * das ganze Menü einklappbar. Seiten, die es noch nicht gibt, stehen ausgegraut da.
+ * Linke Spalte nach docs/SEITEN.md: Logo, drei Gruppen (jede einklappbar), das ganze Menü einklappbar, unten die
+ * angemeldete Person mit Rolle. Punkte ohne Recht werden nicht angezeigt (`sichtbar` kommt vom Server, aus
+ * lib/rechte.ts); die Seite dahinter prüft das Recht trotzdem selbst. Seiten, die es noch nicht gibt, stehen ausgegraut da.
+ * Suche ⌘K, Glocke und Online-Punkt kommen in Etappe 2.
  */
-export function Menue() {
+export function Menue({ sichtbar, person }: { sichtbar: string[]; person: MenuePerson }) {
   const pfad = usePathname();
   // Am Rechner startet das Menü offen, am Handy (schmal) zu: sonst füllt es den ganzen Bildschirm.
   // Der Knopf schaltet beides um, das CSS (rahmen.css) wählt je nach Breite, was gilt.
@@ -49,7 +54,9 @@ export function Menue() {
         </button>
       </div>
 
-      {MENUE.map((gruppe, nr) => {
+      {MENUE.map((g) => ({ ...g, punkte: g.punkte.filter((p) => sichtbar.includes(p.bereich)) }))
+        .filter((g) => g.punkte.length > 0)
+        .map((gruppe, nr) => {
         const gruppeZu = gruppenZu[gruppe.name] === true;
         return (
           <div key={gruppe.name} id={nr === 0 ? "menue-punkte" : undefined}>
@@ -98,6 +105,25 @@ export function Menue() {
           </div>
         );
       })}
+
+      <div className="menue-fuss">
+        <Link href="/konto" className="menue-person" title={zu ? `${person.name} · ${person.rolle}` : undefined}>
+          <Avatar name={person.name} farbe={person.farbe} groesse={28} />
+          {zu ? null : (
+            <span className="menue-person-text">
+              <span className="menue-person-name">{person.name}</span>
+              <span className="menue-person-rolle">{person.rolle}</span>
+            </span>
+          )}
+        </Link>
+        {zu ? null : (
+          <form action="/abmelden" method="post">
+            <button type="submit" className="menue-knopf">
+              Abmelden
+            </button>
+          </form>
+        )}
+      </div>
     </nav>
   );
 }
