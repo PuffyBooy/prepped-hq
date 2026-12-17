@@ -1,8 +1,9 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Seitenkopf } from "@/components/seitenkopf";
 import { Seitenrahmen } from "@/components/seitenrahmen";
-import { hatZweitenFaktor } from "@/lib/rechte";
-import { seitenZugriff } from "@/lib/sitzung";
+import { darf, hatZweitenFaktor } from "@/lib/rechte";
+import { ersteErlaubteSeite, seitenZugriff, zugriffOderAnmelden } from "@/lib/sitzung";
 
 export const metadata = { title: "Heute" };
 export const dynamic = "force-dynamic";
@@ -10,6 +11,9 @@ export const dynamic = "force-dynamic";
 // Der Inhalt von „Heute“ kommt in Etappe 2. Bis dahin: Begrüßung und der Hinweis „Richte 2FA ein (freiwillig)“
 // (docs/SEITEN.md, „Anmelden“: nach dem Login ohne 2FA).
 export default async function Heute() {
+  // Wer „Heute“ nicht sehen darf (z. B. Externe), landet auf der ersten Seite, die er sehen darf – nicht auf „Kein Zugriff“
+  const ich = await zugriffOderAnmelden();
+  if (!darf(ich, "heute", "lesen")) redirect(ersteErlaubteSeite(ich));
   const z = await seitenZugriff("heute");
   const vorname = z.konto.name.split(" ")[0];
   return (

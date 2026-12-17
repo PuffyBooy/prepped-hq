@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { einstellung } from "@/lib/db/schema";
 import { protokolliere } from "@/lib/protokoll";
-import { nurOwner, pruefe, type Zugriff } from "@/lib/rechte";
+import { hatZweitenFaktor, nurOwner, pruefe, type Zugriff } from "@/lib/rechte";
 import { einstellungenEingabe, ersteFehlermeldung } from "@/lib/team-schemas";
 import { Eingabefehler } from "./fehler";
 
@@ -50,9 +50,16 @@ export async function allgemeinSpeichern(z: Zugriff, roh: unknown): Promise<void
   if (aenderungen.length) await protokolliere(z.akteur, "Einstellungen geändert", aenderungen.join("; "), "einstellung");
 }
 
-/** „2FA Pflicht für alle“: Sonderrecht des Owners, nicht übertragbar */
+/**
+ * „2FA Pflicht für alle“: Sonderrecht des Owners, nicht übertragbar.
+ * Einschalten geht nur, wenn der Owner selbst schon einen zweiten Faktor hat (2FA oder Passkey). Sonst würde die
+ * Pflicht auch ihn aussperren: Er käme nicht mehr zur Team-Seite und könnte sie nicht zurücknehmen.
+ */
 export async function zfaPflichtSetzen(z: Zugriff, an: boolean): Promise<void> {
   nurOwner(z);
+  if (an && !hatZweitenFaktor(z)) {
+    throw new Eingabefehler("Richte zuerst selbst 2FA oder einen Passkey ein (unter „Mein Konto“). Sonst sperrt die Pflicht auch dich aus.");
+  }
   const alt = (await allgemeinLesen()).zfaPflicht;
   if (alt === an) return;
   await setzen("zfa_pflicht", an);

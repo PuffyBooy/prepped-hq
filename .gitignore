@@ -15,3 +15,5 @@ dist/
 .claude-flow/
 # Sicherungen und Update-Status (scripts/backup.sh, scripts/deploy.sh): auch verschlüsselt nie ins Repo
 backups/
+# Zustand der Browser-Tests (zufällige Testpasswörter, nur für die Testdatenbank)
+e2e/.zustand.json
