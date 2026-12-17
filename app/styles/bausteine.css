@@ -1,0 +1,309 @@
+/* Bausteine: Knöpfe, Tabs, Suche, Tabelle, Status, Avatar, Leerzustand, Panel, Dialog */
+
+.kn {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius-klein);
+  border: 1px solid var(--ln);
+  background: var(--fl);
+  color: var(--tx);
+  font: 500 13px var(--schrift-text), Inter, sans-serif;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.kn:hover {
+  border-color: var(--mu);
+  color: var(--tx);
+}
+
+.kn.voll,
+.kn.voll:hover {
+  background: var(--limette);
+  border-color: var(--limette);
+  color: #111;
+}
+
+.kn.voll:hover {
+  border-color: #111;
+}
+
+.zt {
+  font: 600 11px var(--schrift-text), Inter, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--mu);
+}
+
+.nb {
+  font-size: 12px;
+  color: var(--mu);
+}
+
+.eing {
+  height: 34px;
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-klein);
+  padding: 0 10px;
+  font: 400 13px var(--schrift-text), Inter, sans-serif;
+  background: var(--fl);
+  color: var(--tx);
+  width: 100%;
+}
+
+.eing::placeholder {
+  color: var(--mu);
+}
+
+/* ---------- Tabs ---------- */
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--ln);
+}
+
+.tab {
+  height: 36px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--mu);
+  font: 500 13px var(--schrift-text), Inter, sans-serif;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.tab:hover {
+  color: var(--tx);
+}
+
+.tab[aria-selected="true"] {
+  color: var(--tx);
+  border-bottom-color: var(--limette);
+  font-weight: 600;
+}
+
+/* ---------- Suche und Filter ---------- */
+
+.suchzeile {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.suchzeile .eing {
+  flex: 1 1 200px;
+  max-width: 360px;
+}
+
+.filter-felder {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 0 0;
+  width: 100%;
+}
+
+.filter-felder select,
+.filter-felder .eing {
+  width: auto;
+  min-width: 140px;
+}
+
+/* ---------- Tabelle ---------- */
+
+.tabelle-huelle {
+  overflow-x: auto;
+}
+
+.tabelle {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+}
+
+.tabelle caption {
+  text-align: left;
+  padding: 10px 14px;
+  font: 700 14px var(--schrift-titel), "Inter Tight", sans-serif;
+}
+
+.tabelle th {
+  text-align: left;
+  padding: 0 14px;
+  height: 36px;
+  font: 600 11px var(--schrift-text), Inter, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--mu);
+  border-bottom: 1px solid var(--ln);
+  white-space: nowrap;
+}
+
+.tabelle td {
+  padding: 0 14px;
+  height: 40px;
+  border-bottom: 1px solid var(--ln);
+  vertical-align: middle;
+}
+
+.tabelle tr:last-child td {
+  border-bottom: 0;
+}
+
+/* ---------- Status (Punkt + Wort) ---------- */
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.status::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mu);
+  flex: 0 0 auto;
+}
+
+.status[data-art="ok"]::before {
+  background: #4d7c0f;
+}
+
+.status[data-art="aktiv"]::before {
+  background: var(--limette);
+  box-shadow: 0 0 0 1px #111;
+}
+
+.status[data-art="warnung"]::before {
+  background: var(--warnung);
+}
+
+.status[data-art="kritisch"]::before {
+  background: var(--kritisch);
+}
+
+/* ---------- Avatar ---------- */
+
+.av {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  color: #111;
+  font: 700 11px var(--schrift-titel), "Inter Tight", sans-serif;
+  flex: 0 0 auto;
+}
+
+/* ---------- Leerzustand, Laden, Fehler ---------- */
+
+.leer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 24px 14px;
+}
+
+.leer p {
+  margin: 0;
+  color: var(--mu);
+}
+
+.laden {
+  padding: 24px 14px;
+  color: var(--mu);
+}
+
+.fehler {
+  padding: 16px 14px;
+  color: var(--kritisch);
+}
+
+/* ---------- Seitenpanel und Dialog ---------- */
+
+/* Beide sind native <dialog>-Elemente (Fokus, Escape und Tastatur kommen vom Browser). */
+
+dialog.panel,
+dialog.dialog {
+  color: var(--tx);
+  background: var(--fl);
+  padding: 0;
+  font: inherit;
+}
+
+dialog.panel::backdrop,
+dialog.dialog::backdrop {
+  background: rgba(17, 17, 17, 0.35);
+}
+
+dialog.panel {
+  margin: 0 0 0 auto;
+  width: 100%;
+  max-width: 420px;
+  height: 100%;
+  max-height: 100%;
+  border: 0;
+  border-left: 1px solid var(--ln);
+}
+
+dialog.dialog {
+  margin: 12vh auto auto;
+  width: calc(100% - 32px);
+  max-width: 480px;
+  max-height: 76vh;
+  border: 1px solid var(--ln);
+  border-radius: var(--radius);
+}
+
+dialog.panel[open],
+dialog.dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.panel-kopf,
+.dialog-kopf {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 8px 0 14px;
+  border-bottom: 1px solid var(--ln);
+}
+
+.panel-kopf h2,
+.dialog-kopf h2 {
+  font: 700 14px var(--schrift-titel), "Inter Tight", sans-serif;
+  flex: 1;
+}
+
+.panel-inhalt,
+.dialog-inhalt {
+  padding: 14px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.dialog-fuss {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--ln);
+}

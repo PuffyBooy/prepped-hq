@@ -1,0 +1,123 @@
+/*
+ * Design-Grundlage Prepped HQ.
+ * Werte hell/dunkel aus entwurf/seiten/Main.dc.html (Block <helmet>).
+ * Nur diese Variablen: --bg --fl --tx --mu --ln --so. Dazu Limette #c6f432 (Text darauf #111),
+ * Warnung #b45309, Kritisch #b91c1c. Keine Verläufe, keine Emojis.
+ */
+
+:root {
+  --bg: #f2f2ec;
+  --fl: #ffffff;
+  --tx: #111111;
+  --mu: #5c5c55;
+  --ln: #dcdcd3;
+  --so: #e9e9e1;
+  --limette: #c6f432;
+  --warnung: #b45309;
+  --kritisch: #b91c1c;
+  --radius: 8px;
+  --radius-klein: 6px;
+  --menue-breit: 232px;
+  --menue-schmal: 60px;
+  color-scheme: light;
+}
+
+/* Standard folgt dem System; data-theme am <html> überschreibt */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="hell"]) {
+    --bg: #0d0d0c;
+    --fl: #171716;
+    --tx: #f2f2ec;
+    --mu: #a3a399;
+    --ln: #2c2c29;
+    --so: #232321;
+    --kritisch: #f87171;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dunkel"] {
+  --bg: #0d0d0c;
+  --fl: #171716;
+  --tx: #f2f2ec;
+  --mu: #a3a399;
+  --ln: #2c2c29;
+  --so: #232321;
+  --kritisch: #f87171;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--tx);
+  font-family: var(--schrift-text), Inter, system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--schrift-titel), "Inter Tight", system-ui, sans-serif;
+  margin: 0;
+}
+
+a {
+  color: var(--tx);
+}
+
+a:hover {
+  color: var(--mu);
+}
+
+/* Sichtbarer Tastaturfokus */
+:focus-visible {
+  outline: 2px solid var(--tx);
+  outline-offset: 2px;
+}
+
+.nur-screenreader {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.sprunglink {
+  position: absolute;
+  left: 8px;
+  top: -48px;
+  z-index: 100;
+  background: var(--limette);
+  color: #111;
+  padding: 8px 12px;
+  border-radius: var(--radius-klein);
+  font-weight: 600;
+}
+
+.sprunglink:focus {
+  top: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
