@@ -29,8 +29,12 @@ describe("Menü", () => {
     expect(alle.find((p) => p.bereich === "chat")?.href).toBe("/chat");
   });
 
-  it("hat in Etappe 0 nur Heute als fertige Seite", () => {
+  it("hat in Etappe 1 nur Heute und Team & Zugänge als fertige Seiten", () => {
     const fertig = MENUE.flatMap((g) => g.punkte).filter((p) => p.bereit);
-    expect(fertig.map((p) => p.bereich)).toEqual(["heute"]);
+    expect(fertig.map((p) => p.bereich)).toEqual(["heute", "team"]);
+  });
+
+  it("nennt für jeden Punkt die Etappe, in der er gebaut wird", () => {
+    for (const p of MENUE.flatMap((g) => g.punkte)) expect(p.etappe).toBeGreaterThanOrEqual(1);
   });
 });

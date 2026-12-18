@@ -6,6 +6,8 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { einstellung } from "../lib/db/schema";
 import { EINSTELLUNGEN } from "../lib/db/seed-daten";
+import { teamSeed } from "../lib/db/seed-team";
+import { rollenSicherstellen } from "../lib/rollen-seed";
 
 const url = process.env.DATABASE_URL;
 if (!url) {
@@ -22,6 +24,17 @@ try {
     await db.insert(einstellung).values({ schluessel: e.schluessel, wertJson: e.wert }).onConflictDoNothing({ target: einstellung.schluessel });
   }
   console.log(`Seed fertig: ${EINSTELLUNGEN.length} Einstellungen.`);
+
+  // Beispiel-Team (erfundene Konten) nur beim Entwickeln: Auf dem Live-Server legt Alex sein Konto mit
+  // `npm run owner:erstellen` an und lädt die anderen im HQ ein. HQ_SEED_TEAM=ja erzwingt es (z. B. für Tests im Container).
+  if (process.env.NODE_ENV === "production" && process.env.HQ_SEED_TEAM !== "ja") {
+    console.log("Beispiel-Team übersprungen (Betrieb). Mit HQ_SEED_TEAM=ja erzwingbar.");
+  } else {
+    await rollenSicherstellen(db);
+    const { angelegt } = await teamSeed(db);
+    if (angelegt.length === 0) console.log("Beispiel-Team ist schon da.");
+    for (const k of angelegt) console.log(`  ${k.name} <${k.mail}>  Passwort (nur jetzt sichtbar): ${k.passwort}`);
+  }
 } catch (fehler) {
   console.error("Seed fehlgeschlagen:", fehler);
   process.exitCode = 1;

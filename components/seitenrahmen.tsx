@@ -1,12 +1,15 @@
 import type { ReactNode } from "react";
 import { Kopfzeile } from "@/components/kopfzeile";
 import { Menue } from "@/components/menue";
+import { sichtbareBereiche } from "@/lib/rechte-regeln";
+import { aktuellerZugriff } from "@/lib/sitzung";
 
 /**
  * Seitenrahmen: Menü links, rechts Kopfzeile + Inhalt. Höchstens zwei Spalten neben dem Menü (Regel 4),
  * dritte Spalten gehören ins Seitenpanel. `aktion` ist die EINE Haupt-Aktion der Seite (Limetten-Knopf).
+ * Das Menü zeigt nur Punkte, für die die angemeldete Person das Recht hat (am Server berechnet).
  */
-export function Seitenrahmen({
+export async function Seitenrahmen({
   seite,
   aktion,
   children,
@@ -15,12 +18,17 @@ export function Seitenrahmen({
   aktion?: ReactNode;
   children: ReactNode;
 }) {
+  const z = await aktuellerZugriff();
+  const sichtbar: string[] = z ? sichtbareBereiche(z.lage) : [];
+  const person = z
+    ? { name: z.konto.name, rolle: z.konto.rolleName ?? "ohne Rolle", farbe: z.konto.farbe }
+    : { name: "Nicht angemeldet", rolle: "", farbe: "#e9e9e1" };
   return (
     <div className="rahmen">
       <a href="#inhalt" className="sprunglink">
         Zum Inhalt springen
       </a>
-      <Menue />
+      <Menue sichtbar={sichtbar} person={person} />
       <div className="rahmen-haupt">
         <Kopfzeile seite={seite} aktion={aktion} />
         <main id="inhalt" tabIndex={-1}>

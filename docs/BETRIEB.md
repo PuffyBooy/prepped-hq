@@ -69,10 +69,15 @@ Dann `.env` bearbeiten. **Geheimnisse gehören nur in diese Datei**, nie ins Rep
 openssl rand -base64 32     # für POSTGRES_PASSWORD, BETTER_AUTH_SECRET, HQ_VERSCHLUESSELUNG_SCHLUESSEL, BACKUP_PASSPHRASE
 ```
 
-Für Etappe 0 sind nur diese Werte nötig: `COMPOSE_PROJECT_NAME=prepped-hq`, `APP_PORT=3040`,
-`HQ_URL=https://team.prepped.at`, `POSTGRES_PASSWORD`, `BACKUP_PASSPHRASE`. Die anderen Schlüssel (Google, Buffer,
-Brevo, Stalwart …) trägst du erst ein, wenn die jeweilige Etappe gebaut wird; fehlt einer, zeigt das HQ einen ruhigen
-Hinweis statt eines Fehlers.
+Bis Etappe 1 sind diese Werte nötig: `COMPOSE_PROJECT_NAME=prepped-hq`, `APP_PORT=3040`,
+`HQ_URL=https://team.prepped.at`, `POSTGRES_PASSWORD`, `BETTER_AUTH_SECRET` (ohne ihn ist keine Anmeldung möglich) und
+`BACKUP_PASSPHRASE`. Die anderen Schlüssel (Google, Buffer, Stalwart …) trägst du erst ein, wenn die jeweilige Etappe
+gebaut wird; fehlt einer, zeigt das HQ einen ruhigen Hinweis statt eines Fehlers.
+
+Mails aus dem HQ (Einladungen, „Passwort vergessen“) gehen über das Brevo-Relay und brauchen `BREVO_SMTP_USER` und
+`BREVO_SMTP_PASSWORT` (docs/MAIL.md). Ohne sie verschickt das HQ nichts: Beim Einladen zeigt es den Link zum Kopieren,
+„Passwort vergessen“ schickt dann keine Mail. Wer sein Passwort vergisst, kommt solange nicht mehr hinein: Das ist ein
+bekannter Mangel, bis Brevo verbunden ist (siehe Abschnitt 8).
 
 **(Alex)** Notiere `POSTGRES_PASSWORD`, `HQ_VERSCHLUESSELUNG_SCHLUESSEL` und `BACKUP_PASSPHRASE` im Passwort-Manager.
 Ohne `BACKUP_PASSPHRASE` kann kein Backup wiederhergestellt werden, ohne `HQ_VERSCHLUESSELUNG_SCHLUESSEL` sind
@@ -134,7 +139,30 @@ openssl enc -d -aes-256-cbc -pbkdf2 -in backups/db_<STAND>.dump.enc -pass env:BA
   | docker compose exec -T hq-db pg_restore -U hq -d hq --clean --if-exists
 ```
 
-## 7. Probleme
+## 7. Ersten Owner anlegen (einmalig, nach dem ersten Start)
+
+Das HQ hat keine Selbst-Registrierung. Der erste Owner entsteht per Skript, am Server im Ordner `~/prepped-hq`:
+
+```bash
+docker compose run --rm hq-app node_modules/.bin/tsx scripts/owner-erstellen.ts
+```
+
+Das Skript fragt Name, E-Mail und Passwort (mindestens 12 Zeichen, die Eingabe ist unsichtbar und steht nirgends in einer
+Datei oder im Shell-Verlauf). Gibt es schon einen Owner, passiert nichts. Danach unter `https://team.prepped.at/anmelden`
+einloggen, **zuerst 2FA einrichten** (Mein Konto) und dann unter Team & Zugänge die anderen einladen.
+
+Die Beispiel-Konten aus `npm run seed` (Mia, Jonas, Lena, Sarah) gibt es nur beim Entwickeln. Auf dem Server überspringt
+der Seed sie (`NODE_ENV=production`).
+
+## 8. Owner ohne Zugang (Passwort oder 2FA verloren)
+
+Solange es keinen Passwort-Reset ohne Mail gibt, hilft am Server nur eine Hand am Konto. Das gibt es bewusst nicht als
+Skript, weil jedes Skript, das ein Passwort setzt, auch ein Weg für Angreifer wäre. Bis Brevo verbunden ist:
+**Ersatzcodes für 2FA und das Passwort in den Passwort-Manager legen.** Für den echten Notfall (Datenbank-Zugriff über
+`docker compose exec hq-db psql …`) schreiben wir die Schritte in Etappe 12 in `docs/DATENSCHUTZ.md`/`BETRIEB.md` auf,
+nachdem wir sie einmal wirklich durchgespielt haben. Das ist offen und noch nicht getestet.
+
+## 9. Probleme
 
 | Was | Tun |
 |---|---|
