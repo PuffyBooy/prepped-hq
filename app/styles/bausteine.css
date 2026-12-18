@@ -113,6 +113,55 @@
   font-weight: 600;
 }
 
+/* ⌘K-Palette: Zeile mit Pfeiltasten-Auswahl (Auswahl als Hintergrund UND Rand, nicht nur Farbe) */
+dialog.palette {
+  margin-top: 12vh;
+  max-width: 560px;
+}
+
+.palette-zeile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 38px;
+  padding: 6px 10px;
+  border-radius: var(--radius-klein);
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+.palette-zeile[data-aktiv="true"] {
+  background: var(--so);
+  border-color: var(--tx);
+}
+
+/* Glocke: Zeile einer Benachrichtigung, ungelesene mit Limetten-Punkt */
+.glocke-zeile {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ln);
+}
+
+.glocke-punkt {
+  width: 8px;
+  height: 8px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: transparent;
+  flex: 0 0 auto;
+}
+
+.glocke-zeile[data-gelesen="false"] .glocke-punkt {
+  background: var(--limette);
+  box-shadow: 0 0 0 1px #111;
+}
+
+.glocke-zeile[data-gelesen="false"] {
+  font-weight: 500;
+}
+
 /* ---------- Tabs ---------- */
 
 .tabs {

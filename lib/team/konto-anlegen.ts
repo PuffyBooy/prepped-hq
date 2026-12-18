@@ -1,6 +1,7 @@
 import { hashPassword } from "better-auth/crypto";
 import { and, count, eq, gt, isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { benachrichtige } from "@/lib/benachrichtigungen";
 import { anmeldeweg, einladung, konto } from "@/lib/db/schema";
 import { protokolliere } from "@/lib/protokoll";
 import { ersteFehlermeldung, kontoAusEinladung } from "@/lib/team-schemas";
@@ -13,7 +14,7 @@ export async function kontoAusEinladungAnlegen(roh: unknown): Promise<{ kontoId:
   if (!p.success) throw new Eingabefehler(ersteFehlermeldung(p.error));
   const eingabe = p.data;
   const [e] = await db()
-    .select({ id: einladung.id, mail: einladung.mail, rolleId: einladung.rolleId, bereiche: einladung.bereiche, bis: einladung.bis })
+    .select({ id: einladung.id, mail: einladung.mail, rolleId: einladung.rolleId, bereiche: einladung.bereiche, bis: einladung.bis, eingeladenVon: einladung.eingeladenVon })
     .from(einladung)
     .where(and(eq(einladung.tokenHash, tokenHash(eingabe.token)), isNull(einladung.angenommenAm), gt(einladung.gueltigBis, new Date())));
   if (!e) throw new Eingabefehler("Diese Einladung ist abgelaufen oder wurde schon benutzt. Bitte frag nach einer neuen.");
@@ -47,5 +48,7 @@ export async function kontoAusEinladungAnlegen(roh: unknown): Promise<{ kontoId:
     throw fehler;
   }
   await protokolliere({ id: kontoId, name: eingabe.name }, "Konto über Einladung angelegt", e.mail, "konto");
+  // Wer eingeladen hat, erfährt, dass die Einladung angenommen wurde
+  if (e.eingeladenVon) await benachrichtige(e.eingeladenVon, { art: "einladung", text: `${eingabe.name} hat die Einladung angenommen.`, link: "/team" });
   return { kontoId, name: eingabe.name, mail: e.mail };
 }

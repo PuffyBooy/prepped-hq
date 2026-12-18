@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { EchtzeitAnbieter } from "@/components/echtzeit-client";
 import { Kopfzeile } from "@/components/kopfzeile";
 import { Menue } from "@/components/menue";
 import { sichtbareBereiche } from "@/lib/rechte-regeln";
@@ -21,9 +22,10 @@ export async function Seitenrahmen({
   const z = await aktuellerZugriff();
   const sichtbar: string[] = z ? sichtbareBereiche(z.lage) : [];
   const person = z
-    ? { name: z.konto.name, rolle: z.konto.rolleName ?? "ohne Rolle", farbe: z.konto.farbe }
-    : { name: "Nicht angemeldet", rolle: "", farbe: "#e9e9e1" };
-  return (
+    ? { id: z.konto.id, name: z.konto.name, rolle: z.konto.rolleName ?? "ohne Rolle", farbe: z.konto.farbe }
+    : { id: "", name: "Nicht angemeldet", rolle: "", farbe: "#e9e9e1" };
+  // Die Echtzeit-Verbindung gibt es nur für Angemeldete (sonst 401 und ständiges Neuverbinden)
+  const inhalt = (
     <div className="rahmen">
       <a href="#inhalt" className="sprunglink">
         Zum Inhalt springen
@@ -37,4 +39,5 @@ export async function Seitenrahmen({
       </div>
     </div>
   );
+  return z ? <EchtzeitAnbieter>{inhalt}</EchtzeitAnbieter> : inhalt;
 }
