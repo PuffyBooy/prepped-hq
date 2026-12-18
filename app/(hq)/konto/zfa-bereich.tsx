@@ -43,7 +43,7 @@ export function ZfaBereich({ aktiv, pflicht }: { aktiv: boolean; pflicht: boolea
           <div className="meldung" role="status">
             2FA ist jetzt eingeschaltet. Speichere diese Ersatzcodes an einem sicheren Ort (z. B. im Passwort-Manager). Jeder Code funktioniert einmal, falls du dein Handy verlierst. Du siehst sie nur jetzt.
           </div>
-          <ul style={{ columns: 2, maxWidth: 360, margin: 0, padding: 0, listStyle: "none", fontFamily: "ui-monospace, Menlo, monospace" }}>
+          <ul aria-label="Ersatzcodes" style={{ columns: 2, maxWidth: 360, margin: 0, padding: 0, listStyle: "none", fontFamily: "ui-monospace, Menlo, monospace" }}>
             {ersatzcodes.map((c) => (
               <li key={c}>{c}</li>
             ))}

@@ -20,8 +20,16 @@ export function absender(): string {
 
 export async function mailSenden(an: string, betreff: string, text: string): Promise<MailErgebnis> {
   if (!mailVerbunden()) {
-    // Nur beim Entwickeln (nie im Betrieb, dort stünden Links mit Token im Protokoll): Mail in der Konsole zeigen
-    if (process.env.NODE_ENV !== "production") console.log(`[Mail nicht verbunden] an ${an}: ${betreff}\n${text}`);
+    // Nur für Tests: Ist HQ_MAIL_TESTDATEI gesetzt, landet die Mail als eine JSON-Zeile in dieser Datei, damit ein
+    // Browser-Test den Link lesen kann. Im Betrieb ist die Variable nie gesetzt (steht nicht in .env.example).
+    const testdatei = process.env.HQ_MAIL_TESTDATEI;
+    if (testdatei) {
+      const { appendFile } = await import("node:fs/promises");
+      await appendFile(testdatei, `${JSON.stringify({ an, betreff, text })}\n`);
+    } else if (process.env.NODE_ENV !== "production") {
+      // Beim Entwickeln (nie im Betrieb, dort stünden Links mit Token im Protokoll): Mail in der Konsole zeigen
+      console.log(`[Mail nicht verbunden] an ${an}: ${betreff}\n${text}`);
+    }
     return { gesendet: false, grund: "nicht-verbunden" };
   }
   try {

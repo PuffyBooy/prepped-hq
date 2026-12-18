@@ -55,16 +55,16 @@ laufen unverändert weiter.
 ## Etappe 1 – Login, Team & Zugänge
 
 Stand 17.12.2026 (Branch `etappe-1-login-team`). Haken nur dort, wo es lokal wirklich geprüft wurde: 79 Tests mit echter
-Postgres-17-Datenbank und 10 Browser-Tests (Chrome über Playwright). GitHub Actions ist für diesen Branch noch nicht gelaufen.
+Postgres-17-Datenbank und 15 Browser-Tests (Chrome über Playwright). GitHub Actions ist für diesen Branch noch nicht gelaufen.
 
-- [ ] better-auth: Passwort, Passkey, TOTP-2FA freiwillig (Hinweis nach Login), „Gerät 30 Tage vertrauen“,
+- [x] better-auth: Passwort, Passkey, TOTP-2FA freiwillig (Hinweis nach Login), „Gerät 30 Tage vertrauen“,
       Passwort vergessen (Mail über Brevo-Relay, bis der Mail-Bereich steht).
-      Geprüft im Browser: Anmelden mit Passwort, 2FA einrichten und beim Anmelden mit Code bestätigen, Passkey
-      (virtueller Authenticator) anlegen und damit anmelden, Hinweis „Richte 2FA ein“. **Offen:** „Passwort vergessen“
-      und „Neues Passwort“ sind gebaut, aber nicht durchgespielt (Brevo ist nicht verbunden, am Server geht keine Mail
-      raus). „Diesem Gerät 30 Tage vertrauen“ ist der Standard des Plugins und der Haken steht im Formular, dass das
-      Gerät danach wirklich nicht mehr nach dem Code fragt, habe ich nicht geprüft. Ersatzcodes sind gebaut, ein
-      Ersatzcode-Login nicht getestet.
+      Im Browser durchgespielt: Anmelden mit Passwort, 2FA einrichten und mit Code bestätigen, Passkey (virtueller
+      Authenticator) anlegen und damit anmelden, Hinweis „Richte 2FA ein“, „Gerät 30 Tage vertrauen“ (mit Haken kein Code
+      mehr am selben Gerät, Cookie läuft etwa 30 Tage; ohne Haken wieder Code), Ersatzcode (gilt einmal),
+      „Passwort vergessen“ mit Link aus der Mail (30 Minuten, nur einmal, altes Passwort gilt danach nicht mehr,
+      unbekannte Adresse bekommt dieselbe Antwort ohne Mail). **Einschränkung:** Brevo ist nicht verbunden, die Mail
+      wurde im Test aus einer Testdatei (`HQ_MAIL_TESTDATEI`) gelesen. Dass Brevo sie wirklich zustellt, ist ungeprüft.
 - [x] `npm run owner:erstellen` legt Alex als Owner an (fragt Name, Mail und Passwort versteckt ab; lokal und im
       Container geprüft; legt nur den ersten Owner an).
 - [x] Einladungen (Link 7 Tage, Rolle, Bereiche, Ablaufdatum für Externe), Konto anlegen über Einladung. Der Link

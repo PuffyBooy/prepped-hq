@@ -1,7 +1,7 @@
 import { expect, test, type Browser } from "@playwright/test";
 import { anmelden } from "./hilfe";
 import { totpCode } from "./totp";
-import { zustandLesen } from "./zustand";
+import { geheimnisMerken, zustandLesen } from "./zustand";
 
 /**
  * „Fertig, wenn“ der Etappe 1, Teil 2: 2FA lässt sich einrichten und vom Owner zur Pflicht machen, und jede dieser
@@ -30,10 +30,14 @@ test("Mia richtet 2FA ein und meldet sich danach mit Code an", async ({ browser 
   await seite.getByLabel("Dein Passwort").fill(PW);
   await seite.getByRole("button", { name: "2FA einrichten" }).click();
   const schluessel = (await seite.locator("code").first().innerText()).trim();
+  geheimnisMerken("mia-totp", schluessel);
   await seite.getByLabel(/6-stelligen Code/).fill(totpCode(schluessel));
   await seite.getByRole("button", { name: "Bestätigen und einschalten" }).click();
   await expect(seite.getByText("2FA ist jetzt eingeschaltet")).toBeVisible();
-  expect((await seite.locator("ul li").first().innerText()).length).toBeGreaterThan(5);
+  const ersatz = (await seite.getByRole("list", { name: "Ersatzcodes" }).getByRole("listitem").first().innerText()).trim();
+  expect(ersatz).toMatch(/^[A-Za-z0-9-]{8,}$/);
+  expect(await seite.getByRole("list", { name: "Ersatzcodes" }).getByRole("listitem").count()).toBe(10);
+  geheimnisMerken("mia-ersatzcode", ersatz);
 
   // abmelden und neu anmelden: Jetzt kommt Schritt 2
   await seite.getByRole("button", { name: "Abmelden" }).click();

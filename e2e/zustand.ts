@@ -7,7 +7,13 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
  */
 const DATEI = "e2e/.zustand.json";
 
-export type Zustand = { alexPw: string; jonasPw: string; links: Record<string, string> };
+export type Zustand = {
+  alexPw: string;
+  jonasPw: string;
+  links: Record<string, string>;
+  /** TOTP-Schlüssel und Ersatzcodes der Testkonten (aus den Einrichten-Tests, nur für die Testdatenbank) */
+  geheimnisse: Record<string, string>;
+};
 
 export function zustandLesen(): Zustand {
   if (!existsSync(DATEI)) throw new Error("e2e/.zustand.json fehlt: Das globale Setup ist nicht gelaufen.");
@@ -21,5 +27,11 @@ export function zustandSchreiben(z: Zustand): void {
 export function linkMerken(name: string, link: string): void {
   const z = zustandLesen();
   z.links[name] = link;
+  zustandSchreiben(z);
+}
+
+export function geheimnisMerken(name: string, wert: string): void {
+  const z = zustandLesen();
+  z.geheimnisse[name] = wert;
   zustandSchreiben(z);
 }
