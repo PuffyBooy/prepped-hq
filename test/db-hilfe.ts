@@ -16,7 +16,7 @@ export const datenbankDa = Boolean(process.env.DATABASE_URL);
 
 /** Leert alle Tabellen der Etappe 1 und legt die festen Rollen neu an */
 export async function datenbankZuruecksetzen(): Promise<void> {
-  await db().execute(sql`truncate table nachricht_reaktion, gespeichert, anhang, nachricht, kanal_mitglied, kanal, benachrichtigung, protokoll, zugang, einladung, bestaetigung, bremse, passkey, zweiter_faktor, anmeldeweg, team_sitzung, konto, rolle_recht, rolle restart identity cascade`);
+  await db().execute(sql`truncate table aufgabe_gesehen, aufgabe_kommentar, aufgabe, projekt, nachricht_reaktion, gespeichert, anhang, nachricht, kanal_mitglied, kanal, benachrichtigung, protokoll, zugang, einladung, bestaetigung, bremse, passkey, zweiter_faktor, anmeldeweg, team_sitzung, konto, rolle_recht, rolle restart identity cascade`);
   await db().execute(sql`delete from job`);
   await db().execute(sql`delete from einstellung where schluessel = 'zfa_pflicht'`);
   // gleiches Muster wie scripts/migrate.ts

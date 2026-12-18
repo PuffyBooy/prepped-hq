@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { benachrichtige } from "@/lib/benachrichtigungen";
 import { empfaengerBestimmen, MAX_ANHAENGE, vorschau, type MeldungsArt } from "@/lib/chat-regeln";
 import { db } from "@/lib/db";
@@ -53,8 +53,9 @@ export async function senden(z: Zugriff, e: { kanalId: string; text: string; elt
         .returning({ id: anhang.id });
       if (belegt.length !== e.anhangIds.length) throw new Eingabefehler("Eine Datei gibt es nicht mehr oder gehört nicht zu diesem Kanal. Bitte lade sie neu hoch.");
     }
-    // Wer schreibt, hat den Kanal damit gelesen
-    await tx.update(kanalMitglied).set({ gelesenBis: new Date() }).where(and(eq(kanalMitglied.kanalId, e.kanalId), eq(kanalMitglied.kontoId, z.konto.id)));
+    // Wer schreibt, hat den Kanal damit gelesen. Die Zeit kommt von der Datenbank (`now()`), wie bei den Nachrichten selbst:
+    // Zwei Uhren (App und Datenbank) dürfen nie gegeneinander verglichen werden.
+    await tx.update(kanalMitglied).set({ gelesenBis: sql`now()` }).where(and(eq(kanalMitglied.kanalId, e.kanalId), eq(kanalMitglied.kontoId, z.konto.id)));
     return neu.id;
   });
 

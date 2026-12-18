@@ -118,7 +118,7 @@ export async function detailsLesen(z: Zugriff, kanalId: string): Promise<KanalDe
 /** Kanal als gelesen markieren (bis jetzt). Nur für die eigene Mitgliedschaft. */
 export async function alsGelesenMarkieren(z: Zugriff, kanalId: string): Promise<void> {
   await kanalZugang(z, kanalId);
-  await db().update(kanalMitglied).set({ gelesenBis: new Date() }).where(and(eq(kanalMitglied.kanalId, kanalId), eq(kanalMitglied.kontoId, z.konto.id)));
+  await db().update(kanalMitglied).set({ gelesenBis: sql`now()` }).where(and(eq(kanalMitglied.kanalId, kanalId), eq(kanalMitglied.kontoId, z.konto.id)));
 }
 
 /** Meine gespeicherten Nachrichten, nur aus Kanälen, in denen ich (noch) Mitglied bin */

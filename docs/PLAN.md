@@ -166,16 +166,48 @@ Abweichungen und Hinweise:
 
 ## Etappe 4 – Aufgaben (Entwurf C + B)
 
-- [ ] Aufgaben-Seite nach Entwurf C: Board im Chat-Look (Eingang, Geplant, In Arbeit, Review, Erledigt), Liste,
-      Projekte links, „Neu für dich“, Eingabezeile zum schnellen Anlegen mit `@person` und `#projekt`, Detail im
-      Seitenpanel (Status, Zuständig, Priorität, Fällig, Projekt, Kommentare, Unteraufgaben), Rückgängig.
-- [ ] PRE-Nummern fortlaufend (Start PRE-100).
-- [ ] Entwurf B im Chat: Reiter „Aufgaben“ in jedem Kanal, „Als Aufgabe“ an jeder Nachricht (Herkunft verlinkt).
-- [ ] Überfällige Aufgaben in Heute.
+Stand 18.12.2026 (Branch `etappe-4-aufgaben`). Haken nur dort, wo es lokal geprüft wurde: 238 Tests (mit echter
+Postgres-17-Datenbank), 35 Browser-Tests (Chrome über Playwright). GitHub Actions und das Docker-Image mit Migration 0004
+sind für diesen Branch noch nicht geprüft.
+
+- [x] Aufgaben-Seite nach Entwurf C: Board (Eingang, Geplant, In Arbeit, Review, Erledigt), Liste mit „Weiter“, Projekte
+      links, Filter Meine / Heute / Überfällig / Alle, „Neu für dich“, Eingabezeile mit `@person`, `#projekt` und
+      „bis Freitag“ / „bis 15.1.“, Detail im Seitenpanel (Status, Zuständig, Priorität, Fällig, Projekt, Herkunft,
+      Beschreibung, Unteraufgaben, Verlauf mit Kommentaren), Rückgängig nach jeder Statusänderung, Suche nach Titel
+      und PRE-Nummer.
+- [x] PRE-Nummern fortlaufend ab PRE-100 (Datenbank-Zähler, eine Nummer wird nie ein zweites Mal vergeben).
+- [x] Entwurf B im Chat: „Als Aufgabe“ im „…“-Menü jeder Nachricht (ein Klick, eine Nachricht ergibt höchstens eine
+      Aufgabe), Chip „PRE-100 · Eingang“ an der Nachricht, Reiter „Aufgaben“ in jedem Kanal, Herkunft in der Aufgabe
+      führt zurück zur Nachricht.
+- [x] „Meine Aufgaben heute“ in Heute: fällig heute oder überfällig (Rot), „+ Neu“ führt zu Aufgabe anlegen.
 
 **Fertig, wenn:** Aus einer Chat-Nachricht entsteht mit einem Klick PRE-xxx mit Link zurück zur Nachricht, Aufgaben
 lassen sich per Ziehen und per Tastatur verschieben, und die Person, der etwas zugewiesen wird, sieht es sofort unter
-„Neu für dich“.
+„Neu für dich“. **Belegt:** Browser-Tests mit zwei Personen. „Neu für dich“ erscheint beim anderen ohne Neuladen,
+Anlegen bis Anzeige im Median 97 ms (12 Aufgaben, langsamster 118 ms). Verschieben geht per Maus (Ziehen), per Tastatur
+(Leertaste greift, Pfeil links/rechts, Leertaste setzt ab, Escape bricht ab) und in der Liste und im Detail per Auswahl.
+
+Abweichungen und Hinweise:
+- **Rechte:** „Aufgaben“ voll ändert alles. „Nur lesen“ sieht und ändert nichts. **Externe** (Recht „Aufgaben“ ist für
+  sie standardmäßig „keins“; Alex kann es vergeben) sehen nur Aufgaben, die ihnen zugewiesen sind, dürfen deren Status
+  ändern und kommentieren, sonst nichts (kein Anlegen, keine Felder, keine Projekte, keine Personenliste).
+- **Aufgaben aus privaten Kanälen und Direktnachrichten** sieht nur, wer im Kanal Mitglied, zuständig oder Ersteller:in
+  ist. Wer die Aufgabe bekommt, aber den Kanal nicht sehen darf, sieht keinen Kanalnamen und keinen Link dorthin.
+- **Zuweisen** geht nur an Personen mit Recht „Aufgaben“. Die Zuständige bekommt eine Benachrichtigung in der Glocke.
+  „Neu für dich“ gilt nur für mir Zugewiesenes, das jemand anderes angelegt oder geändert hat; wer es selbst tat, sieht
+  es nicht als neu. Beim Öffnen gilt es als gesehen.
+- **Board:** Erledigtes bleibt 14 Tage im Board, danach nur über Suche und die Aufgaben-Nummer erreichbar (die Seite lädt
+  höchstens 500 Aufgaben). Unteraufgaben (eine Ebene) stehen nicht einzeln im Board, sondern als „2 von 3“ an der Karte.
+- **Rückgängig** setzt den vorherigen Status zurück (ein weiterer Statuswechsel, mit Eintrag im Verlauf). Es gilt für
+  die letzte Änderung und verschwindet beim Neuladen der Seite.
+- Zeiten für „Neu für dich“ setzt die Datenbank (`now()`): Ein Vergleich zwischen App-Uhr und Datenbank-Uhr machte einen
+  Chat-Test instabil (Uhren weichen im Docker-Setup leicht ab). Das gilt jetzt auch für „gelesen bis“ im Chat.
+- **Nicht gebaut** (steht nicht im Plan dieser Etappe): Labels, Ziehen innerhalb einer Spalte (Reihenfolge ist fest:
+  Hoch, früheste Frist, neueste Nummer), Herkunft Postfach/Wunsch/Meldung/Sentry (kommen mit diesen Etappen), Löschen
+  einer Aufgabe für andere als Ersteller:in, Owner und Admin.
+- **Nicht geprüft:** Wartezeit bei sehr vielen Aufgaben (mit ca. 30 getestet), Screenreader-Bedienung des Boards (die
+  Tastatur und die Ansage „gegriffen“ sind gebaut und im Browser getestet, nicht mit einem echten Screenreader), Axe-Lauf
+  (Etappe 12). Das Ziehen mit dem Finger am Handy: Dort gibt es „Weiter“ in der Liste.
 
 ## Etappe 5 – Kalender, Förderungen & Fristen
 

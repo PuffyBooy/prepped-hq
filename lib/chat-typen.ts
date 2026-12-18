@@ -45,6 +45,9 @@ export type NachrichtDaten = {
   gespeichert: boolean;
 };
 
+/** Die Aufgabe, die aus einer Nachricht entstanden ist (Entwurf B: „PRE-141 · Review“ an der Nachricht) */
+export type AufgabeAnNachricht = { id: string; nummer: number; status: string };
+
 export type VerlaufDaten = { nachrichten: NachrichtDaten[]; mehr: boolean };
 export type ThreadDaten = { eltern: NachrichtDaten; antworten: NachrichtDaten[] };
 

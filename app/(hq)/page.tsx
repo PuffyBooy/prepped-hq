@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Seitenrahmen } from "@/components/seitenrahmen";
+import { meineAufgabenHeute } from "@/lib/aufgaben/heute";
+import { wienerTag } from "@/lib/datum";
 import { brauchtDich, teamFuerHeute, verlauf } from "@/lib/heute";
 import { begruessung, heuteSatz, vorname } from "@/lib/heute-regeln";
 import { darf, hatZweitenFaktor } from "@/lib/rechte";
 import { ersteErlaubteSeite, seitenZugriff, zugriffOderAnmelden } from "@/lib/sitzung";
 import { BrauchtDich } from "./braucht-dich";
+import { MeineAufgabenHeute } from "./meine-aufgaben-heute";
 import { NeuDialog } from "./neu-dialog";
 import { TeamOnline } from "./team-online";
 
@@ -24,7 +27,7 @@ export default async function Heute() {
   const z = await seitenZugriff("heute");
 
   const jetzt = new Date();
-  const [braucht, team, ereignisse] = await Promise.all([brauchtDich(z, jetzt), teamFuerHeute(z, jetzt), verlauf(z)]);
+  const [braucht, team, ereignisse, aufgabenHeute] = await Promise.all([brauchtDich(z, jetzt), teamFuerHeute(z, jetzt), verlauf(z), meineAufgabenHeute(z, jetzt)]);
 
   return (
     <Seitenrahmen seite="Heute">
@@ -34,7 +37,7 @@ export default async function Heute() {
         </h1>
         <p>{heuteSatz(braucht.length)}</p>
       </div>
-      <NeuDialog darfEinladen={darf(z, "team", "schreiben")} darfChat={darf(z, "chat", "lesen")} />
+      <NeuDialog darfEinladen={darf(z, "team", "schreiben")} darfChat={darf(z, "chat", "lesen")} darfAufgabe={darf(z, "aufgaben", "schreiben")} />
 
       {hatZweitenFaktor(z) ? null : (
         <div className="inhalt" style={{ paddingBottom: 0 }}>
@@ -63,12 +66,7 @@ export default async function Heute() {
         <div className="heute-spalten">
           <div className="heute-links">
             <BrauchtDich items={braucht} darfTeam={darf(z, "team", "lesen")} />
-            <section className="flaeche" aria-labelledby="h-aufgaben">
-              <div className="abschnitt-kopf">
-                <h2 id="h-aufgaben">Meine Aufgaben heute</h2>
-              </div>
-              <p className="bald" style={{ margin: 0 }}>Aufgaben gibt es ab Etappe 4.</p>
-            </section>
+            <MeineAufgabenHeute daten={aufgabenHeute} heute={wienerTag(jetzt)} darfAufgaben={darf(z, "aufgaben", "lesen")} />
           </div>
           <div className="heute-rechts">
             <section className="flaeche" aria-labelledby="h-termine">

@@ -9,6 +9,8 @@ export type ZeilenAktionen = {
   reagieren: (n: NachrichtDaten, zeichen: string) => void;
   thread?: (n: NachrichtDaten) => void;
   speichern: (n: NachrichtDaten) => void;
+  /** „Als Aufgabe“: fehlt, wenn die Person keine Aufgaben anlegen darf (Recht „Aufgaben“ voll, nicht extern) */
+  alsAufgabe?: (n: NachrichtDaten) => void;
   anheften?: (n: NachrichtDaten) => void;
   loesen?: (n: NachrichtDaten) => void;
   /** gibt eine Fehlermeldung zurück oder null, wenn es geklappt hat */
@@ -74,6 +76,7 @@ export function NachrichtMenue({
           {!istThread && aktionen.anheften && darfSchreiben ? punkt(n.angeheftet ? "Nicht mehr anheften" : "Anheften", () => aktionen.anheften?.(n)) : null}
           {!istThread && aktionen.loesen && darfSchreiben && n.antworten > 0 ? punkt(n.geloest ? "Thread wieder öffnen" : "Thread lösen", () => aktionen.loesen?.(n)) : null}
           {n.text ? punkt("Kopieren", () => void navigator.clipboard?.writeText(n.text)) : null}
+          {aktionen.alsAufgabe ? punkt("Als Aufgabe", () => aktionen.alsAufgabe?.(n)) : null}
           {eigene && darfSchreiben ? punkt("Bearbeiten", beiAendern) : null}
           {(eigene || moderator) && darfSchreiben ? (
             sicher ? (

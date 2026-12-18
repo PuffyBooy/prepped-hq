@@ -36,6 +36,8 @@ export default async function Chat({ searchParams }: { searchParams: Promise<Rec
         moderator={istAdminOderOwner(person)}
         extern={istExtern(person)}
         darfSchreiben={darf(person, "chat", "schreiben")}
+        darfAufgaben={darf(person, "aufgaben", "lesen")}
+        darfAufgabeAnlegen={darf(person, "aufgaben", "schreiben") && !istExtern(person)}
         kanaeleStart={kanaele}
         anfang={{ kanal: start?.id ?? null, thread, nachricht }}
       />

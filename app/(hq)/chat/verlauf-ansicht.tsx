@@ -4,7 +4,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { useEchtzeit } from "@/components/echtzeit-client";
 import { Ladezustand } from "@/components/leerzustand";
 import { tagLabel, tagSchluessel } from "@/lib/chat-regeln";
-import type { NachrichtDaten } from "@/lib/chat-typen";
+import type { AufgabeAnNachricht, NachrichtDaten } from "@/lib/chat-typen";
+import { zuNachrichtenAktion } from "../aufgaben/aktionen";
 import { gelesenAktion, verlaufLadenAktion } from "./aktionen";
 import { NachrichtZeile, type ZeilenAktionen } from "./nachricht-zeile";
 
@@ -24,6 +25,7 @@ export function VerlaufAnsicht({
   const [nachrichten, setNachrichten] = useState<NachrichtDaten[] | null>(null);
   const [mehr, setMehr] = useState(false);
   const [fehler, setFehler] = useState(false);
+  const [aufgaben, setAufgaben] = useState<Record<string, AufgabeAnNachricht>>({});
   const behaelter = useRef<HTMLDivElement>(null);
   const unten = useRef(true);
   const erster = useRef(true);
@@ -39,6 +41,10 @@ export function VerlaufAnsicht({
     setNachrichten((alt) => [...(alt ?? []).filter((x) => new Date(x.erstelltAm).getTime() < grenze), ...a.nachrichten]);
     if (!geladen.current) setMehr(a.mehr);
     geladen.current = true;
+    // Aufgaben zu den Nachrichten („PRE-141 · Review“): eine zweite Abfrage, damit der Verlauf nicht auf sie warten muss
+    void zuNachrichtenAktion({ ids: a.nachrichten.map((n) => n.id) }).then((r) => {
+      if (r.ok) setAufgaben((alt) => ({ ...alt, ...r.aufgaben }));
+    });
     void gelesenAktion({ kanalId }).then(beiAktualisiert);
   }, [kanalId, beiAktualisiert]);
 
@@ -50,6 +56,8 @@ export function VerlaufAnsicht({
   useEffect(() => {
     void laden2.current();
   }, [kanalId, version, verbunden]);
+  // Ändert sich eine Aufgabe (Status, neu angelegt), holt der Verlauf die Chips an den Nachrichten neu
+  useEffect(() => hoeren("aufgabe", () => void laden2.current()), [hoeren]);
   useEffect(() => hoeren("chat", (d) => {
     const id = (d as { id?: string } | null)?.id;
     if (id === kanalId) void laden2.current();
@@ -97,7 +105,7 @@ export function VerlaufAnsicht({
         return (
           <div key={n.id}>
             {trenner ? <div className="chat-tag" role="separator">{trenner}</div> : null}
-            <NachrichtZeile n={n} ich={ich} ichName={ichName} moderator={moderator} darfSchreiben={darfSchreiben} vornamen={vornamen} aktionen={aktionen} markiert={markiert === n.id} />
+            <NachrichtZeile n={n} ich={ich} ichName={ichName} moderator={moderator} darfSchreiben={darfSchreiben} vornamen={vornamen} aktionen={aktionen} markiert={markiert === n.id} aufgabe={aufgaben[n.id]} />
           </div>
         );
       })}
