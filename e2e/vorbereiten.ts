@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { db, schliesseDb } from "../lib/db";
 import { anmeldeweg, konto, rolle } from "../lib/db/schema";
+import { mitgliedschaftenFuerRolle, standardKanaeleSicherstellen } from "../lib/chat/standard";
 import { rollenSicherstellen } from "../lib/rollen-seed";
 import { eq } from "drizzle-orm";
 
@@ -12,10 +13,11 @@ import { eq } from "drizzle-orm";
  * Passwörter sind zufällig und werden nur im Speicher an die Tests gegeben.
  */
 export async function vorbereiten(): Promise<{ alexPasswort: string; jonasPasswort: string }> {
-  await db().execute(sql`truncate table benachrichtigung, protokoll, zugang, einladung, bestaetigung, bremse, passkey, zweiter_faktor, anmeldeweg, team_sitzung, konto, rolle_recht, rolle restart identity cascade`);
+  await db().execute(sql`truncate table nachricht_reaktion, gespeichert, anhang, nachricht, kanal_mitglied, kanal, benachrichtigung, protokoll, zugang, einladung, bestaetigung, bremse, passkey, zweiter_faktor, anmeldeweg, team_sitzung, konto, rolle_recht, rolle restart identity cascade`);
   await db().execute(sql`delete from job`);
   await db().execute(sql`delete from einstellung where schluessel = 'zfa_pflicht'`);
   await rollenSicherstellen(db() as never);
+  await standardKanaeleSicherstellen(db() as never);
   const alexPasswort = randomBytes(12).toString("base64url");
   const jonasPasswort = randomBytes(12).toString("base64url");
   for (const [name, mail, schluessel, pw] of [
@@ -24,7 +26,10 @@ export async function vorbereiten(): Promise<{ alexPasswort: string; jonasPasswo
   ] as const) {
     const [r] = await db().select({ id: rolle.id }).from(rolle).where(eq(rolle.schluessel, schluessel));
     const [k] = await db().insert(konto).values({ name, email: mail, emailVerified: true, rolleId: r?.id }).returning({ id: konto.id });
-    if (k) await db().insert(anmeldeweg).values({ accountId: k.id, providerId: "credential", userId: k.id, password: await hashPassword(pw) });
+    if (k) {
+      await db().insert(anmeldeweg).values({ accountId: k.id, providerId: "credential", userId: k.id, password: await hashPassword(pw) });
+      await mitgliedschaftenFuerRolle(db() as never, k.id, schluessel);
+    }
   }
   await schliesseDb();
   return { alexPasswort, jonasPasswort };

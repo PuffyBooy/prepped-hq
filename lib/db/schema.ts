@@ -13,6 +13,8 @@ import { index, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-o
 export * from "./schema-auth";
 // Etappe 2: Benachrichtigungen
 export * from "./schema-heute";
+// Etappe 3: Chat
+export * from "./schema-chat";
 
 const zeitstempel = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 

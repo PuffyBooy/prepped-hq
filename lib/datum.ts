@@ -7,7 +7,14 @@ const ZONE = "Europe/Vienna";
 const kurz = new Intl.DateTimeFormat("de-AT", { timeZone: ZONE, day: "2-digit", month: "2-digit", year: "numeric" });
 const mitZeit = new Intl.DateTimeFormat("de-AT", { timeZone: ZONE, day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
+const uhr = new Intl.DateTimeFormat("de-AT", { timeZone: ZONE, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
 type Eingabe = Date | string | number | null | undefined;
+
+/** „18:00“ oder „–“ (Wiener Zeit) */
+export function uhrzeit(wert: Eingabe): string {
+  return wert ? uhr.format(new Date(wert)) : "–";
+}
 
 /** „16.12.2026“ oder „–“ */
 export function datumKurz(wert: Eingabe): string {

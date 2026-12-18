@@ -111,11 +111,12 @@ Spalten sind die wichtigsten, nicht vollständig. Alle Tabellen haben `id` (uuid
 | Team | `einstellung` | Firmenname, Zeitzone, Arbeitszeit, 2FA-Pflicht | schluessel, wert_json |
 | Team | `protokoll` | alle Admin-Aktionen, 1 Jahr | wer, was, ziel, art, zeit |
 | Team | `benachrichtigung` | Glocke oben | konto_id, art, text, link, gelesen |
-| Chat | `kanal` | Kanäle und DMs | name, art (kanal, dm), privat, archiviert |
-| Chat | `kanal_mitglied` | Mitgliedschaft | kanal_id, konto_id, gelesen_bis, stumm |
+| Chat | `kanal` | Kanäle und DMs | name, art (kanal, dm), privat, archiviert, standard (Schlüssel der Standard-Kanäle) |
+| Chat | `kanal_mitglied` | Mitgliedschaft | kanal_id, konto_id, gelesen_bis, meldungen (alle, erwaehnungen, stumm) |
 | Chat | `nachricht` | Nachrichten und Thread-Antworten | kanal_id, autor_id, text, eltern_id, angeheftet, geloest, suchtext |
 | Chat | `nachricht_reaktion` | Reaktionen | nachricht_id, konto_id, zeichen |
 | Chat | `gespeichert` | gespeicherte Nachrichten | konto_id, nachricht_id |
+| Chat | `anhang` | Dateien an Nachrichten (Datei selbst im Volume `hq-dateien`) | nachricht_id, kanal_id, hochgeladen_von, name, mime, groesse, pfad |
 | Aufgaben | `projekt` | z. B. Matura 2027 | name, farbe, status |
 | Aufgaben | `aufgabe` | PRE-Aufgaben | nummer (PRE-…), titel, beschreibung, projekt_id, kanal_id, zust_id, prio, status, frist, quelle, quelle_id, eltern_id |
 | Aufgaben | `aufgabe_kommentar` | Kommentare und Verlauf | aufgabe_id, autor_id, text |

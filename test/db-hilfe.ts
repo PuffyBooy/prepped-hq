@@ -1,9 +1,10 @@
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { konto, rolle } from "@/lib/db/schema";
+import { konto, rolle, rolleRecht } from "@/lib/db/schema";
 import { zugriffFuerKonto, type Zugriff } from "@/lib/rechte";
+import { mitgliedschaftenFuerRolle, standardKanaeleSicherstellen } from "@/lib/chat/standard";
 import { rollenSicherstellen } from "@/lib/rollen-seed";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 /**
  * Hilfen für Tests mit echter Datenbank (DATABASE_URL, Postgres 17). Ohne Datenbank werden diese Tests übersprungen
@@ -15,11 +16,21 @@ export const datenbankDa = Boolean(process.env.DATABASE_URL);
 
 /** Leert alle Tabellen der Etappe 1 und legt die festen Rollen neu an */
 export async function datenbankZuruecksetzen(): Promise<void> {
-  await db().execute(sql`truncate table benachrichtigung, protokoll, zugang, einladung, bestaetigung, bremse, passkey, zweiter_faktor, anmeldeweg, team_sitzung, konto, rolle_recht, rolle restart identity cascade`);
+  await db().execute(sql`truncate table nachricht_reaktion, gespeichert, anhang, nachricht, kanal_mitglied, kanal, benachrichtigung, protokoll, zugang, einladung, bestaetigung, bremse, passkey, zweiter_faktor, anmeldeweg, team_sitzung, konto, rolle_recht, rolle restart identity cascade`);
   await db().execute(sql`delete from job`);
   await db().execute(sql`delete from einstellung where schluessel = 'zfa_pflicht'`);
   // gleiches Muster wie scripts/migrate.ts
   await rollenSicherstellen(db() as never);
+  await standardKanaeleSicherstellen(db() as never);
+}
+
+/**
+ * Alex gibt der Rolle „Extern“ das Recht „Chat“ (Standard ist „keins“, docs/ARCHITEKTUR.md). Erst damit können Externe
+ * Kanäle sehen, in die sie eingeladen wurden. Nach `datenbankZuruecksetzen()` ist es wieder „keins“.
+ */
+export async function externChatErlauben(stufe: "lesen" | "voll" = "voll"): Promise<void> {
+  const id = await rolleId("extern");
+  await db().update(rolleRecht).set({ stufe }).where(and(eq(rolleRecht.rolleId, id), eq(rolleRecht.bereich, "chat")));
 }
 
 export async function rolleId(schluessel: string): Promise<string> {
@@ -34,6 +45,8 @@ export async function kontoAnlegen(name: string, mail: string, rolleSchluessel: 
     .values({ name, email: mail, emailVerified: true, rolleId: await rolleId(rolleSchluessel), ...extra })
     .returning({ id: konto.id });
   if (!k) throw new Error("Konto nicht angelegt");
+  // wie beim Anlegen über die Einladung: Start-Kanäle (Externe nicht)
+  await mitgliedschaftenFuerRolle(db() as never, k.id, rolleSchluessel);
   return k.id;
 }
 

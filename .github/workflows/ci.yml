@@ -45,10 +45,13 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      # Zuerst die Migrationen: Die Tests mit Datenbank (test/db-hilfe.ts) leeren die Tabellen und brauchen darum das
+      # fertige Schema. Auf einer leeren Datenbank scheitern sie sonst an der ersten fehlenden Tabelle.
+      - name: Migrationen gegen Postgres 17
+        run: npm run db:migrate
       - run: npm test
-      - name: Migrationen und Seed gegen Postgres 17
+      - name: Seed (zweimal: mehrfaches Ausführen muss unschädlich sein)
         run: |
-          npm run db:migrate
           npm run seed
           npm run seed
       - name: Build

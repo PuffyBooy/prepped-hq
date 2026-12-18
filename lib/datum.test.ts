@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { datumFuerFeld, datumKurz, datumZeit } from "@/lib/datum";
+import { datumFuerFeld, datumKurz, datumZeit, uhrzeit } from "@/lib/datum";
 
 describe("Datum in Wiener Zeit", () => {
   it("zeigt 16.12.2026", () => {
@@ -18,6 +18,7 @@ describe("Datum in Wiener Zeit", () => {
   it("zeigt einen Strich, wenn es kein Datum gibt", () => {
     expect(datumKurz(null)).toBe("–");
     expect(datumZeit(undefined)).toBe("–");
+    expect(uhrzeit(undefined)).toBe("–");
     expect(datumFuerFeld(null)).toBe("");
   });
 });

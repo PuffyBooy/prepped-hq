@@ -1,0 +1,82 @@
+"use client";
+
+import { useState } from "react";
+import { Avatar } from "@/components/avatar";
+import type { NachrichtDaten } from "@/lib/chat-typen";
+import { uhrzeit } from "@/lib/datum";
+import { NachrichtInhalt } from "./nachricht-inhalt";
+import { NachrichtMenue, type ZeilenAktionen } from "./nachricht-menue";
+
+export type { ZeilenAktionen };
+
+/** Eine Nachricht im Verlauf oder im Thread: Avatar, Name, Uhrzeit, Text, Dateien, Reaktionen, Thread-Zähler, „…“-Menü */
+export function NachrichtZeile({
+  n, ich, ichName, moderator, darfSchreiben, vornamen, aktionen, markiert, istThread,
+}: {
+  n: NachrichtDaten; ich: string; ichName: string; moderator: boolean; darfSchreiben: boolean; vornamen: readonly string[];
+  aktionen: ZeilenAktionen; markiert?: boolean; istThread?: boolean;
+}) {
+  const [aendern, setAendern] = useState<string | null>(null);
+  const [fehler, setFehler] = useState<string | null>(null);
+
+  async function speichernAendern() {
+    if (aendern === null) return;
+    const f = await aktionen.bearbeiten(n, aendern);
+    if (f) setFehler(f);
+    else {
+      setAendern(null);
+      setFehler(null);
+    }
+  }
+
+  return (
+    <div className="nachricht" id={`n-${n.id}`} data-markiert={markiert ? "true" : undefined}>
+      <Avatar name={n.autorName} farbe={n.autorFarbe} groesse={30} />
+      <div className="nachricht-rumpf">
+        <div className="nachricht-kopf">
+          <strong>{n.autorName}</strong>
+          <span className="nb">
+            {uhrzeit(n.erstelltAm)}
+            {n.bearbeitet ? " · bearbeitet" : ""}
+            {n.angeheftet ? " · angeheftet" : ""}
+            {n.geloest ? " · gelöst" : ""}
+            {n.gespeichert ? " · gespeichert" : ""}
+          </span>
+        </div>
+
+        {aendern !== null ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <label className="nur-screenreader" htmlFor={`aendern-${n.id}`}>Nachricht bearbeiten</label>
+            <textarea id={`aendern-${n.id}`} className="eing" style={{ height: 80, padding: 8 }} value={aendern} onChange={(e) => setAendern(e.target.value)} autoFocus />
+            {fehler ? <div role="alert" className="meldung fehler-meldung">{fehler}</div> : null}
+            <div style={{ display: "flex", gap: 8 }}>
+              <button type="button" className="kn voll" onClick={speichernAendern}>Speichern</button>
+              <button type="button" className="kn" onClick={() => { setAendern(null); setFehler(null); }}>Abbrechen</button>
+            </div>
+          </div>
+        ) : (
+          <NachrichtInhalt n={n} ichName={ichName} vornamen={vornamen} />
+        )}
+
+        {!n.geloescht ? (
+          <div className="nachricht-fuss">
+            {n.reaktionen.map((r) => (
+              <button key={r.zeichen} type="button" className="reaktion" aria-pressed={r.ich} aria-label={`Reaktion ${r.zeichen}, ${r.n}`} disabled={!darfSchreiben} onClick={() => aktionen.reagieren(n, r.zeichen)}>
+                {r.zeichen} {r.n}
+              </button>
+            ))}
+            {!istThread && aktionen.thread && n.antworten > 0 ? (
+              <button type="button" className="kn" style={{ height: 24 }} onClick={() => aktionen.thread?.(n)}>
+                {n.antworten} {n.antworten === 1 ? "Antwort" : "Antworten"}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+
+      {!n.geloescht && aendern === null ? (
+        <NachrichtMenue n={n} eigene={n.autorId === ich} moderator={moderator} darfSchreiben={darfSchreiben} istThread={Boolean(istThread)} aktionen={aktionen} beiAendern={() => setAendern(n.text)} />
+      ) : null}
+    </div>
+  );
+}

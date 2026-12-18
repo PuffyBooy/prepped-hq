@@ -11,7 +11,7 @@ type Eintrag = TeamDaten["protokoll"][number];
 
 const ARTEN: [string, string][] = [
   ["anmeldung", "Anmeldung"], ["konto", "Konto"], ["rolle", "Rolle"], ["recht", "Recht"], ["einladung", "Einladung"],
-  ["zugang", "Zugang"], ["einstellung", "Einstellung"], ["sicherheit", "Sicherheit"], ["system", "System"],
+  ["zugang", "Zugang"], ["einstellung", "Einstellung"], ["sicherheit", "Sicherheit"], ["chat", "Chat"], ["system", "System"],
 ];
 
 /** Protokoll: alle Admin-Aktionen (1 Jahr). Suche und Art laufen am Server (URL), der Filter ist eingeklappt. */

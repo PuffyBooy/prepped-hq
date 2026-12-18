@@ -18,6 +18,8 @@ export HQ_LOGIN_BREMSE_MAX=200   # die Tests melden sich öfter an als ein Mensc
 export HQ_MAIL_TESTDATEI=/tmp/hq-mail-test.jsonl   # Brevo ist nicht verbunden: Mails landen in dieser Datei (lib/mail.ts)
 unset BREVO_SMTP_USER BREVO_SMTP_PASSWORT          # sicher kein echter Versand aus einem Test
 : > "$HQ_MAIL_TESTDATEI"
+# Chat-Uploads der Tests landen in einem Wegwerf-Ordner, nicht im Repo
+export HQ_DATEIEN="$(mktemp -d /tmp/hq-dateien-e2e.XXXXXX)"
 
 # Alten Server auf 3040 beenden (sonst liefert er den alten Stand aus und der neue startet nicht)
 if lsof -ti :3040 >/dev/null 2>&1; then

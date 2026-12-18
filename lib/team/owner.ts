@@ -1,6 +1,7 @@
 import { hashPassword } from "better-auth/crypto";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { mitgliedschaftenFuerRolle } from "@/lib/chat/standard";
 import { anmeldeweg, konto } from "@/lib/db/schema";
 import { protokolliere, SYSTEM } from "@/lib/protokoll";
 import { rolleIdVon } from "@/lib/rechte";
@@ -27,6 +28,8 @@ export async function ownerErstellen(eingabe: { mail: string; name: string; pass
     await tx.insert(anmeldeweg).values({ accountId: k.id, providerId: "credential", userId: k.id, password: passwortHash });
     return k;
   });
+  // Chat: der Owner ist von Anfang an in #general und #announcements
+  await mitgliedschaftenFuerRolle(db() as never, neu.id, "owner");
   await protokolliere(SYSTEM, "Owner-Konto angelegt (Skript)", mail, "konto");
   return { kontoId: neu.id };
 }

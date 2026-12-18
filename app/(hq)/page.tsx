@@ -34,7 +34,7 @@ export default async function Heute() {
         </h1>
         <p>{heuteSatz(braucht.length)}</p>
       </div>
-      <NeuDialog darfEinladen={darf(z, "team", "schreiben")} />
+      <NeuDialog darfEinladen={darf(z, "team", "schreiben")} darfChat={darf(z, "chat", "lesen")} />
 
       {hatZweitenFaktor(z) ? null : (
         <div className="inhalt" style={{ paddingBottom: 0 }}>
