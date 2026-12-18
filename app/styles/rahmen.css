@@ -71,6 +71,30 @@
   border-radius: var(--radius);
 }
 
+/* Heute: höchstens zwei Spalten neben dem Menü (Regel 4 aus entwurf/UEBERSICHT.md); am Handy untereinander */
+.heute-spalten {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.heute-links {
+  flex: 3 1 460px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.heute-rechts {
+  flex: 2 1 320px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 /* ---------- Menü (immer dunkel, wie im Entwurf) ---------- */
 
 .menue {

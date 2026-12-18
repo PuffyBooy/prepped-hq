@@ -113,6 +113,41 @@
   font-weight: 600;
 }
 
+/* „Braucht dich“: Art als Wort in einem kleinen Feld (Hinweis grau, Alarm mit Rand in Kritisch; das Wort trägt die Bedeutung) */
+.tag {
+  font: 600 10px var(--schrift-text), Inter, sans-serif;
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: var(--so);
+  color: var(--tx);
+  min-width: 64px;
+  text-align: center;
+  flex: 0 0 auto;
+}
+
+.tag[data-art="Alarm"] {
+  background: transparent;
+  border: 1px solid var(--kritisch);
+  color: var(--kritisch);
+}
+
+/* Team online: eine Person als abgerundetes Feld */
+.team-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 4px;
+  border-radius: 999px;
+  background: var(--so);
+  font-size: 12px;
+}
+
+/* Heute: Platzhalter-Bereich für Dinge, die erst in einer späteren Etappe kommen */
+.bald {
+  padding: 14px;
+  color: var(--mu);
+}
+
 /* ⌘K-Palette: Zeile mit Pfeiltasten-Auswahl (Auswahl als Hintergrund UND Rand, nicht nur Farbe) */
 dialog.palette {
   margin-top: 12vh;
