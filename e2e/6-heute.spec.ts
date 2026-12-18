@@ -68,6 +68,14 @@ test("⌘K findet „mia“ und „team“ (Strg+K genauso), Pfeiltasten und Ent
   await palette.getByRole("combobox").fill("zzzzzz");
   await expect(palette.getByText(/Nichts gefunden/)).toBeVisible();
 
+  // Escape schließt mit EINEM Druck (auch wenn Text im Feld steht)
+  await palette.getByRole("combobox").fill("irgendwas");
+  await seite.keyboard.press("Escape");
+  await expect(palette).toBeHidden();
+  await seite.keyboard.press("Control+k");
+  await expect(palette).toBeVisible();
+  await expect(palette.getByRole("combobox")).toHaveValue("");
+
   // Pfeiltaste + Enter: „kalender“ → Seite
   await palette.getByRole("combobox").fill("kalender");
   await expect(palette.getByRole("option", { name: /Kalender/ })).toBeVisible();
@@ -92,7 +100,8 @@ test("⌘K findet „team“ für Alex (Owner) und springt dorthin", async ({ br
   // Warten, bis die Echtzeit-Verbindung steht: Dann ist die Seite im Browser „lebendig“ (hydriert), und das
   // Tastenkürzel hört zu. Ein zu früher Tastendruck ginge ins Leere.
   await expect(seite.getByTestId("eigener-status")).toHaveText("online");
-  await seite.keyboard.press("Control+k");
+  // Auf dem Mac ist es ⌘ (Meta), nicht Strg
+  await seite.keyboard.press("Meta+k");
   const palette = seite.getByRole("dialog", { name: "Suchen und springen" });
   await expect(palette).toBeVisible();
   await palette.getByRole("combobox").fill("team");

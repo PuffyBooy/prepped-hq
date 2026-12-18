@@ -12,7 +12,7 @@ import type { BrauchtItem } from "@/lib/heute";
  * „Braucht dich“: Hinweise und Alarme, jede Zeile mit Direkt-Aktion. Neue Hinweise erscheinen ohne Neuladen
  * (Echtzeit lädt die Seitendaten neu). Leer: „Alles erledigt. Nichts wartet auf dich.“ + ein Knopf (Regel 8).
  */
-export function BrauchtDich({ items }: { items: BrauchtItem[] }) {
+export function BrauchtDich({ items, darfTeam }: { items: BrauchtItem[]; darfTeam: boolean }) {
   const router = useRouter();
   const [fehler, setFehler] = useState<string | null>(null);
   const aktualisieren = useCallback(() => router.refresh(), [router]);
@@ -38,7 +38,11 @@ export function BrauchtDich({ items }: { items: BrauchtItem[] }) {
         </div>
       ) : null}
       {items.length === 0 ? (
-        <Leerzustand satz="Alles erledigt. Nichts wartet auf dich." aktion={<Link href="/team" className="kn">Zu Team &amp; Zugänge</Link>} />
+        // Der eine Knopf führt nur dorthin, wo die Person hin darf (sonst käme „Kein Zugriff“)
+        <Leerzustand
+          satz="Alles erledigt. Nichts wartet auf dich."
+          aktion={darfTeam ? <Link href="/team" className="kn">Zu Team &amp; Zugänge</Link> : <Link href="/konto" className="kn">Zu Mein Konto</Link>}
+        />
       ) : (
         <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
           {items.map((b) => (

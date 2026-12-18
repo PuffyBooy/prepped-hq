@@ -79,7 +79,12 @@ export function Palette({ klein }: { klein: boolean }) {
   }
 
   function taste(e: React.KeyboardEvent) {
-    if (e.key === "ArrowDown") {
+    if (e.key === "Escape") {
+      // Ein Suchfeld löscht bei Escape zuerst nur seinen Text und lässt den Dialog offen: Ein Druck soll schließen.
+      e.preventDefault();
+      setOffen(false);
+      setEingabe("");
+    } else if (e.key === "ArrowDown") {
       e.preventDefault();
       setAuswahl((a) => Math.min(a + 1, zeilen.length - 1));
     } else if (e.key === "ArrowUp") {
@@ -105,7 +110,11 @@ export function Palette({ klein }: { klein: boolean }) {
           </>
         )}
       </button>
-      <dialog ref={dialog} className="dialog palette" aria-label="Suchen und springen" onClose={() => setOffen(false)} onClick={(e) => { if (e.target === dialog.current) setOffen(false); }}>
+      <dialog ref={dialog} className="dialog palette" aria-label="Suchen und springen" onClose={() => {
+        // Das „close“-Ereignis kommt nachträglich. Wurde die Palette inzwischen schon wieder geöffnet (⌘K gleich
+        // nach Escape), darf es sie nicht wieder zumachen.
+        if (!dialog.current?.open) setOffen(false);
+      }} onClick={(e) => { if (e.target === dialog.current) setOffen(false); }}>
         <div style={{ padding: 12, borderBottom: "1px solid var(--ln)" }}>
           <label className="nur-screenreader" htmlFor={`${id}-q`}>Suchbegriff</label>
           <input

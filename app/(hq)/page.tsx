@@ -62,7 +62,7 @@ export default async function Heute() {
 
         <div className="heute-spalten">
           <div className="heute-links">
-            <BrauchtDich items={braucht} />
+            <BrauchtDich items={braucht} darfTeam={darf(z, "team", "lesen")} />
             <section className="flaeche" aria-labelledby="h-aufgaben">
               <div className="abschnitt-kopf">
                 <h2 id="h-aufgaben">Meine Aufgaben heute</h2>
