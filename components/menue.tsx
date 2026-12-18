@@ -18,7 +18,7 @@ export type MenuePerson = { id: string; name: string; rolle: string; farbe: stri
  * Punkte ohne Recht werden nicht angezeigt (`sichtbar` kommt vom Server, aus lib/rechte.ts); die Seite dahinter prüft
  * das Recht trotzdem selbst. Seiten, die es noch nicht gibt, stehen ausgegraut da.
  */
-export function Menue({ sichtbar, person }: { sichtbar: string[]; person: MenuePerson }) {
+export function Menue({ sichtbar, person, eingeschraenkt = false }: { sichtbar: string[]; person: MenuePerson; eingeschraenkt?: boolean }) {
   const { verbunden } = useEchtzeit();
   const pfad = usePathname();
   // Am Rechner startet das Menü offen, am Handy (schmal) zu: sonst füllt es den ganzen Bildschirm.
@@ -58,10 +58,12 @@ export function Menue({ sichtbar, person }: { sichtbar: string[]; person: MenueP
         </button>
       </div>
 
-      <div id="menue-werkzeuge" style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 8 }}>
-        <Palette klein={zu} />
-        <Glocke klein={zu} />
-      </div>
+      {eingeschraenkt ? null : (
+        <div id="menue-werkzeuge" style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 8 }}>
+          <Palette klein={zu} />
+          <Glocke klein={zu} />
+        </div>
+      )}
 
       {MENUE.map((g) => ({ ...g, punkte: g.punkte.filter((p) => sichtbar.includes(p.bereich)) }))
         .filter((g) => g.punkte.length > 0)
@@ -122,10 +124,15 @@ export function Menue({ sichtbar, person }: { sichtbar: string[]; person: MenueP
             <span className="menue-person-text">
               <span className="menue-person-name">{person.name}</span>
               <span className="menue-person-rolle" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                {person.rolle} ·
-                {/* Eigener Online-Status: Punkt UND Wort, nie nur Farbe */}
-                <span className="online-punkt" data-an={verbunden} aria-hidden="true" />
-                <span data-testid="eigener-status">{verbunden ? "online" : "offline"}</span>
+                {person.rolle}
+                {eingeschraenkt ? null : (
+                  <>
+                    {" ·"}
+                    {/* Eigener Online-Status: Punkt UND Wort, nie nur Farbe */}
+                    <span className="online-punkt" data-an={verbunden} aria-hidden="true" />
+                    <span data-testid="eigener-status">{verbunden ? "online" : "offline"}</span>
+                  </>
+                )}
               </span>
             </span>
           )}

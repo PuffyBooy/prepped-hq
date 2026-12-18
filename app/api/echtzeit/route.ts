@@ -1,4 +1,4 @@
-import { darf } from "@/lib/rechte";
+import { darf, hatZweitenFaktor, zfaPflichtAn } from "@/lib/rechte";
 import { verteiler, zuhoeren } from "@/lib/echtzeit";
 import { aktuellerZugriff } from "@/lib/sitzung";
 
@@ -16,6 +16,8 @@ const PULS_MS = 25_000;
 export async function GET(anfrage: Request) {
   const z = await aktuellerZugriff();
   if (!z) return new Response("Nicht angemeldet.", { status: 401, headers: { "cache-control": "no-store" } });
+  // Wie bei den Seiten und der Suche: Mit offener 2FA-Pflicht gibt es nichts außer der Einrichtung
+  if ((await zfaPflichtAn()) && !hatZweitenFaktor(z)) return new Response("Richte zuerst 2FA ein.", { status: 403, headers: { "cache-control": "no-store" } });
   await zuhoeren();
 
   const kodierer = new TextEncoder();

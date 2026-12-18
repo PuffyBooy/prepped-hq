@@ -48,7 +48,8 @@ test("Heute zeigt „Braucht dich“, Team und die ehrlichen Platzhalter", async
 test("⌘K findet „mia“ und „team“ (Strg+K genauso), Pfeiltasten und Enter springen", async ({ browser }) => {
   const { kontext, seite } = await neuerKontext(browser);
   await anmelden(seite, "jonas@prepped.at", zustandLesen().jonasPw);
-  await seite.waitForLoadState("networkidle");
+  // Warten, bis die Seite hydriert ist (Echtzeit-Verbindung steht), sonst geht der Tastendruck ins Leere
+  await expect(seite.getByTestId("eigener-status")).toHaveText("online");
 
   await seite.keyboard.press("Control+k");
   const palette = seite.getByRole("dialog", { name: "Suchen und springen" });
@@ -60,8 +61,10 @@ test("⌘K findet „mia“ und „team“ (Strg+K genauso), Pfeiltasten und Ent
   // keine E-Mail-Adressen in der Suche
   await expect(palette).not.toContainText("@");
 
+  // Jonas (Entwicklung) hat kein Recht auf Team & Zugänge: Die Seite taucht auch in der Suche nicht auf
   await palette.getByRole("combobox").fill("team");
-  await expect(palette.getByRole("option", { name: /Team & Zugänge/ })).toBeVisible();
+  await expect(palette.getByText(/Nichts gefunden/)).toBeVisible();
+  await expect(palette.getByRole("option", { name: /Team & Zugänge/ })).toHaveCount(0);
   await palette.getByRole("combobox").fill("zzzzzz");
   await expect(palette.getByText(/Nichts gefunden/)).toBeVisible();
 
@@ -73,19 +76,44 @@ test("⌘K findet „mia“ und „team“ (Strg+K genauso), Pfeiltasten und Ent
   await kontext.close();
 });
 
-test("die Suche zeigt Sarah (Extern) nur, was sie sehen darf, und keine Personen", async ({ browser }) => {
+test("⌘K findet „team“ für Alex (Owner) und springt dorthin", async ({ browser }) => {
   const { kontext, seite } = await neuerKontext(browser);
-  const link = zustandLesen().links.sarah as string;
-  expect(link).toBeTruthy();
-  // Sarah hat in Etappe 1 ihr Konto mit dem Test-Passwort angelegt
+  await anmelden(seite, "alex@prepped.at", zustandLesen().alexPw);
+  // Alex hat in 2-sicherheit.spec.ts 2FA eingerichtet; ohne gemerkten Schlüssel geht der Code-Schritt nicht.
+  // Darum fragen wir die Suche direkt (Sitzung nach dem Code-Schritt) nur, wenn er schon drin ist.
+  if (await seite.getByRole("heading", { name: "Bestätigen" }).isVisible()) {
+    const { totpCode } = await import("./totp");
+    const schluessel = zustandLesen().geheimnisse["alex-totp"];
+    test.skip(!schluessel, "Alex' 2FA-Schlüssel ist nicht gemerkt");
+    await seite.getByLabel("Code aus der App").fill(totpCode(schluessel as string));
+    await seite.getByRole("button", { name: "Bestätigen", exact: true }).click();
+  }
+  await expect(seite.getByRole("navigation", { name: "Hauptmenü" })).toBeVisible();
+  // Warten, bis die Echtzeit-Verbindung steht: Dann ist die Seite im Browser „lebendig“ (hydriert), und das
+  // Tastenkürzel hört zu. Ein zu früher Tastendruck ginge ins Leere.
+  await expect(seite.getByTestId("eigener-status")).toHaveText("online");
+  await seite.keyboard.press("Control+k");
+  const palette = seite.getByRole("dialog", { name: "Suchen und springen" });
+  await expect(palette).toBeVisible();
+  await palette.getByRole("combobox").fill("team");
+  await expect(palette.getByRole("option", { name: /Team & Zugänge/ })).toBeVisible();
+  await seite.keyboard.press("Enter");
+  await expect(seite).toHaveURL(/\/team$/);
+  await kontext.close();
+});
+
+test("Suche, Echtzeit und Glocke sind bei offener 2FA-Pflicht gesperrt (Sarah hat noch keine 2FA)", async ({ browser }) => {
+  // In dieser Testreihe hat Alex die 2FA-Pflicht eingeschaltet (2-sicherheit.spec.ts). Sarah hat noch keine 2FA:
+  // Sie darf nur „Mein Konto“ sehen. Die Rechte-Filterung der Suche selbst steht in lib/suche.test.ts (mit Datenbank).
+  const { kontext, seite } = await neuerKontext(browser);
   await anmelden(seite, "sarah@example.at", "ein-sicheres-passwort-1");
-  await seite.waitForLoadState("networkidle");
-  const antwort = await seite.request.get("/api/suche?q=team");
-  const daten = (await antwort.json()) as { seiten: { name: string }[]; personen: unknown[] };
-  expect(daten.seiten.map((s) => s.name)).not.toContain("Team & Zugänge");
-  const alle = await (await seite.request.get("/api/suche?q=mia")).json();
-  expect(alle.personen).toEqual([]);
-  expect((await seite.request.get("/api/suche?q=")).status()).toBe(200);
+  await expect(seite).toHaveURL(/\/konto/);
+  expect((await seite.request.get("/api/suche?q=team")).status()).toBe(403);
+  expect((await seite.request.get("/api/echtzeit")).status()).toBe(403);
+  // Auf der Einrichtungsseite gibt es weder Suche noch Glocke noch Menüpunkte
+  await expect(seite.getByRole("button", { name: /Suchen/ })).toHaveCount(0);
+  await expect(seite.getByRole("button", { name: /Benachrichtigungen/ })).toHaveCount(0);
+  await expect(seite.getByRole("link", { name: "Social Media" })).toHaveCount(0);
   await kontext.close();
   // ohne Anmeldung gibt es nichts
   const ohne = await browser.newContext();

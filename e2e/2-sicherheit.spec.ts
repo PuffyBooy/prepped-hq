@@ -70,6 +70,7 @@ test("Alex richtet 2FA ein und macht sie zur Pflicht: Jonas muss sie zuerst einr
   await page.getByRole("button", { name: "2FA einrichten" }).click();
   const schluessel = (await page.locator("code").first().innerText()).trim();
   alexTotp = schluessel;
+  geheimnisMerken("alex-totp", schluessel);
   await page.getByLabel(/6-stelligen Code/).fill(totpCode(schluessel));
   await page.getByRole("button", { name: "Bestätigen und einschalten" }).click();
   await expect(page.getByText("2FA ist jetzt eingeschaltet")).toBeVisible();
