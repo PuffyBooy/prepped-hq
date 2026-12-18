@@ -17,3 +17,4 @@ dist/
 backups/
 # Zustand der Browser-Tests (zufällige Testpasswörter, nur für die Testdatenbank)
 e2e/.zustand.json
+dateien/

@@ -70,6 +70,8 @@ export function EchtzeitAnbieter({ children }: { children: ReactNode }) {
       });
     });
     quelle.addEventListener("benachrichtigung", (e) => weiter("benachrichtigung", lesen(e as MessageEvent)));
+    // Etappe 3: Der Chat meldet nur „in diesem Kanal hat sich etwas geändert“ (Kanal-ID), Inhalte holt die Seite selbst
+    quelle.addEventListener("chat", (e) => weiter("chat", lesen(e as MessageEvent)));
     quelle.onerror = () => setVerbunden(false);
     return () => quelle.close();
   }, []);

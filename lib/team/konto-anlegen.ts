@@ -2,7 +2,8 @@ import { hashPassword } from "better-auth/crypto";
 import { and, count, eq, gt, isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { benachrichtige } from "@/lib/benachrichtigungen";
-import { anmeldeweg, einladung, konto } from "@/lib/db/schema";
+import { mitgliedschaftenFuerRolle } from "@/lib/chat/standard";
+import { anmeldeweg, einladung, konto, rolle } from "@/lib/db/schema";
 import { protokolliere } from "@/lib/protokoll";
 import { ersteFehlermeldung, kontoAusEinladung } from "@/lib/team-schemas";
 import { tokenHash } from "@/lib/token";
@@ -48,6 +49,9 @@ export async function kontoAusEinladungAnlegen(roh: unknown): Promise<{ kontoId:
     throw fehler;
   }
   await protokolliere({ id: kontoId, name: eingabe.name }, "Konto über Einladung angelegt", e.mail, "konto");
+  // Chat: neue Person kommt in die Start-Kanäle (Externe nicht, sie werden gezielt in Kanäle eingeladen)
+  const [rolleZeile] = e.rolleId ? await db().select({ schluessel: rolle.schluessel }).from(rolle).where(eq(rolle.id, e.rolleId)) : [];
+  await mitgliedschaftenFuerRolle(db() as never, kontoId, rolleZeile?.schluessel ?? null);
   // Wer eingeladen hat, erfährt, dass die Einladung angenommen wurde
   if (e.eingeladenVon) await benachrichtige(e.eingeladenVon, { art: "einladung", text: `${eingabe.name} hat die Einladung angenommen.`, link: "/team" });
   return { kontoId, name: eingabe.name, mail: e.mail };

@@ -16,17 +16,17 @@ function useKopfplatz(): HTMLElement | null {
 
 /**
  * „+ Neu“ (die EINE Haupt-Aktion der Seite Heute): Aufgabe, Termin, Post-Idee, Nachricht (docs/SEITEN.md).
- * Diese Dinge gibt es erst mit ihren Etappen (4, 5, 9, 3). Bis dahin zeigt der Dialog ehrlich, wann was kommt,
- * statt Knöpfe ohne Wirkung zu zeigen. `neu` zeigt auf die Seite, die es schon gibt (Team & Zugänge: Person einladen).
+ * Nachricht gibt es seit Etappe 3 (führt in den Chat). Aufgabe, Termin und Post-Idee kommen mit ihren Etappen
+ * (4, 5, 9); bis dahin zeigt der Dialog ehrlich, wann was kommt, statt Knöpfe ohne Wirkung zu zeigen.
+ * Dazu die Seite, die es schon gibt (Team & Zugänge: Person einladen).
  */
 const ARTEN = [
   { name: "Aufgabe", etappe: 4 },
   { name: "Termin", etappe: 5 },
   { name: "Post-Idee", etappe: 9 },
-  { name: "Nachricht", etappe: 3 },
 ];
 
-export function NeuDialog({ darfEinladen }: { darfEinladen: boolean }) {
+export function NeuDialog({ darfEinladen, darfChat }: { darfEinladen: boolean; darfChat: boolean }) {
   const [offen, setOffen] = useState(false);
   const kopfplatz = useKopfplatz();
   return (
@@ -40,6 +40,11 @@ export function NeuDialog({ darfEinladen }: { darfEinladen: boolean }) {
           )
         : null}
       <Dialog offen={offen} beiSchliessen={() => setOffen(false)} titel="Neu anlegen">
+        {darfChat ? (
+          <Link href="/chat" className="kn voll" style={{ marginBottom: 12 }} onClick={() => setOffen(false)}>
+            Nachricht schreiben (Chat)
+          </Link>
+        ) : null}
         <p className="nb" style={{ marginTop: 0 }}>Das gibt es noch nicht. Es kommt Etappe für Etappe dazu:</p>
         <ul style={{ margin: "0 0 12px", padding: 0, listStyle: "none" }}>
           {ARTEN.map((a) => (

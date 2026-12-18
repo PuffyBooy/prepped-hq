@@ -33,7 +33,7 @@ const p = (bereich: string, name: string, etappe: number, bereit = false): Menue
 export const MENUE: MenueGruppe[] = [
   {
     name: "Arbeiten",
-    punkte: [p("heute", "Heute", 2, true), p("chat", "Chat", 3), p("aufgaben", "Aufgaben", 4), p("kalender", "Kalender", 5)],
+    punkte: [p("heute", "Heute", 2, true), p("chat", "Chat", 3, true), p("aufgaben", "Aufgaben", 4), p("kalender", "Kalender", 5)],
   },
   {
     name: "Bereiche",

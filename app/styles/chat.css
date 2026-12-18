@@ -1,0 +1,320 @@
+/* Chat (Etappe 3): links Kanäle, in der Mitte der Verlauf, Thread/Details/Suche im Seitenpanel (docs/SEITEN.md) */
+
+.chat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 16px 24px 24px;
+  align-items: stretch;
+}
+
+.chat-liste {
+  flex: 0 0 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--fl);
+  border: 1px solid var(--ln);
+  border-radius: var(--radius);
+  padding: 8px;
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+}
+
+.chat-haupt {
+  flex: 1 1 420px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--fl);
+  border: 1px solid var(--ln);
+  border-radius: var(--radius);
+  height: calc(100vh - 120px);
+  min-height: 420px;
+}
+
+.chat-kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--ln);
+}
+
+.chat-kopf h2 {
+  font: 700 15px var(--schrift-titel), "Inter Tight", sans-serif;
+}
+
+.chat-kopf .platz {
+  flex: 1;
+}
+
+.chat-gruppe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 8px 4px;
+}
+
+.chat-eintrag {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-klein);
+  background: transparent;
+  color: var(--tx);
+  font: 400 13px var(--schrift-text), Inter, sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chat-eintrag:hover {
+  background: var(--so);
+}
+
+/* Auswahl als Hintergrund UND Rand, nicht nur Farbe */
+.chat-eintrag[aria-current="true"] {
+  background: var(--so);
+  border-color: var(--tx);
+  font-weight: 600;
+}
+
+.chat-eintrag[data-ungelesen="true"] {
+  font-weight: 700;
+}
+
+.chat-eintrag .name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-zahl {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--limette);
+  color: #111;
+  font: 700 11px var(--schrift-text), Inter, sans-serif;
+  text-align: center;
+  line-height: 20px;
+}
+
+.chat-verlauf {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 14px;
+  display: flex;
+  flex-direction: column;
+}
+
+.chat-tag {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 6px;
+  color: var(--mu);
+  font: 600 11px var(--schrift-text), Inter, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.chat-tag::before,
+.chat-tag::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--ln);
+}
+
+.nachricht {
+  display: flex;
+  gap: 10px;
+  padding: 6px 4px;
+  border-radius: var(--radius-klein);
+  border: 1px solid transparent;
+  position: relative;
+}
+
+.nachricht:hover,
+.nachricht:focus-within {
+  background: var(--so);
+}
+
+.nachricht[data-markiert="true"] {
+  border-color: var(--tx);
+}
+
+.nachricht-rumpf {
+  flex: 1;
+  min-width: 0;
+}
+
+.nachricht-kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+.nachricht-kopf strong {
+  font-weight: 600;
+}
+
+.nachricht-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.nachricht-text[data-geloescht="true"] {
+  color: var(--mu);
+  font-style: italic;
+}
+
+.erwaehnung {
+  padding: 0 3px;
+  border-radius: 3px;
+  font-weight: 600;
+  background: transparent;
+}
+
+.erwaehnung[data-ich="true"] {
+  background: var(--limette);
+  color: #111;
+}
+
+.nachricht-fuss {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.reaktion {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 11px;
+  border: 1px solid var(--ln);
+  background: var(--fl);
+  color: var(--tx);
+  font: 500 12px var(--schrift-text), Inter, sans-serif;
+  cursor: pointer;
+}
+
+.reaktion[aria-pressed="true"] {
+  border-color: var(--tx);
+  background: var(--so);
+  font-weight: 700;
+}
+
+.nachricht-menue {
+  position: absolute;
+  right: 6px;
+  top: -6px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 200px;
+  padding: 6px;
+  background: var(--fl);
+  border: 1px solid var(--ln);
+  border-radius: var(--radius);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.nachricht-menue .kn {
+  justify-content: flex-start;
+  border-color: transparent;
+}
+
+.nachricht-menue .reaktionen-zeile {
+  display: flex;
+  gap: 4px;
+  padding: 2px 0 4px;
+  border-bottom: 1px solid var(--ln);
+}
+
+.anhang {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-klein);
+  background: var(--fl);
+  max-width: 100%;
+}
+
+.anhang-bild {
+  display: block;
+  max-width: min(320px, 100%);
+  max-height: 240px;
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-klein);
+  margin-top: 4px;
+}
+
+.chat-eingabe {
+  border-top: 1px solid var(--ln);
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.chat-eingabe textarea {
+  width: 100%;
+  min-height: 44px;
+  max-height: 160px;
+  resize: vertical;
+  padding: 8px 10px;
+  font: 400 13px var(--schrift-text), Inter, sans-serif;
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-klein);
+  background: var(--fl);
+  color: var(--tx);
+}
+
+.chat-eingabe-zeile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .chat {
+    padding: 12px 16px 16px;
+  }
+
+  /* Handy: die Liste bekommt genug Platz für Kanäle UND die Zeile „Direktnachrichten“, bei vielen Kanälen scrollt sie */
+  .chat-liste {
+    flex: 1 1 100%;
+    max-height: 340px;
+  }
+
+  .chat-eingabe-hinweis {
+    display: none;
+  }
+
+  .chat-haupt {
+    height: 70vh;
+  }
+
+  .nachricht-menue {
+    left: 6px;
+    right: 6px;
+    min-width: 0;
+  }
+}

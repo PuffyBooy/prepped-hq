@@ -5,6 +5,7 @@
  * der Worker läuft, hält die Datenbank-Verbindung und meldet dem Docker-Healthcheck, dass er lebt.
  */
 import { writeFileSync } from "node:fs";
+import { verwaisteUploadsRaeumen } from "../lib/chat/dateien-platte";
 import { schliesseDb } from "../lib/db";
 import { abgelaufeneKontenSperren, aufraeumen } from "../lib/jobs/aufraeumen";
 import { jobEinplanen, jobFehler, jobFertig, jobHolen, type Job } from "../lib/jobs/queue";
@@ -20,12 +21,18 @@ const JOBS: Record<string, (job: Job) => Promise<void>> = {
     if (n > 0) console.log(`Worker: ${n} Konto/Konten am Ablaufdatum gesperrt.`);
   },
   aufraeumen: async () => aufraeumen(),
+  // Etappe 3: Chat-Uploads, die nie an eine Nachricht gehängt wurden, nach 24 Stunden wegräumen
+  "uploads-raeumen": async () => {
+    const n = await verwaisteUploadsRaeumen();
+    if (n > 0) console.log(`Worker: ${n} nicht gesendete Chat-Datei(en) weggeräumt.`);
+  },
 };
 
 /** Zeitplan: Jede Art läuft alle `alleMs`. Ein Lauf entsteht nur, wenn nicht schon einer wartet oder läuft. */
 const ZEITPLAN: { art: string; alleMs: number }[] = [
   { art: "konten-ablauf", alleMs: 60_000 },
   { art: "aufraeumen", alleMs: 24 * 60 * 60_000 },
+  { art: "uploads-raeumen", alleMs: 60 * 60_000 },
 ];
 const zuletzt = new Map<string, number>();
 

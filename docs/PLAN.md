@@ -126,14 +126,43 @@ Neuladen bei der richtigen Person und nicht bei anderen.
 
 ## Etappe 3 – Chat
 
-- [ ] Kanäle (öffentlich/privat), DMs, Threads, Erwähnungen mit @, Reaktionen, Anheften, Speichern, Dateien,
-      ungelesen-Zähler, Kanal anlegen/beitreten/verwalten, Suche über Nachrichten.
-- [ ] Externe sehen nur Kanäle, in die sie eingeladen sind.
-- [ ] Standard-Kanäle aus `entwurf/BRIEF.md` im Seed.
+Stand 18.12.2026 (Branch `etappe-3-chat`). Haken nur dort, wo es lokal geprüft wurde: 189 Tests (mit echter Postgres-17-Datenbank),
+30 Browser-Tests (Chrome über Playwright), dazu der Docker-Stack mit Migration 0003, Upload und Download im Container.
+GitHub Actions ist für diesen Branch noch nicht gelaufen.
+
+- [x] Kanäle (öffentlich/privat), Direktnachrichten (auch Gruppen), Threads mit „Lösen“, Erwähnungen mit @, Reaktionen,
+      Anheften, Speichern (privat), Dateien (bis 50 MB, Bilder mit Vorschau), Ungelesen-Zähler, Kanal anlegen,
+      beitreten, verlassen, Mitglieder hinzufügen und entfernen, archivieren, Suche über Nachrichten (Volltext `german`).
+- [x] Externe sehen nur Kanäle, in die sie eingeladen sind. Sie können nichts beitreten, keine Kanäle anlegen und keine
+      Direktnachrichten beginnen. Wer zu „Extern“ wechselt, verliert alle Mitgliedschaften.
+- [x] Standard-Kanäle aus `entwurf/BRIEF.md` (12 Stück). Sie entstehen **nach jeder Migration** (`scripts/migrate.ts`),
+      nicht nur im Seed: Ohne sie wäre der Chat auf dem Server leer, denn dort läuft der Seed nicht. Neue Personen
+      (außer Externe) kommen automatisch in #general und #announcements; in die anderen treten sie selbst bei.
 
 **Fertig, wenn:** Zwei Personen schreiben sich in Echtzeit (unter 1 s), Thread-Antworten und Erwähnungen erzeugen
 Benachrichtigungen, die Suche findet Nachrichten, und ein privater Kanal ist für Nicht-Mitglieder auch per URL nicht
-lesbar.
+lesbar. **Belegt:** Enter bis „sichtbar beim anderen“ in zwei Browsern: Median 75 ms, langsamster von 15 Nachrichten
+175 ms. Ein privater Kanal: Nicht-Mitglied bekommt weder Liste, Verlauf, Thread, Suche, Datei (404) noch Upload (403);
+im Browser und mit Datenbank getestet.
+
+Abweichungen und Hinweise:
+- **„Öffentlich“ heißt:** sichtbar in „Alle Kanäle“ und selbst beitretbar (nicht für Externe). Den Inhalt sieht nur, wer
+  Mitglied ist, auch Owner und Admin müssen erst beitreten (öffentlich) oder hinzugefügt werden (privat).
+- **Recht „Chat“ für Extern ist standardmäßig „keins“** (Matrix aus Etappe 1). Solange Alex es nicht unter Team & Zugänge →
+  Rechte vergibt, kann man Externe zwar in Kanäle einladen, sie sehen den Chat aber nicht. Das Hinzufügen sagt das ehrlich.
+- `kanal_mitglied` hat `meldungen` (alle | erwaehnungen | stumm) statt nur `stumm`, passend zur Seite (docs/ARCHITEKTUR.md
+  nennt nur `stumm`). Standard in Kanälen: nur Erwähnungen; in Direktnachrichten: alle.
+- Reaktionen sind kurze Texte („+1“, „ok“, „danke“, „ha“), keine Emojis (CLAUDE.md).
+- Löschen entfernt den Text wirklich (nicht nur versteckt) und die Dateien dazu auch von der Platte. Der Platz bleibt,
+  damit Antworten im Thread nicht ins Leere zeigen. Nicht gesendete Uploads räumt der Worker nach 24 Stunden weg.
+- Dateien kommen nur über `api/dateien/[id]` (Rechte-Prüfung, sonst 404). Nur echte Bilder (an den ersten Bytes erkannt,
+  nicht am Namen) werden angezeigt, alles andere ist ein Download mit `nosniff` und strenger Content-Security-Policy.
+- **„Als Aufgabe“ und der Reiter „Aufgaben“ je Kanal** (docs/SEITEN.md) fehlen: Aufgaben gibt es erst mit Etappe 4.
+  Dort gehören sie dazu.
+- **Nicht geprüft:** Mehrere App-Prozesse gleichzeitig (NOTIFY erreicht alle, getestet ist einer). Caddy am Server (Echtzeit-Strom und
+  50-MB-Upload hinter dem gemeinsamen Eingang: ob dort eine Größengrenze für Anfragen gesetzt ist, habe ich nicht geprüft).
+  Sehr lange Verläufe (Nachladen in 50er-Schritten ist gebaut, mit 50 und weniger Nachrichten getestet). Axe-Lauf (Etappe 12).
+  Das Handy: Seite scrollt nicht waagrecht (390 px gemessen), sonst nur per Bild gesehen.
 
 ## Etappe 4 – Aufgaben (Entwurf C + B)
 

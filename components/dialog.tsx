@@ -31,6 +31,11 @@ function Huelle({
     if (!offen && el.open) el.close();
   }, [offen]);
 
+  // Hat der Inhalt ein Feld mit `data-autofokus`, bekommt es beim Öffnen den Fokus (sonst der erste Knopf des Dialogs)
+  useEffect(() => {
+    if (offen) ref.current?.querySelector<HTMLElement>("[data-autofokus]")?.focus();
+  }, [offen]);
+
   const kopf = art === "panel" ? "panel-kopf" : "dialog-kopf";
   const inhalt = art === "panel" ? "panel-inhalt" : "dialog-inhalt";
 
