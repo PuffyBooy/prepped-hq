@@ -1,0 +1,224 @@
+/* Aufgaben (Etappe 4): links Projekte, in der Mitte Board oder Liste, Detail im Seitenpanel (docs/SEITEN.md) */
+
+.aufg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 16px 24px 24px;
+  align-items: flex-start;
+}
+
+.aufg-seite {
+  flex: 0 0 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--fl);
+  border: 1px solid var(--ln);
+  border-radius: var(--radius);
+  padding: 8px;
+}
+
+.aufg-haupt {
+  flex: 1 1 520px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.aufg-kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.aufg-kopf h2 {
+  font: 700 16px var(--schrift-titel), "Inter Tight", sans-serif;
+}
+
+.aufg-kopf .platz {
+  flex: 1;
+}
+
+.aufg-schnell {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: var(--fl);
+  border: 1px solid var(--ln);
+  border-radius: var(--radius);
+  padding: 8px;
+}
+
+.aufg-schnell input {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.board {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  align-items: flex-start;
+}
+
+.spalte {
+  flex: 1 1 190px;
+  min-width: 190px;
+  background: var(--so);
+  border: 1px solid var(--ln);
+  border-radius: var(--radius);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 120px;
+}
+
+/* Zielspalte beim Ziehen: Rand UND Hintergrund, nicht nur Farbe */
+.spalte[data-ziel="true"] {
+  border-color: var(--tx);
+  background: var(--fl);
+}
+
+.spalte-kopf {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px 4px;
+  font: 600 12px var(--schrift-text), Inter, sans-serif;
+}
+
+.spalte-kopf .zahl {
+  color: var(--mu);
+  font-weight: 500;
+}
+
+.karte {
+  background: var(--fl);
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-klein);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  cursor: grab;
+  text-align: left;
+  color: var(--tx);
+  font: 400 13px var(--schrift-text), Inter, sans-serif;
+  width: 100%;
+}
+
+.karte:hover {
+  border-color: var(--mu);
+}
+
+.karte[data-gewaehlt="true"] {
+  border-color: var(--tx);
+}
+
+/* Gerade gegriffen (Tastatur: Leertaste) oder gezogen: dicker Rand, nicht nur Farbe */
+.karte[data-gegriffen="true"] {
+  border: 2px solid var(--tx);
+  padding: 7px 9px;
+}
+
+.karte[data-zieht="true"] {
+  opacity: 0.5;
+}
+
+.karte-titel {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.karte-zeile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--mu);
+  font-size: 12px;
+}
+
+/* Nur „Hoch“ ist rot (docs/SEITEN.md); Überfälliges steht rot im Text */
+.prio-hoch {
+  color: var(--kritisch);
+  font-weight: 700;
+}
+
+.frist[data-ueber="true"] {
+  color: var(--kritisch);
+  font-weight: 600;
+}
+
+.neu-marke {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 3px;
+  background: var(--limette);
+  color: #111;
+  font: 700 11px var(--schrift-text), Inter, sans-serif;
+}
+
+.neu-fuer-dich {
+  background: var(--fl);
+  border: 1px solid var(--ln);
+  border-radius: var(--radius);
+}
+
+.rueckgaengig {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 92vw;
+  padding: 8px 10px 8px 14px;
+  border-radius: var(--radius);
+  background: #111;
+  color: #f2f2ec;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+
+.rueckgaengig .kn {
+  background: transparent;
+  color: #f2f2ec;
+  border-color: #5c5c55;
+}
+
+.liste-zeile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--ln);
+  min-height: 40px;
+}
+
+.liste-zeile .titel {
+  flex: 1 1 240px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .aufg {
+    padding: 12px 16px 16px;
+  }
+
+  .aufg-seite {
+    flex: 1 1 100%;
+  }
+
+  .spalte {
+    flex: 0 0 82%;
+  }
+}

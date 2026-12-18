@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Seitenpanel } from "@/components/dialog";
 import { useEchtzeitLaden } from "@/components/echtzeit-client";
@@ -10,7 +11,9 @@ import type { KanalDetails, KanalZeile, NachrichtDaten } from "@/lib/chat-typen"
 import {
   anheftenAktion, bearbeitenAktion, detailsLadenAktion, kanaeleLadenAktion, loeschenAktion, loesenAktion, reagierenAktion, speichernAktion,
 } from "./aktionen";
+import { ausNachrichtAktion } from "../aufgaben/aktionen";
 import { DetailsPanel } from "./details-panel";
+import { KanalAufgaben } from "./kanal-aufgaben";
 import { Eingabe } from "./eingabe";
 import { AlleKanaeleDialog, DirektDialog } from "./kanal-browser";
 import { KanalAnlegenDialog } from "./kanal-dialoge";
@@ -20,7 +23,7 @@ import { SuchePanel } from "./suche-panel";
 import { ThreadPanel } from "./thread-panel";
 import { VerlaufAnsicht } from "./verlauf-ansicht";
 
-type Panel = "thread" | "details" | "suche" | null;
+type Panel = "thread" | "details" | "suche" | "aufgaben" | null;
 type Ich = { id: string; name: string; farbe: string };
 
 /**
@@ -29,9 +32,9 @@ type Ich = { id: string; name: string; farbe: string };
  * kommen über die Echtzeit-Verbindung; die Kanalliste (mit Ungelesen-Zahlen) wird bei jedem Ereignis „chat“ neu geholt.
  */
 export function ChatSeite({
-  ich, moderator, extern, darfSchreiben, kanaeleStart, anfang,
+  ich, moderator, extern, darfSchreiben, darfAufgaben, darfAufgabeAnlegen, kanaeleStart, anfang,
 }: {
-  ich: Ich; moderator: boolean; extern: boolean; darfSchreiben: boolean; kanaeleStart: KanalZeile[];
+  ich: Ich; moderator: boolean; extern: boolean; darfSchreiben: boolean; darfAufgaben: boolean; darfAufgabeAnlegen: boolean; kanaeleStart: KanalZeile[];
   anfang: { kanal: string | null; thread: string | null; nachricht: string | null };
 }) {
   const kopfplatz = useKopfplatz();
@@ -42,6 +45,7 @@ export function ChatSeite({
   const [markiert, setMarkiert] = useState<string | null>(anfang.nachricht);
   const [version, setVersion] = useState(0);
   const [meldung, setMeldung] = useState<string | null>(null);
+  const [hinweis, setHinweis] = useState<string | null>(null);
   const [dialog, setDialog] = useState<"neu" | "alle" | "direkt" | null>(null);
   const [mitglieder, setMitglieder] = useState<KanalDetails["mitglieder"]>([]);
 
@@ -97,6 +101,15 @@ export function ChatSeite({
       return a.ok ? null : a.fehler;
     },
     loeschen: (n) => void loeschenAktion({ id: n.id }).then(nachAktion),
+    // „Als Aufgabe“: ein Klick, dann steht „PRE-xxx“ an der Nachricht (Link zur Aufgabe, Herkunft führt zurück)
+    alsAufgabe: darfAufgabeAnlegen
+      ? (n) => void ausNachrichtAktion({ id: n.id }).then((a) => {
+          if (!a.ok) return setMeldung(a.fehler);
+          setMeldung(null);
+          setHinweis(a.schonDa ? `Dazu gibt es schon PRE-${a.nummer}.` : `PRE-${a.nummer} angelegt (Aufgaben › Eingang).`);
+          setVersion((v) => v + 1);
+        })
+      : undefined,
   };
 
   // Sucht in der Palette oder im Panel nach einem Treffer: Kanal öffnen, zur Nachricht springen oder den Thread zeigen
@@ -129,10 +142,18 @@ export function ChatSeite({
                 <h2>{titel}</h2>
                 {kanal.beschreibung ? <span className="nb">{kanal.beschreibung}</span> : null}
                 <span className="platz" />
+                {darfAufgaben ? <button type="button" className="kn" onClick={() => setPanel("aufgaben")}>Aufgaben</button> : null}
                 <button type="button" className="kn" onClick={() => setPanel("suche")}>Suche</button>
                 <button type="button" className="kn" onClick={() => setPanel("details")}>Details</button>
               </div>
               {meldung ? <div role="alert" className="meldung fehler-meldung" style={{ margin: "8px 14px 0" }}>{meldung}</div> : null}
+              {hinweis ? (
+                <div role="status" className="zeile" style={{ margin: "8px 14px 0", border: "1px solid var(--ln)", borderRadius: "var(--radius-klein)", background: "var(--so)" }}>
+                  <span style={{ flex: 1 }}>{hinweis}</span>
+                  <Link className="kn" href="/aufgaben">Zu den Aufgaben</Link>
+                  <button type="button" className="kn" aria-label="Meldung schließen" onClick={() => setHinweis(null)}>×</button>
+                </div>
+              ) : null}
               <VerlaufAnsicht
                 key={`verlauf-${kanal.id}`}
                 kanalId={kanal.id}
@@ -185,6 +206,9 @@ export function ChatSeite({
             beiOeffnen={(id) => { setMarkiert(id); setPanel(null); }}
           />
         ) : null}
+      </Seitenpanel>
+      <Seitenpanel offen={panel === "aufgaben" && kanal !== null} beiSchliessen={() => setPanel(null)} titel={`Aufgaben: ${titel}`}>
+        {panel === "aufgaben" && kanal ? <KanalAufgaben kanalId={kanal.id} /> : null}
       </Seitenpanel>
       <Seitenpanel offen={panel === "suche"} beiSchliessen={() => setPanel(null)} titel="Suche und Gespeichertes">
         {panel === "suche" ? <SuchePanel beiOeffnen={treffer} /> : null}

@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Avatar } from "@/components/avatar";
-import type { NachrichtDaten } from "@/lib/chat-typen";
+import { STATUS_NAME, type Status } from "@/lib/aufgaben-regeln";
+import type { AufgabeAnNachricht, NachrichtDaten } from "@/lib/chat-typen";
 import { uhrzeit } from "@/lib/datum";
 import { NachrichtInhalt } from "./nachricht-inhalt";
 import { NachrichtMenue, type ZeilenAktionen } from "./nachricht-menue";
@@ -11,10 +13,10 @@ export type { ZeilenAktionen };
 
 /** Eine Nachricht im Verlauf oder im Thread: Avatar, Name, Uhrzeit, Text, Dateien, Reaktionen, Thread-Zähler, „…“-Menü */
 export function NachrichtZeile({
-  n, ich, ichName, moderator, darfSchreiben, vornamen, aktionen, markiert, istThread,
+  n, ich, ichName, moderator, darfSchreiben, vornamen, aktionen, markiert, istThread, aufgabe,
 }: {
   n: NachrichtDaten; ich: string; ichName: string; moderator: boolean; darfSchreiben: boolean; vornamen: readonly string[];
-  aktionen: ZeilenAktionen; markiert?: boolean; istThread?: boolean;
+  aktionen: ZeilenAktionen; markiert?: boolean; istThread?: boolean; aufgabe?: AufgabeAnNachricht;
 }) {
   const [aendern, setAendern] = useState<string | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
@@ -65,6 +67,11 @@ export function NachrichtZeile({
                 {r.zeichen} {r.n}
               </button>
             ))}
+            {aufgabe ? (
+              <Link className="kn" style={{ height: 24 }} href={`/aufgaben?aufgabe=${aufgabe.id}`}>
+                PRE-{aufgabe.nummer} · {STATUS_NAME[aufgabe.status as Status] ?? aufgabe.status}
+              </Link>
+            ) : null}
             {!istThread && aktionen.thread && n.antworten > 0 ? (
               <button type="button" className="kn" style={{ height: 24 }} onClick={() => aktionen.thread?.(n)}>
                 {n.antworten} {n.antworten === 1 ? "Antwort" : "Antworten"}

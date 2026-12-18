@@ -16,17 +16,16 @@ function useKopfplatz(): HTMLElement | null {
 
 /**
  * „+ Neu“ (die EINE Haupt-Aktion der Seite Heute): Aufgabe, Termin, Post-Idee, Nachricht (docs/SEITEN.md).
- * Nachricht gibt es seit Etappe 3 (führt in den Chat). Aufgabe, Termin und Post-Idee kommen mit ihren Etappen
- * (4, 5, 9); bis dahin zeigt der Dialog ehrlich, wann was kommt, statt Knöpfe ohne Wirkung zu zeigen.
+ * Nachricht (Chat, Etappe 3) und Aufgabe (Etappe 4) führen auf ihre Seite. Termin und Post-Idee kommen mit ihren Etappen
+ * (5, 9); bis dahin zeigt der Dialog ehrlich, wann was kommt, statt Knöpfe ohne Wirkung zu zeigen.
  * Dazu die Seite, die es schon gibt (Team & Zugänge: Person einladen).
  */
 const ARTEN = [
-  { name: "Aufgabe", etappe: 4 },
   { name: "Termin", etappe: 5 },
   { name: "Post-Idee", etappe: 9 },
 ];
 
-export function NeuDialog({ darfEinladen, darfChat }: { darfEinladen: boolean; darfChat: boolean }) {
+export function NeuDialog({ darfEinladen, darfChat, darfAufgabe }: { darfEinladen: boolean; darfChat: boolean; darfAufgabe: boolean }) {
   const [offen, setOffen] = useState(false);
   const kopfplatz = useKopfplatz();
   return (
@@ -40,6 +39,11 @@ export function NeuDialog({ darfEinladen, darfChat }: { darfEinladen: boolean; d
           )
         : null}
       <Dialog offen={offen} beiSchliessen={() => setOffen(false)} titel="Neu anlegen">
+        {darfAufgabe ? (
+          <Link href="/aufgaben" className="kn voll" style={{ marginBottom: 8 }} onClick={() => setOffen(false)}>
+            Aufgabe anlegen
+          </Link>
+        ) : null}
         {darfChat ? (
           <Link href="/chat" className="kn voll" style={{ marginBottom: 12 }} onClick={() => setOffen(false)}>
             Nachricht schreiben (Chat)

@@ -118,8 +118,8 @@ Spalten sind die wichtigsten, nicht vollständig. Alle Tabellen haben `id` (uuid
 | Chat | `gespeichert` | gespeicherte Nachrichten | konto_id, nachricht_id |
 | Chat | `anhang` | Dateien an Nachrichten (Datei selbst im Volume `hq-dateien`) | nachricht_id, kanal_id, hochgeladen_von, name, mime, groesse, pfad |
 | Aufgaben | `projekt` | z. B. Matura 2027 | name, farbe, status |
-| Aufgaben | `aufgabe` | PRE-Aufgaben | nummer (PRE-…), titel, beschreibung, projekt_id, kanal_id, zust_id, prio, status, frist, quelle, quelle_id, eltern_id |
-| Aufgaben | `aufgabe_kommentar` | Kommentare und Verlauf | aufgabe_id, autor_id, text |
+| Aufgaben | `aufgabe` | PRE-Aufgaben | nummer (PRE-…, ab 100), titel, beschreibung, projekt_id, kanal_id, zustaendig_id, prio, status, frist (Datum), quelle, quelle_id, eltern_id, erstellt_von, geaendert_von, geaendert_am, letzte_aenderung, erledigt_am |
+| Aufgaben | `aufgabe_kommentar` | Kommentare und Verlauf | aufgabe_id, autor_id, text, system (automatischer Eintrag) |
 | Aufgaben | `aufgabe_gesehen` | „Neu für dich“ | aufgabe_id, konto_id, gesehen_am |
 | Kalender | `termin` | Spiegel der Google-Termine + HQ-eigene | google_id, konto_id, titel, start, ende, ebene, teilnehmer, notiz, wiederholung |
 | Kalender | `google_verbindung` | OAuth-Token je Person (verschlüsselt) | konto_id, kalender_id, token_enc, sync_stand |

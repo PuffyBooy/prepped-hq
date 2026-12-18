@@ -9,7 +9,14 @@ const mitZeit = new Intl.DateTimeFormat("de-AT", { timeZone: ZONE, day: "2-digit
 
 const uhr = new Intl.DateTimeFormat("de-AT", { timeZone: ZONE, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
+const tagIso = new Intl.DateTimeFormat("en-CA", { timeZone: ZONE, year: "numeric", month: "2-digit", day: "2-digit" });
+
 type Eingabe = Date | string | number | null | undefined;
+
+/** Der Wiener Kalendertag als „2026-12-16“ (so sind Fristen von Aufgaben gespeichert) */
+export function wienerTag(wert: Date | string | number = new Date()): string {
+  return tagIso.format(new Date(wert));
+}
 
 /** „18:00“ oder „–“ (Wiener Zeit) */
 export function uhrzeit(wert: Eingabe): string {

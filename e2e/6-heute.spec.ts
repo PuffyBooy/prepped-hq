@@ -39,7 +39,9 @@ test("Heute zeigt „Braucht dich“, Team und die ehrlichen Platzhalter", async
   await anmelden(seite, "jonas@prepped.at", zustandLesen().jonasPw);
   await expect(seite.getByRole("heading", { name: /Braucht dich/ })).toBeVisible();
   await expect(seite.getByRole("heading", { name: "Team", exact: true })).toBeVisible();
-  await expect(seite.getByText("Aufgaben gibt es ab Etappe 4.")).toBeVisible();
+  // Aufgaben gibt es seit Etappe 4: Jonas hat heute nichts fällig und sieht den ehrlichen Leerzustand
+  await expect(seite.getByRole("heading", { name: "Meine Aufgaben heute" })).toBeVisible();
+  await expect(seite.getByText("Heute ist nichts fällig. Nichts ist überfällig.")).toBeVisible();
   await expect(seite.getByText("Termine gibt es ab Etappe 5.")).toBeVisible();
   await expect(seite.getByText(/Kennzahlen.*Etappe 6/)).toBeVisible();
   await kontext.close();

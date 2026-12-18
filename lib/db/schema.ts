@@ -15,6 +15,8 @@ export * from "./schema-auth";
 export * from "./schema-heute";
 // Etappe 3: Chat
 export * from "./schema-chat";
+// Etappe 4: Aufgaben
+export * from "./schema-aufgaben";
 
 const zeitstempel = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 
