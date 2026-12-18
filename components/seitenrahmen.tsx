@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
+import { EchtzeitAnbieter } from "@/components/echtzeit-client";
 import { Kopfzeile } from "@/components/kopfzeile";
 import { Menue } from "@/components/menue";
+import { hatZweitenFaktor, zfaPflichtAn } from "@/lib/rechte";
 import { sichtbareBereiche } from "@/lib/rechte-regeln";
 import { aktuellerZugriff } from "@/lib/sitzung";
 
@@ -19,16 +21,20 @@ export async function Seitenrahmen({
   children: ReactNode;
 }) {
   const z = await aktuellerZugriff();
-  const sichtbar: string[] = z ? sichtbareBereiche(z.lage) : [];
+  // „2FA Pflicht für alle“ und noch kein zweiter Faktor: Es gibt nichts außer der Einrichtung unter „Mein Konto“.
+  // Dann kein Menü, keine Suche, keine Glocke und keine Echtzeit-Verbindung (alle würden ohnehin abgelehnt).
+  const eingeschraenkt = z ? (await zfaPflichtAn()) && !hatZweitenFaktor(z) : false;
+  const sichtbar: string[] = z && !eingeschraenkt ? sichtbareBereiche(z.lage) : [];
   const person = z
-    ? { name: z.konto.name, rolle: z.konto.rolleName ?? "ohne Rolle", farbe: z.konto.farbe }
-    : { name: "Nicht angemeldet", rolle: "", farbe: "#e9e9e1" };
-  return (
+    ? { id: z.konto.id, name: z.konto.name, rolle: z.konto.rolleName ?? "ohne Rolle", farbe: z.konto.farbe }
+    : { id: "", name: "Nicht angemeldet", rolle: "", farbe: "#e9e9e1" };
+  // Die Echtzeit-Verbindung gibt es nur für Angemeldete (sonst 401 und ständiges Neuverbinden)
+  const inhalt = (
     <div className="rahmen">
       <a href="#inhalt" className="sprunglink">
         Zum Inhalt springen
       </a>
-      <Menue sichtbar={sichtbar} person={person} />
+      <Menue sichtbar={sichtbar} person={person} eingeschraenkt={eingeschraenkt} />
       <div className="rahmen-haupt">
         <Kopfzeile seite={seite} aktion={aktion} />
         <main id="inhalt" tabIndex={-1}>
@@ -37,4 +43,5 @@ export async function Seitenrahmen({
       </div>
     </div>
   );
+  return z && !eingeschraenkt ? <EchtzeitAnbieter>{inhalt}</EchtzeitAnbieter> : inhalt;
 }

@@ -92,11 +92,34 @@ Sarah sieht im Menü nur Social Media und Marken-Ordner und bekommt bei direktem
 
 ## Etappe 2 – Heute, Suche, Benachrichtigungen
 
-- [ ] Startseite Heute: Begrüßung, „Braucht dich“ (Freigaben, Erwähnungen, Alarme), Meine Aufgaben heute, Termine,
-      Team online, Kennzahlen-Leiste (vorerst Platzhalter bis Etappe 6), „+ Neu“-Dialog.
-- [ ] ⌘K-Suche über Seiten, Personen und (sobald vorhanden) Aufgaben, Kanäle, Wissen.
-- [ ] Glocke mit Benachrichtigungen, gelesen/ungelesen.
-- [ ] SSE-Echtzeit-Grundlage (`api/echtzeit`, `lib/echtzeit.ts`) inkl. Online-Punkte.
+Stand 18.12.2026 (Branch `etappe-2-heute`). Haken nur dort, wo es lokal wirklich geprüft wurde: 119 Tests (mit echter
+Postgres-17-Datenbank) und 23 Browser-Tests (Chrome über Playwright). GitHub Actions ist für diesen Branch noch nicht gelaufen.
+
+- [x] Startseite Heute: Begrüßung (Wiener Zeit), „Braucht dich“ (Hinweise und Job-Alarme mit Direkt-Aktion), Team
+      online, Verlauf, „+ Neu“-Dialog. **Platzhalter statt erfundener Zahlen** für das, was es noch nicht gibt:
+      Kennzahlen-Leiste (Etappe 6), Meine Aufgaben (4), Termine (5). Freigaben und Erwähnungen kommen mit Social (9) und Chat (3).
+      „+ Neu“ zeigt ehrlich, wann Aufgabe, Termin, Post-Idee und Nachricht kommen (kein Knopf ohne Wirkung); Externe
+      landen von Heute aus auf ihrer ersten erlaubten Seite.
+- [x] ⌘K-Suche über Seiten und Personen (Palette, Pfeiltasten + Enter, Escape, „Nichts gefunden“ mit Tipp). Aufgaben,
+      Kanäle und Wissen folgen in ihren Etappen. Rechte: Eine Seite oder Person, die man nicht sehen darf, findet man
+      auch nicht (mit Datenbank getestet, Sarah/Extern findet keine Personen); keine E-Mail-Adressen in den Treffern.
+- [x] Glocke mit Benachrichtigungen (Zahl nur bei ungelesenen, Liste im Seitenpanel, „Alle als gelesen“, einzeln).
+      Erzeuger in Etappe 2: Rolle geändert, Zugang gegeben, Einladung angenommen. Weitere kommen mit ihren Etappen.
+- [x] SSE-Echtzeit-Grundlage (`api/echtzeit`, `lib/echtzeit.ts`) inkl. Online-Punkte. Eine `LISTEN`-Verbindung je
+      App-Prozess, Ereignisse tragen nur IDs; nach einem Abbruch holt der Browser den Stand neu.
+
+Abweichungen und Hinweise:
+- Die Suche nutzt `ILIKE` (Teilwort) statt Postgres-Volltext (`german`), weil „mia“ den Namen „Mia Berger“ finden muss.
+  Der Volltext folgt mit den Inhalten (Aufgaben, Chat, Wissen).
+- Bei offener „2FA Pflicht“ ohne zweiten Faktor gibt es nichts außer „Mein Konto“: kein Menü, keine Suche, keine Glocke,
+  `api/suche` und `api/echtzeit` antworten 403.
+- „Offline“ wird erst 5 Sekunden nach dem Schließen der letzten Verbindung gemeldet, damit Neuladen nicht flackert.
+  Höchstens 8 offene Ströme je Person.
+- **Nicht geprüft:** Mehrere App-Prozesse gleichzeitig (der Verteiler ist pro Prozess; Postgres `NOTIFY` erreicht alle,
+  getestet wurde aber nur ein Prozess). Ein Abbruch der Datenbank-Verbindung im laufenden Betrieb. Ob Caddy den Strom
+  ungepuffert durchreicht (`x-accel-buffering: no` ist gesetzt, am Server nicht geprüft). Ein Axe-Lauf fehlt noch (Etappe 12).
+- Messung „unter 1 s“: Antwort von Heute im Produktionsbau mit Sitzung, 20 Aufrufe: Median 12 ms, langsamster 27 ms
+  (lokal, ohne Netz; am Server ist es durch das Netz länger).
 
 **Fertig, wenn:** Heute lädt in unter 1 s, ⌘K findet „mia“ und „team“, eine neue Benachrichtigung erscheint ohne
 Neuladen bei der richtigen Person und nicht bei anderen.

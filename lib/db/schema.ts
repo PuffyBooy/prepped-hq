@@ -11,6 +11,8 @@ import { index, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-o
 
 // Etappe 1: Konten, Rollen, Rechte, Einladungen, Zugänge, Protokoll
 export * from "./schema-auth";
+// Etappe 2: Benachrichtigungen
+export * from "./schema-heute";
 
 const zeitstempel = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 

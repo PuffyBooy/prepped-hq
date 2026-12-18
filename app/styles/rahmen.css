@@ -71,6 +71,30 @@
   border-radius: var(--radius);
 }
 
+/* Heute: höchstens zwei Spalten neben dem Menü (Regel 4 aus entwurf/UEBERSICHT.md); am Handy untereinander */
+.heute-spalten {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.heute-links {
+  flex: 3 1 460px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.heute-rechts {
+  flex: 2 1 320px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 /* ---------- Menü (immer dunkel, wie im Entwurf) ---------- */
 
 .menue {
@@ -217,6 +241,34 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+/* Zahlen-Abzeichen nur, wenn man etwas tun muss (docs/SEITEN.md): Limette mit dunkler Schrift */
+.abzeichen {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--limette);
+  color: #111;
+  font: 700 11px var(--schrift-titel), "Inter Tight", sans-serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Online-Punkt: Limette mit Rand, damit er auch auf Hell sichtbar ist; nie nur Farbe (Wort „online“ steht daneben) */
+.online-punkt {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #5c5c55;
+  flex: 0 0 auto;
+}
+
+.online-punkt[data-an="true"] {
+  background: var(--limette);
+  box-shadow: 0 0 0 1px #111;
 }
 
 .menue-person {

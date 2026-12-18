@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { benachrichtige } from "@/lib/benachrichtigungen";
 import { db } from "@/lib/db";
 import { konto, rolle, teamSitzung } from "@/lib/db/schema";
 import { protokolliere } from "@/lib/protokoll";
@@ -71,6 +72,8 @@ export async function rolleAendern(z: Zugriff, roh: unknown): Promise<void> {
   if (neu.schluessel === "extern" && !k.bis) throw new Eingabefehler("Für Externe braucht es zuerst ein Ablaufdatum („Zugriff bis“).");
   await db().update(konto).set({ rolleId: neu.id, updatedAt: new Date() }).where(eq(konto.id, k.id));
   await protokolliere(z.akteur, `Rolle: ${k.rolleName ?? "keine"} → ${neu.name}`, `${k.name} (${k.email})`, "rolle");
+  // Die Person erfährt es in der Glocke (wirkt sofort, weil Rechte bei jeder Anfrage gelesen werden)
+  await benachrichtige(k.id, { art: "rolle", text: `Deine Rolle ist jetzt ${neu.name}.`, link: "/" });
 }
 
 /** Sitzung beenden: die eigene immer, fremde nur mit Recht „Team“ (schreiben) */

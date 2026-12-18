@@ -4,18 +4,22 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Avatar } from "@/components/avatar";
+import { useEchtzeit } from "@/components/echtzeit-client";
+import { Glocke } from "@/components/glocke";
 import { Logo } from "@/components/logo";
+import { Palette } from "@/components/palette";
 import { MENUE } from "@/lib/menue";
 
-export type MenuePerson = { name: string; rolle: string; farbe: string };
+export type MenuePerson = { id: string; name: string; rolle: string; farbe: string };
 
 /**
- * Linke Spalte nach docs/SEITEN.md: Logo, drei Gruppen (jede einklappbar), das ganze Menü einklappbar, unten die
- * angemeldete Person mit Rolle. Punkte ohne Recht werden nicht angezeigt (`sichtbar` kommt vom Server, aus
- * lib/rechte.ts); die Seite dahinter prüft das Recht trotzdem selbst. Seiten, die es noch nicht gibt, stehen ausgegraut da.
- * Suche ⌘K, Glocke und Online-Punkt kommen in Etappe 2.
+ * Linke Spalte nach docs/SEITEN.md: Logo, Suche „Suchen & springen ⌘K“, Glocke mit Zahl, drei Gruppen (jede
+ * einklappbar), das ganze Menü einklappbar, unten die angemeldete Person mit Rolle und Online-Status.
+ * Punkte ohne Recht werden nicht angezeigt (`sichtbar` kommt vom Server, aus lib/rechte.ts); die Seite dahinter prüft
+ * das Recht trotzdem selbst. Seiten, die es noch nicht gibt, stehen ausgegraut da.
  */
-export function Menue({ sichtbar, person }: { sichtbar: string[]; person: MenuePerson }) {
+export function Menue({ sichtbar, person, eingeschraenkt = false }: { sichtbar: string[]; person: MenuePerson; eingeschraenkt?: boolean }) {
+  const { verbunden } = useEchtzeit();
   const pfad = usePathname();
   // Am Rechner startet das Menü offen, am Handy (schmal) zu: sonst füllt es den ganzen Bildschirm.
   // Der Knopf schaltet beides um, das CSS (rahmen.css) wählt je nach Breite, was gilt.
@@ -53,6 +57,13 @@ export function Menue({ sichtbar, person }: { sichtbar: string[]; person: MenueP
           Menü
         </button>
       </div>
+
+      {eingeschraenkt ? null : (
+        <div id="menue-werkzeuge" style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 8 }}>
+          <Palette klein={zu} />
+          <Glocke klein={zu} />
+        </div>
+      )}
 
       {MENUE.map((g) => ({ ...g, punkte: g.punkte.filter((p) => sichtbar.includes(p.bereich)) }))
         .filter((g) => g.punkte.length > 0)
@@ -112,7 +123,17 @@ export function Menue({ sichtbar, person }: { sichtbar: string[]; person: MenueP
           {zu ? null : (
             <span className="menue-person-text">
               <span className="menue-person-name">{person.name}</span>
-              <span className="menue-person-rolle">{person.rolle}</span>
+              <span className="menue-person-rolle" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                {person.rolle}
+                {eingeschraenkt ? null : (
+                  <>
+                    {" ·"}
+                    {/* Eigener Online-Status: Punkt UND Wort, nie nur Farbe */}
+                    <span className="online-punkt" data-an={verbunden} aria-hidden="true" />
+                    <span data-testid="eigener-status">{verbunden ? "online" : "offline"}</span>
+                  </>
+                )}
+              </span>
             </span>
           )}
         </Link>

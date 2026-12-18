@@ -12,7 +12,8 @@ import { eq } from "drizzle-orm";
  * Passwörter sind zufällig und werden nur im Speicher an die Tests gegeben.
  */
 export async function vorbereiten(): Promise<{ alexPasswort: string; jonasPasswort: string }> {
-  await db().execute(sql`truncate table protokoll, zugang, einladung, bestaetigung, bremse, passkey, zweiter_faktor, anmeldeweg, team_sitzung, konto, rolle_recht, rolle restart identity cascade`);
+  await db().execute(sql`truncate table benachrichtigung, protokoll, zugang, einladung, bestaetigung, bremse, passkey, zweiter_faktor, anmeldeweg, team_sitzung, konto, rolle_recht, rolle restart identity cascade`);
+  await db().execute(sql`delete from job`);
   await db().execute(sql`delete from einstellung where schluessel = 'zfa_pflicht'`);
   await rollenSicherstellen(db() as never);
   const alexPasswort = randomBytes(12).toString("base64url");

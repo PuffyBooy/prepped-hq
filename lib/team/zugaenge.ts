@@ -1,5 +1,6 @@
 import { asc, eq } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { benachrichtige } from "@/lib/benachrichtigungen";
 import { db } from "@/lib/db";
 import { konto, zugang } from "@/lib/db/schema";
 import { protokolliere } from "@/lib/protokoll";
@@ -38,6 +39,8 @@ export async function zugangGeben(z: Zugriff, roh: unknown): Promise<void> {
     verwaltetIn: e.verwaltetIn, bis: e.bis ? datumZuEndeDesTages(e.bis) : null, geprueftAm: new Date(),
   });
   await protokolliere(z.akteur, `Zugang gegeben (${e.rolleDort})`, `${e.dienst}: ${person.name}`, "zugang");
+  // Nur Konten mit Recht „Team“ sehen die Zugänge-Seite: Wer keinen Link bekommt, bekommt nur den Hinweis
+  await benachrichtige(e.kontoId, { art: "zugang", text: `Du hast Zugang zu ${e.dienst} (${e.rolleDort}).` });
 }
 
 /** „Stufe anklicken = entziehen“ (docs/SEITEN.md). Entzogen wird in der Liste; im Dienst selbst muss man es ebenfalls tun. */
