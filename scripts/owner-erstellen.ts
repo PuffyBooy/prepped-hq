@@ -11,21 +11,25 @@ import { schliesseDb } from "../lib/db";
 import { Eingabefehler } from "../lib/team/fehler";
 import { ownerErstellen } from "../lib/team/owner";
 
+// Eine einzige Eingabe-Schnittstelle für alle Fragen (mehrere nacheinander verlieren sonst bei eingefügten Zeilen Eingaben)
+let stumm = false;
+const ausgabe = new Writable({
+  write(stueck, _kodierung, weiter) {
+    if (!stumm) process.stdout.write(stueck);
+    weiter();
+  },
+});
+const rl = createInterface({ input: process.stdin, output: ausgabe, terminal: Boolean(process.stdin.isTTY) });
+
+const zeilen = rl[Symbol.asyncIterator]();
+
 async function frage(text: string, geheim = false): Promise<string> {
-  let stumm = false;
-  const ausgabe = new Writable({
-    write(stueck, _kodierung, weiter) {
-      if (!stumm) process.stdout.write(stueck);
-      weiter();
-    },
-  });
-  const rl = createInterface({ input: process.stdin, output: ausgabe, terminal: true });
   process.stdout.write(text);
   stumm = geheim;
-  const antwort = await rl.question("");
+  const naechste = await zeilen.next();
+  const antwort = naechste.done ? "" : String(naechste.value);
   stumm = false;
   if (geheim) process.stdout.write("\n");
-  rl.close();
   return antwort.trim();
 }
 
@@ -49,5 +53,6 @@ try {
     process.exitCode = 1;
   }
 } finally {
+  rl.close();
   await schliesseDb();
 }
