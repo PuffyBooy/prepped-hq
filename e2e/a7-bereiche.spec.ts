@@ -48,7 +48,7 @@ test("Support (Lena) entscheidet eine Meldung; es erscheint kein Inhalt", async 
   await lena.goto("/meldungen", { waitUntil: "networkidle" });
   await lena.getByRole("button", { name: /M-1043/ }).click();
   await expect(lena.getByRole("button", { name: /Inhalt ansehen/ })).toBeDisabled();
-  await lena.getByRole("button", { name: "Übernehmen" }).click();
+  await lena.getByRole("button", { name: "Übernehmen", exact: true }).click();
   const entscheidung = lena.getByRole("region", { name: "Entscheidung" });
   await entscheidung.getByRole("button", { name: "Ausblenden", exact: true }).click();
   await entscheidung.getByLabel(/Grund \(Pflicht/).fill("Beleidigung laut Regeln, Beschluss mit Alex besprochen.");
