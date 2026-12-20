@@ -92,7 +92,7 @@ async function hqNachGoogle(kontoId: string, kalenderId: string, zugriff: string
   // 2. Neue und geänderte HQ-Termine schreiben
   const offen = await db().select().from(termin).where(and(
     eq(termin.erstellerId, kontoId), eq(termin.quelle, "hq"),
-    or(isNull(termin.googleId), isNull(termin.googleGesendetAm), sql`${termin.geaendertAm} > ${termin.googleGesendetAm}`),
+    or(isNull(termin.googleId), isNull(termin.googleGesendetAm), sql`date_trunc('milliseconds', ${termin.geaendertAm}) > ${termin.googleGesendetAm}`),
   ));
   for (const t of offen) {
     const body = terminZuGoogle(t);
