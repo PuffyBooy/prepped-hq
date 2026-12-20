@@ -29,9 +29,9 @@ describe("Menü", () => {
     expect(alle.find((p) => p.bereich === "chat")?.href).toBe("/chat");
   });
 
-  it("hat Heute, Chat, Aufgaben, Kalender, Postfach, Zahlen, Server & Status, Förderungen & Fristen, Prepped-Nutzer und Team & Zugänge als fertige Seiten", () => {
+  it("hat Heute, Chat, Aufgaben, Kalender, Postfach, Meldungen, Schulen, Zahlen, Server & Status, Roadmap & Wünsche, Umfragen, Förderungen & Fristen, Prepped-Nutzer und Team & Zugänge als fertige Seiten", () => {
     const fertig = MENUE.flatMap((g) => g.punkte).filter((p) => p.bereit);
-    expect(fertig.map((p) => p.bereich)).toEqual(["heute", "chat", "aufgaben", "kalender", "postfach", "zahlen", "server", "foerderungen", "nutzer", "team"]);
+    expect(fertig.map((p) => p.bereich)).toEqual(["heute", "chat", "aufgaben", "kalender", "postfach", "meldungen", "schulen", "zahlen", "server", "roadmap", "umfragen", "foerderungen", "nutzer", "team"]);
   });
 
   it("nennt für jeden Punkt die Etappe, in der er gebaut wird", () => {

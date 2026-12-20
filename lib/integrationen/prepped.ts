@@ -1,6 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import {
+  aktionAntwortV2Schema, meldungenSchema, meldungEntscheidenEingabeSchema, PFADE_V2, schulAnfragenSchema, schulZugaengeSchema, schulZugangVerlaengernEingabeSchema, umfrageEingabeSchema,
+  umfragenSchema, umfrageStatusEingabeSchema, wuenscheSchema, wunschLiveEingabeSchema,
+  type AktionAntwortV2, type AktionV2Name, type Meldungen, type PreppedUmfragen, type PreppedWuensche, type SchulAnfragen, type SchulZugaenge,
   aktionAntwortSchema, datenschutzSchema, fehlerHuelle, kennzahlenSchema, kiKostenSchema, kontenSchema, kontoDetailSchema, KOPF, nutzungBereinigen,
   PFADE, serverSchema, VERTRAG_VERSION, type AktionAntwort, type AktionEingabe, type AktionsName, type Datenschutz, type Kennzahlen, type KiKosten, type KontoDetail, type Konten,
   type ServerStatus, type Zeitraum,
@@ -119,3 +122,30 @@ export const datenschutzLesen = (akteur?: Handelnder): Promise<PreppedAntwort<Da
 
 export const preppedAktion = (name: AktionsName, eingabe: AktionEingabe, akteur: Handelnder): Promise<PreppedAntwort<AktionAntwort>> =>
   preppedAufruf("POST", PFADE.aktion(name), aktionAntwortSchema, { body: eingabe, akteur });
+
+// ---------- Version 2 (Etappe 8): Meldungen, Schulen, Wünsche, Umfragen ----------
+
+export const meldungenLesen = (akteur?: Handelnder, zeitlimitMs?: number): Promise<PreppedAntwort<Meldungen>> => preppedAufruf("GET", PFADE_V2.meldungen, meldungenSchema, { akteur, zeitlimitMs });
+export const schulAnfragenLesen = (akteur?: Handelnder, zeitlimitMs?: number): Promise<PreppedAntwort<SchulAnfragen>> => preppedAufruf("GET", PFADE_V2.schulAnfragen, schulAnfragenSchema, { akteur, zeitlimitMs });
+export const schulZugaengeLesen = (akteur?: Handelnder, zeitlimitMs?: number): Promise<PreppedAntwort<SchulZugaenge>> => preppedAufruf("GET", PFADE_V2.schulZugaenge, schulZugaengeSchema, { akteur, zeitlimitMs });
+export const wuenscheLesen = (akteur?: Handelnder, zeitlimitMs?: number): Promise<PreppedAntwort<PreppedWuensche>> => preppedAufruf("GET", PFADE_V2.wuensche, wuenscheSchema, { akteur, zeitlimitMs });
+export const umfragenLesen = (akteur?: Handelnder, zeitlimitMs?: number): Promise<PreppedAntwort<PreppedUmfragen>> => preppedAufruf("GET", PFADE_V2.umfragen, umfragenSchema, { akteur, zeitlimitMs });
+
+const EINGABE_SCHEMA: Record<AktionV2Name, z.ZodType> = {
+  "meldung-entscheiden": meldungEntscheidenEingabeSchema,
+  "schul-zugang-verlaengern": schulZugangVerlaengernEingabeSchema,
+  "wunsch-live": wunschLiveEingabeSchema,
+  "umfrage-anlegen": umfrageEingabeSchema,
+  "umfrage-status": umfrageStatusEingabeSchema,
+};
+
+/**
+ * Aktion der Version 2. Die Eingabe wird HIER gegen den Vertrag geprüft, bevor irgendetwas rausgeht: Eine Umfrage für unter 14, ohne
+ * Zustimmung oder mit mehr als 3 Fragen verlässt das HQ nie (zweite Sperre neben den Formularen und lib/umfragen/*). Eine Eingabe,
+ * die nicht passt, ergibt `fehler` ohne Netzaufruf.
+ */
+export function preppedAktionV2(name: AktionV2Name, eingabe: unknown, akteur: Handelnder): Promise<PreppedAntwort<AktionAntwortV2>> {
+  const p = EINGABE_SCHEMA[name].safeParse(eingabe);
+  if (!p.success) return Promise.resolve({ zustand: "fehler", grund: `Die Eingabe passt nicht zum Vertrag mit Prepped und wurde nicht gesendet: ${p.error.issues[0]?.message ?? "ungültig"}` });
+  return preppedAufruf("POST", PFADE_V2.aktion(name), aktionAntwortV2Schema, { body: p.data, akteur });
+}

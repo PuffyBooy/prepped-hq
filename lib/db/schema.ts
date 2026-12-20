@@ -23,6 +23,8 @@ export * from "./schema-fristen";
 export * from "./schema-kalender";
 // Etappe 7: Postfach und Mail
 export * from "./schema-postfach";
+// Etappe 8: Meldungen, Schulen, Roadmap & Wünsche
+export * from "./schema-bereiche";
 // Etappe 6: Anbindung an Prepped (Zwischenspeicher, Grenzen, Notfall-Einsicht, DSGVO-Fristen)
 export * from "./schema-prepped";
 

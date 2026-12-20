@@ -7,6 +7,7 @@ import postgres from "postgres";
 import { einstellung } from "../lib/db/schema";
 import { EINSTELLUNGEN } from "../lib/db/seed-daten";
 import { fristenSeed } from "../lib/db/seed-fristen";
+import { bereicheSeed } from "../lib/db/seed-bereiche";
 import { kalenderSeed } from "../lib/db/seed-kalender";
 import { postfachSeed } from "../lib/db/seed-postfach";
 import { preppedSeed } from "../lib/db/seed-prepped";
@@ -49,6 +50,9 @@ try {
     console.log(postfach > 0 ? `Seed: ${postfach} Beispiel-Einträge im Postfach angelegt.` : "Beispiel-Postfach ist schon da.");
     // Etappe 6: Beispiel-Kennzahlen im Zwischenspeicher, klar als „Beispieldaten“ markiert (echte Zahlen ersetzen sie sofort)
     const { angelegt: zahlen } = await preppedSeed(db);
+    // Etappe 8: Beispiel-Meldungen, -Schulen, -Wünsche, -Umfragen (aus Prepped als Beispieldaten markiert)
+    const { angelegt: bereiche } = await bereicheSeed(db);
+    console.log(bereiche > 0 ? `Seed: ${bereiche} Beispiel-Einträge für Meldungen, Schulen, Roadmap und Umfragen angelegt.` : "Beispiele für Meldungen, Schulen, Roadmap sind schon da.");
     console.log(zahlen > 0 ? `Seed: ${zahlen} Beispiel-Kennzahlen (als Beispieldaten markiert) angelegt.` : "Beispiel-Kennzahlen sind schon da.");
   }
 } catch (fehler) {

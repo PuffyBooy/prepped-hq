@@ -1,4 +1,7 @@
-import { PFADE, type AktionsName } from "@/lib/prepped-vertrag";
+import {
+  AKTIONEN_V2, meldungEntscheidenEingabeSchema, PFADE, PFADE_V2, schulZugangVerlaengernEingabeSchema, umfrageEingabeSchema, umfrageStatusEingabeSchema, wunschLiveEingabeSchema,
+  type AktionsName, type AktionV2Name,
+} from "@/lib/prepped-vertrag";
 
 /**
  * Nachgebautes Prepped für Tests: antwortet so, wie docs/PREPPED-SCHNITTSTELLE.md es beschreibt. Merkt sich jeden Aufruf (mit Kopfzeilen und
@@ -63,11 +66,54 @@ export const DATENSCHUTZ = {
   ],
 };
 
+// ---------- Version 2 (Etappe 8): alle Daten erfunden ----------
+
+const vor = (stunden: number) => new Date(Date.UTC(2026, 11, 20, 10, 0, 0) - stunden * 3_600_000).toISOString();
+
+export const MELDUNGEN = {
+  meldungen: [
+    { id: "m-1", nummer: "M-1042", art: "upload" as const, grund: "Unangemessener Inhalt", von: "system" as const, schule: { name: "Muster-Gymnasium", form: "AHS" as const }, gemeldetAm: vor(5), status: "offen" as const, vorpruefungGesperrt: true, adminPfad: "/admin/meldungen/m-1" },
+    { id: "m-2", nummer: "M-1043", art: "kommentar" as const, grund: "Beleidigung", von: "schueler" as const, schule: null, gemeldetAm: vor(21), status: "offen" as const, vorpruefungGesperrt: false, adminPfad: "/admin/meldungen/m-2" },
+    { id: "m-3", nummer: "M-1040", art: "name" as const, grund: "Spam", von: "lehrkraft" as const, schule: { name: "Muster-HTL", form: "HTL" as const }, gemeldetAm: vor(70), status: "entschieden" as const, vorpruefungGesperrt: false, adminPfad: "/admin/meldungen/m-3" },
+  ],
+};
+export const SCHUL_ANFRAGEN = {
+  anfragen: [
+    { id: "sa-1", schule: "BORG Beispielstadt", ort: "Beispielstadt", schulform: "BORG" as const, bundesland: "Steiermark", ansprechperson: "Frau Muster", funktion: "Lehrerin Deutsch", kontaktMail: "muster@borg-beispiel.example", nachricht: "Wir möchten Prepped im Frühjahr testen.", klassen: 3, eingang: vor(30), preppedSchuleId: null },
+    { id: "sa-2", schule: "HAK Probehausen", ort: "Probehausen", schulform: "HAK" as const, bundesland: "Oberösterreich", ansprechperson: "Herr Probe", funktion: "Direktor", kontaktMail: "probe@hak-probe.example", nachricht: "", klassen: null, eingang: vor(3), preppedSchuleId: "ps-9" },
+  ],
+};
+export const SCHUL_ZUGAENGE = {
+  schulen: [
+    { id: "ps-1", name: "Muster-Gymnasium", form: "AHS" as const, zugangscode: "MUSTER-27", klassen: 6, lizenzBis: "2027-08-31", nutzerAktiv: 120, nutzerGesamt: 168 },
+    { id: "ps-2", name: "Muster-HTL", form: "HTL" as const, zugangscode: "HTL-27", klassen: 2, lizenzBis: "2028-08-31", nutzerAktiv: 40, nutzerGesamt: 52 },
+  ],
+};
+export const WUENSCHE = {
+  wuensche: [
+    { id: "w-1", text: "Ich möchte Lernkarten exportieren können.", rolle: "schueler" as const, stimmen: 42, zeit: vor(200) },
+    { id: "w-2", text: "Eine Klassenübersicht für Lehrkräfte.", rolle: "lehrkraft" as const, stimmen: 17, zeit: vor(100) },
+  ],
+};
+const REGELN = { mindestAlter: 14 as const, nurMitZustimmung: true as const, anonym: true as const, aufbewahrungMonate: 12 as const, proPersonSperreTage: 14 as const };
+export const UMFRAGEN = {
+  umfragen: [
+    {
+      id: "u-1", name: "Wie gefällt dir der Tutor?", ausloeser: "nach_tutor_chat" as const, zielgruppe: "schueler_ab14" as const, anteilMax: 0.1, von: "2026-12-10T08:00:00Z", bis: "2026-12-24T08:00:00Z",
+      status: "aktiv" as const, gezeigt: 400, antworten: 120, ...REGELN,
+      fragen: [
+        { typ: "skala" as const, text: "Wie hilfreich war der Tutor?", ergebnis: { typ: "skala" as const, verteilung: [5, 10, 30, 45, 30], schnitt: 3.8 } },
+        { typ: "freitext" as const, text: "Was fehlt dir?", ergebnis: { typ: "freitext" as const, antworten: ["Mehr Beispiele bitte.", "Eine Lernkarten-Funktion."] } },
+      ],
+    },
+  ],
+};
+
 export type MockOptionen = {
   schluessel?: string;
   /** überschreibt Antworten je Pfad (Objekt = daten, Funktion = eigene Response) */
   antworten?: Record<string, unknown | ((a: Aufruf) => Response)>;
-  aktionFehler?: AktionsName | "alle";
+  aktionFehler?: AktionsName | AktionV2Name | "alle";
   /** Nutzung auch bei unter 14 schicken (Prepped-Fehler), um die Absicherung im HQ zu prüfen */
   u14MitNutzung?: boolean;
   /** schickt zusätzliche Felder mit (Mail, Inhalt), die das HQ verwerfen muss */
@@ -98,7 +144,23 @@ export function neuesPreppedMock(opt: MockOptionen = {}) {
       const k = decodeURIComponent(m[1]!) === KONTO_U14.id ? KONTO_U14 : KONTO;
       return ok({ ...k, nutzung: k.altersgruppe === "u14" && !opt.u14MitNutzung ? null : NUTZUNG, notfallEinsichtAktiv: false, ...(opt.zusatzFelder ? { email: "schueler@example.at", tutorChat: ["Hallo"] } : {}) });
     }
+    if (a.pfad === PFADE_V2.meldungen) return ok(MELDUNGEN);
+    if (a.pfad === PFADE_V2.schulAnfragen) return ok(SCHUL_ANFRAGEN);
+    if (a.pfad === PFADE_V2.schulZugaenge) return ok(SCHUL_ZUGAENGE);
+    if (a.pfad === PFADE_V2.wuensche) return ok(WUENSCHE);
+    if (a.pfad === PFADE_V2.umfragen) return ok(UMFRAGEN);
     const akt = /\/aktionen\/([a-z-]+)$/.exec(a.pfad);
+    if (akt && (AKTIONEN_V2 as readonly string[]).includes(akt[1]!)) {
+      // wie Prepped: die Eingabe gegen den Vertrag prüfen, sonst 400
+      const name = akt[1] as AktionV2Name;
+      const schema = { "meldung-entscheiden": meldungEntscheidenEingabeSchema, "schul-zugang-verlaengern": schulZugangVerlaengernEingabeSchema, "wunsch-live": wunschLiveEingabeSchema, "umfrage-anlegen": umfrageEingabeSchema, "umfrage-status": umfrageStatusEingabeSchema }[name];
+      if (!schema.safeParse(a.body).success) return Response.json({ fehler: { code: "eingabe", text: "Eingabe passt nicht zum Vertrag" } }, { status: 400 });
+      if (opt.aktionFehler === "alle" || (opt.aktionFehler as string) === name) return Response.json({ fehler: { code: "abgelehnt", text: "Aktion abgelehnt" } }, { status: 409 });
+      if (name === "schul-zugang-verlaengern") return ok({ ok: true, lizenzBis: (a.body as { lizenzBis: string }).lizenzBis });
+      if (name === "wunsch-live") return ok({ ok: true, empfaenger: 42 });
+      if (name === "umfrage-anlegen") return ok({ ok: true, umfrageId: "u-neu" });
+      return ok({ ok: true });
+    }
     if (akt) {
       if (opt.aktionFehler === "alle" || opt.aktionFehler === akt[1]) return Response.json({ fehler: { code: "abgelehnt", text: "Aktion abgelehnt" } }, { status: 409 });
       if (akt[1] === "notfall-einsicht-start") {

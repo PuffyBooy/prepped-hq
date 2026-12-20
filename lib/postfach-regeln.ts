@@ -34,9 +34,9 @@ export type GespraechStatus = (typeof STATUS)[number];
 export const STATUS_NAME: Record<GespraechStatus, string> = { offen: "Offen", wartet: "Wartet auf Antwort", erledigt: "Erledigt" };
 export const istStatus = (x: unknown): x is GespraechStatus => (STATUS as readonly string[]).includes(x as string);
 
-export const QUELLEN = ["mail", "prepped_feedback", "prepped_fehler", "prepped_wunsch"] as const;
+export const QUELLEN = ["mail", "prepped_feedback", "prepped_fehler", "prepped_wunsch", "prepped_schule"] as const;
 export type Quelle = (typeof QUELLEN)[number];
-export const QUELLE_NAME: Record<Quelle, string> = { mail: "Mail", prepped_feedback: "Feedback aus Prepped", prepped_fehler: "Fehler melden (Prepped)", prepped_wunsch: "Wunsch aus Prepped" };
+export const QUELLE_NAME: Record<Quelle, string> = { mail: "Mail", prepped_feedback: "Feedback aus Prepped", prepped_fehler: "Fehler melden (Prepped)", prepped_wunsch: "Wunsch aus Prepped", prepped_schule: "Schulanfrage aus Prepped" };
 export const istQuelle = (x: unknown): x is Quelle => (QUELLEN as readonly string[]).includes(x as string);
 
 export const ADRESS_ARTEN = ["persoenlich", "team", "alias"] as const;

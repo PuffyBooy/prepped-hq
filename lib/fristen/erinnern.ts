@@ -4,7 +4,7 @@ import { tageDazu } from "@/lib/aufgaben-regeln";
 import { benachrichtige } from "@/lib/benachrichtigungen";
 import { wienerTag } from "@/lib/datum";
 import { db } from "@/lib/db";
-import { foerderung, frist, fristErinnerung } from "@/lib/db/schema";
+import { foerderung, frist, fristErinnerung, schuleKontakt } from "@/lib/db/schema";
 import { erinnernErlaubt, erinnerungsText, faelligeErinnerung } from "@/lib/fristen-regeln";
 import { wienerStunde } from "@/lib/heute-regeln";
 import { darf, zugriffFuerKonto } from "@/lib/rechte";
@@ -21,9 +21,10 @@ export async function fristenErinnern(jetzt: Date = new Date()): Promise<number>
   const heute = wienerTag(jetzt);
   // Erinnerungen reichen höchstens 60 Tage zurück (Obergrenze im Schema)
   const kandidaten = await db()
-    .select({ id: frist.id, titel: frist.titel, datum: frist.datum, zustId: frist.zustId, erinnernTage: frist.erinnernTage, erledigt: frist.erledigt, antragId: foerderung.id, antragName: foerderung.programm })
+    .select({ id: frist.id, titel: frist.titel, datum: frist.datum, zustId: frist.zustId, erinnernTage: frist.erinnernTage, erledigt: frist.erledigt, antragId: foerderung.id, antragName: foerderung.programm, schuleId: schuleKontakt.id, schuleName: schuleKontakt.name })
     .from(frist)
     .leftJoin(foerderung, eq(foerderung.fristId, frist.id))
+    .leftJoin(schuleKontakt, eq(schuleKontakt.fristId, frist.id))
     .where(and(eq(frist.erledigt, false), isNotNull(frist.zustId), gte(frist.datum, heute), lte(frist.datum, tageDazu(heute, 60))));
 
   let gesendet = 0;
@@ -43,7 +44,8 @@ export async function fristenErinnern(jetzt: Date = new Date()): Promise<number>
       await benachrichtige(f.zustId, {
         art: "frist",
         text: erinnerungsText({ titel: f.titel, datum: f.datum, zusatz: f.antragName }, heute),
-        link: darf(empfaenger, "foerderungen", "lesen") ? (f.antragId ? `/foerderungen?antrag=${f.antragId}` : "/foerderungen") : null,
+        // Schritte aus dem Schul-CRM führen zur Seite „Schulen“ (Etappe 8)
+        link: f.schuleId ? (darf(empfaenger, "schulen", "lesen") ? `/schulen?schule=${f.schuleId}` : null) : darf(empfaenger, "foerderungen", "lesen") ? (f.antragId ? `/foerderungen?antrag=${f.antragId}` : "/foerderungen") : null,
       });
       gesendet++;
     } catch (fehler) {
