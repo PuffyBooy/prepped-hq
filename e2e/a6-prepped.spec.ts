@@ -21,6 +21,8 @@ async function alsMia(browser: Browser): Promise<Page> {
   // Mias Passwort wurde in 5-passwort-vergessen.spec.ts geändert; sie hat 2FA
   const seite = await (await browser.newContext()).newPage();
   await anmelden(seite, "mia@prepped.at", "ein-ganz-anderes-passwort-2");
+  // Erst warten, bis entweder die 2FA-Frage oder das Menü da ist (ein sofortiges isVisible() verpasst die Frage bei langsamer Seite)
+  await seite.getByRole("heading", { name: "Bestätigen" }).or(seite.getByRole("navigation", { name: "Hauptmenü" })).first().waitFor();
   if (await seite.getByRole("heading", { name: "Bestätigen" }).isVisible()) {
     await seite.getByLabel("Code aus der App").fill(totpCode(zustandLesen().geheimnisse["mia-totp"] as string));
     await seite.getByRole("button", { name: "Bestätigen", exact: true }).click();
