@@ -261,13 +261,21 @@ Stelle ein Lerninhalt, Tutor-Chat oder Upload ohne Notfall-Einsicht zu sehen.
 
 Alles nach `docs/MAIL.md`.
 
-- [ ] Stalwart-Container (`mail/`), Brevo als Relay, Ports und DNS nach Checkliste.
-- [ ] Postfach-Seite: ein Eingang für Mails aller freigegebenen Adressen + Feedback/„Fehler melden“/Wünsche aus Prepped,
-      Kategorien, Priorität, Zuständig, Status, Vorlagen, interne Notizen, „→ Aufgabe/Bug/Produktidee“, Eskalieren,
-      Person-Panel mit Prepped-Basisdaten.
+- [ ] Stalwart-Container (`mail/`), Brevo als Relay, Ports und DNS nach Checkliste. **Teilweise gebaut, offen:** `mail/docker-compose.yml`,
+      `mail/README.md` (Schritt für Schritt für Alex), `scripts/mail-einrichten.ts` und BETRIEB.md Abschnitt 11 sind geschrieben, aber
+      **nie gegen einen echten Server gelaufen**. Ports, DNS, TLS, Relay: Alex.
+- [x] Postfach-Seite: Eingang für Mails aller freigegebenen Adressen, Kategorien, Priorität, Zuständig, Status, Vorlagen, interne Notizen,
+      „→ Aufgabe/Bug/Produktidee“, Eskalieren, Person-Panel. Geprüft mit Vitest (Rechte, Zuordnung, Mocks) und einem Browser-Test.
+      **Abweichung:** Feedback/„Fehler melden“/Wünsche aus Prepped sind nur als Quelle vorbereitet (`quelle = prepped_*`); die
+      Lese-Schnittstelle kommt mit Etappe 6, das Person-Panel zeigt dazu einen Hinweis statt Prepped-Basisdaten.
 - [ ] Reiter „Adressen & Signaturen“ mit Assistent „Neue Adresse“ (Postfach in Stalwart, Absender bei Brevo, Signatur,
-      Einrichtungs-Mail, Apple-Mail-Profil, Spark-Anleitung, Team-Eintrag).
-- [ ] FAQ-Pflege (prepped.at/faq) nur, wenn Prepped dafür eine Schnittstelle hat, sonst Link.
+      Einrichtungs-Mail, Apple-Mail-Profil, Spark-Anleitung, Team-Eintrag). **Im HQ gebaut und mit Mock getestet, gegen echtes
+      Stalwart/Brevo ungeprüft, daher offen.** Abweichung: Passwort setzt die Person über einen Einmal-Link; „Kopie weiterleiten“
+      und „Adresse deaktivieren“ fehlen.
+- [x] FAQ-Pflege (prepped.at/faq): nur Link (Prepped hat keine Schnittstelle dafür).
+
+Abweichungen und Annahmen zu Stalwart/JMAP: `docs/MAIL.md`, Abschnitt „Schnittstellen zu Stalwart“. Neue Mails kommen per Abholung alle
+60 s (kein JMAP-Push). Erledigte Gespräche werden nach 24 Monaten gelöscht.
 
 **Fertig, wenn:** Eine Mail an support@prepped.at erscheint im HQ und im IMAP-Postfach (Spark), eine Antwort aus dem HQ
 kommt bei Gmail ohne Spam-Ordner an (SPF, DKIM, DMARC bestanden), und eine neu angelegte Adresse ist in unter 2
@@ -355,4 +363,4 @@ Schulferien im Kalender (Schulzeit ausblenden), Quartalsziele (OKR) und Wochenpl
 Terminserien mit Ausnahmen (einzelnes Vorkommen ändern), Einladungen an Externe per Google-Gäste (nur nach Bestätigung),
 HQ am Handy mit eigener Startansicht, Ausgaben/Abos, Onboarding neuer Leute, Abwesenheit/Stunden,
 Dokumente/Verträge je Schule, Huddles, Schalter-Übersicht aus Prepped, Inhalte-Qualität, Audit-Export als CSV,
-mehrere Teams.
+mehrere Teams, JMAP-Push (EventSource) statt Abholen alle 60 s, „Kopie weiterleiten“ per Sieve, Adressen deaktivieren, Postfach-Daten des Stalwart-Volumes im HQ-Backup.

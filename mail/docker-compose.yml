@@ -1,0 +1,32 @@
+# Stalwart Mail-Server für Prepped (docs/MAIL.md, mail/README.md).
+# Eigenes Compose-Projekt, getrennt vom HQ: `cd mail && docker compose up -d`.
+# Quelle für Image, Volumes und Ports: https://stalw.art/docs/install/platform/docker
+# STAND: nicht gegen einen echten Server geprüft.
+name: prepped-mail
+
+services:
+  stalwart:
+    image: stalwartlabs/stalwart:v1
+    container_name: stalwart
+    hostname: mail.prepped.at
+    init: true
+    restart: unless-stopped
+    # Optional: STALWART_RECOVERY_ADMIN=admin:<passwort> in mail/.env (nur für die Einrichtung, danach löschen).
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      - "25:25"       # SMTP eingehend (andere Mail-Server)
+      - "465:465"     # SMTP-Submission mit TLS (Spark, Apple Mail)
+      - "587:587"     # SMTP-Submission mit STARTTLS
+      - "993:993"     # IMAPS
+      # Web-Verwaltung und JMAP NUR lokal: Zugriff über SSH-Tunnel (ssh -L 8080:127.0.0.1:8080 ...)
+      - "127.0.0.1:8080:8080"
+      # 143 (IMAP) und 110/995 (POP3) bleiben bewusst zu.
+    volumes:
+      - stalwart-etc:/etc/stalwart
+      - stalwart-daten:/var/lib/stalwart
+
+volumes:
+  stalwart-etc:
+  stalwart-daten:

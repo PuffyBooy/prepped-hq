@@ -1,0 +1,395 @@
+/* Postfach (Etappe 7): Eingang mit Liste und Gespräch, Adressen & Signaturen (docs/SEITEN.md) */
+
+.pf-inhalt {
+  padding: 16px 24px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 1180px;
+}
+
+.pf-eingang {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 16px 24px 32px;
+  align-items: flex-start;
+}
+
+.pf-liste {
+  flex: 1 1 320px;
+  max-width: 420px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pf-detail {
+  flex: 3 1 480px;
+  min-width: 0;
+}
+
+.pf-suche {
+  padding: 10px;
+  border-bottom: 1px solid var(--ln);
+}
+
+.pf-lb {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--mu);
+  flex: 1 1 120px;
+}
+
+.pf-lb .eing {
+  height: 30px;
+  color: var(--tx);
+}
+
+.pf-lb-zeile {
+  flex-direction: row;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.pf-lb-zeile .eing {
+  width: 190px;
+}
+
+.pf-sammel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--tx);
+  color: var(--bg);
+  font-size: 12px;
+}
+
+.pf-sammel label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pf-sammel .eing {
+  height: 26px;
+  width: auto;
+}
+
+.pf-zeilen {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pf-zeile {
+  display: flex;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--ln);
+  align-items: flex-start;
+}
+
+.pf-zeile:last-child {
+  border-bottom: 0;
+}
+
+.pf-zeile[data-an="true"] {
+  background: var(--so);
+}
+
+.pf-zeile[data-neu="true"] .pf-z1 strong,
+.pf-zeile[data-neu="true"] .pf-z2 {
+  font-weight: 700;
+}
+
+.pf-zeile input[type="checkbox"] {
+  margin-top: 3px;
+  accent-color: #111;
+}
+
+.pf-zeile-knopf {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--tx);
+  font: inherit;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.pf-z1 {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.pf-z1 strong {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.pf-z2,
+.pf-z3 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pf-warte[data-lang="true"] {
+  color: var(--warnung);
+  font-weight: 600;
+}
+
+.pf-hoch {
+  color: var(--kritisch);
+  font-weight: 600;
+}
+
+.pf-hinweis {
+  padding: 0 4px;
+}
+
+.pf-kopf {
+  padding: 14px;
+  border-bottom: 1px solid var(--ln);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pf-titelzeile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.pf-titel {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.pf-titel h2 {
+  font: 700 18px var(--schrift-titel), "Inter Tight", sans-serif;
+}
+
+.pf-felder {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pf-chip {
+  margin-left: 6px;
+  text-decoration: underline;
+  color: var(--tx);
+}
+
+.pf-menue-huelle {
+  position: relative;
+}
+
+.pf-menue {
+  position: absolute;
+  right: 0;
+  top: 36px;
+  z-index: 20;
+  width: 210px;
+  background: var(--fl);
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+}
+
+.pf-menue button {
+  height: 32px;
+  text-align: left;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--tx);
+  font: 500 13px var(--schrift-text), Inter, sans-serif;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.pf-menue button:hover {
+  background: var(--so);
+}
+
+.pf-menue .pf-menue-trenner {
+  border-top: 1px solid var(--ln);
+  border-radius: 0;
+}
+
+.pf-verlauf {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pf-nachricht {
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--fl);
+}
+
+.pf-nachricht[data-art="aus"] {
+  background: var(--so);
+  margin-left: 24px;
+}
+
+.pf-nachricht[data-art="intern"] {
+  border-style: dashed;
+  margin-left: 24px;
+}
+
+.pf-nachricht-kopf {
+  display: flex;
+  gap: 8px;
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+
+.pf-text {
+  white-space: pre-wrap;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.pf-antwort {
+  padding: 12px 14px 14px;
+  border-top: 1px solid var(--ln);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pf-antwort-zeile {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.pf-textfeld {
+  height: auto;
+  padding: 8px 10px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.pf-haken {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.pf-haken input {
+  accent-color: #111;
+}
+
+.pf-art {
+  align-items: flex-start;
+  padding: 8px 10px;
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.pf-leer,
+.pf-trenner {
+  padding: 14px;
+  color: var(--mu);
+}
+
+.pf-trenner {
+  border-top: 1px solid var(--ln);
+  padding: 12px 0 0;
+}
+
+.pf-gruppe {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pf-gruppe legend {
+  padding: 0 0 6px;
+}
+
+.pf-sig {
+  background: #fff;
+  color: #111;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  padding: 16px;
+  overflow-x: auto;
+}
+
+.pf-code {
+  font: 500 12px "JetBrains Mono", ui-monospace, monospace;
+  overflow-wrap: anywhere;
+}
+
+.pf-spark {
+  white-space: pre-wrap;
+  background: var(--so);
+  padding: 10px;
+  border-radius: 6px;
+}
+
+.pf-schritte {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  border-bottom: 1px solid var(--ln);
+}
+
+.pf-schritte li {
+  padding-bottom: 8px;
+  border-bottom: 2px solid transparent;
+  color: var(--mu);
+  font-weight: 600;
+}
+
+.pf-schritte li[aria-current="step"] {
+  color: var(--tx);
+  border-bottom-color: var(--limette);
+}
+
+.pf-zusammen {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}

@@ -8,6 +8,7 @@ import { einstellung } from "../lib/db/schema";
 import { EINSTELLUNGEN } from "../lib/db/seed-daten";
 import { fristenSeed } from "../lib/db/seed-fristen";
 import { kalenderSeed } from "../lib/db/seed-kalender";
+import { postfachSeed } from "../lib/db/seed-postfach";
 import { teamSeed } from "../lib/db/seed-team";
 import { rollenSicherstellen } from "../lib/rollen-seed";
 
@@ -42,6 +43,9 @@ try {
     // Etappe 5: erfundene Termine (nur, wenn es noch keine gibt)
     const { angelegt: termine } = await kalenderSeed(db);
     console.log(termine > 0 ? `Seed: ${termine} Beispiel-Termine angelegt.` : "Beispiel-Termine sind schon da.");
+    // Etappe 7: erfundene Adressen und Gespräche im Postfach (nur HQ-Daten, nichts auf dem Mail-Server)
+    const { angelegt: postfach } = await postfachSeed(db);
+    console.log(postfach > 0 ? `Seed: ${postfach} Beispiel-Einträge im Postfach angelegt.` : "Beispiel-Postfach ist schon da.");
   }
 } catch (fehler) {
   console.error("Seed fehlgeschlagen:", fehler);

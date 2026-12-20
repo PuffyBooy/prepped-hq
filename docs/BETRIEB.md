@@ -217,3 +217,19 @@ Fehler des Abgleichs stehen im Worker-Log: `docker compose logs hq-worker`.
 | `team.prepped.at` zeigt keine Seite | Eingang/DNS prüfen: PR im Prepped-Repo gemergt? `A`-Eintrag gesetzt? |
 | Update bleibt aus | `cat backups/.update-status`, `tail backups/auto-update.log`; gibt es das Image zum Commit? (GitHub → Packages) |
 | Prepped ist langsam | `docker stats`: Wenn der RAM knapp ist, `APP_MEM`/`WORKER_MEM` in `.env` senken oder zweiten Server nehmen |
+
+## 11. Mail-Server (Stalwart, ab Etappe 7)
+
+Der Mail-Server läuft getrennt vom HQ im Ordner `mail/` (eigenes Compose-Projekt `prepped-mail`). Die komplette Schritt-für-Schritt-
+Anleitung steht in [`mail/README.md`](../mail/README.md): Oracle-Ports (25, 465, 587, 993), DNS (A, PTR, SPF, DKIM, DMARC,
+autoconfig, SRV), TLS, Relay über Brevo, Tests (mail-tester, Gmail, Spark) und der Umzug von World4You.
+
+Kurz:
+
+- Starten: `cd mail && docker compose up -d`. Verwaltung nur über SSH-Tunnel auf `127.0.0.1:8080`.
+- Neue `.env`-Werte im HQ: `STALWART_URL`, `STALWART_ADMIN_TOKEN`, `BREVO_API_KEY`, `BREVO_SMTP_USER`, `BREVO_SMTP_PASSWORT`
+  (leere Vorlage in `.env.example`). Ohne sie zeigt die Seite „Postfach“ klar „Mail-Server nicht verbunden“.
+- Einmalig: `docker compose run --rm hq-app node_modules/.bin/tsx scripts/mail-einrichten.ts` (Domain, Relay, DNS-Ausgabe).
+- Der Worker holt alle 60 Sekunden neue Mails (`docker compose logs hq-worker`). Fehler stehen an der Adresse unter „Adressen & Signaturen“.
+- Backup: das Volume `stalwart-daten` ist NICHT im HQ-Backup (`scripts/backup.sh`). Vor dem Umzug von World4You ein eigenes Backup einplanen.
+- **Offen:** Wie die HQ-App `127.0.0.1:8080` des Servers erreicht (Host-Netzwerk oder `host.docker.internal`), ist nicht ausprobiert.

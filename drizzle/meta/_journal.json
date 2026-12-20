@@ -50,6 +50,13 @@
       "when": 1797784490075,
       "tag": "0006_wild_pixie",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797786621730,
+      "tag": "0007_confused_vector",
+      "breakpoints": true
     }
   ]
 }
