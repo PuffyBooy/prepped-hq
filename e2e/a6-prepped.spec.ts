@@ -41,7 +41,7 @@ test("Alex sieht die Zahlen aus Prepped: North Star, KI-Budget, Technik, Finanze
   await alex.getByRole("tab", { name: "KI-Kosten" }).click();
   await expect(alex.getByRole("progressbar", { name: "Budget verbraucht" })).toBeVisible();
   await expect(alex.getByText(/38,20 €/).first()).toBeVisible();
-  await expect(alex.getByRole("cell", { name: "Erklärung" })).toBeVisible();
+  await expect(alex.getByRole("cell", { name: "Erklärung", exact: true })).toBeVisible();
 
   await alex.getByRole("tab", { name: "Technik" }).click();
   await expect(alex.getByText("Sentry nicht verbunden")).toBeVisible();
