@@ -39,9 +39,10 @@ describe("Suche: Seiten", () => {
   });
 
   it("nennt bei noch nicht gebauten Seiten die Etappe", () => {
-    const postfach = seitenSuchen("postfach", sichtbarFuer("owner"))[0];
-    expect(postfach?.wo).toMatch(/Etappe 7/);
-    // Kalender gibt es seit Etappe 5, Chat seit Etappe 3
+    const meldungen = seitenSuchen("meldungen", sichtbarFuer("owner"))[0];
+    expect(meldungen?.wo).toMatch(/Etappe 8/);
+    // Postfach gibt es seit Etappe 7, Kalender seit Etappe 5, Chat seit Etappe 3
+    expect(seitenSuchen("postfach", sichtbarFuer("owner"))[0]?.wo).toBe("Seite");
     expect(seitenSuchen("kalender", sichtbarFuer("owner"))[0]?.wo).toBe("Seite");
     expect(seitenSuchen("chat", sichtbarFuer("owner"))[0]?.wo).toBe("Seite");
     expect(seitenSuchen("team", sichtbarFuer("owner")).find((t) => t.name === "Team & Zugänge")?.wo).toBe("Seite");

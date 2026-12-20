@@ -16,7 +16,8 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "seed": "tsx scripts/seed.ts",
     "worker": "tsx scripts/worker.ts",
-    "owner:erstellen": "tsx scripts/owner-erstellen.ts"
+    "owner:erstellen": "tsx scripts/owner-erstellen.ts",
+    "mail:einrichten": "tsx scripts/mail-einrichten.ts"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "^1.7.30",

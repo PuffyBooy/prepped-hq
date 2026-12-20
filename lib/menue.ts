@@ -40,7 +40,7 @@ export const MENUE: MenueGruppe[] = [
     punkte: [
       p("social", "Social Media", 9),
       p("marke", "Marken-Ordner", 9),
-      p("postfach", "Postfach", 7),
+      p("postfach", "Postfach", 7, true),
       p("meldungen", "Meldungen", 8),
       p("schulen", "Schulen", 8),
       p("wissen", "Wissen", 9),

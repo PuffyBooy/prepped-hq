@@ -21,6 +21,8 @@ export * from "./schema-aufgaben";
 export * from "./schema-fristen";
 // Etappe 5: Kalender
 export * from "./schema-kalender";
+// Etappe 7: Postfach und Mail
+export * from "./schema-postfach";
 
 const zeitstempel = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 

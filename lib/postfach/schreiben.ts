@@ -1,0 +1,135 @@
+import "server-only";
+import { and, eq, sql } from "drizzle-orm";
+import { anlegen as aufgabeAnlegen } from "@/lib/aufgaben/schreiben";
+import { benachrichtige } from "@/lib/benachrichtigungen";
+import { db } from "@/lib/db";
+import { aufgabe, konto, postfachAdresse, postfachGespraech, postfachNachricht, postfachSignatur, rolle } from "@/lib/db/schema";
+import type { Verknuepfung } from "@/lib/db/schema-postfach";
+import { mailUeberStalwartSenden, stalwartEingerichtet, StalwartFehler } from "@/lib/integrationen/stalwart";
+import { protokolliere } from "@/lib/protokoll";
+import { esc, signaturText } from "@/lib/postfach-signatur";
+import { antwortBetreff, MAX_NOTIZ, MAX_TEXT, type GespraechStatus, type Kategorie, type Prio } from "@/lib/postfach-regeln";
+import { pruefe, type Zugriff } from "@/lib/rechte";
+import { Eingabefehler } from "@/lib/team/fehler";
+import { gespraechZugang, schreibenPruefen, zustaendigPruefen, type GespraechZeileDb } from "./zugriff";
+
+/** Änderungen an Gesprächen: Felder, Notizen, Antworten (JMAP über Stalwart), Verknüpfung mit Aufgaben, Eskalieren. */
+
+export type FelderAenderung = { status?: GespraechStatus; prio?: Prio; kategorie?: Kategorie; zustId?: string | null };
+
+async function felderSetzen(z: Zugriff, g: GespraechZeileDb, f: FelderAenderung): Promise<void> {
+  const set: Partial<typeof postfachGespraech.$inferInsert> = { geaendertAm: new Date() };
+  if (f.status) { set.status = f.status; set.erledigtAm = f.status === "erledigt" ? new Date() : null; }
+  if (f.prio) set.prio = f.prio;
+  if (f.kategorie) set.kategorie = f.kategorie;
+  if (f.zustId !== undefined) {
+    await zustaendigPruefen(f.zustId, g);
+    set.zustId = f.zustId;
+  }
+  await db().update(postfachGespraech).set(set).where(eq(postfachGespraech.id, g.id));
+  if (f.zustId && f.zustId !== z.konto.id && f.zustId !== g.zustId) {
+    await benachrichtige(f.zustId, { art: "postfach", text: `${z.konto.name} hat dir ein Gespräch zugewiesen: ${g.betreff.slice(0, 70)}`, link: `/postfach?gespraech=${g.id}` });
+  }
+}
+
+export async function gespraechAendern(z: Zugriff, id: string, f: FelderAenderung): Promise<void> {
+  schreibenPruefen(z);
+  await felderSetzen(z, await gespraechZugang(z, id), f);
+}
+
+/** Mehrfachauswahl: Zuweisen oder als erledigt. Jedes Gespräch wird einzeln auf Sichtbarkeit geprüft. */
+export async function sammelAendern(z: Zugriff, ids: string[], f: Pick<FelderAenderung, "status" | "zustId">): Promise<{ geaendert: number }> {
+  schreibenPruefen(z);
+  let n = 0;
+  for (const id of ids) {
+    await felderSetzen(z, await gespraechZugang(z, id), f);
+    n++;
+  }
+  return { geaendert: n };
+}
+
+export async function notizSchreiben(z: Zugriff, id: string, text: string): Promise<void> {
+  schreibenPruefen(z);
+  const g = await gespraechZugang(z, id);
+  const t = text.trim();
+  if (!t) throw new Eingabefehler("Die Notiz darf nicht leer sein.");
+  if (t.length > MAX_NOTIZ) throw new Eingabefehler(`Höchstens ${MAX_NOTIZ} Zeichen.`);
+  await db().insert(postfachNachricht).values({ gespraechId: g.id, richtung: "intern", intern: true, autorId: z.konto.id, von: z.konto.name, text: t });
+  await db().update(postfachGespraech).set({ geaendertAm: new Date() }).where(eq(postfachGespraech.id, g.id));
+}
+
+const zuHtml = (text: string): string => `<div style="font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.5;color:#111111">${esc(text).replace(/\r?\n/g, "<br>")}</div>`;
+
+/**
+ * Antwort senden. Nur ein Mensch löst das aus (Knopf „Senden“), nie automatisch. Der Absender ist die Adresse des Gesprächs,
+ * die Signatur (kompakt, bei Antworten) hängt das HQ selbst an. Danach steht das Gespräch auf „Wartet auf Antwort“.
+ * Klappt der Versand nicht, wird nichts gespeichert und der Text bleibt im Formular.
+ */
+export async function antworten(z: Zugriff, id: string, text: string): Promise<{ nachrichtId: string }> {
+  schreibenPruefen(z);
+  const g = await gespraechZugang(z, id);
+  const t = text.trim();
+  if (!t) throw new Eingabefehler("Die Antwort darf nicht leer sein.");
+  if (t.length > MAX_TEXT) throw new Eingabefehler(`Höchstens ${MAX_TEXT} Zeichen.`);
+  if (g.quelle !== "mail" || !g.adresseId || !g.vonAdresse) throw new Eingabefehler("Auf dieses Gespräch kann nicht per Mail geantwortet werden (es kommt aus Prepped). Antworten läuft dort über die Antwortvorlagen in Meldungen.");
+  const [adr] = await db().select().from(postfachAdresse).where(eq(postfachAdresse.id, g.adresseId));
+  if (!adr || adr.art === "alias" || !adr.stalwartId) throw new Eingabefehler("Diese Adresse hat kein eigenes Postfach, von ihr kann nicht gesendet werden.");
+  if (!stalwartEingerichtet()) throw new Eingabefehler("Der Mail-Server ist noch nicht verbunden (STALWART_URL und STALWART_ADMIN_TOKEN fehlen). Es wurde nichts gesendet.");
+  const [sig] = await db().select().from(postfachSignatur).where(eq(postfachSignatur.adresseId, adr.id));
+  const letzte = await db()
+    .select({ messageId: postfachNachricht.messageId, richtung: postfachNachricht.richtung })
+    .from(postfachNachricht)
+    .where(and(eq(postfachNachricht.gespraechId, g.id), sql`${postfachNachricht.messageId} is not null`, sql`${postfachNachricht.richtung} <> 'intern'`))
+    .orderBy(sql`${postfachNachricht.zeit} desc`)
+    .limit(10);
+  const bezug = letzte[0]?.messageId ? `<${letzte[0].messageId}>` : null;
+  const refs = letzte.map((m) => `<${m.messageId}>`).reverse();
+  const anzeigeName = sig?.name ?? adr.adresse;
+  const textMitSignatur = sig ? `${t}\n\n${signaturText({ vorlage: sig.vorlage === "team" ? "team" : "persoenlich", name: sig.name, rolle: sig.rolle, telefon: sig.telefon, mail: adr.adresse })}` : t;
+  const html = sig ? `${zuHtml(t)}<br>${sig.kompaktHtml}` : zuHtml(t);
+  let gesendet: { jmapId: string; messageId: string };
+  try {
+    gesendet = await mailUeberStalwartSenden(adr.stalwartId, { vonAdresse: adr.adresse, vonName: anzeigeName, an: g.vonAdresse, betreff: antwortBetreff(g.betreff), text: textMitSignatur, html, inReplyTo: bezug, references: refs });
+  } catch (fehler) {
+    if (fehler instanceof StalwartFehler) throw new Eingabefehler(`Die Mail wurde nicht gesendet: ${fehler.message}`);
+    throw fehler;
+  }
+  const [n] = await db()
+    .insert(postfachNachricht)
+    .values({ gespraechId: g.id, richtung: "aus", messageId: gesendet.messageId, inReplyTo: letzte[0]?.messageId ?? null, jmapId: gesendet.jmapId, adresseId: adr.id, von: adr.adresse, an: g.vonAdresse, text: t, html, autorId: z.konto.id })
+    .returning({ id: postfachNachricht.id });
+  await db().update(postfachGespraech).set({ status: "wartet", erledigtAm: null, geaendertAm: new Date() }).where(eq(postfachGespraech.id, g.id));
+  // Senden nach außen steht im Protokoll (nur die Adresse des Postfachs, nie Inhalt oder Empfänger:in)
+  await protokolliere(z.akteur, `Antwort aus dem Postfach ${adr.adresse} gesendet`, g.id, "postfach");
+  return { nachrichtId: n!.id };
+}
+
+const ARTEN = { aufgabe: { vorsatz: "", name: "Aufgabe" }, bug: { vorsatz: "Bug: ", name: "Bug" }, idee: { vorsatz: "Produktidee: ", name: "Produktidee" } } as const;
+
+/**
+ * „→ Aufgabe / Bug / Produktidee“: legt über die bestehende Aufgaben-Logik eine Aufgabe an (Recht „Aufgaben“ nötig). Titel und
+ * Link zum Gespräch kommen mit, KEINE Personendaten aus der Mail (docs/SEITEN.md).
+ */
+export async function alsAufgabe(z: Zugriff, id: string, art: keyof typeof ARTEN, titel: string, zustaendigId: string | null): Promise<{ aufgabeId: string; nummer: number }> {
+  schreibenPruefen(z);
+  pruefe(z, "aufgaben", "schreiben");
+  const g = await gespraechZugang(z, id);
+  const t = titel.trim();
+  if (!t) throw new Eingabefehler("Die Aufgabe braucht einen Titel.");
+  const neu = await aufgabeAnlegen(z, { titel: `${ARTEN[art].vorsatz}${t}`, beschreibung: `Aus dem Postfach: /postfach?gespraech=${g.id}`, zustaendigId, prio: art === "bug" && g.prio === "hoch" ? "hoch" : undefined });
+  await db().update(aufgabe).set({ quelle: "postfach", quelleId: g.id }).where(eq(aufgabe.id, neu.id));
+  const verknuepft: Verknuepfung[] = [...g.verknuepftJson, { art, id: neu.id, nummer: neu.nummer }];
+  await db().update(postfachGespraech).set({ verknuepftJson: verknuepft, geaendertAm: new Date() }).where(eq(postfachGespraech.id, g.id));
+  await db().insert(postfachNachricht).values({ gespraechId: g.id, richtung: "intern", intern: true, autorId: z.konto.id, von: z.konto.name, text: `${ARTEN[art].name} PRE-${neu.nummer} angelegt.` });
+  return { aufgabeId: neu.id, nummer: neu.nummer };
+}
+
+/** „Eskalieren an Alex“: zuständig = Owner, Priorität Hoch, Notiz, Benachrichtigung */
+export async function eskalieren(z: Zugriff, id: string): Promise<void> {
+  schreibenPruefen(z);
+  const g = await gespraechZugang(z, id);
+  const [owner] = await db().select({ id: konto.id }).from(konto).innerJoin(rolle, eq(rolle.id, konto.rolleId)).where(and(eq(rolle.schluessel, "owner"), eq(konto.status, "aktiv"))).limit(1);
+  if (!owner) throw new Eingabefehler("Es gibt keinen aktiven Owner.");
+  await felderSetzen(z, g, { zustId: owner.id, prio: "hoch" });
+  await db().insert(postfachNachricht).values({ gespraechId: g.id, richtung: "intern", intern: true, autorId: z.konto.id, von: z.konto.name, text: "An Alex eskaliert. Priorität auf Hoch gesetzt." });
+}

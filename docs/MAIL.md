@@ -80,6 +80,51 @@ Alex' Wunsch: **neue Adresse → automatisch Signatur und alles.** Ein Assistent
 Ehrlich dazuschreiben: Spark und Apple Mail speichern die Signatur selbst. Beim Senden aus dem HQ kommt sie
 automatisch, in Spark muss man sie einmal kopieren (Knopf „Signatur kopieren“).
 
+## Schnittstellen zu Stalwart (Quellen und Annahmen)
+
+Gebaut in Etappe 7 in `lib/integrationen/stalwart.ts` und `brevo.ts`. **Nichts davon wurde gegen einen echten Stalwart oder
+Brevo geprüft** (kein Zugang in der Bauumgebung). Tests laufen gegen einen nachgebauten Mock (`test/stalwart-mock.ts`), der
+nur beweist, dass das HQ die hier beschriebenen Formate schickt, nicht dass Stalwart sie so versteht.
+
+**Verwaltung** (Stalwart 1.x, alles JMAP auf `POST /jmap/`, Capability `urn:stalwart:jmap`, `Authorization: Bearer <API-Schlüssel>`):
+
+| Zweck | Methode | Quelle |
+|---|---|---|
+| Domain anlegen/lesen, DNS-Zone | `x:Domain/set`, `x:Domain/get` (Felder u. a. `name`, `dkimManagement`, `dnsZoneFile`) | https://stalw.art/docs/ref/object/domain |
+| Postfach, Alias, Passwort | `x:Account/set` (Typ `User`; `credentials` mit `{"@type":"Password","secret":…}`, `aliases` mit `{name, domainId, enable}`) | https://stalw.art/docs/ref/object/account, https://stalw.art/docs/email/addresses/ |
+| Relay zu Brevo | `x:MtaRoute/set` (`@type: "Relay"`, `host`, `port`, `auth: Basic`) | https://stalw.art/docs/ref/object/mta-route |
+| Ausgehende Mails über das Relay | `x:MtaOutboundStrategy/set` (Singleton, Feld `route`) | https://stalw.art/docs/ref/object/mta-outbound-strategy |
+| Verwaltungs-Zugang, API-Schlüssel | Bearer-Schlüssel | https://stalw.art/docs/auth/authentication/api-key/, https://stalw.art/docs/management/ |
+| Docker, Volumes, Ports, Erststart | Image `stalwartlabs/stalwart:v1`, `/etc/stalwart`, `/var/lib/stalwart`, `STALWART_RECOVERY_ADMIN` | https://stalw.art/docs/install/platform/docker |
+
+**Mails lesen und senden:** Standard-JMAP (RFC 8620 und 8621) auf demselben `/jmap/`: `Mailbox/get`, `Email/query`, `Email/changes`,
+`Email/get`, `Email/set`, `Identity/get`, `EmailSubmission/set`. Gesendete Mails liegen danach im Ordner „Gesendet“.
+
+**Brevo:** `POST https://api.brevo.com/v3/senders` mit Header `api-key` und Body `{name, email}` legt einen Absender an
+(Quelle: https://developers.brevo.com/reference/create-sender), `GET /v3/senders` listet sie. Das HQ legt Absender nur an, wenn sie fehlen.
+
+**Annahmen (noch zu prüfen, deshalb Etappe 7 offen):**
+
+1. Der Admin-Schlüssel darf mit `accountId` die Postfächer anderer Konten per JMAP lesen und in deren Namen senden. Der Worker prüft
+   das über `/.well-known/jmap` und schreibt einen klaren Fehler an die Adresse, falls nicht. Alternative wäre ein API-Schlüssel je Konto
+   (mit `impersonate`).
+2. `x:Domain/get` mit `ids: null` liefert alle Domains; `x:Account/set` mit einer neuen `credentials`-Liste ersetzt das Passwort.
+3. Das Feld `route` der Strategie nimmt die Id der Route.
+4. `Email/set` beim Senden akzeptiert eine selbst gesetzte `messageId`.
+5. Brevo nimmt einen Absender auf einer schon authentifizierten Domain ohne Bestätigungsmail an.
+6. Das Apple-Mail-Profil (`.mobileconfig`) wurde auf keinem Gerät ausprobiert.
+
+**Bewusst anders als im Plan oder im Entwurf (Etappe 7):**
+
+- Kein Passwort im HQ: Die Einrichtungs-Mail enthält einen Einmal-Link (7 Tage), auf dem die Person ihr Postfach-Passwort selbst
+  setzt. Das Passwort geht nur an Stalwart, wird nicht gespeichert und nicht protokolliert.
+- Neue Mails werden nur alle 60 Sekunden abgeholt. JMAP-Push (EventSource) ist nicht gebaut.
+- „Kopie weiterleiten“ (Entwurf) fehlt (bräuchte Sieve), ebenso „Adresse deaktivieren“. Ein Alias hängt als zusätzliche Adresse am Zielpostfach.
+- Feedback, „Fehler melden“ und Wünsche aus Prepped: Aufnahme ist vorbereitet (`quelle = prepped_…`), die Lese-Schnittstelle kommt aber erst
+  mit Etappe 6. Das Person-Panel zeigt bis dahin nur den Hinweis.
+- `alex@` sieht nur Alex (Owner mit Zugriffseintrag), auch Admins nicht.
+- Erledigte Gespräche werden nach 24 Monaten gelöscht (Aufräum-Job). Volume heißt im Compose `stalwart-daten` plus `stalwart-etc`.
+
 ## Sicherheit
 
 - Stalwart-Admin-Token, Brevo-Zugang und API-Schlüssel nur in `.env`.
