@@ -115,7 +115,7 @@ test("Prepped-Nutzer: Lena (Support) findet ein Konto und schickt den Passwort-L
   await expect(panel.getByRole("button", { name: "Notfall-Einsicht anfragen" })).toHaveCount(0);
 
   await panel.getByRole("button", { name: "Passwort-Link schicken" }).click();
-  await expect(panel.getByText(/Passwort-Link schicken. für #2481/)).toBeVisible();
+  await expect(panel.getByText(/Passwort-Link schicken für #2481/)).toBeVisible();
   await panel.getByRole("button", { name: "Bestätigen" }).click();
   await expect(panel.getByText("Der Passwort-Link ist unterwegs.")).toBeVisible();
   await expect(panel.getByText(/Passwort-Link schicken \(Lena Kraus\)/)).toBeVisible();
