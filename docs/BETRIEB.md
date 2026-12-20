@@ -162,7 +162,54 @@ Skript, weil jedes Skript, das ein Passwort setzt, auch ein Weg für Angreifer w
 `docker compose exec hq-db psql …`) schreiben wir die Schritte in Etappe 12 in `docs/DATENSCHUTZ.md`/`BETRIEB.md` auf,
 nachdem wir sie einmal wirklich durchgespielt haben. Das ist offen und noch nicht getestet.
 
-## 9. Probleme
+## 9. Google Kalender anbinden (Alex, einmalig, ab Etappe 5)
+
+Ohne diese Schritte läuft der Kalender trotzdem; die Seite zeigt dann „Google nicht eingerichtet“ und Termine bleiben im HQ.
+**Stand: Der Abgleich ist gegen ein nachgebautes Google getestet, noch nicht gegen das echte.** Beim ersten Verbinden bitte
+mit einem Test-Termin prüfen (HQ → Google und Google → HQ) und mir Bescheid geben, falls etwas nicht stimmt.
+
+1. **(Alex)** In der [Google Cloud Console](https://console.cloud.google.com/) ein Projekt anlegen (z. B. „Prepped HQ“).
+2. **APIs & Dienste → Bibliothek → „Google Calendar API“ → Aktivieren.**
+3. **APIs & Dienste → OAuth-Zustimmungsbildschirm:** Nutzertyp „Extern“ (oder „Intern“, wenn alle Konten zu einer Google-Workspace-
+   Organisation gehören), App-Name „Prepped HQ“, Support-Adresse eintragen. Als Bereich (Scope) hinzufügen:
+   `https://www.googleapis.com/auth/calendar`. Solange die App im Modus „Test“ ist, gibt es Zugriff nur für eingetragene
+   Testnutzer: die Google-Adressen von Alex und dem Team unter „Testnutzer“ eintragen (bis 100 möglich). Für den
+   Dauerbetrieb die App „veröffentlichen“; bei diesem sensiblen Bereich prüft Google sie, ohne Prüfung zeigt Google eine
+   Warnseite („nicht verifiziert“), die man mit „Erweitert → Weiter“ bestätigen kann. Für ein kleines Team reicht der Testmodus,
+   dort laufen Zugänge aber nach 7 Tagen ab (Google-Regel für Apps im Testmodus): dann in der Kalender-Seite „Neu verbinden“.
+4. **APIs & Dienste → Anmeldedaten → Anmeldedaten erstellen → OAuth-Client-ID**, Typ **„Webanwendung“**. Bei
+   **„Autorisierte Weiterleitungs-URIs“** genau diese Adresse eintragen (ohne Leerzeichen, ohne Schrägstrich am Ende):
+
+   ```
+   https://team.prepped.at/api/google/callback
+   ```
+
+   (Zum Entwickeln lokal zusätzlich `http://localhost:3040/api/google/callback`; die Adresse muss zu `HQ_URL` in der `.env` passen.)
+5. Client-ID und Client-Secret kopieren und in die `.env` am Server eintragen (nur dort, nie ins Repo):
+
+   ```bash
+   GOOGLE_CLIENT_ID=…apps.googleusercontent.com
+   GOOGLE_CLIENT_SECRET=…
+   HQ_VERSCHLUESSELUNG_SCHLUESSEL=…   # openssl rand -base64 32, ohne ihn werden keine Token gespeichert
+   ```
+
+   Danach `docker compose up -d` (App und Worker neu starten). **Den Schlüssel `HQ_VERSCHLUESSELUNG_SCHLUESSEL` nie ändern und im
+   Passwort-Manager sichern:** Mit einem anderen Schlüssel lassen sich die gespeicherten Google-Zugänge nicht mehr lesen, alle
+   müssten sich neu verbinden.
+6. Jede Person öffnet **Kalender → „Mit Google verbinden“**, wählt ihr Google-Konto und erlaubt den Zugriff. Danach läuft der
+   Abgleich alle 4 Minuten (höchstens 5 Minuten Verzögerung). „Google trennen“ widerruft den Zugang und entfernt die
+   gespiegelten Google-Termine aus dem HQ (eigene HQ-Termine bleiben, auch in Google).
+
+**Wer bestimmt bei einem Termin?** Im HQ angelegte Termine bestimmt das HQ (Änderungen und Löschen gehen nach Google; Änderungen
+nur in Google werden nicht übernommen). Aus Google gelesene Termine bestimmt Google (im HQ nur lesbar, „nur dort änderbar“).
+Das HQ lädt nie Gäste ein und verschickt über Google keine Mails. Andere im Team sehen fremde Google-Termine nur als
+„Beschäftigt“.
+
+**Probleme:** „Der Zugang zu Google ist abgelaufen“ → Kalender → „Neu verbinden“. Kein Refresh-Token / „keinen dauerhaften Zugang“ →
+unter [myaccount.google.com/permissions](https://myaccount.google.com/permissions) den Zugriff von „Prepped HQ“ entfernen und neu verbinden.
+Fehler des Abgleichs stehen im Worker-Log: `docker compose logs hq-worker`.
+
+## 10. Probleme
 
 | Was | Tun |
 |---|---|

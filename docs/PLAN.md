@@ -211,11 +211,32 @@ Abweichungen und Hinweise:
 
 ## Etappe 5 – Kalender, Förderungen & Fristen
 
-- [ ] Google-Kalender je Person verbinden (lesen + anlegen), Wochenansicht, Ebenen (Team-Termine, Meine, Deadlines,
-      Releases, Social-Posts, Marketing, Abwesenheiten), private Google-Termine nur als „beschäftigt“, Alex' Schulzeit
-      Mo–Fr bis 17:00 grau, Meeting-Notizen mit „Aufgabe aus Notiz“, Quartals-/Jahresansicht.
+- [x] Kalender-Seite: Wochenansicht (‹ Heute ›, Klick in freien Slot legt Termin an), Monat und Jahr (Quartale 2027), Ebenen
+      (Team-Termine, Meine, Deadlines, Releases, Social-Posts, Marketing, Abwesenheiten, dazu „Google Kalender“), Alex'
+      Schulzeit Mo–Fr bis 17:00 grau mit Warnung bei Überschneidung, Termin-Panel mit Teilnehmern, Meeting-Notizen und
+      „Aufgabe aus Notiz“, Karte „Heutige Termine“ in Heute. *Geprüft:* Vitest mit Datenbank (Rechte je Rolle, Ebenen,
+      Schulzeit, Wiederholung, Erinnerung, Notiz → Aufgabe) und Browser-Tests `e2e/a4-kalender.spec.ts` (lokal gelaufen).
+- [ ] Google-Anbindung (je Person verbinden, lesen + anlegen, private Google-Termine anderer nur als „Beschäftigt“): gebaut
+      (OAuth-Start und Rückruf, Token verschlüsselt, Worker-Job `google-sync` alle 4 Minuten, Hinweis „Google nicht
+      eingerichtet“, Anleitung in `docs/BETRIEB.md`, Abschnitt 9), aber **nur gegen einen nachgebauten Google-Server (Mock)
+      getestet, noch nie gegen das echte Google** (es gab keine Zugangsdaten). Haken, sobald Alex die Google-Cloud-App
+      angelegt hat und ein Test-Termin in beide Richtungen angekommen ist.
+      *Stand Kalender, Abweichungen:* `termin` hat `quelle` (hq | google), `ganztag`, `erinnerung_min`, `ersteller_id` statt
+      `konto_id`; Teilnehmer stehen in `termin_teilnehmer`; neue Merkzettel-Tabellen `termin_erinnerung` (Erinnerung vor einem
+      Termin, Worker-Job `termine-erinnern`) und `google_loeschung`. Wer bestimmt: HQ-Termine das HQ (nach Google
+      geschrieben, Änderungen nur in Google werden nicht übernommen), aus Google gelesene Termine Google (im HQ nur lesbar).
+      Das HQ setzt in Google nie Gäste und verschickt dort keine Einladungen. Alle Google-Termine anderer erscheinen nur als
+      „Beschäftigt“ (das HQ kann private von öffentlichen nicht sicher unterscheiden). „Meine“ sehen nur Ersteller:in und
+      Eingeladene. Die Ebenen Social-Posts und Releases haben noch keine Quelle (kommen mit Etappe 9 und 10), bis dahin nur
+      eigene Termine auf diesen Ebenen. Schulferien sind nicht hinterlegt (Schulzeit gilt Mo–Fr außer Feiertagen). Das
+      Entwurfs-Feld „Quartal · Ziele“ (OKR) und die Wochenplanungs-Notiz stehen nicht im Plan und sind nicht gebaut.
 - [ ] Förderungen & Fristen: Anträge mit Status, Unterlagen, Beträgen, Ideen-Liste, Fristen mit Erinnerung 7 und 1
       Tag vorher (in Heute + Benachrichtigung), 90-Tage-Leiste.
+      *Stand Förderungen & Fristen (Haken fehlt noch, bis Tests mit Datenbank und Browser gelaufen sind):* Seite,
+      Server-Actions, Worker-Job `fristen-erinnern`, Karte „Fristen“ in Heute, Seed und Tests sind gebaut. Abweichungen:
+      `foerderung` hat zusätzlich `art`, `zustaendig_id`, `ergebnis`; neue Tabelle `frist_erinnerung` (Merkzettel gegen
+      doppelte Erinnerungen); „Verwerfen“ löscht eine Idee; der Verweis auf Wissen im Panel fehlt, bis es die Wissen-Seite
+      gibt (Etappe 9). Verantwortlich kann nur sein, wer das Recht „Förderungen“ hat (Standard: Owner, Admin).
 
 **Fertig, wenn:** Ein im HQ angelegter Termin steht in Google Kalender und umgekehrt (Sync höchstens 5 Min.), und eine
 Frist in 7 Tagen erscheint automatisch in Heute bei der zuständigen Person.
@@ -330,6 +351,8 @@ Passwort-Tresor (Passwort-Manager), Zeiterfassung/Urlaubsplanung, eingebaute KI.
 
 ## Ideen für später (noch nicht gewählt)
 
+Schulferien im Kalender (Schulzeit ausblenden), Quartalsziele (OKR) und Wochenplanungs-Notiz im Kalender (im Entwurf, nicht im Plan),
+Terminserien mit Ausnahmen (einzelnes Vorkommen ändern), Einladungen an Externe per Google-Gäste (nur nach Bestätigung),
 HQ am Handy mit eigener Startansicht, Ausgaben/Abos, Onboarding neuer Leute, Abwesenheit/Stunden,
 Dokumente/Verträge je Schule, Huddles, Schalter-Übersicht aus Prepped, Inhalte-Qualität, Audit-Export als CSV,
 mehrere Teams.

@@ -8,6 +8,11 @@ import { writeFileSync } from "node:fs";
 import { verwaisteUploadsRaeumen } from "../lib/chat/dateien-platte";
 import { schliesseDb } from "../lib/db";
 import { abgelaufeneKontenSperren, aufraeumen } from "../lib/jobs/aufraeumen";
+import { fristenErinnern } from "../lib/fristen/erinnern";
+import { googleEingerichtet } from "../lib/integrationen/google-kalender";
+import { termineErinnern } from "../lib/kalender/erinnern";
+import { alleAbgleichen } from "../lib/kalender/google-sync";
+import { SYNC_ALLE_MS } from "../lib/kalender-regeln";
 import { jobEinplanen, jobFehler, jobFertig, jobHolen, type Job } from "../lib/jobs/queue";
 
 const LEBENSZEICHEN = process.env.HQ_WORKER_LEBT ?? "/tmp/worker-lebt";
@@ -26,6 +31,22 @@ const JOBS: Record<string, (job: Job) => Promise<void>> = {
     const n = await verwaisteUploadsRaeumen();
     if (n > 0) console.log(`Worker: ${n} nicht gesendete Chat-Datei(en) weggeräumt.`);
   },
+  // Etappe 5: Erinnerung 7 und 1 Tag vor einer Frist (idempotent, frühestens ab 7:00 Wiener Zeit)
+  "fristen-erinnern": async () => {
+    const n = await fristenErinnern();
+    if (n > 0) console.log(`Worker: ${n} Fristen-Erinnerung(en) verschickt.`);
+  },
+  // Etappe 5: Erinnerung vor Terminen (idempotent über den Merkzettel `termin_erinnerung`)
+  "termine-erinnern": async () => {
+    const n = await termineErinnern();
+    if (n > 0) console.log(`Worker: ${n} Termin-Erinnerung(en) verschickt.`);
+  },
+  // Etappe 5: Abgleich mit Google Kalender, nur wenn Google eingerichtet ist (sonst tut der Job nichts)
+  "google-sync": async () => {
+    if (!googleEingerichtet()) return;
+    const r = await alleAbgleichen();
+    if (r.personen + r.fehler > 0) console.log(`Worker: Google-Abgleich für ${r.personen} Person(en): ${r.geschrieben} geschrieben, ${r.geloescht} gelöscht, ${r.gelesen} gelesen, ${r.entfernt} entfernt${r.fehler ? `, ${r.fehler} Fehler` : ""}.`);
+  },
 };
 
 /** Zeitplan: Jede Art läuft alle `alleMs`. Ein Lauf entsteht nur, wenn nicht schon einer wartet oder läuft. */
@@ -33,6 +54,10 @@ const ZEITPLAN: { art: string; alleMs: number }[] = [
   { art: "konten-ablauf", alleMs: 60_000 },
   { art: "aufraeumen", alleMs: 24 * 60 * 60_000 },
   { art: "uploads-raeumen", alleMs: 60 * 60_000 },
+  { art: "fristen-erinnern", alleMs: 10 * 60_000 },
+  { art: "termine-erinnern", alleMs: 60_000 },
+  // alle 4 Minuten: höchstens 5 Minuten, bis ein Termin in Google (oder im HQ) steht
+  { art: "google-sync", alleMs: SYNC_ALLE_MS },
 ];
 const zuletzt = new Map<string, number>();
 
