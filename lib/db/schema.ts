@@ -29,6 +29,8 @@ export * from "./schema-bereiche";
 export * from "./schema-social";
 // Etappe 10: Releases und Wochenbericht
 export * from "./schema-bericht";
+// Etappe 11: KI verbinden (MCP und OAuth)
+export * from "./schema-ki";
 // Etappe 6: Anbindung an Prepped (Zwischenspeicher, Grenzen, Notfall-Einsicht, DSGVO-Fristen)
 export * from "./schema-prepped";
 

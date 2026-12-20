@@ -51,7 +51,7 @@ export const MENUE: MenueGruppe[] = [
     punkte: [
       p("zahlen", "Zahlen", 6, true),
       p("server", "Server & Status", 6, true),
-      p("ki", "KI verbinden", 11),
+      p("ki", "KI verbinden", 11, true),
       p("bericht", "Wochenbericht", 10, true),
       p("roadmap", "Roadmap & Wünsche", 8, true),
       p("umfragen", "Umfragen", 8, true),

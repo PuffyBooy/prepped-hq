@@ -39,7 +39,8 @@ describe("Suche: Seiten", () => {
   });
 
   it("nennt bei noch nicht gebauten Seiten die Etappe", () => {
-    expect(seitenSuchen("verbinden", sichtbarFuer("owner"))[0]?.wo).toMatch(/Etappe 11/);
+    // Seit Etappe 11 gibt es alle Seiten des Menüs; noch nicht gebaute würden „Kommt in Etappe N“ zeigen (lib/menue.ts, bereit = false)
+    expect(seitenSuchen("verbinden", sichtbarFuer("owner"))[0]?.wo).toBe("Seite");
     // Etappe 10 ist fertig: auch Releases und Wochenbericht sind Seiten
     expect(seitenSuchen("releases", sichtbarFuer("owner"))[0]?.wo).toBe("Seite");
     expect(seitenSuchen("wochenbericht", sichtbarFuer("owner"))[0]?.wo).toBe("Seite");

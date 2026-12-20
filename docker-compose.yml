@@ -45,6 +45,7 @@ services:
     environment: &umgebung
       HQ_ROLLE: web
       HQ_URL: ${HQ_URL:-https://team.prepped.at}
+      HQ_MCP_ORIGINS: ${HQ_MCP_ORIGINS:-}
       DATABASE_URL: postgres://${POSTGRES_USER:-hq}:${POSTGRES_PASSWORD}@hq-db:5432/${POSTGRES_DB:-hq}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-}
       HQ_VERSCHLUESSELUNG_SCHLUESSEL: ${HQ_VERSCHLUESSELUNG_SCHLUESSEL:-}

@@ -1,6 +1,7 @@
 import { and, eq, isNotNull, lt } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { bestaetigung, bremse, konto, protokoll, teamSitzung } from "@/lib/db/schema";
+import { kiAufraeumen } from "@/lib/ki/aufraeumen";
 import { altesLoeschen } from "@/lib/postfach/eingang";
 import { PROTOKOLL_TAGE, protokolliere, SYSTEM } from "@/lib/protokoll";
 
@@ -40,4 +41,6 @@ export async function aufraeumen(jetzt: Date = new Date()): Promise<void> {
   await db().delete(protokoll).where(lt(protokoll.zeit, new Date(jetzt.getTime() - PROTOKOLL_TAGE * 24 * 60 * 60 * 1000)));
   // Etappe 7: erledigte Postfach-Gespräche nach 24 Monaten (docs/MAIL.md)
   await altesLoeschen(jetzt);
+  // Etappe 11: abgelaufene Codes und Tokens der KI-Verbindungen, verfallene Entwürfe, altes KI-Protokoll
+  await kiAufraeumen(jetzt);
 }

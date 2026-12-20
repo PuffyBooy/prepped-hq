@@ -390,10 +390,50 @@ echt erst mit `GITHUB_TOKEN` und einem Lauf am Montag.)
 
 ## Etappe 11 – KI verbinden (MCP)
 
-- [ ] MCP-Endpunkt `/mcp` mit OAuth 2.1 (HQ-Konto), Werkzeuge je Bereich, Rechte = Rolle ∩ `ki_recht`.
-- [ ] Seite KI verbinden: Meine Verbindungen, Anleitung je KI (Claude, Claude Code, ChatGPT, andere), was meine KI
+- [~] MCP-Endpunkt `/mcp` mit OAuth 2.1 (HQ-Konto), Werkzeuge je Bereich, Rechte = Rolle ∩ `ki_recht`.
+- [~] Seite KI verbinden: Meine Verbindungen, Anleitung je KI (Claude, Claude Code, ChatGPT, andere), was meine KI
       darf, feste Regeln, Bestätigungen, Owner-Einstellungen (wer darf verbinden, erlaubte KIs, Rechte je Rolle),
       Protokoll.
+
+*Stand (Haken bewusst offen, bis Browser-Test, CI und ein echter Client gelaufen sind):* Der OAuth-Fluss (Registrierung, Code, PKCE,
+Refresh mit Rotation, Widerruf), der MCP-Endpunkt als echte Route, die Rechte (Rolle ∩ `ki_recht` ∩ eigene Einschränkung bei jedem Aufruf),
+„Entwurf statt Senden“ und das Protokoll sind mit Vitest gegen Postgres (PGlite) geprüft (`lib/ki/ki.test.ts`, `lib/ki/regeln.test.ts`;
+dabei spielt der Test den Client nach der MCP-Spezifikation selbst). `e2e/a10-mcp.spec.ts` läuft nur in GitHub Actions und wurde lokal nicht
+ausgeführt. **Nicht geprüft:** ein echtes Claude (App, Claude Code), ChatGPT oder eine andere KI gegen `https://team.prepped.at/mcp`
+(die Spezifikation ist nachgebaut, aber jeder Client hat Eigenheiten), und die Oberfläche wurde nicht im Browser angesehen.
+**Abweichungen und offene Punkte:**
+- **Eigener OAuth-Server** statt des MCP-Plugins von better-auth (`docs/ARCHITEKTUR.md` sagte „prüfen“): Nur so liegen Zugriffs-Token,
+  Refresh-Token und Codes ausschließlich als Hash in der Datenbank und „Trennen“ wirkt ohne Umweg sofort. Er kann: Dynamic Client
+  Registration (RFC 7591, öffentliche Clients ohne Geheimnis), Authorization-Code mit PKCE (nur S256), Refresh-Tokens mit Rotation,
+  Widerruf (RFC 7009), Metadaten (`/.well-known/oauth-authorization-server` und `/.well-known/oauth-protected-resource[/mcp]`),
+  Resource-Indicators (RFC 8707). Code 5 Minuten, Zugriffs-Token 60 Minuten, Refresh-Token 30 Tage. Anmeldung läuft über die bestehende
+  HQ-Anmeldung (Passkey oder Passwort plus 2FA; `/anmelden?weiter=…` leitet nur auf Pfade im HQ weiter). Neue Tabellen: `ki_client`,
+  `ki_code`, `ki_token`, `ki_person` zusätzlich zu `ki_verbindung`, `ki_recht`, `ki_aktion` (Migration `0012`, Beschreibung in `lib/db/schema-ki.ts`).
+- **MCP:** Streamable HTTP, nur POST, Antworten als JSON (kein Server-Stream, GET gibt 405, keine Sitzungs-ID), Protokollversionen
+  2025-11-25, 2025-06-18, 2025-03-26 und 2024-11-05. Nur Werkzeuge (`tools/list`, `tools/call`), keine Ressourcen oder Prompts. Origin-Prüfung:
+  nur das HQ selbst und `HQ_MCP_ORIGINS` (ohne Origin-Kopf, wie bei KI-Diensten vom Server aus, ist es erlaubt).
+- **Werkzeuge:** `meine_rechte`, `aufgaben_suchen`, `aufgabe_lesen`, `kalender_lesen`, `wissen_suchen`, `wissen_lesen`, `social_lesen`,
+  `fristen_lesen`, `postfach_gespraeche` (nur Betreff, Kategorie, Priorität, Status von Mail-Gesprächen, keine Texte, keine Absender, nichts aus
+  Prepped), und die drei Entwurf-Werkzeuge `aufgabe_entwerfen`, `social_entwerfen`, `postfach_entwurf`. **Bewusst nicht** dabei: Chat
+  (private Kanäle und DMs, `chat_lesen` aus der Architektur-Liste entfällt), Zahlen, Prepped-Nutzer, Meldungen, Schulen, Team, Server.
+  Jedes Lese-Werkzeug läuft mit einem Nur-Lesen-Zugriff (`lib/ki/zugriff.ts`), der in keinem Bereich mehr als „lesen“ hat.
+- **Entwurf statt Senden:** Die drei Entwurf-Werkzeuge legen nur einen **offenen Eintrag** in `ki_aktion` an. Erst „Bestätigen“ (die Person, deren
+  KI es war, oder der Owner; unter „Meine KI“ und im Tab Protokoll) legt etwas an, und zwar mit den Rechten des bestätigenden Menschen:
+  Aufgabe (Eingang, Quelle `ki`), Social-Post als **Entwurf** (Freigabe und Planung bleiben Menschen vorbehalten), oder bei der Mail eine
+  **interne Notiz** im Gespräch mit dem Antworttext. **Die KI sendet nie eine Mail**, weder an Kund:innen noch an sich selbst; der
+  Mensch prüft die Notiz und sendet mit „Senden“ im Postfach. Unentschiedene Entwürfe verfallen nach 14 Tagen. „Ablehnen“ verwirft den Inhalt.
+- **Rechte:** KI-Stufe = Rolle (Matrix, inklusive Einladungs-Einschränkung) ∩ `ki_recht` der Rolle (Standard: voll = Entwurf, lesen = lesen,
+  keins = keins; Externe nur Social Media) ∩ eigene Einschränkung („Was meine KI darf“) ∩ was es im Bereich gibt. Berechnet bei **jedem**
+  `tools/list` und `tools/call` neu aus der Datenbank, nichts wird zwischengespeichert. Owner-Einstellungen („Wer darf verbinden“, erlaubte KIs,
+  Zugang entziehen, Rechte je Rolle) wirken auf bestehende Verbindungen sofort (sie werden mit 403 abgewiesen, nicht erst beim Token-Ablauf).
+- **Protokoll:** Jeder Aufruf (auch Lesen, Abgewiesenes und Fehler) steht in `ki_aktion` (Tab Protokoll, 12 Monate) **und** im allgemeinen
+  Protokoll (Art „ki“). Die Texte enthalten nie Inhalte aus Mails oder Chats.
+- Die Entwurf-Zeile „Chat-Nachricht als Entwurf“ (`Claude.dc.html`) fehlt (kein Chat über MCP, siehe oben); „Immer nachfragen vor dem Senden“ ist
+  nur noch die feste, nicht abschaltbare Regel. Die Seite zeigt „Aktionen“ der letzten 7 Tage statt „KW 51“.
+- Bremse: Registrierung 20, Token 60, `/mcp` 300 Aufrufe je Minute und IP, im Speicher des Prozesses (bei mehreren App-Prozessen je Prozess).
+  Die Registrierung ist offen (anders geht es für KIs nicht): höchstens 60 neue Clients je Stunde, 500 insgesamt; ungenutzte Clients löscht der Worker nach 7 Tagen.
+- Am Eingang (Caddy) ist nichts zu ändern, solange er alle Pfade von `team.prepped.at` weitergibt (`/mcp`, `/oauth/*`, `/.well-known/*`). **Nicht am echten
+  Eingang geprüft.**
 
 **Fertig, wenn:** Alex verbindet Claude mit `claude mcp add --transport http hq https://team.prepped.at/mcp`, Claude
 kann Aufgaben lesen und einen Aufgaben-Entwurf anlegen, eine Mail kann Claude nur als Entwurf anlegen, den ein Mensch
