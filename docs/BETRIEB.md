@@ -235,3 +235,16 @@ Kurz:
 - Der Worker holt alle 60 Sekunden neue Mails (`docker compose logs hq-worker`). Fehler stehen an der Adresse unter „Adressen & Signaturen“.
 - Backup: das Volume `stalwart-daten` ist NICHT im HQ-Backup (`scripts/backup.sh`). Vor dem Umzug von World4You ein eigenes Backup einplanen.
 - **Offen:** Wie die HQ-App `127.0.0.1:8080` des Servers erreicht (Host-Netzwerk oder `host.docker.internal`), ist nicht ausprobiert.
+
+## 12. GitHub für Releases anbinden (Alex, einmalig, ab Etappe 10)
+
+Ohne Token zeigt „Releases“ den Hinweis „GitHub ist noch nicht verbunden“. Mit Token liest das HQ die gemergten PRs und Tags von
+`PuffyBooy/Prepped` (nur lesen, alle 5 Minuten).
+
+1. GitHub → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → „Generate new token“.
+2. Resource owner `PuffyBooy`, „Only select repositories“ → `Prepped`. Rechte: **Pull requests: Read-only** und **Contents: Read-only**
+   (sonst nichts). Ablauf z. B. 1 Jahr und im Kalender eintragen.
+3. Token in die `.env` am Server als `GITHUB_TOKEN=…`, danach `docker compose up -d` (Container neu starten). Unter Releases
+   „Jetzt bei GitHub prüfen“. Der Aufruf gegen das echte GitHub ist noch nicht getestet: Meldet die Seite einen Fehler, steht dort der Grund.
+
+Der Wochenbericht braucht nichts Zusätzliches: Die Mail geht über Brevo (wie die Einladungen), ohne Brevo gibt es nur #general und die Druckansicht.

@@ -27,6 +27,8 @@ export * from "./schema-postfach";
 export * from "./schema-bereiche";
 // Etappe 9: Social Media, Marken-Ordner, Wissen
 export * from "./schema-social";
+// Etappe 10: Releases und Wochenbericht
+export * from "./schema-bericht";
 // Etappe 6: Anbindung an Prepped (Zwischenspeicher, Grenzen, Notfall-Einsicht, DSGVO-Fristen)
 export * from "./schema-prepped";
 

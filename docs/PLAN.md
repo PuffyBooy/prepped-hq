@@ -348,14 +348,45 @@ freigeben, und eine Wissen-Seite lässt sich auf eine alte Fassung zurücksetzen
 
 ## Etappe 10 – Releases und Wochenbericht
 
-- [ ] Releases: PRs/Tags aus GitHub, Bereich, Changelog-Text bearbeiten, „In #releases posten“, „Im Social posten“,
+- [~] Releases: PRs/Tags aus GitHub, Bereich, Changelog-Text bearbeiten, „In #releases posten“, „Im Social posten“,
       Vorschau prepped.at/neu (nur wenn Prepped das anbietet, sonst Text kopieren).
-- [ ] Wochenbericht: automatisch Mo 7:30 als Entwurf aus Zahlen, Aufgaben, Social, Postfach, Fristen; Alex prüft und
+- [~] Wochenbericht: automatisch Mo 7:30 als Entwurf aus Zahlen, Aufgaben, Social, Postfach, Fristen; Alex prüft und
       sendet (Mail an Team, #general, PDF). **Ohne eingebaute KI:** feste Vorlage mit Zahlen und Listen.
-- [ ] Danach im Prepped-Admin die Monatsbericht-Mail abschalten (Alex entscheidet).
+- [ ] Danach im Prepped-Admin die Monatsbericht-Mail abschalten (Alex entscheidet). Im HQ **nicht** angefasst: nur ein Hinweis
+      in den Einstellungen des Wochenberichts.
+
+*Stand (Haken bewusst offen, bis Browser-Test und CI gelaufen sind):* Logik, Server-Actions und Rechte sind mit Vitest gegen
+Postgres (PGlite), einem GitHub-Mock und einem Mail-Mock geprüft (`lib/releases-bericht.test.ts`, `lib/bericht-regeln.test.ts`,
+`lib/releases-regeln.test.ts`); die e2e-Datei `e2e/a9-releases.spec.ts` läuft nur in GitHub Actions und wurde lokal nicht
+ausgeführt. Die Oberfläche wurde nicht im Browser angesehen. **Abweichungen und offene Punkte:**
+- GitHub (`lib/integrationen/github.ts`): REST-Client, nur GET, **nicht gegen das echte GitHub geprüft** (ohne `GITHUB_TOKEN` tut er
+  nichts und die Seite zeigt „GitHub ist noch nicht verbunden“). Er liest die zuletzt gemergten PRs (50) und bis zu 10 Tags von
+  `PuffyBooy/Prepped`. Der Worker-Job `releases-abgleich` läuft alle 5 Minuten (Ziel: neuer Merge in unter 10 Minuten sichtbar).
+  Jede Änderung wird nur einmal übernommen; ein bearbeiteter Text, Bereich oder die Sichtbarkeit bleibt danach unberührt.
+- Der Bereich wird aus Label `bereich:<name>` oder Stichwörtern im Titel **geraten** (Schüler, Lehrkräfte, Admin, Technik) und ist
+  immer änderbar. Standard „für Nutzer sichtbar“: Schüler und Lehrkräfte. Der Changelog-Text startet als PR-Titel; der PR-Text wird
+  nie übernommen, nur gekürzt als Schreibhilfe angezeigt.
+- „In #releases posten“ und „In #general posten“ senden nur nach Bestätigungs-Dialog **und** `bestaetigt: true` am Server, einmal je
+  Eintrag. „Im Social posten“ legt nur einen **Entwurf** an (braucht zusätzlich das Recht „Social Media“ voll); Mia wird dabei nicht
+  benachrichtigt, Zuständig ist die anlegende Person.
+- „Neu bei Prepped“ / prepped.at/neu: Prepped bietet die Seite nicht an, darum Auswahl, Vorschau und „Text kopieren“ im HQ.
+- Wochenbericht: Entwurf entsteht im Worker (`wochenbericht-erzeugen`, alle 10 Minuten geprüft) zur eingestellten Zeit (Mo 7:30, Mo 9:00
+  oder Fr 16:00, Wiener Zeit). Montags deckt er die Woche davor ab, freitags die laufende. Es gibt höchstens einen Bericht je KW. Wurde
+  der Worker versäumt, entsteht der Entwurf beim nächsten Lauf nachträglich. Auf der Seite gibt es zusätzlich „Entwurf jetzt erstellen“.
+- Rechte: Lesen mit Recht „Wochenbericht“ (lesen), Ändern (Kommentar, Abschnitte, Zahlen neu holen, Einstellungen) mit „voll“;
+  **Prüfen und Senden nur der Owner**, auch wenn jemand „voll“ hat. Externe haben auf Releases und Wochenbericht keinen Zugriff.
+- Datenschutz: Aus Postfach, Meldungen und Schul-Anfragen kommen nur Zahlen in den Bericht. Titel von Aufgaben stehen nur, wenn die
+  Aufgabe von Hand oder aus dem Chat entstand (nicht aus Postfach, Meldung oder Schule). Das Team schreibt diese Titel selbst: Alex
+  prüft den Bericht vor dem Senden (Bestätigungs-Schritt). Zahlen aus Prepped nur als Summen aus der Lese-Schnittstelle (7 Tage).
+- Mail geht über die bestehende Funktion (`lib/mail.ts`, Brevo-Relay) als **eine Mail je Empfänger:in** an Teammitglieder mit
+  Recht „Wochenbericht“; ohne Brevo kommt der Hinweis „Mail ist noch nicht verbunden“ und nichts wird gesendet. PDF: Druckansicht
+  des Browsers („Als PDF / Drucken“), kein eigener PDF-Erzeuger.
+- Nicht gebaut (nicht im Plan): Heute-Karte für den Berichts-Entwurf, Releases im Kalender (Ebene „Releases“ bleibt leer),
+  „Zuletzt live“ in Roadmap aus Releases, Bericht-Archiv-Suche. Bei Bedarf unter „Ideen für später“.
 
 **Fertig, wenn:** Montag 7:30 liegt ein Bericht-Entwurf bereit, der nur Summen und keine Namen von Schüler:innen
-enthält, und ein neuer Merge in Prepped erscheint innerhalb von 10 Minuten unter Releases.
+enthält, und ein neuer Merge in Prepped erscheint innerhalb von 10 Minuten unter Releases. (Im HQ und gegen Mocks erfüllt;
+echt erst mit `GITHUB_TOKEN` und einem Lauf am Montag.)
 
 ## Etappe 11 – KI verbinden (MCP)
 

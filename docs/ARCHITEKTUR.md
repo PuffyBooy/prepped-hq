@@ -141,8 +141,8 @@ Spalten sind die wichtigsten, nicht vollständig. Alle Tabellen haben `id` (uuid
 | Fristen | `foerderung` | Anträge (aws, FFG …) | stelle, programm, betrag, status, frist_id, unterlagen_json, notizen |
 | Roadmap | `roadmap_thema` | Themen nach Zeitraum | titel, zeitraum, status |
 | Roadmap | `wunsch` | Nutzerwünsche (anonym) | text, rolle, quelle, stimmen, status, thema_id, aufgabe_id, begruendung |
-| Releases | `release_notiz` | Notiz zu einem GitHub-Release | github_tag, pr_nummern, bereich, text_md, oeffentlich, gepostet_in |
-| Bericht | `wochenbericht` | Mo 7:30 | kw, jahr, inhalt_md, zahlen_json, kommentar, status (entwurf, geprüft, gesendet) |
+| Releases | `release_notiz` | eine Zeile je Änderung aus GitHub (PR oder Tag), Stand Etappe 10 | quelle_id, nummer, titel, bereich, text_md, oeffentlich, gepostet_chat_am, social_post_id |
+| Bericht | `wochenbericht` | Mo 7:30 | kw, jahr, von, bis, inhalt_md, zahlen_json (nur Summen), kommentar, ausgeblendet_json, status (entwurf, geprueft, gesendet) |
 | KI | `ki_verbindung` | verbundene KIs je Person | konto_id, ki (claude, chatgpt, andere), client_id, zuletzt, gesperrt |
 | KI | `ki_recht` | Rechte je Rolle für KIs | rolle_id, bereich, stufe (entwurf, lesen, keins) |
 | KI | `ki_aktion` | Protokoll + Bestätigungen | verbindung_id, was, ziel, braucht_bestaetigung, bestaetigt_von |

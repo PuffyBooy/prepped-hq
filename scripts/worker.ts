@@ -13,6 +13,8 @@ import { googleEingerichtet } from "../lib/integrationen/google-kalender";
 import { alleAbholen } from "../lib/postfach/eingang";
 import { bereicheAbgleichen } from "../lib/bereiche-abgleich";
 import { socialAbgleichen } from "../lib/social/abgleich";
+import { wochenberichtErzeugen } from "../lib/bericht/erzeugen";
+import { releasesAbgleichen } from "../lib/releases/abgleich";
 import { preppedAbgleichen } from "../lib/prepped-abgleich";
 import { termineErinnern } from "../lib/kalender/erinnern";
 import { alleAbgleichen } from "../lib/kalender/google-sync";
@@ -64,6 +66,17 @@ const JOBS: Record<string, (job: Job) => Promise<void>> = {
   "social-abgleich": async () => {
     await socialAbgleichen();
   },
+  // Etappe 10: gemergte PRs und Tags aus GitHub lesen (nur lesen, nie posten); tut nichts ohne GITHUB_TOKEN
+  "releases-abgleich": async () => {
+    const r = await releasesAbgleichen();
+    if (r.neu > 0) console.log(`Worker: Releases: ${r.neu} neue Änderung(en) aus GitHub.`);
+    if (r.fehler) console.warn(`Worker: Releases: ${r.fehler}`);
+  },
+  // Etappe 10: Wochenbericht als ENTWURF (Standard Montag 7:30, Wien), feste Vorlage ohne KI; geht nie von selbst nach außen
+  "wochenbericht-erzeugen": async () => {
+    const r = await wochenberichtErzeugen();
+    if (r.erzeugt) console.log("Worker: Wochenbericht-Entwurf erstellt.");
+  },
   // Etappe 5: Abgleich mit Google Kalender, nur wenn Google eingerichtet ist (sonst tut der Job nichts)
   "google-sync": async () => {
     if (!googleEingerichtet()) return;
@@ -85,6 +98,9 @@ const ZEITPLAN: { art: string; alleMs: number }[] = [
   { art: "prepped-abgleich", alleMs: 5 * 60_000 },
   { art: "bereiche-abgleich", alleMs: 5 * 60_000 },
   { art: "social-abgleich", alleMs: 10 * 60_000 },
+  // höchstens 5 Minuten, bis ein neuer Merge in Prepped unter Releases steht (Ziel: innerhalb von 10 Minuten)
+  { art: "releases-abgleich", alleMs: 5 * 60_000 },
+  { art: "wochenbericht-erzeugen", alleMs: 10 * 60_000 },
 ];
 const zuletzt = new Map<string, number>();
 
