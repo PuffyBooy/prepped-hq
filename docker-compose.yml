@@ -100,6 +100,8 @@ services:
     environment:
       <<: *umgebung
       HQ_ROLLE: worker
+      # Der Worker läuft mit tsx außerhalb von Next.js. Ohne diese Bedingung wirft das Paket „server-only“ beim Import.
+      NODE_OPTIONS: --conditions=react-server
     volumes: *dateien
     healthcheck:
       # Der Worker schreibt alle paar Sekunden ein Lebenszeichen; älter als 60 Sekunden = ungesund
