@@ -6,11 +6,13 @@ import { wienerTag } from "@/lib/datum";
 import { meineFristenHeute } from "@/lib/fristen/heute";
 import { termineHeute } from "@/lib/kalender/lesen";
 import { brauchtDich, teamFuerHeute, verlauf } from "@/lib/heute";
+import { heuteKennzahlen, heuteZeitraumVon } from "@/lib/heute-kennzahlen";
 import { begruessung, heuteSatz, vorname } from "@/lib/heute-regeln";
 import { darf, hatZweitenFaktor } from "@/lib/rechte";
 import { ersteErlaubteSeite, seitenZugriff, zugriffOderAnmelden } from "@/lib/sitzung";
 import { BrauchtDich } from "./braucht-dich";
 import { FristenHeute } from "./fristen-heute";
+import { KennzahlenHeute } from "./kennzahlen-heute";
 import { MeineAufgabenHeute } from "./meine-aufgaben-heute";
 import { NeuDialog } from "./neu-dialog";
 import { TeamOnline } from "./team-online";
@@ -21,17 +23,18 @@ export const dynamic = "force-dynamic";
 
 /**
  * Heute (docs/SEITEN.md): Begrüßung mit Satz, „Braucht dich“, Team online, Verlauf, „+ Neu“, dazu der Hinweis
- * „Richte 2FA ein (freiwillig)“. Die Kennzahlen-Leiste gibt es erst mit Etappe 6;
- * die Seite sagt das ehrlich (Platzhalter), statt Beispielzahlen zu erfinden.
+ * „Richte 2FA ein (freiwillig)“. Die Kennzahlen-Leiste „Prepped gerade“ (Etappe 6) zeigt
+ * echte Summen aus Prepped oder einen ruhigen Hinweis „Prepped nicht verbunden“, nie erfundene Zahlen.
  */
-export default async function Heute() {
+export default async function Heute({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   // Wer „Heute“ nicht sehen darf (z. B. Externe), landet auf der ersten Seite, die er sehen darf – nicht auf „Kein Zugriff“
   const ich = await zugriffOderAnmelden();
   if (!darf(ich, "heute", "lesen")) redirect(ersteErlaubteSeite(ich));
   const z = await seitenZugriff("heute");
 
   const jetzt = new Date();
-  const [braucht, team, ereignisse, aufgabenHeute, fristenHeute, termine] = await Promise.all([brauchtDich(z, jetzt), teamFuerHeute(z, jetzt), verlauf(z), meineAufgabenHeute(z, jetzt), meineFristenHeute(z, jetzt), termineHeute(z, jetzt)]);
+  const sp = await searchParams;
+  const [braucht, team, ereignisse, aufgabenHeute, fristenHeute, termine, kennzahlen] = await Promise.all([brauchtDich(z, jetzt), teamFuerHeute(z, jetzt), verlauf(z), meineAufgabenHeute(z, jetzt), meineFristenHeute(z, jetzt), termineHeute(z, jetzt), heuteKennzahlen(z, heuteZeitraumVon(Array.isArray(sp.zeitraum) ? sp.zeitraum[0] : sp.zeitraum))]);
 
   return (
     <Seitenrahmen seite="Heute">
@@ -58,14 +61,7 @@ export default async function Heute() {
       )}
 
       <div className="inhalt">
-        <section className="flaeche" aria-labelledby="h-zahlen">
-          <div className="abschnitt-kopf">
-            <h2 id="h-zahlen">Prepped gerade</h2>
-          </div>
-          <p className="bald" style={{ margin: 0 }}>
-            Die Kennzahlen (Registrierungen, aktive Nutzer:innen, KI-Kosten) kommen mit Etappe 6, wenn das HQ an Prepped angebunden ist.
-          </p>
-        </section>
+        {kennzahlen ? <KennzahlenHeute daten={kennzahlen} darfZahlen={darf(z, "zahlen", "lesen")} /> : null}
 
         <div className="heute-spalten">
           <div className="heute-links">

@@ -27,11 +27,17 @@ if lsof -ti :3040 >/dev/null 2>&1; then
   sleep 1
 fi
 
+# Nachgebautes Prepped (nur Tests): Zahlen, Server & Status und Prepped-Nutzer laufen in den Browser-Tests dagegen
+export PREPPED_INTERN_URL="http://127.0.0.1:3021"
+export PREPPED_HQ_SCHLUESSEL="hq_test_schluessel_nur_fuer_tests"
+PREPPED_MOCK_PORT=3021 npx tsx scripts/prepped-mock.ts >/tmp/hq-e2e-prepped-mock.log 2>&1 &
+MOCK=$!
+
 rm -rf .next
 npm run build >/tmp/hq-e2e-build.log 2>&1 || { tail -30 /tmp/hq-e2e-build.log; exit 1; }
 npm run start >/tmp/hq-e2e-start.log 2>&1 &
 SERVER=$!
-trap 'kill "$SERVER" 2>/dev/null || true; kill "$(lsof -ti :3040)" 2>/dev/null || true' EXIT
+trap 'kill "$SERVER" "$MOCK" 2>/dev/null || true; kill "$(lsof -ti :3040)" 2>/dev/null || true' EXIT
 
 curl --retry 30 --retry-delay 1 --retry-connrefused --fail -s -o /dev/null http://localhost:3040/api/gesund
 npm run test:e2e

@@ -23,6 +23,8 @@ export * from "./schema-fristen";
 export * from "./schema-kalender";
 // Etappe 7: Postfach und Mail
 export * from "./schema-postfach";
+// Etappe 6: Anbindung an Prepped (Zwischenspeicher, Grenzen, Notfall-Einsicht, DSGVO-Fristen)
+export * from "./schema-prepped";
 
 const zeitstempel = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 

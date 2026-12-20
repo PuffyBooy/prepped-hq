@@ -34,7 +34,7 @@ test("Heute lädt in unter 1 Sekunde (am Server gemessen, ohne Browser-Start)", 
   await kontext.close();
 });
 
-test("Heute zeigt „Braucht dich“, Team und die ehrlichen Platzhalter", async ({ browser }) => {
+test("Heute zeigt „Braucht dich“, Team und die Kennzahlen-Leiste", async ({ browser }) => {
   const { kontext, seite } = await neuerKontext(browser);
   await anmelden(seite, "jonas@prepped.at", zustandLesen().jonasPw);
   await expect(seite.getByRole("heading", { name: /Braucht dich/ })).toBeVisible();
@@ -45,7 +45,9 @@ test("Heute zeigt „Braucht dich“, Team und die ehrlichen Platzhalter", async
   // Termine gibt es seit Etappe 5: Jonas hat heute keinen und sieht den Leerzustand
   await expect(seite.getByRole("heading", { name: "Heutige Termine" })).toBeVisible();
   await expect(seite.getByText("Heute stehen keine Termine an.")).toBeVisible();
-  await expect(seite.getByText(/Kennzahlen.*Etappe 6/)).toBeVisible();
+  // Etappe 6: Die Kennzahlen-Leiste zeigt Summen aus (dem nachgebauten) Prepped; ohne Verbindung stünde dort ruhig „Prepped nicht verbunden“
+  await expect(seite.getByRole("heading", { name: "Prepped gerade" })).toBeVisible();
+  await expect(seite.getByText("Neue Registrierungen")).toBeVisible();
   await kontext.close();
 });
 

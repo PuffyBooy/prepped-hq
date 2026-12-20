@@ -249,3 +249,9 @@ BREVO_SMTP_USER=
 BREVO_SMTP_PASSWORT=
 BREVO_API_KEY=
 ```
+
+## Anbindung an Prepped (Etappe 6)
+
+Vertrag und Regeln: `docs/PREPPED-SCHNITTSTELLE.md`. Eigene Tabellen im HQ (`lib/db/schema-prepped.ts`):
+`kennzahl_speicher`, `zahlen_grenze`, `prepped_alarm`, `notfall_einsicht`, `dsgvo_frist`. Umgebung: `PREPPED_INTERN_URL`,
+`PREPPED_HQ_SCHLUESSEL`, `PREPPED_ADMIN_URL`, `SENTRY_*`, `POSTHOG_*`, `HQ_BACKUPS`. Ohne Schlüssel zeigt das HQ „Prepped nicht verbunden“.

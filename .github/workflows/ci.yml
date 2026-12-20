@@ -50,7 +50,7 @@ jobs:
       - name: Migrationen gegen Postgres 17
         run: npm run db:migrate
       - run: npm test
-      - name: Seed (zweimal: mehrfaches Ausführen muss unschädlich sein)
+      - name: "Seed (zweimal, mehrfaches Ausführen muss unschädlich sein)"
         run: |
           npm run seed
           npm run seed
@@ -59,7 +59,9 @@ jobs:
       - name: Browser-Tests (Login, Einladung, Rechte je Rolle, 2FA)
         run: |
           npx playwright install --with-deps chromium
-          npm run start &
+          # Nachgebautes Prepped (nur Tests, Daten erfunden): Zahlen, Server & Status und Prepped-Nutzer laufen in den Browser-Tests dagegen
+          PREPPED_MOCK_PORT=3021 npx tsx scripts/prepped-mock.ts &
+          PREPPED_INTERN_URL=http://127.0.0.1:3021 PREPPED_HQ_SCHLUESSEL=hq_test_schluessel_nur_fuer_tests npm run start &
           curl --retry 30 --retry-delay 2 --retry-connrefused --fail -s -o /dev/null http://localhost:3040/api/gesund
           npm run test:e2e
 

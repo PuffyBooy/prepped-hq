@@ -146,6 +146,6 @@ export async function datenLesen(z: Zugriff, jetzt: Date = new Date()): Promise<
       brevoSmtp: mailVerbunden(),
       letzteAbholung: letzte?.am ? new Date(letzte.am).toISOString() : null,
     },
-    preppedHinweis: "Feedback, „Fehler melden“ und Wünsche aus prepped.at erscheinen hier, sobald die Lese-Schnittstelle zu Prepped steht (Etappe 6).",
+    preppedHinweis: "Feedback, „Fehler melden“ und Wünsche aus prepped.at erscheinen hier, sobald Prepped sie über die Schnittstelle liefert (noch offen, siehe docs/PLAN.md).",
   };
 }
