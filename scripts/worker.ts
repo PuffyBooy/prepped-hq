@@ -8,6 +8,7 @@ import { writeFileSync } from "node:fs";
 import { verwaisteUploadsRaeumen } from "../lib/chat/dateien-platte";
 import { schliesseDb } from "../lib/db";
 import { abgelaufeneKontenSperren, aufraeumen } from "../lib/jobs/aufraeumen";
+import { fristenErinnern } from "../lib/fristen/erinnern";
 import { jobEinplanen, jobFehler, jobFertig, jobHolen, type Job } from "../lib/jobs/queue";
 
 const LEBENSZEICHEN = process.env.HQ_WORKER_LEBT ?? "/tmp/worker-lebt";
@@ -26,6 +27,11 @@ const JOBS: Record<string, (job: Job) => Promise<void>> = {
     const n = await verwaisteUploadsRaeumen();
     if (n > 0) console.log(`Worker: ${n} nicht gesendete Chat-Datei(en) weggeräumt.`);
   },
+  // Etappe 5: Erinnerung 7 und 1 Tag vor einer Frist (idempotent, frühestens ab 7:00 Wiener Zeit)
+  "fristen-erinnern": async () => {
+    const n = await fristenErinnern();
+    if (n > 0) console.log(`Worker: ${n} Fristen-Erinnerung(en) verschickt.`);
+  },
 };
 
 /** Zeitplan: Jede Art läuft alle `alleMs`. Ein Lauf entsteht nur, wenn nicht schon einer wartet oder läuft. */
@@ -33,6 +39,7 @@ const ZEITPLAN: { art: string; alleMs: number }[] = [
   { art: "konten-ablauf", alleMs: 60_000 },
   { art: "aufraeumen", alleMs: 24 * 60 * 60_000 },
   { art: "uploads-raeumen", alleMs: 60 * 60_000 },
+  { art: "fristen-erinnern", alleMs: 10 * 60_000 },
 ];
 const zuletzt = new Map<string, number>();
 

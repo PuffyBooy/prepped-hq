@@ -56,7 +56,7 @@ export const MENUE: MenueGruppe[] = [
       p("roadmap", "Roadmap & Wünsche", 8),
       p("umfragen", "Umfragen", 8),
       p("releases", "Releases", 10),
-      p("foerderungen", "Förderungen & Fristen", 5),
+      p("foerderungen", "Förderungen & Fristen", 5, true),
       p("nutzer", "Prepped-Nutzer", 6),
       p("team", "Team & Zugänge", 1, true),
     ],

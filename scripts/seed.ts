@@ -6,6 +6,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { einstellung } from "../lib/db/schema";
 import { EINSTELLUNGEN } from "../lib/db/seed-daten";
+import { fristenSeed } from "../lib/db/seed-fristen";
 import { teamSeed } from "../lib/db/seed-team";
 import { rollenSicherstellen } from "../lib/rollen-seed";
 
@@ -34,6 +35,9 @@ try {
     const { angelegt } = await teamSeed(db);
     if (angelegt.length === 0) console.log("Beispiel-Team ist schon da.");
     for (const k of angelegt) console.log(`  ${k.name} <${k.mail}>  Passwort (nur jetzt sichtbar): ${k.passwort}`);
+    // Etappe 5: erfundene Anträge und Fristen (nur, wenn es noch keine gibt)
+    const { angelegt: fristen } = await fristenSeed(db);
+    console.log(fristen > 0 ? `Seed: ${fristen} Beispiel-Anträge und -Fristen angelegt.` : "Beispiel-Anträge sind schon da.");
   }
 } catch (fehler) {
   console.error("Seed fehlgeschlagen:", fehler);

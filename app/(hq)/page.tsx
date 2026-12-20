@@ -3,11 +3,13 @@ import { redirect } from "next/navigation";
 import { Seitenrahmen } from "@/components/seitenrahmen";
 import { meineAufgabenHeute } from "@/lib/aufgaben/heute";
 import { wienerTag } from "@/lib/datum";
+import { meineFristenHeute } from "@/lib/fristen/heute";
 import { brauchtDich, teamFuerHeute, verlauf } from "@/lib/heute";
 import { begruessung, heuteSatz, vorname } from "@/lib/heute-regeln";
 import { darf, hatZweitenFaktor } from "@/lib/rechte";
 import { ersteErlaubteSeite, seitenZugriff, zugriffOderAnmelden } from "@/lib/sitzung";
 import { BrauchtDich } from "./braucht-dich";
+import { FristenHeute } from "./fristen-heute";
 import { MeineAufgabenHeute } from "./meine-aufgaben-heute";
 import { NeuDialog } from "./neu-dialog";
 import { TeamOnline } from "./team-online";
@@ -27,7 +29,7 @@ export default async function Heute() {
   const z = await seitenZugriff("heute");
 
   const jetzt = new Date();
-  const [braucht, team, ereignisse, aufgabenHeute] = await Promise.all([brauchtDich(z, jetzt), teamFuerHeute(z, jetzt), verlauf(z), meineAufgabenHeute(z, jetzt)]);
+  const [braucht, team, ereignisse, aufgabenHeute, fristenHeute] = await Promise.all([brauchtDich(z, jetzt), teamFuerHeute(z, jetzt), verlauf(z), meineAufgabenHeute(z, jetzt), meineFristenHeute(z, jetzt)]);
 
   return (
     <Seitenrahmen seite="Heute">
@@ -67,6 +69,7 @@ export default async function Heute() {
           <div className="heute-links">
             <BrauchtDich items={braucht} darfTeam={darf(z, "team", "lesen")} />
             <MeineAufgabenHeute daten={aufgabenHeute} heute={wienerTag(jetzt)} darfAufgaben={darf(z, "aufgaben", "lesen")} />
+            <FristenHeute daten={fristenHeute} heute={wienerTag(jetzt)} />
           </div>
           <div className="heute-rechts">
             <section className="flaeche" aria-labelledby="h-termine">

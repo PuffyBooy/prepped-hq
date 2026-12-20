@@ -216,6 +216,11 @@ Abweichungen und Hinweise:
       Mo–Fr bis 17:00 grau, Meeting-Notizen mit „Aufgabe aus Notiz“, Quartals-/Jahresansicht.
 - [ ] Förderungen & Fristen: Anträge mit Status, Unterlagen, Beträgen, Ideen-Liste, Fristen mit Erinnerung 7 und 1
       Tag vorher (in Heute + Benachrichtigung), 90-Tage-Leiste.
+      *Stand Förderungen & Fristen (Haken fehlt noch, bis Tests mit Datenbank und Browser gelaufen sind):* Seite,
+      Server-Actions, Worker-Job `fristen-erinnern`, Karte „Fristen“ in Heute, Seed und Tests sind gebaut. Abweichungen:
+      `foerderung` hat zusätzlich `art`, `zustaendig_id`, `ergebnis`; neue Tabelle `frist_erinnerung` (Merkzettel gegen
+      doppelte Erinnerungen); „Verwerfen“ löscht eine Idee; der Verweis auf Wissen im Panel fehlt, bis es die Wissen-Seite
+      gibt (Etappe 9). Verantwortlich kann nur sein, wer das Recht „Förderungen“ hat (Standard: Owner, Admin).
 
 **Fertig, wenn:** Ein im HQ angelegter Termin steht in Google Kalender und umgekehrt (Sync höchstens 5 Min.), und eine
 Frist in 7 Tagen erscheint automatisch in Heute bei der zuständigen Person.

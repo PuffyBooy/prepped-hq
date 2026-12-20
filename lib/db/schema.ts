@@ -17,6 +17,8 @@ export * from "./schema-heute";
 export * from "./schema-chat";
 // Etappe 4: Aufgaben
 export * from "./schema-aufgaben";
+// Etappe 5: Fristen und Förderungen
+export * from "./schema-fristen";
 
 const zeitstempel = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 

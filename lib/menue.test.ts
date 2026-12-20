@@ -29,9 +29,9 @@ describe("Menü", () => {
     expect(alle.find((p) => p.bereich === "chat")?.href).toBe("/chat");
   });
 
-  it("hat nach Etappe 4 Heute, Chat, Aufgaben und Team & Zugänge als fertige Seiten", () => {
+  it("hat Heute, Chat, Aufgaben, Förderungen & Fristen und Team & Zugänge als fertige Seiten (Kalender kommt noch in Etappe 5)", () => {
     const fertig = MENUE.flatMap((g) => g.punkte).filter((p) => p.bereit);
-    expect(fertig.map((p) => p.bereich)).toEqual(["heute", "chat", "aufgaben", "team"]);
+    expect(fertig.map((p) => p.bereich)).toEqual(["heute", "chat", "aufgaben", "foerderungen", "team"]);
   });
 
   it("nennt für jeden Punkt die Etappe, in der er gebaut wird", () => {
