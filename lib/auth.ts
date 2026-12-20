@@ -29,6 +29,8 @@ export const MIN_PASSWORT_LAENGE = 12;
 const MAX_PASSWORT_LAENGE = 128;
 /** Anmelde-Versuche je IP in 5 Minuten (für Tests einstellbar: HQ_LOGIN_BREMSE_MAX) */
 const LOGIN_BREMSE_MAX = Number(process.env.HQ_LOGIN_BREMSE_MAX) || 10;
+/** 2FA-Codes je IP in 5 Minuten (für Tests einstellbar: HQ_2FA_BREMSE_MAX; die Browser-Tests melden viele Personen von einer IP an) */
+const ZFA_BREMSE_MAX = Number(process.env.HQ_2FA_BREMSE_MAX) || 30;
 
 export function basisUrl(): string {
   return (process.env.HQ_URL ?? "http://localhost:3040").replace(/\/$/, "");
@@ -82,7 +84,7 @@ function erstelleAuth() {
         "/request-password-reset": { window: 300, max: 5 },
         "/reset-password": { window: 300, max: 10 },
         // 2FA: Der Schutz pro Konto kommt von accountLockout unten (5 falsche Codes = 15 Minuten Pause)
-        "/two-factor/*": { window: 300, max: 30 },
+        "/two-factor/*": { window: 300, max: ZFA_BREMSE_MAX },
         "/passkey/*": { window: 300, max: 30 },
       },
     },
