@@ -18,6 +18,8 @@ Claude Code am Server für dich ausführen.
 | Adresse | `https://team.prepped.at` über den gemeinsamen Eingang (Caddy) |
 | Image | `ghcr.io/puffybooy/prepped-hq`, gebaut von GitHub Actions für ARM |
 
+> **Abkürzung:** `bash scripts/installieren.sh` erledigt die Schritte 1 und 3 bis 7 in einem Rutsch (nur DNS und Prepped-PR aus Schritt 2 musst du vorher selbst haben).
+
 ## 1. Voraussetzungen prüfen
 
 Am Server (SSH):
