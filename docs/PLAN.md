@@ -295,17 +295,29 @@ Minuten per IMAP in Spark verbindbar.
 
 ## Etappe 8 – Meldungen, Schulen, Roadmap & Wünsche, Umfragen
 
-- [ ] Meldungen & Moderation: Liste aus Prepped, 24-h-Frist, Entscheidung (freigeben, ausblenden, löschen mit Grund,
-      verwarnen, an Prepped-Admin), Antwortvorlagen, Moderationsregeln, Notfall-Hinweis.
-- [ ] Schulen (Schul-CRM): Anfragen aus `schul_anfrage` (nur lesen) übernehmen, Board/Liste nach Status, Verlauf,
-      nächster Schritt mit Erinnerung, Schul-Zugänge (nur Summen, verlängern über Aktions-Schnittstelle).
-- [ ] Roadmap & Wünsche: Themen nach Zeitraum mit Fortschritt aus Aufgaben/PRs, Wünsche anonym mit Stimmen,
-      ablehnen mit Begründung, „live“ → Benachrichtigung in Prepped.
-- [ ] Umfragen: anlegen (max. 3 Fragen), Auslöser, Zielgruppe ab 14, Anteil, Laufzeit, Ergebnisse, „Zu Wunsch machen“.
+**HQ-Seite gebaut und mit Mock/Vitest geprüft. Die Prepped-Seite (PR im Prepped-Repo) und echte Daten fehlen.**
+
+- [x] Meldungen & Moderation: Liste aus Prepped, 24-h-Frist mit Alarm, Entscheidung (freigeben, ausblenden, löschen mit Grund,
+      verwarnen, an Prepped-Admin), Antwortvorlagen, Moderationsregeln, Notfall-Hinweis. Geprüft mit Vitest gegen den Mock.
+- [x] Schulen (Schul-CRM): Anfragen übernehmen/zuweisen/ablehnen, Board/Liste nach Status, Verlauf, nächster Schritt mit Erinnerung
+      (über die Fristen), Schul-Zugänge (nur Summen, verlängern über Aktion). Geprüft mit Vitest gegen den Mock.
+- [x] Roadmap & Wünsche: Themen mit Fortschritt aus Aufgaben, Wünsche anonym mit Stimmen, ablehnen mit Begründung,
+      „live“ → Benachrichtigung über Prepped. Geprüft mit Vitest gegen den Mock.
+- [x] Umfragen: anlegen (max. 3 Fragen), Auslöser, Zielgruppe nur ab 14, Anteil, Laufzeit, Ergebnisse, „Zu Wunsch machen“.
+      Regeln (ab 14, Zustimmung, anonym) setzt der Server fest, nicht das Formular.
+
+**Abweichungen:** Der gemeldete Inhalt wird im HQ nie geladen; „Inhalt ansehen“ öffnet nur den Admin-Link in Prepped und wird mit Grund
+protokolliert (Entwurf zeigte Inhalt). „Alex informieren“ ist eine Benachrichtigung, kein Chat-Beitrag. „Zuletzt live“ zeigt live gegangene
+Wünsche (GitHub-Releases kommen mit Etappe 10). PR-Fortschritt kommt nur aus Aufgaben. Schul-Gespräche aus Prepped lassen sich im Postfach
+nicht per Mail beantworten. Antwortvorlagen sind Konstanten im Code. Ohne Prepped-Verbindung zeigt das HQ „Prepped nicht verbunden“;
+Beispieldaten sind als solche gekennzeichnet.
+
+**Offen:** Prepped-PR (Vertrag Version 2, `docs/PREPPED-SCHNITTSTELLE.md`); nichts gegen ein echtes Prepped geprüft; Playwright-Spec
+`e2e/a7-bereiche.spec.ts` geschrieben, lokal nicht gelaufen; Frage 5 (wer pflegt das Schul-CRM) bleibt offen, Standard: Owner/Admin schreiben, Support liest.
 
 **Fertig, wenn:** Eine neue Schulanfrage auf prepped.at erscheint im HQ unter Schulen und im Postfach, eine Meldung
 lässt sich im HQ entscheiden und die Entscheidung steht in beiden Protokollen, und eine Umfrage kann technisch keine
-Konten unter 14 erreichen.
+Konten unter 14 erreichen. (Im HQ und gegen den Mock erfüllt; echt erst nach dem Prepped-PR.)
 
 ## Etappe 9 – Social Media, Marken-Ordner, Wissen
 
@@ -374,5 +386,5 @@ Passwort-Tresor (Passwort-Manager), Zeiterfassung/Urlaubsplanung, eingebaute KI.
 Schulferien im Kalender (Schulzeit ausblenden), Quartalsziele (OKR) und Wochenplanungs-Notiz im Kalender (im Entwurf, nicht im Plan),
 Terminserien mit Ausnahmen (einzelnes Vorkommen ändern), Einladungen an Externe per Google-Gäste (nur nach Bestätigung),
 HQ am Handy mit eigener Startansicht, Ausgaben/Abos, Onboarding neuer Leute, Abwesenheit/Stunden,
-Dokumente/Verträge je Schule, Huddles, Schalter-Übersicht aus Prepped, Inhalte-Qualität, Audit-Export als CSV,
+Dokumente/Verträge je Schule, Antwortvorlagen für Meldungen im HQ pflegbar, Schul-Gespräche per Mail beantworten, PR-Fortschritt je Roadmap-Thema aus GitHub, Huddles, Schalter-Übersicht aus Prepped, Inhalte-Qualität, Audit-Export als CSV,
 mehrere Teams, JMAP-Push (EventSource) statt Abholen alle 60 s, „Kopie weiterleiten“ per Sieve, Adressen deaktivieren, Postfach-Daten des Stalwart-Volumes im HQ-Backup.

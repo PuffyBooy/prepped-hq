@@ -27,7 +27,8 @@ export async function datenLesen(z: Zugriff, jetzt: Date = new Date()): Promise<
     .from(frist)
     .leftJoin(konto, eq(konto.id, frist.zustId))
     .leftJoin(foerderung, eq(foerderung.fristId, frist.id))
-    .where(and(eq(frist.erledigt, false), lte(frist.datum, bis), sichtbarFuer(z, frist.zustId)))
+    // Schritte aus dem Schul-CRM (Etappe 8) hängen an einer Frist, gehören aber auf die Seite „Schulen“, nicht hierher
+    .where(and(eq(frist.erledigt, false), lte(frist.datum, bis), sichtbarFuer(z, frist.zustId), sql`not exists (select 1 from schule_kontakt s where s.frist_id = ${frist.id})`))
     .orderBy(asc(frist.datum), asc(frist.titel));
   const fristen: FristZeile[] = fristZeilen.map((f) => ({ ...f, art: f.art as FristArt, zustName: f.zustName ?? null, antragId: f.antragId ?? null, antragName: f.antragName ?? null }));
 

@@ -87,23 +87,25 @@ export async function alleAbholen(): Promise<{ adressen: number; neu: number; fe
  * Etappe 6 (docs/PLAN.md); bis dahin ruft niemand diese Funktion auf. Hier steht nur, wie ein Eintrag zum Gespräch wird:
  * anonym (kein Name, keine Adresse), nur ein Verweis auf das Konto, doppelt-sicher über `extern_id`.
  */
-export type PreppedEintrag = { quelle: Exclude<Quelle, "mail">; externId: string; text: string; zeit: Date; kontoRef?: string | null; betreff?: string };
+export type PreppedEintrag = { quelle: Exclude<Quelle, "mail">; externId: string; text: string; zeit: Date; kontoRef?: string | null; betreff?: string; /** nur Schulanfragen: Ansprechperson der Schule (Geschäftskontakt, keine Schüler:innen) */ vonName?: string; vonAdresse?: string };
 
-const KATEGORIE_VON_QUELLE: Record<Exclude<Quelle, "mail">, Kategorie> = { prepped_feedback: "feedback", prepped_fehler: "bug", prepped_wunsch: "feature" };
-const BETREFF_VON_QUELLE: Record<Exclude<Quelle, "mail">, string> = { prepped_feedback: "Feedback aus Prepped", prepped_fehler: "Fehler gemeldet in Prepped", prepped_wunsch: "Wunsch aus Prepped" };
+const KATEGORIE_VON_QUELLE: Record<Exclude<Quelle, "mail">, Kategorie> = { prepped_feedback: "feedback", prepped_fehler: "bug", prepped_wunsch: "feature", prepped_schule: "schulzugang" };
+const BETREFF_VON_QUELLE: Record<Exclude<Quelle, "mail">, string> = { prepped_feedback: "Feedback aus Prepped", prepped_fehler: "Fehler gemeldet in Prepped", prepped_wunsch: "Wunsch aus Prepped", prepped_schule: "Schulanfrage aus Prepped" };
 
-export async function preppedAufnehmen(eintraege: PreppedEintrag[]): Promise<number> {
+/** `ids` (optional) bekommt zu jeder NEU angelegten externId die Gesprächs-ID (so verknüpft das Schul-CRM sein Gespräch) */
+export async function preppedAufnehmen(eintraege: PreppedEintrag[], ids?: Map<string, string>): Promise<number> {
   let neu = 0;
   for (const e of eintraege) {
     const [g] = await db()
       .insert(postfachGespraech)
       .values({
         quelle: e.quelle, externId: e.externId, betreff: (e.betreff ?? BETREFF_VON_QUELLE[e.quelle]).slice(0, 200), kategorie: KATEGORIE_VON_QUELLE[e.quelle],
-        prio: e.quelle === "prepped_fehler" ? "hoch" : "mittel", vonName: "Prepped-Nutzer:in", vonAdresse: "", preppedKontoRef: e.kontoRef ?? null, letzterEingangAm: e.zeit,
+        prio: e.quelle === "prepped_fehler" ? "hoch" : "mittel", vonName: e.vonName ?? "Prepped-Nutzer:in", vonAdresse: e.vonAdresse ?? "", preppedKontoRef: e.kontoRef ?? null, letzterEingangAm: e.zeit,
       })
       .onConflictDoNothing()
       .returning({ id: postfachGespraech.id });
     if (!g) continue;
+    ids?.set(e.externId, g.id);
     await db().insert(postfachNachricht).values({ gespraechId: g.id, richtung: "ein", von: "", an: "", text: e.text, zeit: e.zeit });
     neu++;
   }

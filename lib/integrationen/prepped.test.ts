@@ -34,7 +34,7 @@ describe("Prepped-Client (gegen nachgebautes Prepped, NICHT gegen echtes)", () =
     expect(k.kopf.authorization).toBe(`Bearer ${SCHLUESSEL}`);
     expect(k.kopf["x-hq-akteur"]).toBe("konto-1");
     expect(k.kopf["x-hq-rolle"]).toBe("Support");
-    expect(k.kopf["x-hq-vertrag"]).toBe("1");
+    expect(k.kopf["x-hq-vertrag"]).toBe("2");
     expect(k.kopf["x-hq-anfrage"]).toMatch(/^[0-9a-f-]{36}$/);
     if (a.zustand === "ok") expect(a.daten.konten.gesamt).toBe(KENNZAHLEN.konten.gesamt);
   });

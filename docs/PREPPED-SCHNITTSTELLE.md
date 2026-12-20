@@ -1,4 +1,4 @@
-# Schnittstelle HQ ⇄ Prepped (Vertrag, Version 1)
+# Schnittstelle HQ ⇄ Prepped (Vertrag, Version 2)
 
 Das ist der Vertrag für den **Prepped-PR** (Etappe 6, Repo `PuffyBooy/Prepped`). Das HQ ist fertig und gegen einen **Mock**
 getestet, der diesen Vertrag nachbaut (`test/prepped-mock.ts`). Gegen ein echtes Prepped wurde **nichts** geprüft.
@@ -71,6 +71,30 @@ Prepped muss `grund`, Akteur und Dauer in **seinem** Protokoll festhalten und di
 Noch **nicht** im Vertrag (spätere Etappen, bis dahin Verweis „Im Prepped-Admin öffnen“): Export und Löschung von Konten, Meldungen entscheiden,
 Umfragen, Benachrichtigung „Wunsch live“, Störungsbanner setzen, Schul-Zugang verlängern, Feedback/Wünsche für das Postfach.
 
+## Erweiterung Version 2 (Etappe 8: Meldungen, Schulen, Wünsche, Umfragen)
+
+Version 1 bleibt unverändert; das HQ sendet jetzt `x-hq-vertrag: 2`. Prepped muss **1 und 2** annehmen. Formen: Abschnitt „Version 2“ in `lib/prepped-vertrag.ts`.
+
+| Pfad | `daten` |
+|---|---|
+| `GET /meldungen` | `meldungenSchema`: nur Nummer, Art, Grund, Rolle der meldenden Person, Schule (Name, Form), Zeitpunkt, Status, `vorpruefungGesperrt`, `adminPfad`. **Nie der gemeldete Inhalt.** |
+| `GET /schul-anfragen` | `schulAnfragenSchema`: Schule, Ort, Form, Ansprechperson, Funktion, Mail, Nachricht, Eingang (Daten von Lehrkräften, keine Schüler:innen) |
+| `GET /schul-zugaenge` | `schulZugaengeSchema`: Schule, Lizenzen, Plätze (nur Summen), `lizenzBis` |
+| `GET /wuensche` | `wuenscheSchema`: Text, Rolle, Stimmen, Eingang, Status; **anonym**, keine Konto-Verweise |
+| `GET /umfragen` | `umfragenSchema`: Umfrage mit Regeln, Fragen, Rücklauf; Freitext-Antworten nur anonym und ohne Verweis auf Konten |
+
+Neue Aktionen (`POST /aktionen/{name}`, Antwort `aktionAntwortV2Schema`): `meldung-entscheiden`, `schul-zugang-verlaengern`, `wunsch-live`, `umfrage-anlegen`, `umfrage-status`.
+
+Zusatzregeln für den Prepped-PR (nicht verhandelbar):
+
+- **Umfragen:** Prepped prüft **selbst** Alter mindestens 14 und Zustimmung (Analyse/Befragung) und lehnt `umfrage-anlegen` mit anderen Regeln als `UMFRAGE_REGELN` ab (anonym, 12 Monate Aufbewahrung, eine Umfrage je Person in 14 Tagen). Das HQ prüft dasselbe vor dem Senden, aber Prepped darf sich nicht darauf verlassen.
+- `schul-zugang-verlaengern`: Obergrenze `lizenzBis` = 2028-08-31; Protokoll in Prepped mit Akteur und Grund.
+- `meldung-entscheiden`: Entscheidung steht im Prepped-Protokoll mit Akteur und Grund; die Aktion gibt keinen Inhalt zurück.
+- `wunsch-live`: Benachrichtigung nur an die Stimmgebenden, zurück kommt nur die Anzahl.
+- Keine Inhalte (Lernseiten, Tutor-Chats, Uploads, gemeldete Texte oder Bilder) in einer dieser Antworten.
+
+Der Satz „Noch nicht im Vertrag“ gilt nur noch für Social, Wissen und Releases (Etappe 9 und 10).
+
 ## Was Prepped NICHT hier liefert (andere Quellen im HQ)
 
 - **Sentry** (Top-5-Fehler) und **PostHog** (Trichter, Kohorten, nur Summen, nie unter 14): direkte, schreibgeschützte Clients im HQ
@@ -87,4 +111,5 @@ Umfragen, Benachrichtigung „Wunsch live“, Störungsbanner setzen, Schul-Zuga
 3. `u14` ⇒ `nutzung: null`; keine Mail-Adressen, keine Namen, keine Inhalte in irgendeiner Antwort (Test dafür).
 4. Die Aktionen einzeln freischaltbar, mit `grund` im Protokoll; `notfall-einsicht-*` mit Befristung auf Prepped-Seite.
 5. Die Zahlen im HQ stimmen mit Prepped-Admin → Übersicht überein (Fertig-wenn-Punkt der Etappe 6, erst dann abhaken).
-6. Neue `.env`-Werte im HQ nach dem Merge: `PREPPED_HQ_SCHLUESSEL` (und prüfen, dass `PREPPED_INTERN_URL` aus dem Container erreichbar ist, siehe docs/BETRIEB.md).
+6. Version 2: die fünf Lese-Routen und fünf Aktionen oben; `x-hq-vertrag` 1 und 2 annehmen; Tests mit denselben Beispielantworten wie `test/prepped-mock.ts`.
+7. Neue `.env`-Werte im HQ nach dem Merge: `PREPPED_HQ_SCHLUESSEL` (und prüfen, dass `PREPPED_INTERN_URL` aus dem Container erreichbar ist, siehe docs/BETRIEB.md).
