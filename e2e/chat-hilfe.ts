@@ -17,6 +17,8 @@ async function neueSeite(browser: Browser): Promise<Page> {
 export async function alsAlex(browser: Browser): Promise<Page> {
   const seite = await neueSeite(browser);
   await anmelden(seite, "alex@prepped.at", zustandLesen().alexPw);
+  // Erst warten, bis entweder die 2FA-Frage oder das Menü da ist (ein sofortiges isVisible() verpasst die Frage bei langsamer Seite)
+  await seite.getByRole("heading", { name: "Bestätigen" }).or(seite.getByRole("navigation", { name: "Hauptmenü" })).first().waitFor();
   if (await seite.getByRole("heading", { name: "Bestätigen" }).isVisible()) {
     await seite.getByLabel("Code aus der App").fill(totpCode(zustandLesen().geheimnisse["alex-totp"] as string));
     await seite.getByRole("button", { name: "Bestätigen", exact: true }).click();
