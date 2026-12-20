@@ -18,7 +18,7 @@ test("Alex trägt eine Frist in 7 Tagen ein: sie steht in der Leiste und in Heut
   const alex = await alsAlex(browser);
   await alex.goto("/foerderungen", { waitUntil: "networkidle" });
   await expect(alex.getByRole("heading", { level: 1, name: "Förderungen & Fristen" })).toBeVisible();
-  await expect(alex.getByText("Programmnamen, Beträge und Fristen vor Einreichung prüfen.")).toBeVisible();
+  await expect(alex.locator("p.nb", { hasText: "Programmnamen, Beträge und Fristen vor Einreichung prüfen." })).toBeVisible();
 
   await alex.getByRole("button", { name: "+ Frist / Antrag" }).click();
   const dialog = alex.getByRole("dialog", { name: "Neu eintragen" });

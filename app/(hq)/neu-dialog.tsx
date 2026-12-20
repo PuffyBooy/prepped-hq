@@ -16,16 +16,12 @@ function useKopfplatz(): HTMLElement | null {
 
 /**
  * „+ Neu“ (die EINE Haupt-Aktion der Seite Heute): Aufgabe, Termin, Post-Idee, Nachricht (docs/SEITEN.md).
- * Nachricht (Chat, Etappe 3) und Aufgabe (Etappe 4) führen auf ihre Seite. Termin und Post-Idee kommen mit ihren Etappen
- * (5, 9); bis dahin zeigt der Dialog ehrlich, wann was kommt, statt Knöpfe ohne Wirkung zu zeigen.
+ * Nachricht (Chat, Etappe 3), Aufgabe (Etappe 4) und Termin (Etappe 5) führen auf ihre Seite. Die Post-Idee kommt mit Etappe 9; bis dahin zeigt der Dialog ehrlich, wann was kommt, statt Knöpfe ohne Wirkung zu zeigen.
  * Dazu die Seite, die es schon gibt (Team & Zugänge: Person einladen).
  */
-const ARTEN = [
-  { name: "Termin", etappe: 5 },
-  { name: "Post-Idee", etappe: 9 },
-];
+const ARTEN = [{ name: "Post-Idee", etappe: 9 }];
 
-export function NeuDialog({ darfEinladen, darfChat, darfAufgabe }: { darfEinladen: boolean; darfChat: boolean; darfAufgabe: boolean }) {
+export function NeuDialog({ darfEinladen, darfChat, darfAufgabe, darfTermin }: { darfEinladen: boolean; darfChat: boolean; darfAufgabe: boolean; darfTermin: boolean }) {
   const [offen, setOffen] = useState(false);
   const kopfplatz = useKopfplatz();
   return (
@@ -42,6 +38,11 @@ export function NeuDialog({ darfEinladen, darfChat, darfAufgabe }: { darfEinlade
         {darfAufgabe ? (
           <Link href="/aufgaben" className="kn voll" style={{ marginBottom: 8 }} onClick={() => setOffen(false)}>
             Aufgabe anlegen
+          </Link>
+        ) : null}
+        {darfTermin ? (
+          <Link href="/kalender?neu=1" className="kn voll" style={{ marginBottom: 8 }} onClick={() => setOffen(false)}>
+            Termin anlegen
           </Link>
         ) : null}
         {darfChat ? (

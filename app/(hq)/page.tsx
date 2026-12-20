@@ -4,6 +4,7 @@ import { Seitenrahmen } from "@/components/seitenrahmen";
 import { meineAufgabenHeute } from "@/lib/aufgaben/heute";
 import { wienerTag } from "@/lib/datum";
 import { meineFristenHeute } from "@/lib/fristen/heute";
+import { termineHeute } from "@/lib/kalender/lesen";
 import { brauchtDich, teamFuerHeute, verlauf } from "@/lib/heute";
 import { begruessung, heuteSatz, vorname } from "@/lib/heute-regeln";
 import { darf, hatZweitenFaktor } from "@/lib/rechte";
@@ -13,13 +14,14 @@ import { FristenHeute } from "./fristen-heute";
 import { MeineAufgabenHeute } from "./meine-aufgaben-heute";
 import { NeuDialog } from "./neu-dialog";
 import { TeamOnline } from "./team-online";
+import { TermineHeute } from "./termine-heute";
 
 export const metadata = { title: "Heute" };
 export const dynamic = "force-dynamic";
 
 /**
  * Heute (docs/SEITEN.md): Begrüßung mit Satz, „Braucht dich“, Team online, Verlauf, „+ Neu“, dazu der Hinweis
- * „Richte 2FA ein (freiwillig)“. Aufgaben, Termine und die Kennzahlen-Leiste gibt es erst mit Etappe 4, 5 und 6;
+ * „Richte 2FA ein (freiwillig)“. Die Kennzahlen-Leiste gibt es erst mit Etappe 6;
  * die Seite sagt das ehrlich (Platzhalter), statt Beispielzahlen zu erfinden.
  */
 export default async function Heute() {
@@ -29,7 +31,7 @@ export default async function Heute() {
   const z = await seitenZugriff("heute");
 
   const jetzt = new Date();
-  const [braucht, team, ereignisse, aufgabenHeute, fristenHeute] = await Promise.all([brauchtDich(z, jetzt), teamFuerHeute(z, jetzt), verlauf(z), meineAufgabenHeute(z, jetzt), meineFristenHeute(z, jetzt)]);
+  const [braucht, team, ereignisse, aufgabenHeute, fristenHeute, termine] = await Promise.all([brauchtDich(z, jetzt), teamFuerHeute(z, jetzt), verlauf(z), meineAufgabenHeute(z, jetzt), meineFristenHeute(z, jetzt), termineHeute(z, jetzt)]);
 
   return (
     <Seitenrahmen seite="Heute">
@@ -39,7 +41,7 @@ export default async function Heute() {
         </h1>
         <p>{heuteSatz(braucht.length)}</p>
       </div>
-      <NeuDialog darfEinladen={darf(z, "team", "schreiben")} darfChat={darf(z, "chat", "lesen")} darfAufgabe={darf(z, "aufgaben", "schreiben")} />
+      <NeuDialog darfEinladen={darf(z, "team", "schreiben")} darfChat={darf(z, "chat", "lesen")} darfAufgabe={darf(z, "aufgaben", "schreiben")} darfTermin={termine.darfSchreiben} />
 
       {hatZweitenFaktor(z) ? null : (
         <div className="inhalt" style={{ paddingBottom: 0 }}>
@@ -72,12 +74,7 @@ export default async function Heute() {
             <FristenHeute daten={fristenHeute} heute={wienerTag(jetzt)} />
           </div>
           <div className="heute-rechts">
-            <section className="flaeche" aria-labelledby="h-termine">
-              <div className="abschnitt-kopf">
-                <h2 id="h-termine">Kalender</h2>
-              </div>
-              <p className="bald" style={{ margin: 0 }}>Termine gibt es ab Etappe 5.</p>
-            </section>
+            <TermineHeute daten={termine} heute={wienerTag(jetzt)} />
             <TeamOnline team={team} verlauf={ereignisse} jetztIso={jetzt.toISOString()} />
           </div>
         </div>

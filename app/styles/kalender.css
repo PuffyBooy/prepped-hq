@@ -1,0 +1,525 @@
+/* Kalender (Etappe 5): Woche, Monat, Jahr, Panel (docs/SEITEN.md, entwurf/seiten/Kalender.dc.html) */
+
+.kal-leiste {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+}
+
+.kal-leiste h2 {
+  flex: 1 1 200px;
+  margin: 0 0 0 6px;
+  font: 700 16px var(--schrift-titel), "Inter Tight", sans-serif;
+}
+
+.kal-hinweis {
+  margin: 0 24px 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--ln);
+  border-radius: var(--radius);
+  background: var(--fl);
+  font-size: 12px;
+  color: var(--mu);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.kal-hinweis strong {
+  color: var(--tx);
+  font-weight: 600;
+}
+
+.kal-ebenen {
+  margin: 0 24px 12px;
+  background: var(--fl);
+  border: 1px solid var(--ln);
+  border-radius: var(--radius);
+}
+
+.kal-ebenen-liste {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+
+.kal-ebene {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--ln);
+  cursor: pointer;
+}
+
+.kal-ebene input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--tx);
+}
+
+.kal-ebene .zahl {
+  margin-left: auto;
+  font: 500 11px var(--schrift-text), Inter, sans-serif;
+  color: var(--mu);
+}
+
+.kal-punkt {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: 0 0 auto;
+  background: var(--so);
+}
+
+.kal-inhalt {
+  padding: 0 24px 32px;
+}
+
+/* Farben je Ebene (aus dem freigegebenen Entwurf); der Name der Ebene steht immer auch als Wort im Panel und in der Legende */
+[data-ebene="team"] { --e-bg: var(--tx); --e-fg: var(--bg); }
+[data-ebene="meine"] { --e-bg: var(--limette); --e-fg: #111; }
+[data-ebene="deadline"] { --e-bg: #b91c1c; --e-fg: #fff; }
+[data-ebene="release"] { --e-bg: #bfdbfe; --e-fg: #111; }
+[data-ebene="social"] { --e-bg: #fde68a; --e-fg: #111; }
+[data-ebene="marketing"] { --e-bg: #ddd6fe; --e-fg: #111; }
+[data-ebene="abwesenheit"] { --e-bg: #fecaca; --e-fg: #111; }
+[data-ebene="google"] { --e-bg: var(--so); --e-fg: var(--tx); }
+
+.kal-punkt[data-ebene] {
+  background: var(--e-bg);
+  border: 1px solid var(--ln);
+}
+
+.kal-chip {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border-radius: 4px;
+  padding: 2px 6px;
+  font: 500 11px var(--schrift-text), Inter, sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: var(--e-bg);
+  color: var(--e-fg);
+  border: 1px solid transparent;
+}
+
+.kal-chip[data-ebene="google"] {
+  border: 1px dashed var(--mu);
+}
+
+.kal-chip:focus-visible,
+.kal-block:focus-visible {
+  outline: 2px solid var(--tx);
+  outline-offset: 1px;
+}
+
+/* Wochenansicht */
+.kal-woche {
+  background: var(--fl);
+  border: 1px solid var(--ln);
+  border-radius: var(--radius);
+  overflow-x: auto;
+}
+
+.kal-woche-innen {
+  min-width: 760px;
+}
+
+.kal-reihe {
+  display: flex;
+  border-bottom: 1px solid var(--ln);
+}
+
+.kal-reihe:last-child {
+  border-bottom: 0;
+}
+
+.kal-spur {
+  flex: 0 0 52px;
+  box-sizing: border-box;
+  padding: 6px 8px 0 0;
+  text-align: right;
+  font-size: 11px;
+  color: var(--mu);
+}
+
+.kal-tag {
+  flex: 1 1 0;
+  min-width: 0;
+  border-left: 1px solid var(--ln);
+}
+
+.kal-tag-kopf {
+  padding: 10px 8px 8px;
+}
+
+.kal-tag-kopf .nr {
+  font: 700 16px var(--schrift-titel), "Inter Tight", sans-serif;
+  padding: 1px 6px;
+  border-radius: 5px;
+  margin-left: 6px;
+}
+
+.kal-tag-kopf .nr[data-heute="true"] {
+  background: var(--limette);
+  color: #111;
+}
+
+.kal-tag-ganz {
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 30px;
+}
+
+.kal-tag-raster {
+  position: relative;
+}
+
+.kal-slot {
+  display: block;
+  width: 100%;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--ln);
+  background: transparent;
+  cursor: copy;
+}
+
+.kal-slot:hover {
+  background: var(--so);
+}
+
+.kal-slot:disabled {
+  cursor: default;
+}
+
+.kal-slot:disabled:hover {
+  background: transparent;
+}
+
+.kal-stunde {
+  height: 44px;
+  box-sizing: border-box;
+  padding: 3px 8px 0 0;
+  text-align: right;
+  font: 500 11px var(--schrift-text), Inter, sans-serif;
+  color: var(--mu);
+}
+
+.kal-schule {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  background: var(--so);
+  opacity: 0.6;
+  pointer-events: none;
+  font-size: 11px;
+  color: var(--mu);
+  padding: 4px 6px;
+  box-sizing: border-box;
+}
+
+.kal-block {
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: 6px;
+  border: 1px solid var(--ln);
+  padding: 3px 6px;
+  text-align: left;
+  font: 500 11px var(--schrift-text), Inter, sans-serif;
+  overflow: hidden;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  background: var(--e-bg);
+  color: var(--e-fg);
+}
+
+.kal-block[data-ebene="google"] {
+  border: 1px dashed var(--mu);
+}
+
+.kal-block .titel {
+  font-weight: 600;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kal-block .zeit {
+  font-size: 11px;
+  opacity: 0.85;
+  white-space: nowrap;
+}
+
+.kal-warn {
+  color: var(--warnung);
+  font-weight: 600;
+}
+
+/* Monatsansicht */
+.kal-monat {
+  background: var(--fl);
+  border: 1px solid var(--ln);
+  border-radius: var(--radius);
+  overflow-x: auto;
+}
+
+.kal-monat-raster {
+  min-width: 640px;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.kal-monat-kopf {
+  padding: 8px;
+  border-bottom: 1px solid var(--ln);
+}
+
+.kal-zelle {
+  min-height: 106px;
+  box-sizing: border-box;
+  border-right: 1px solid var(--ln);
+  border-bottom: 1px solid var(--ln);
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.kal-zelle[data-fremd="true"] {
+  background: var(--so);
+}
+
+.kal-zelle-kopf {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.kal-zelle-nr {
+  min-width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 5px;
+  cursor: copy;
+  font: 600 12px var(--schrift-text), Inter, sans-serif;
+  background: transparent;
+  color: var(--tx);
+}
+
+.kal-zelle-nr[data-heute="true"] {
+  background: var(--limette);
+  color: #111;
+}
+
+.kal-zelle-nr:disabled {
+  cursor: default;
+}
+
+.kal-mehr {
+  border: 0;
+  background: transparent;
+  padding: 0 4px;
+  text-align: left;
+  font: 500 11px var(--schrift-text), Inter, sans-serif;
+  color: var(--mu);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* Jahresansicht (Quartale) */
+.kal-jahr {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.kal-quartal {
+  background: var(--fl);
+  border: 1px solid var(--ln);
+  border-radius: var(--radius);
+}
+
+.kal-quartal-kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--ln);
+}
+
+.kal-quartal-kopf h2 {
+  font: 700 15px var(--schrift-titel), "Inter Tight", sans-serif;
+}
+
+.kal-monate {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.kal-monat-karte {
+  padding: 10px 14px;
+  border-right: 1px solid var(--ln);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.kal-monat-karte:last-child {
+  border-right: 0;
+}
+
+.kal-monat-karte button.monat {
+  align-self: flex-start;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--tx);
+  font: 700 14px var(--schrift-titel), "Inter Tight", sans-serif;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.kal-punkte {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.kal-punkte li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12px;
+  min-width: 0;
+}
+
+.kal-punkte .tag {
+  flex: 0 0 auto;
+  min-width: 0;
+  background: transparent;
+  padding: 0;
+  font: 500 11px var(--schrift-text), Inter, sans-serif;
+  color: var(--mu);
+  width: 44px;
+  text-align: left;
+}
+
+/* Panel */
+.kal-panel-feld {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+
+.kal-panel-feld textarea,
+.kal-dialog textarea {
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-klein);
+  padding: 8px;
+  font: 400 13px/1.45 var(--schrift-text), Inter, sans-serif;
+  background: var(--bg);
+  color: var(--tx);
+  resize: vertical;
+  width: 100%;
+}
+
+.kal-personen {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kal-personen li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kal-aktionen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.kal-erfolg {
+  border: 1px solid var(--ln);
+  border-left: 3px solid var(--limette);
+  border-radius: var(--radius-klein);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+
+.kal-dialog fieldset {
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-klein);
+  padding: 8px 10px;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.kal-dialog fieldset label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.kal-reihe-felder {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.kal-reihe-felder > div {
+  flex: 1 1 120px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+@media (max-width: 640px) {
+  .kal-leiste,
+  .kal-inhalt {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .kal-hinweis,
+  .kal-ebenen {
+    margin-left: 16px;
+    margin-right: 16px;
+  }
+}

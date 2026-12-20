@@ -42,7 +42,9 @@ test("Heute zeigt „Braucht dich“, Team und die ehrlichen Platzhalter", async
   // Aufgaben gibt es seit Etappe 4: Jonas hat heute nichts fällig und sieht den ehrlichen Leerzustand
   await expect(seite.getByRole("heading", { name: "Meine Aufgaben heute" })).toBeVisible();
   await expect(seite.getByText("Heute ist nichts fällig. Nichts ist überfällig.")).toBeVisible();
-  await expect(seite.getByText("Termine gibt es ab Etappe 5.")).toBeVisible();
+  // Termine gibt es seit Etappe 5: Jonas hat heute keinen und sieht den Leerzustand
+  await expect(seite.getByRole("heading", { name: "Heutige Termine" })).toBeVisible();
+  await expect(seite.getByText("Heute stehen keine Termine an.")).toBeVisible();
   await expect(seite.getByText(/Kennzahlen.*Etappe 6/)).toBeVisible();
   await kontext.close();
 });

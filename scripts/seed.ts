@@ -7,6 +7,7 @@ import postgres from "postgres";
 import { einstellung } from "../lib/db/schema";
 import { EINSTELLUNGEN } from "../lib/db/seed-daten";
 import { fristenSeed } from "../lib/db/seed-fristen";
+import { kalenderSeed } from "../lib/db/seed-kalender";
 import { teamSeed } from "../lib/db/seed-team";
 import { rollenSicherstellen } from "../lib/rollen-seed";
 
@@ -38,6 +39,9 @@ try {
     // Etappe 5: erfundene Anträge und Fristen (nur, wenn es noch keine gibt)
     const { angelegt: fristen } = await fristenSeed(db);
     console.log(fristen > 0 ? `Seed: ${fristen} Beispiel-Anträge und -Fristen angelegt.` : "Beispiel-Anträge sind schon da.");
+    // Etappe 5: erfundene Termine (nur, wenn es noch keine gibt)
+    const { angelegt: termine } = await kalenderSeed(db);
+    console.log(termine > 0 ? `Seed: ${termine} Beispiel-Termine angelegt.` : "Beispiel-Termine sind schon da.");
   }
 } catch (fehler) {
   console.error("Seed fehlgeschlagen:", fehler);

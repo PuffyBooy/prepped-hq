@@ -43,6 +43,13 @@
       "when": 1797782676235,
       "tag": "0005_bizarre_supernaut",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797784490075,
+      "tag": "0006_wild_pixie",
+      "breakpoints": true
     }
   ]
 }

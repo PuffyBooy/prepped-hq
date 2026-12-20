@@ -121,8 +121,8 @@ Spalten sind die wichtigsten, nicht vollständig. Alle Tabellen haben `id` (uuid
 | Aufgaben | `aufgabe` | PRE-Aufgaben | nummer (PRE-…, ab 100), titel, beschreibung, projekt_id, kanal_id, zustaendig_id, prio, status, frist (Datum), quelle, quelle_id, eltern_id, erstellt_von, geaendert_von, geaendert_am, letzte_aenderung, erledigt_am |
 | Aufgaben | `aufgabe_kommentar` | Kommentare und Verlauf | aufgabe_id, autor_id, text, system (automatischer Eintrag) |
 | Aufgaben | `aufgabe_gesehen` | „Neu für dich“ | aufgabe_id, konto_id, gesehen_am |
-| Kalender | `termin` | Spiegel der Google-Termine + HQ-eigene | google_id, konto_id, titel, start, ende, ebene, teilnehmer, notiz, wiederholung |
-| Kalender | `google_verbindung` | OAuth-Token je Person (verschlüsselt) | konto_id, kalender_id, token_enc, sync_stand |
+| Kalender | `termin` | Spiegel der Google-Termine + HQ-eigene | quelle (hq/google), google_id, ersteller_id, titel, start, ende, ganztag, ebene, notiz, wiederholung, erinnerung_min; dazu `termin_teilnehmer`, `termin_erinnerung`, `google_loeschung` (Stand Etappe 5) |
+| Kalender | `google_verbindung` | OAuth-Token je Person (verschlüsselt mit `HQ_VERSCHLUESSELUNG_SCHLUESSEL`) | konto_id, kalender_id, google_mail, token_enc, sync_stand, letzter_sync, fehler |
 | Social | `social_post` | geplante Posts mit Freigabe | titel, text, format, status, zust_id, grafik_von, freigabe_von, geplant_fuer, aufgabe_id |
 | Social | `social_kanal_post` | Post je Kanal | post_id, kanal (instagram, tiktok, linkedin, youtube), buffer_id, status, kennzahlen_json |
 | Social | `social_idee` | Ideen mit Stimmen | titel, autor_id, stimmen |
