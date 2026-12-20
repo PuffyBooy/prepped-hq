@@ -11,6 +11,7 @@ import { bereicheSeed } from "../lib/db/seed-bereiche";
 import { kalenderSeed } from "../lib/db/seed-kalender";
 import { postfachSeed } from "../lib/db/seed-postfach";
 import { preppedSeed } from "../lib/db/seed-prepped";
+import { socialSeed } from "../lib/db/seed-social";
 import { teamSeed } from "../lib/db/seed-team";
 import { rollenSicherstellen } from "../lib/rollen-seed";
 
@@ -53,6 +54,9 @@ try {
     // Etappe 8: Beispiel-Meldungen, -Schulen, -Wünsche, -Umfragen (aus Prepped als Beispieldaten markiert)
     const { angelegt: bereiche } = await bereicheSeed(db);
     console.log(bereiche > 0 ? `Seed: ${bereiche} Beispiel-Einträge für Meldungen, Schulen, Roadmap und Umfragen angelegt.` : "Beispiele für Meldungen, Schulen, Roadmap sind schon da.");
+    // Etappe 9: Beispiel-Posts, Ideen, Vorlagen und Wissen-Seiten (nichts davon ist „geplant“ oder an Buffer übergeben)
+    const { angelegt: sozial } = await socialSeed(db);
+    console.log(sozial > 0 ? `Seed: ${sozial} Beispiel-Einträge für Social Media, Marken-Ordner und Wissen angelegt.` : "Beispiele für Social und Wissen sind schon da.");
     console.log(zahlen > 0 ? `Seed: ${zahlen} Beispiel-Kennzahlen (als Beispieldaten markiert) angelegt.` : "Beispiel-Kennzahlen sind schon da.");
   }
 } catch (fehler) {

@@ -1,10 +1,10 @@
 import "server-only";
-import { and, asc, eq, gt, inArray, lt, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, gte, inArray, isNotNull, lt, ne, or, sql } from "drizzle-orm";
 import { tageDazu } from "@/lib/aufgaben-regeln";
 import { sichtbar as aufgabeSichtbar } from "@/lib/aufgaben/zugriff";
 import { istExtern } from "@/lib/chat/zugriff";
 import { db } from "@/lib/db";
-import { aufgabe, foerderung, frist, googleVerbindung, konto, rolle, termin } from "@/lib/db/schema";
+import { aufgabe, foerderung, frist, googleVerbindung, konto, rolle, socialKanalPost, socialPost, termin } from "@/lib/db/schema";
 import { googleEingerichtet } from "@/lib/integrationen/google-kalender";
 import {
   GOOGLE_BESCHAEFTIGT, istEbene, nachBeginn, seitenSatz, tagVon, ueberschneidetSchule, uhrVon, vorkommen, wienerZeit,
@@ -13,13 +13,15 @@ import {
 import type { GoogleStatus, KalenderDaten, KalenderEintrag, KalenderPerson } from "@/lib/kalender-typen";
 import { sichtbarFuer as fristSichtbar } from "@/lib/fristen/zugriff";
 import { darf, pruefe, type Zugriff } from "@/lib/rechte";
+import { KANAL_NAME, nummerText } from "@/lib/social-regeln";
 import { googleSicht, personenFuerKalender, teilnehmerIds, terminAenderbar, terminSichtbar } from "./zugriff";
 
 /**
  * Daten für die Seite „Kalender“ und die Karte „Heutige Termine“: alles im gewünschten Zeitraum, was die Person sehen darf.
  * Echte Termine (HQ und Google) kommen aus `termin`, dazu als Ebene „Deadlines“ die Fristen der Aufgaben und von
- * Förderungen & Fristen (nur, was die Person dort auch sehen darf). Social-Posts und Releases kommen mit ihren Etappen; bis
- * dahin sind diese Ebenen leer (außer eigenen Terminen auf dieser Ebene).
+ * Förderungen & Fristen (nur, was die Person dort auch sehen darf), dazu als Ebene „Social-Posts“ die geplanten Posts aus Social
+ * Media (Etappe 9; nur wer Social Media sehen darf und kein externes Konto). Releases kommen mit ihrer Etappe; bis dahin ist diese
+ * Ebene leer (außer eigenen Terminen auf dieser Ebene).
  */
 
 const kontoName = (k: KalenderPerson | undefined) => k?.name ?? null;
@@ -133,6 +135,28 @@ async function abgeleitet(z: Zugriff, von: string, bis: string): Promise<Kalende
     const link = darf(z, "foerderungen", "lesen") ? (f.antragId ? `/foerderungen?antrag=${f.antragId}` : "/foerderungen") : null;
     ergebnis.push(eintrag(`frist:${f.id}`, "frist", `Frist: ${f.titel}${f.antragName ? ` (${f.antragName})` : ""}`, f.datum, f.zId ? [{ id: f.zId, name: f.zName ?? "", farbe: f.zFarbe ?? "" }] : [], link ?? ""));
   }
+
+  // Ebene „Social-Posts“: Posts mit Termin (Externe nicht: sie sehen den Kalender ohnehin nicht, und Social zeigt ihnen nur ihre Aufträge)
+  if (darf(z, "social", "lesen") && !istExtern(z)) {
+    const posts = await db().select({ id: socialPost.id, nummer: socialPost.nummer, titel: socialPost.titel, geplantFuer: socialPost.geplantFuer, status: socialPost.status, zId: konto.id, zName: konto.name, zFarbe: konto.farbe })
+      .from(socialPost).leftJoin(konto, eq(konto.id, socialPost.zustId))
+      .where(and(isNotNull(socialPost.geplantFuer), gte(socialPost.geplantFuer, wienerZeit(von, "00:00")), lt(socialPost.geplantFuer, wienerZeit(tageDazu(bis, 1), "00:00"))))
+      .orderBy(asc(socialPost.geplantFuer));
+    const kanaele = posts.length ? await db().select({ postId: socialKanalPost.postId, kanal: socialKanalPost.kanal }).from(socialKanalPost).where(inArray(socialKanalPost.postId, posts.map((p) => p.id))) : [];
+    for (const p of posts) {
+      const start = p.geplantFuer as Date;
+      const ende = new Date(start.getTime() + 30 * 60_000);
+      const tag = tagVon(start);
+      const kn = kanaele.filter((k) => k.postId === p.id).map((k) => KANAL_NAME[k.kanal as keyof typeof KANAL_NAME] ?? k.kanal).join(", ");
+      ergebnis.push({
+        schluessel: `social:${p.id}@${start.toISOString()}`, id: `social:${p.id}`, quelle: "social", ebene: "social",
+        titel: `${nummerText(p.nummer)} ${p.titel}${kn ? ` (${kn})` : ""}${p.status === "entwurf" ? " · Entwurf" : p.status === "zur_freigabe" ? " · wartet auf Freigabe" : ""}`,
+        ganztag: false, tagVon: tag, tagBis: tag, serieTagVon: tag, serieTagBis: tag, start: start.toISOString(), ende: ende.toISOString(), startUhr: uhrVon(start), endeUhr: uhrVon(ende),
+        wiederholung: "keine", erinnerungMin: 0, notiz: "", teilnehmer: p.zId ? [{ id: p.zId, name: p.zName ?? "", farbe: p.zFarbe ?? "" }] : [], erstellerName: null,
+        beschaeftigt: false, googleBesitzer: null, darfAendern: false, schule: false, link: `/social?post=${p.id}`,
+      });
+    }
+  }
   return ergebnis.map((e) => (e.link === "" ? { ...e, link: null } : e));
 }
 
@@ -140,7 +164,7 @@ async function abgeleitet(z: Zugriff, von: string, bis: string): Promise<Kalende
 export async function satzFuer(z: Zugriff, jetzt: Date = new Date()): Promise<string> {
   const heute = tagVon(jetzt);
   const { eintraege } = await eintraegeLesen(z, heute, tageDazu(heute, 60));
-  const heuteNoch = eintraege.filter((e) => e.quelle !== "aufgabe" && e.quelle !== "frist" && !e.beschaeftigt && e.tagVon <= heute && e.tagBis >= heute && new Date(e.ende) > jetzt);
+  const heuteNoch = eintraege.filter((e) => e.quelle !== "aufgabe" && e.quelle !== "frist" && e.quelle !== "social" && !e.beschaeftigt && e.tagVon <= heute && e.tagBis >= heute && new Date(e.ende) > jetzt);
   const frist = eintraege.filter((e) => e.ebene === "deadline" && e.tagVon > heute).sort((a, b) => a.tagVon.localeCompare(b.tagVon))[0];
   return seitenSatz(heuteNoch, frist ? { titel: frist.titel.replace(/^PRE-\d+ /, "").replace(/^Frist: /, ""), tag: frist.tagVon } : null);
 }

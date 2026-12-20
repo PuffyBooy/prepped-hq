@@ -153,8 +153,8 @@ export function dateinameBereinigen(roh: string): string {
   return name.slice(0, 120 - endung.length) + endung;
 }
 
-/** Ist das ein Pfad im Datenordner, der zu einer erwarteten Form passt (chat/JJJJ/MM/<zufall>)? Schutz gegen „../“ */
-export const istSichererDateipfad = (pfad: string): boolean => /^chat\/\d{4}\/\d{2}\/[a-f0-9]{32}$/.test(pfad);
+/** Ist das ein Pfad im Datenordner, der zu einer erwarteten Form passt (chat|social|marke/JJJJ/MM/<zufall>)? Schutz gegen „../“ */
+export const istSichererDateipfad = (pfad: string): boolean => /^(chat|social|marke)\/\d{4}\/\d{2}\/[a-f0-9]{32}$/.test(pfad);
 
 
 export type TextTeil = { art: "text"; text: string } | { art: "erwaehnung"; text: string; ich: boolean } | { art: "link"; text: string; href: string };

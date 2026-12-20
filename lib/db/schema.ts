@@ -25,6 +25,8 @@ export * from "./schema-kalender";
 export * from "./schema-postfach";
 // Etappe 8: Meldungen, Schulen, Roadmap & Wünsche
 export * from "./schema-bereiche";
+// Etappe 9: Social Media, Marken-Ordner, Wissen
+export * from "./schema-social";
 // Etappe 6: Anbindung an Prepped (Zwischenspeicher, Grenzen, Notfall-Einsicht, DSGVO-Fristen)
 export * from "./schema-prepped";
 

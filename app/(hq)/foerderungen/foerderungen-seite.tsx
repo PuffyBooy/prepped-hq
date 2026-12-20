@@ -27,7 +27,7 @@ const TABS = [
  * die EINE Haupt-Aktion „+ Frist / Antrag“ in der Kopfzeile. Rechte prüft der Server bei jeder Aktion; `darfSchreiben`
  * blendet nur Knöpfe aus, die ohnehin abgelehnt würden.
  */
-export function FoerderungenSeite({ start, anfangAntrag }: { start: SeitenDaten; anfangAntrag: string | null }) {
+export function FoerderungenSeite({ start, anfangAntrag, darfWissen }: { start: SeitenDaten; anfangAntrag: string | null; darfWissen: boolean }) {
   const kopfplatz = useKopfplatz();
   const [daten, setDaten] = useState(start);
   const [tab, setTab] = useState<Tab>(anfangAntrag ? "antraege" : "fristen");
@@ -105,6 +105,7 @@ export function FoerderungenSeite({ start, anfangAntrag }: { start: SeitenDaten;
             frist={frist}
             personen={personen}
             darfSchreiben={darfSchreiben}
+            darfWissen={darfWissen}
             beiAntragFeld={(f) => los(() => antragAendernAktion(f))}
             beiStatus={(nach) => (antrag ? status(antrag.id, nach) : Promise.resolve())}
             beiFristFeld={(f) => los(() => fristAendernAktion(f))}

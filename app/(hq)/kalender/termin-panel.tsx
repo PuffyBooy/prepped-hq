@@ -28,7 +28,7 @@ export function TerminPanel({
   const [laeuft, setLaeuft] = useState(false);
 
   const hq = eintrag.quelle === "hq";
-  const abgeleitet = eintrag.quelle === "aufgabe" || eintrag.quelle === "frist";
+  const abgeleitet = eintrag.quelle === "aufgabe" || eintrag.quelle === "frist" || eintrag.quelle === "social";
   const zeilen = zeilenAus(notiz);
   const gewaehlt = zeilen.includes(zeile) ? zeile : (zeilen[0] ?? "");
 
@@ -77,7 +77,7 @@ export function TerminPanel({
       {eintrag.schule ? <p role="status" className="kal-warn" style={{ margin: "0 0 12px", fontSize: 12 }}>Überschneidet sich mit der Schulzeit (Mo–Fr bis {SCHULE_BIS}, nicht verfügbar).</p> : null}
       {eintrag.beschaeftigt ? <p className="nb">{eintrag.googleBesitzer ?? "Die Person"} ist zu dieser Zeit beschäftigt (Google Kalender). Mehr sieht das Team nicht.</p> : null}
       {eintrag.quelle === "google" && !eintrag.beschaeftigt ? <p className="nb">Aus deinem Google Kalender · nur dort änderbar.</p> : null}
-      {abgeleitet ? <p className="nb">{eintrag.quelle === "aufgabe" ? "Frist einer Aufgabe." : "Frist aus Förderungen & Fristen."} {eintrag.link ? <Link href={eintrag.link}>{eintrag.quelle === "aufgabe" ? "In Aufgaben öffnen" : "In Förderungen & Fristen öffnen"}</Link> : null}</p> : null}
+      {abgeleitet ? <p className="nb">{eintrag.quelle === "aufgabe" ? "Frist einer Aufgabe." : eintrag.quelle === "social" ? "Geplanter Post aus Social Media." : "Frist aus Förderungen & Fristen."} {eintrag.link ? <Link href={eintrag.link}>{eintrag.quelle === "aufgabe" ? "In Aufgaben öffnen" : eintrag.quelle === "social" ? "Im Social-Planer öffnen" : "In Förderungen & Fristen öffnen"}</Link> : null}</p> : null}
 
       {eintrag.teilnehmer.length > 0 ? (
         <div className="kal-panel-feld">

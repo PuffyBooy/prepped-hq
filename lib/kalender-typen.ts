@@ -9,7 +9,7 @@ export type KalenderEintrag = {
   schluessel: string;
   /** Id des Termins; bei abgeleiteten Einträgen „aufgabe:<id>“ oder „frist:<id>“ */
   id: string;
-  quelle: "hq" | "google" | "aufgabe" | "frist";
+  quelle: "hq" | "google" | "aufgabe" | "frist" | "social";
   ebene: Ebene;
   titel: string;
   ganztag: boolean;
@@ -35,7 +35,7 @@ export type KalenderEintrag = {
   darfAendern: boolean;
   /** Überschneidet sich mit der Schulzeit einer beteiligten Person (Warnung) */
   schule: boolean;
-  /** Seite, auf der der Eintrag zu finden ist (Aufgabe, Frist) */
+  /** Seite, auf der der Eintrag zu finden ist (Aufgabe, Frist, Social-Post) */
   link: string | null;
 };
 

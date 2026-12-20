@@ -235,8 +235,7 @@ Abweichungen und Hinweise:
       *Stand Förderungen & Fristen (Haken fehlt noch, bis Tests mit Datenbank und Browser gelaufen sind):* Seite,
       Server-Actions, Worker-Job `fristen-erinnern`, Karte „Fristen“ in Heute, Seed und Tests sind gebaut. Abweichungen:
       `foerderung` hat zusätzlich `art`, `zustaendig_id`, `ergebnis`; neue Tabelle `frist_erinnerung` (Merkzettel gegen
-      doppelte Erinnerungen); „Verwerfen“ löscht eine Idee; der Verweis auf Wissen im Panel fehlt, bis es die Wissen-Seite
-      gibt (Etappe 9). Verantwortlich kann nur sein, wer das Recht „Förderungen“ hat (Standard: Owner, Admin).
+      doppelte Erinnerungen); „Verwerfen“ löscht eine Idee; der Verweis auf Wissen im Panel (Link „Wissen zu diesem Programm ansehen“, sucht nach dem Programmnamen) kam mit Etappe 9. Verantwortlich kann nur sein, wer das Recht „Förderungen“ hat (Standard: Owner, Admin).
 
 **Fertig, wenn:** Ein im HQ angelegter Termin steht in Google Kalender und umgekehrt (Sync höchstens 5 Min.), und eine
 Frist in 7 Tagen erscheint automatisch in Heute bei der zuständigen Person.
@@ -321,11 +320,28 @@ Konten unter 14 erreichen. (Im HQ und gegen den Mock erfüllt; echt erst nach de
 
 ## Etappe 9 – Social Media, Marken-Ordner, Wissen
 
-- [ ] Social: Wochenplan je Kanal, Ideen mit Stimmen, Entwurf → Freigabe durch Alex → über Buffer geplant, Änderung
+- [~] Social: Wochenplan je Kanal, Ideen mit Stimmen, Entwurf → Freigabe durch Alex → über Buffer geplant, Änderung
       anfordern, Grafik-Auftrag an Sarah (extern), Kennzahlen je Post (UTM, nur Summen), „Ansehen als“.
-- [ ] Marken-Ordner: Logo, Farben, Schriften, Tonalität, Hashtags, Vorlagen-Links, Fotos/Videos mit Lizenz und Freigabe.
-- [ ] Wissen: Seiten in Markdown mit Bereichen, Versionen + Wiederherstellen, `[[Verknüpfungen]]`, Sichtbarkeit (alle,
+- [~] Marken-Ordner: Logo, Farben, Schriften, Tonalität, Hashtags, Vorlagen-Links, Fotos/Videos mit Lizenz und Freigabe.
+- [~] Wissen: Seiten in Markdown mit Bereichen, Versionen + Wiederherstellen, `[[Verknüpfungen]]`, Sichtbarkeit (alle,
       nur Owner & Admin, extern sichtbar), Kommentare, Vorlagen.
+
+*Stand (Haken bewusst offen, bis Browser-Test und CI gelaufen sind):* Logik, Server-Actions und Rechte sind mit Vitest gegen
+Postgres (PGlite) und einem Buffer-Mock geprüft (`lib/social.test.ts`, `lib/social-regeln.test.ts`); die e2e-Datei
+`e2e/a8-social.spec.ts` läuft nur in GitHub Actions und wurde lokal nicht ausgeführt. Die Oberfläche wurde nicht im Browser
+angesehen. **Abweichungen und offene Punkte:**
+- Freigabe nur durch den Owner, auch wenn „Extern“ und „Social“ in der Rechtetabelle Voll auf `social` haben: Die Freigabe wird
+  zusätzlich im Code auf Owner begrenzt. Die Freigabe gilt für eine Prüfsumme (Titel, Text, Hashtags, Zeit, Kanäle); jede
+  Änderung danach setzt den Post zurück auf „Entwurf“. Nur `freigegebenerPost()` stellt den Typ aus, den der Buffer-Client braucht.
+- Buffer (`lib/integrationen/buffer.ts`): GraphQL-Client **nicht gegen das echte Buffer geprüft** (ohne `BUFFER_TOKEN` tut er
+  nichts), austauschbar per `bufferClientSetzen()`. Geplant wird nur mit fester Zeit, nie „jetzt“ oder Warteschlange. Medien
+  werden nicht automatisch übertragen, sie hängt man in Buffer an. Der Worker-Job `social-abgleich` liest nur Status und Summen.
+- Kennzahlen je Post: manuelle Eingabe plus Summen aus Buffer, nur fünf Felder, keine Personendaten.
+- Extern (Sarah) sieht nur Posts mit ihrem Grafik-Auftrag, lädt Dateien hoch und kommentiert, gibt nichts frei.
+- Marken-Ordner: Logo nur als SVG (hell) aus `lib/logo.ts`; PNG- und Dunkel-Varianten fehlen. Medien nur Bild/Video (kein SVG).
+- Wissen: ⌘K-Suche findet Wissen-Seiten noch nicht; die Wissen-Seite hat eine eigene Suche. Kein Drag-and-drop im Wochenplan.
+- Kalender: Die Ebene „Social“ ist angebunden (geplante Posts, nur für Personen mit Social-Lesen, nicht Extern). Die Karte in
+  Heute ist unverändert.
 
 **Fertig, wenn:** Kein Post geht ohne Freigabe zu Buffer, Sarah kann eine Grafik hochladen und kommentieren, aber nichts
 freigeben, und eine Wissen-Seite lässt sich auf eine alte Fassung zurücksetzen.

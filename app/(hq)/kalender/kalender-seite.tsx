@@ -200,7 +200,7 @@ export function KalenderSeite({
           </p>
         ) : null}
         <p className="nb" style={{ marginTop: 12 }}>
-          Ebenen ohne Daten bleiben leer, bis es dafür Quellen gibt: Social-Posts und Releases kommen mit ihren Seiten. <Link href="/aufgaben">Alle Aufgaben</Link>
+          Die Ebene Releases bleibt leer, bis es dafür eine Quelle gibt (kommt mit den Releases). <Link href="/aufgaben">Alle Aufgaben</Link>
         </p>
       </div>
 
