@@ -46,14 +46,15 @@ test("Social Media (Mia) bekommt für Meldungen, Schulen und Umfragen 403", asyn
 test("Support (Lena) entscheidet eine Meldung; es erscheint kein Inhalt", async ({ browser }) => {
   const lena = await alsLena(browser);
   await lena.goto("/meldungen", { waitUntil: "networkidle" });
-  await lena.getByRole("button", { name: /Meldung.*M-1043/ }).click();
+  await lena.getByRole("button", { name: /M-1043/ }).click();
   await expect(lena.getByRole("button", { name: /Inhalt ansehen/ })).toBeDisabled();
   await lena.getByRole("button", { name: "Übernehmen" }).click();
-  await lena.getByRole("button", { name: /Verwarnen|Entfernen|Ablehnen|Freigeben/ }).first().click();
-  await lena.getByLabel(/Grund/).first().fill("Beleidigung laut Regeln, Beschluss mit Alex besprochen.");
-  await lena.getByRole("checkbox").first().check();
-  await lena.getByRole("button", { name: "Entscheiden", exact: true }).click();
-  await expect(lena.getByText(/entschieden/i).first()).toBeVisible();
+  const entscheidung = lena.getByRole("region", { name: "Entscheidung" });
+  await entscheidung.getByRole("button", { name: "Ausblenden", exact: true }).click();
+  await entscheidung.getByLabel(/Grund \(Pflicht/).fill("Beleidigung laut Regeln, Beschluss mit Alex besprochen.");
+  await entscheidung.getByRole("checkbox").check();
+  await entscheidung.getByRole("button", { name: "Entscheiden", exact: true }).click();
+  await expect(lena.getByText(/Ausgeblendet/).first()).toBeVisible();
   await lena.context().close();
 });
 
