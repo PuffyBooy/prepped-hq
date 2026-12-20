@@ -23,7 +23,13 @@ export async function alsAlex(browser: Browser): Promise<Page> {
     await seite.getByLabel("Code aus der App").fill(totpCode(zustandLesen().geheimnisse["alex-totp"] as string));
     await seite.getByRole("button", { name: "Bestätigen", exact: true }).click();
   }
-  await expect(seite.getByRole("navigation", { name: "Hauptmenü" })).toBeVisible();
+  try {
+    await expect(seite.getByRole("navigation", { name: "Hauptmenü" })).toBeVisible();
+  } catch (fehler) {
+    // Hilfe für die Fehlersuche in der CI: wo sind wir gelandet?
+    console.log("ANMELDEN-FEHLER url=", seite.url(), "text=", ((await seite.locator("body").innerText().catch(() => "")) || "").slice(0, 400).replace(/\s+/g, " "));
+    throw fehler;
+  }
   return seite;
 }
 
