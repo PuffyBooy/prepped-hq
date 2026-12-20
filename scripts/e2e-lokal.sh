@@ -15,6 +15,7 @@ set -a
 set +a
 export HQ_URL="http://localhost:3040"
 export HQ_LOGIN_BREMSE_MAX=200   # die Tests melden sich öfter an als ein Mensch
+export HQ_2FA_BREMSE_MAX=200
 export HQ_MAIL_TESTDATEI=/tmp/hq-mail-test.jsonl   # Brevo ist nicht verbunden: Mails landen in dieser Datei (lib/mail.ts)
 unset BREVO_SMTP_USER BREVO_SMTP_PASSWORT          # sicher kein echter Versand aus einem Test
 : > "$HQ_MAIL_TESTDATEI"
