@@ -9,6 +9,7 @@ import { EINSTELLUNGEN } from "../lib/db/seed-daten";
 import { fristenSeed } from "../lib/db/seed-fristen";
 import { kalenderSeed } from "../lib/db/seed-kalender";
 import { postfachSeed } from "../lib/db/seed-postfach";
+import { preppedSeed } from "../lib/db/seed-prepped";
 import { teamSeed } from "../lib/db/seed-team";
 import { rollenSicherstellen } from "../lib/rollen-seed";
 
@@ -46,6 +47,9 @@ try {
     // Etappe 7: erfundene Adressen und Gespräche im Postfach (nur HQ-Daten, nichts auf dem Mail-Server)
     const { angelegt: postfach } = await postfachSeed(db);
     console.log(postfach > 0 ? `Seed: ${postfach} Beispiel-Einträge im Postfach angelegt.` : "Beispiel-Postfach ist schon da.");
+    // Etappe 6: Beispiel-Kennzahlen im Zwischenspeicher, klar als „Beispieldaten“ markiert (echte Zahlen ersetzen sie sofort)
+    const { angelegt: zahlen } = await preppedSeed(db);
+    console.log(zahlen > 0 ? `Seed: ${zahlen} Beispiel-Kennzahlen (als Beispieldaten markiert) angelegt.` : "Beispiel-Kennzahlen sind schon da.");
   }
 } catch (fehler) {
   console.error("Seed fehlgeschlagen:", fehler);

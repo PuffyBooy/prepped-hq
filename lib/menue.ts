@@ -49,15 +49,15 @@ export const MENUE: MenueGruppe[] = [
   {
     name: "Firma",
     punkte: [
-      p("zahlen", "Zahlen", 6),
-      p("server", "Server & Status", 6),
+      p("zahlen", "Zahlen", 6, true),
+      p("server", "Server & Status", 6, true),
       p("ki", "KI verbinden", 11),
       p("bericht", "Wochenbericht", 10),
       p("roadmap", "Roadmap & Wünsche", 8),
       p("umfragen", "Umfragen", 8),
       p("releases", "Releases", 10),
       p("foerderungen", "Förderungen & Fristen", 5, true),
-      p("nutzer", "Prepped-Nutzer", 6),
+      p("nutzer", "Prepped-Nutzer", 6, true),
       p("team", "Team & Zugänge", 1, true),
     ],
   },

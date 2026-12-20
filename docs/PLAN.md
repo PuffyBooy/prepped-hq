@@ -245,13 +245,25 @@ Frist in 7 Tagen erscheint automatisch in Heute bei der zuständigen Person.
 
 - [ ] **PR im Prepped-Repo:** Lese-Schnittstelle `/api/intern/hq/…` mit Schlüssel (Admin → Sicherheit), Protokoll je
       Zugriff, plus schmale Aktions-Schnittstelle (siehe `docs/ARCHITEKTUR.md`). Tests dort.
-- [ ] Zahlen: North Star, KI-Wochenbudget und Tagesgrenzen mit Alarm, Kosten je Funktion, Onboarding-Trichter und
-      Kohorten (PostHog, nur Summen), Sentry Top 5 mit „Aufgabe anlegen“, Ausgaben, Bezahlen-Simulation (Stripe aus).
-- [ ] Server & Status: Installationen, Uptime, Container, Auto-Update-Läufe, Backups, Störungsbanner vorbereiten
-      (Freigabe nötig), Notfall-Knöpfe nur als Verweis in den Prepped-Admin.
-- [ ] Prepped-Nutzer: Suche/Filter, Stammdaten + Nutzung nur als Zahlen, Support-Aktionen je Rolle, DSGVO-Anfragen mit
-      30-Tage-Frist, Notfall-Einsicht nur Owner mit Grund.
-- [ ] Kennzahlen in Heute echt.
+- [x] Zahlen: North Star, KI-Wochenbudget und Tagesgrenzen mit Alarm (Benachrichtigung), Kosten je Funktion, Onboarding-Trichter
+      und Kohorten (PostHog, nur Summen), Sentry Top 5 mit „Aufgabe anlegen“, Ausgaben, Bezahlen nur als Hinweis (Stripe aus).
+      Gegen Mock getestet, nicht gegen echtes Prepped, Sentry oder PostHog.
+- [x] Server & Status: Installationen, Uptime, Container, Auto-Update-Läufe, Backups (Prepped-Schnittstelle oder eigene Quellen
+      `backups/.update-status`), Störungsbanner nur als Entwurf, Notfall-Knöpfe nur als Verweis in den Prepped-Admin.
+- [x] Prepped-Nutzer: Suche/Filter, Stammdaten + Nutzung nur als Zahlen (unter 14: gar keine Nutzung), Support-Aktionen je
+      Rolle mit Bestätigung, DSGVO-Anfragen mit 30-Tage-Frist, Notfall-Einsicht nur Owner mit Grund und Zeitlimit.
+- [x] Kennzahlen in Heute (bei Ausfall: ruhiger Hinweis „Prepped nicht verbunden“, keine erfundenen Zahlen).
+
+Stand: HQ-Seite gebaut und mit Mock geprüft (Vertrag `docs/PREPPED-SCHNITTSTELLE.md`, Zod in `lib/prepped-vertrag.ts`).
+**Offen:** der PR im Prepped-Repo (oben) und der Abgleich mit echten Zahlen aus Prepped-Admin → Übersicht.
+
+Abweichungen und Hinweise:
+- Notfall-Einsicht: Das HQ zeigt nie Inhalte, nur den Verweis (`adminPfad`) in den Prepped-Admin und die Frist.
+- Ausgaben = nur KI-Kosten aus Prepped. Störungsbanner nur Entwurf, Veröffentlichen gibt es bewusst nicht.
+- Alarme nur als Benachrichtigung (kein Alarm-Kanal in #development). Sperren, Entsperren und Tutor-Limit nur Owner.
+- Feedback/Wünsche für das Postfach sind nicht angebunden (Etappe 8).
+- Ungeprüft: PostHog-Ereignisnamen (Annahme) und Sentry-API gegen echte Dienste; `PREPPED_INTERN_URL` aus dem Container
+  erreichbar (`127.0.0.1` im Container ist nicht der Host).
 
 **Fertig, wenn:** Die Zahlen im HQ stimmen mit Prepped-Admin → Übersicht überein, ein Zugriff ohne gültigen Schlüssel
 wird abgewiesen und protokolliert, die Rolle Social Media sieht keine einzige Konto-Zeile, und im HQ ist an keiner

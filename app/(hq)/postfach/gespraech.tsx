@@ -149,8 +149,8 @@ export function GespraechAnsicht({ id, daten, neuLaden }: { id: string; daten: S
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <strong>{d.vonName || "Absender:in"}</strong>
           <span className="nb">{d.vonKurz || QUELLE_NAME[d.quelle]}</span>
-          {d.preppedKontoRef ? <p className="nb">Prepped-Konto (Verweis): {d.preppedKontoRef}. Rolle, seit, Plan und zuletzt aktiv zeigt das HQ, sobald die Lese-Schnittstelle zu Prepped steht (Etappe 6).</p>
-            : <p className="nb">Prepped-Basisdaten (Rolle, seit, Plan, zuletzt aktiv) kommen mit der Lese-Schnittstelle zu Prepped (Etappe 6). Bis dahin gibt es hier keine Konto-Angaben.</p>}
+          {d.preppedKontoRef ? <p className="nb">Prepped-Konto (Verweis): {d.preppedKontoRef}. Konto-Angaben (Rolle, Plan, zuletzt aktiv) stehen unter „Prepped-Nutzer“, nur für Rollen mit diesem Recht.</p>
+            : <p className="nb">Konto-Angaben zeigt das Postfach nie; wer das Recht hat, findet sie unter „Prepped-Nutzer“.</p>}
           <p className="nb pf-trenner">Lernseiten, Chats und Uploads dieser Person sind im HQ nicht sichtbar.</p>
         </div>
       </Seitenpanel>

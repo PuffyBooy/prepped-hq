@@ -11,6 +11,7 @@ import { abgelaufeneKontenSperren, aufraeumen } from "../lib/jobs/aufraeumen";
 import { fristenErinnern } from "../lib/fristen/erinnern";
 import { googleEingerichtet } from "../lib/integrationen/google-kalender";
 import { alleAbholen } from "../lib/postfach/eingang";
+import { preppedAbgleichen } from "../lib/prepped-abgleich";
 import { termineErinnern } from "../lib/kalender/erinnern";
 import { alleAbgleichen } from "../lib/kalender/google-sync";
 import { SYNC_ALLE_MS } from "../lib/kalender-regeln";
@@ -47,6 +48,11 @@ const JOBS: Record<string, (job: Job) => Promise<void>> = {
     const r = await alleAbholen();
     if (r.neu + r.fehler > 0) console.log(`Worker: Postfach: ${r.neu} neue Mail(s) aus ${r.adressen} Adresse(n)${r.fehler ? `, ${r.fehler} Fehler` : ""}.`);
   },
+  // Etappe 6: Kennzahlen, KI-Kosten und Server-Status von Prepped holen, Alarme auslösen (tut nichts ohne PREPPED_HQ_SCHLUESSEL)
+  "prepped-abgleich": async () => {
+    const r = await preppedAbgleichen();
+    if (r.aktualisiert + r.alarme > 0) console.log(`Worker: Prepped: ${r.aktualisiert} Quelle(n) aktualisiert, ${r.alarme} Alarm(e) gemeldet.`);
+  },
   // Etappe 5: Abgleich mit Google Kalender, nur wenn Google eingerichtet ist (sonst tut der Job nichts)
   "google-sync": async () => {
     if (!googleEingerichtet()) return;
@@ -65,6 +71,7 @@ const ZEITPLAN: { art: string; alleMs: number }[] = [
   // alle 4 Minuten: höchstens 5 Minuten, bis ein Termin in Google (oder im HQ) steht
   { art: "google-sync", alleMs: SYNC_ALLE_MS },
   { art: "mail-abholen", alleMs: 60_000 },
+  { art: "prepped-abgleich", alleMs: 5 * 60_000 },
 ];
 const zuletzt = new Map<string, number>();
 

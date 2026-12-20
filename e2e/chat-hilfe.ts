@@ -17,11 +17,19 @@ async function neueSeite(browser: Browser): Promise<Page> {
 export async function alsAlex(browser: Browser): Promise<Page> {
   const seite = await neueSeite(browser);
   await anmelden(seite, "alex@prepped.at", zustandLesen().alexPw);
+  // Erst warten, bis entweder die 2FA-Frage oder das Menü da ist (ein sofortiges isVisible() verpasst die Frage bei langsamer Seite)
+  await seite.getByRole("heading", { name: "Bestätigen" }).or(seite.getByRole("navigation", { name: "Hauptmenü" })).first().waitFor();
   if (await seite.getByRole("heading", { name: "Bestätigen" }).isVisible()) {
     await seite.getByLabel("Code aus der App").fill(totpCode(zustandLesen().geheimnisse["alex-totp"] as string));
     await seite.getByRole("button", { name: "Bestätigen", exact: true }).click();
   }
-  await expect(seite.getByRole("navigation", { name: "Hauptmenü" })).toBeVisible();
+  try {
+    await expect(seite.getByRole("navigation", { name: "Hauptmenü" })).toBeVisible();
+  } catch (fehler) {
+    // Hilfe für die Fehlersuche in der CI: wo sind wir gelandet?
+    console.log("ANMELDEN-FEHLER url=", seite.url(), "text=", ((await seite.locator("body").innerText().catch(() => "")) || "").slice(0, 400).replace(/\s+/g, " "));
+    throw fehler;
+  }
   return seite;
 }
 

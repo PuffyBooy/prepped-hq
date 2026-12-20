@@ -55,9 +55,15 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       BUFFER_TOKEN: ${BUFFER_TOKEN:-}
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      PREPPED_ADMIN_URL: ${PREPPED_ADMIN_URL:-https://prepped.at/admin}
       SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_AUTH_TOKEN: ${SENTRY_AUTH_TOKEN:-}
+      SENTRY_ORG: ${SENTRY_ORG:-}
+      SENTRY_URL: ${SENTRY_URL:-}
       POSTHOG_PROJEKT_ID: ${POSTHOG_PROJEKT_ID:-}
       POSTHOG_API_KEY: ${POSTHOG_API_KEY:-}
+      POSTHOG_URL: ${POSTHOG_URL:-}
+      HQ_BACKUPS: /app/backups
       STALWART_URL: ${STALWART_URL:-http://127.0.0.1:8080}
       STALWART_ADMIN_TOKEN: ${STALWART_ADMIN_TOKEN:-}
       BREVO_SMTP_USER: ${BREVO_SMTP_USER:-}
@@ -67,6 +73,8 @@ services:
     volumes: &dateien
       # Anhänge aus Chat, Aufgaben und Postfach sowie der Marken-Ordner (backup.sh sichert sie mit)
       - hq-dateien:/app/dateien
+      # nur lesen: Server & Status zeigt daraus backups/.update-status und Name, Größe und Zeit der Sicherungen
+      - ./backups:/app/backups:ro
     ports:
       # nur auf 127.0.0.1: von außen nicht erreichbar, nur für den gemeinsamen Eingang auf dem Server
       - "127.0.0.1:${APP_PORT:-3040}:3040"
