@@ -19,6 +19,8 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "same-origin" },
         ],
       },
+      // Der Service Worker darf nie aus dem Browser-Zwischenspeicher kommen, sonst bleibt eine alte Version hängen
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }] },
     ];
   },
 };

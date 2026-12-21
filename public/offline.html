@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="de-AT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Offline · Prepped HQ</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; font: 400 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: #f2f2ec; color: #111111; }
+  main { max-width: 360px; }
+  h1 { margin: 0 0 8px; font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
+  p { margin: 0 0 16px; color: #5c5c55; }
+  button { font: inherit; font-weight: 600; padding: 8px 14px; border-radius: 6px; border: 1px solid #111111; background: #c6f432; color: #111111; cursor: pointer; }
+  button:focus-visible { outline: 2px solid #111111; outline-offset: 2px; }
+  @media (prefers-color-scheme: dark) { body { background: #0d0d0c; color: #f2f2ec; } p { color: #a3a399; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Keine Verbindung</h1>
+  <p>Das HQ braucht Internet. Es werden keine Daten auf diesem Gerät gespeichert, darum ist offline nichts zu sehen.</p>
+  <button type="button" onclick="location.reload()">Erneut versuchen</button>
+</main>
+</body>
+</html>

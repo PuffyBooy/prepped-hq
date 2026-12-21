@@ -74,7 +74,7 @@ export function ReleasesSeite({ daten }: { daten: ReleaseDaten }) {
         ) : (
           <p className="nb" style={{ margin: 0 }}>
             Quelle: GitHub PuffyBooy/Prepped, gemergte PRs und Tags · automatisch alle 5 Minuten · {daten.geprueftAm ? `zuletzt geprüft ${datumZeit(daten.geprueftAm)}` : "noch nicht geprüft"}
-            {daten.pruefFehler ? <> · <strong style={{ color: "var(--warnung)" }}>{daten.pruefFehler}</strong></> : null}
+            {daten.pruefFehler ? <> · <strong style={{ color: "var(--warnung-text)" }}>{daten.pruefFehler}</strong></> : null}
           </p>
         )}
 

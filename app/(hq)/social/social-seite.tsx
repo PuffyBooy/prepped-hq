@@ -87,8 +87,10 @@ export function SocialSeite({ daten, anfangPost, anfangFormat }: { daten: Social
             </div>
             <section className="flaeche ss-planer" aria-label="Wochenplan je Kanal">
               <div className="ss-raster" role="table" aria-label="Wochenplan">
-                <div className="ss-kopfzelle" role="columnheader">Kanal</div>
-                {tage.map((t, i) => <div key={t} className="ss-kopfzelle" role="columnheader">{WOCHENTAG[i]} <span className={t === daten.heute ? "ss-heute" : undefined}>{Number(t.slice(8))}</span></div>)}
+                <div role="row">
+                  <div className="ss-kopfzelle" role="columnheader">Kanal</div>
+                  {tage.map((t, i) => <div key={t} className="ss-kopfzelle" role="columnheader">{WOCHENTAG[i]} <span className={t === daten.heute ? "ss-heute" : undefined}>{Number(t.slice(8))}</span></div>)}
+                </div>
                 {KANAELE.map((k) => (
                   <PlanerReihe key={k} kanal={k} tage={tage} posts={sichtbar} beiOeffnen={setOffen} />
                 ))}
@@ -121,7 +123,7 @@ export function SocialSeite({ daten, anfangPost, anfangFormat }: { daten: Social
                           <button type="button" className="kn" onClick={() => setOffen(p.id)}>Änderung anfordern</button>
                         </span>
                       ) : null}
-                      {p.status === "zur_freigabe" && !daten.darfFreigeben && !extern ? <span className="nb" style={{ color: "var(--warnung)" }}>Wartet auf Freigabe durch Alex</span> : null}
+                      {p.status === "zur_freigabe" && !daten.darfFreigeben && !extern ? <span className="nb" style={{ color: "var(--warnung-text)" }}>Wartet auf Freigabe durch Alex</span> : null}
                       {p.status === "entwurf" && daten.darfSchreiben ? <span className="ss-knoepfe"><button type="button" className="kn" onClick={() => void los(() => zurFreigabeAktion({ id: p.id }), "An Alex zur Freigabe geschickt.")}>Zur Freigabe schicken</button></span> : null}
                       {p.aenderungText ? <span className="nb">Änderung gewünscht: {p.aenderungText}</span> : null}
                     </div>
@@ -173,19 +175,19 @@ export function SocialSeite({ daten, anfangPost, anfangFormat }: { daten: Social
 function PlanerReihe({ kanal, tage, posts, beiOeffnen }: { kanal: Kanal; tage: string[]; posts: PostZeile[]; beiOeffnen: (id: string) => void }) {
   const eigene = posts.filter((p) => p.kanaele.some((k) => k.kanal === kanal));
   return (
-    <>
+    <div role="row">
       <div role="rowheader"><strong>{KANAL_NAME[kanal]}</strong></div>
       {tage.map((t) => (
         <div key={t} className="ss-zelle" role="cell">
           {eigene.filter((p) => p.tag === t).map((p) => (
-            <button key={p.id} type="button" className="ss-post" onClick={() => beiOeffnen(p.id)} aria-label={`${p.titel}, ${POST_STATUS_NAME[p.status]}, ${p.uhr ?? ""}`}>
+            <button key={p.id} type="button" className="ss-post" onClick={() => beiOeffnen(p.id)}>
               <span className="nb"><Status art={STATUS_ART[p.status]}>{POST_STATUS_NAME[p.status]}</Status><span>{p.uhr}</span></span>
               <span>{p.titel}</span>
             </button>
           ))}
         </div>
       ))}
-    </>
+    </div>
   );
 }
 

@@ -441,10 +441,32 @@ bestätigt, und Trennen beendet den Zugriff sofort.
 
 ## Etappe 12 – Feinschliff
 
-- [ ] Handy: alles benutzbar, HQ als PWA installierbar, Push für Erwähnungen (optional).
-- [ ] Barrierefreiheit prüfen (axe in Playwright), Ladezeiten (jede Seite unter 1 s am Server).
-- [ ] Backups einmal wirklich wiederherstellen (Test).
-- [ ] `docs/DATENSCHUTZ.md`: was das HQ speichert, wie lange, wer was sieht; Datenschutzhinweise für das Team.
+Stand 20.12.2026 (Branch `etappe-12-feinschliff`). `[~]` = gebaut und so weit geprüft, wie es ohne Server und echte Geräte geht.
+
+- [~] Handy: alles benutzbar, HQ als PWA installierbar. **Geprüft:** Alle 21 Seiten scrollen bei 390 px nicht waagrecht (automatisch in
+      `e2e/a11-barrierefreiheit.spec.ts`), sechs Seiten (Heute, Aufgaben, Kalender, Postfach, Social Media, Team) wurden als Bild angesehen. Manifest, Symbole
+      (aus dem Prepped-Zeichen, `scripts/pwa-icons.ts`), Service Worker und Offline-Hinweis laufen im Chromium (Test „App:“ im selben Spec).
+      **Ungeprüft:** Installation auf einem echten Android-Gerät und iPhone, „Zum Home-Bildschirm“, Verhalten hinter dem echten Eingang (Caddy).
+- [ ] Push für Erwähnungen (optional): **nicht gebaut.** Web-Push läuft immer über den Push-Dienst des Browser-Herstellers (Google, Mozilla, Apple)
+      und braucht VAPID-Schlüssel und einen Abonnement-Speicher: das geht nicht „ohne Fremddienst“. Darum unter „Ideen für später“.
+- [x] Barrierefreiheit (axe in Playwright, `e2e/a11-barrierefreiheit.spec.ts`): alle Hauptseiten mit Alex in hell und dunkel, dazu Anmeldung, Tastatur-Fokus.
+      Lokal mit Beispieldaten ohne Verstöße (WCAG 2.0/2.1 A und AA, Kontrast 4.5:1). Gefundene Verstöße wurden behoben, keine Regel ist abgeschaltet:
+      Datei-Feld im Chat ohne Beschriftung, Schul-Beschriftung im Kalender zu blass (Deckkraft nur noch am Hintergrund), Wochenplan Social Media
+      ohne Tabellenzeilen und Namen, die den sichtbaren Text nicht enthielten, Warn-Text (`#b45309`) auf dunklem Grund nur 3,6:1 (neue Variable
+      `--warnung-text`, hell `#9a4507`, dunkel `#e08a2e`; Punkte und Balken behalten das Marken-Orange). **GitHub Actions ist für den Spec noch nicht gelaufen**
+      (dort ist der Zustand nach den anderen Browser-Tests etwas voller als lokal; ein Fund dort wird behoben, nicht ausgenommen).
+- [x] Ladezeiten: Antwortzeit jeder der 21 Seiten (Median von 3, Produktionsbau, mit Sitzung, lokal ohne Netz, PGlite): 20–75 ms, Test verlangt unter 1 s. Nichts
+      Auffälliges. Echte Zeiten am Server hängen vom Netz ab und sind nicht gemessen.
+- [~] Backups wiederherstellen: `scripts/restore-test.sh` (entschlüsseln, in eine neue Test-Datenbank einspielen, Tabellen und Zeilen prüfen, Dateien-Sicherung
+      lesen, aufräumen) und Anleitung in `docs/BETRIEB.md` Abschnitt 6. **Geprüft** mit PostgreSQL 16 (kein 17, kein Docker): verschlüsselter `pg_dump` wie in
+      `backup.sh`, 74 Tabellen, alle Zeilen gleich; falsche Passphrase und abgeschnittene Datei brechen ab. **Ungeprüft:** der Lauf am Server im Container `hq-db` und mit einer echten Nacht-Sicherung. Den Haken setzt Alex nach dem ersten Lauf am Server.
+- [~] `docs/DATENSCHUTZ.md`: was das HQ speichert, wie lange, wer was sieht (Rollen, Notfall-Einsicht, Protokoll, KI-Zugriffe, Prepped nur Zahlen, nie Nutzungsdaten
+      unter 14), Datenschutzhinweis für das Team als Vorlage. **Entwurf, nicht juristisch geprüft** (Alex). Offene Punkte stehen dort unter 9.
+
+Abweichungen und Hinweise:
+- Der Service Worker speichert bewusst nur die Offline-Seite, nie Daten (Datenschutz). Kein „Offline arbeiten“.
+- Neue Variable `--warnung-text` für Text in Warnfarbe (Marken-Orange `#b45309` bleibt für Punkte, Balken, Rahmen).
+- Lokal wurde PGlite (Postgres als WebAssembly) statt Docker benutzt; Browser-Tests liefen nur für den neuen Spec, nicht die ganze Suite.
 
 **Fertig, wenn:** Alex hat eine Woche nur mit dem HQ gearbeitet und die Liste „stört mich“ ist leer.
 
@@ -461,6 +483,8 @@ bestätigt, und Trennen beendet den Zugriff sofort.
 5. Etappe 8: Wer pflegt das Schul-CRM, Alex allein oder auch Lena?
 6. Etappe 9: Reicht Buffer Essentials für 4 Kanäle?
 7. Etappe 10: Soll der Wochenbericht später per verbundener KI zusammengefasst werden (über MCP, nicht eingebaut)?
+8. Etappe 12 (Datenschutz): juristische Prüfung von `docs/DATENSCHUTZ.md`, Auftragsverarbeitungsverträge, automatische Löschung im Chat
+   (Empfehlung: Nachrichten bleiben, Dateien nach 24 Monaten fragen), Dauer der Offsite-Backups, Regeln für private KI-Konten (siehe dort Abschnitt 9).
 
 ## Bewusst nicht bauen
 
@@ -475,3 +499,4 @@ Terminserien mit Ausnahmen (einzelnes Vorkommen ändern), Einladungen an Externe
 HQ am Handy mit eigener Startansicht, Ausgaben/Abos, Onboarding neuer Leute, Abwesenheit/Stunden,
 Dokumente/Verträge je Schule, Antwortvorlagen für Meldungen im HQ pflegbar, Schul-Gespräche per Mail beantworten, PR-Fortschritt je Roadmap-Thema aus GitHub, Huddles, Schalter-Übersicht aus Prepped, Inhalte-Qualität, Audit-Export als CSV,
 mehrere Teams, JMAP-Push (EventSource) statt Abholen alle 60 s, „Kopie weiterleiten“ per Sieve, Adressen deaktivieren, Postfach-Daten des Stalwart-Volumes im HQ-Backup.
+Push-Benachrichtigungen für Erwähnungen am Handy (Web-Push braucht den Push-Dienst des Browsers, also einen Fremddienst; nur mit ausdrücklichem Ja), Offline-Lesen der letzten Chats (würde Inhalte im Gerät speichern, Datenschutz zuerst klären), `restore-test.sh` als monatlicher Job mit Ergebnis auf „Server & Status“.

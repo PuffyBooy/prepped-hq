@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
+import { PwaRegistrierung } from "@/components/pwa-registrierung";
 import "./globals.css";
 
 // Selbst gehostet (Dateien in app/fonts/, SIL Open Font License), nichts wird von Google geladen.
@@ -22,11 +23,18 @@ export const metadata: Metadata = {
   title: { default: "Prepped HQ", template: "%s · Prepped HQ" },
   description: "Interne Plattform des Prepped-Teams",
   robots: { index: false, follow: false },
+  // Installierbar (app/manifest.ts); auf dem iPhone „Zum Home-Bildschirm“ mit eigenem Symbol
+  icons: { apple: "/icons/apple-touch-180.png" },
+  appleWebApp: { capable: true, title: "HQ", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f2f2ec" },
+    { media: "(prefers-color-scheme: dark)", color: "#0d0d0c" },
+  ],
 };
 
 // Läuft vor dem ersten Zeichnen: gespeichertes Theme setzen, sonst folgt die Seite dem System.
@@ -38,7 +46,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeSkript }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <PwaRegistrierung />
+      </body>
     </html>
   );
 }

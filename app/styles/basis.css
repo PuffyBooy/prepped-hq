@@ -14,6 +14,8 @@
   --so: #e9e9e1;
   --limette: #c6f432;
   --warnung: #b45309;
+  /* Warnung als TEXT (Kontrast mindestens 4.5:1 auf allen Flächen); Punkte, Balken und Rahmen behalten --warnung */
+  --warnung-text: #9a4507;
   --kritisch: #b91c1c;
   --radius: 8px;
   --radius-klein: 6px;
@@ -32,6 +34,7 @@
     --ln: #2c2c29;
     --so: #232321;
     --kritisch: #f87171;
+    --warnung-text: #e08a2e;
     color-scheme: dark;
   }
 }
@@ -44,6 +47,7 @@
   --ln: #2c2c29;
   --so: #232321;
   --kritisch: #f87171;
+  --warnung-text: #e08a2e;
   color-scheme: dark;
 }
 

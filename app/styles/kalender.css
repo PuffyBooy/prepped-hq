@@ -222,8 +222,8 @@
   left: 0;
   right: 0;
   top: 0;
-  background: var(--so);
-  opacity: 0.6;
+  /* Deckkraft nur am Hintergrund: Der Text behält vollen Kontrast (4.5:1) */
+  background: color-mix(in srgb, var(--so) 60%, transparent);
   pointer-events: none;
   font-size: 11px;
   color: var(--mu);
@@ -266,7 +266,7 @@
 }
 
 .kal-warn {
-  color: var(--warnung);
+  color: var(--warnung-text);
   font-weight: 600;
 }
 

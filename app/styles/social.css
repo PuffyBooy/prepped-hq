@@ -29,14 +29,19 @@
   min-width: 900px;
 }
 
-.ss-raster > div {
+/* Zeilen für Screenreader (role="row"), im Raster unsichtbar: die Zellen liegen direkt im Raster */
+.ss-raster > [role="row"] {
+  display: contents;
+}
+
+.ss-raster [role="row"] > div {
   border-bottom: 1px solid var(--ln);
   border-left: 1px solid var(--ln);
   padding: 6px;
   min-width: 0;
 }
 
-.ss-raster > div:nth-child(8n + 1) {
+.ss-raster [role="row"] > div:first-child {
   border-left: 0;
 }
 

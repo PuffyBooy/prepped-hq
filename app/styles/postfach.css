@@ -150,7 +150,7 @@
 }
 
 .pf-warte[data-lang="true"] {
-  color: var(--warnung);
+  color: var(--warnung-text);
   font-weight: 600;
 }
 
