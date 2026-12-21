@@ -723,6 +723,7 @@ describe.skipIf(!datenbankDa)("Etappe 11: KI verbinden (mit Datenbank)", () => {
       await pauseSetzen(alex, { an: true });
       const mp4 = new Uint8Array(64); mp4.set([0x66, 0x74, 0x79, 0x70], 4);
       await expect(uploadEinloesen(await neu(), strom(mp4))).rejects.toThrow(/pausiert/);
+      await pauseSetzen(alex, { an: false }); // Pause nicht in andere Tests mitnehmen
     });
 
     it("ereignisse_lesen zeigt, was für die Person neu ist (HQ → KI)", async () => {
