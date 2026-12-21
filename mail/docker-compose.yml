@@ -23,9 +23,16 @@ services:
       # Web-Verwaltung und JMAP NUR lokal: Zugriff über SSH-Tunnel (ssh -L 8080:127.0.0.1:8080 ...)
       - "127.0.0.1:8080:8080"
       # 143 (IMAP) und 110/995 (POP3) bleiben bewusst zu.
+    # Netz des HQ (Projekt prepped-hq): dort erreicht die HQ-App Stalwart als http://stalwart:8080
+    networks: [default, hq]
     volumes:
       - stalwart-etc:/etc/stalwart
       - stalwart-daten:/var/lib/stalwart
+
+networks:
+  hq:
+    external: true
+    name: ${HQ_NETZ:-prepped-hq_default}
 
 volumes:
   stalwart-etc:

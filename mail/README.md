@@ -74,17 +74,16 @@ gültiges Zertifikat.
 2. In der `.env` des HQ (am Server, nie im Repo) eintragen:
 
    ```
-   STALWART_URL=http://127.0.0.1:8080
+   STALWART_URL=http://stalwart:8080
    STALWART_ADMIN_TOKEN=<der Schlüssel>
    BREVO_API_KEY=<Brevo, Einstellungen, SMTP & API, API-Schlüssel>
    BREVO_SMTP_USER=<Brevo SMTP-Login>
    BREVO_SMTP_PASSWORT=<Brevo SMTP-Schlüssel>
    ```
 
-   Die HQ-App läuft im Docker-Netz. Damit sie Stalwart auf `127.0.0.1:8080` des Servers erreicht, braucht der
-   hq-app-Container Host-Netzwerkzugang oder die Adresse `http://host.docker.internal:8080` (mit
-   `extra_hosts: ["host.docker.internal:host-gateway"]`). Das ist **noch nicht ausprobiert**: sag mir Bescheid, ich
-   passe die `docker-compose.yml` des HQ dann an.
+   Stalwart und das HQ teilen ein Docker-Netz: `mail/docker-compose.yml` hängt Stalwart zusätzlich ins Netz
+   `prepped-hq_default` (änderbar mit `HQ_NETZ`), dort heißt der Container `stalwart`. Darum `http://stalwart:8080`.
+   Das HQ muss dafür vorher laufen (das Netz entsteht beim ersten `docker compose up` im HQ-Ordner).
 3. `docker compose up -d` im HQ-Ordner, damit die Werte gelesen werden.
 
 ## 6. Domain und Relay über das HQ eintragen

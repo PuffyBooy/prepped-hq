@@ -22,6 +22,19 @@ cd "$PROJEKT"
 [[ -f .env ]] || { echo "Es gibt noch keine .env (siehe docs/BETRIEB.md, Schritt 3)."; exit 1; }
 
 BILD="${HQ_BILD:-ghcr.io/puffybooy/prepped-hq}"
+
+# Gemeinsames Docker-Netz mit Prepped (docker-compose.prepped-netz.yml): nur einschalten, wenn das Netz da ist.
+# Fehlt es, läuft das HQ wie bisher und braucht keine Anbindung (dann „nicht verbunden“ bei Zahlen/Nutzer).
+PREPPED_NETZ="$(sed -n 's/^PREPPED_NETZ=//p' .env | tail -n 1 | tr -d "\"'")"
+PREPPED_NETZ="${PREPPED_NETZ:-prepped_default}"
+if docker network inspect "$PREPPED_NETZ" >/dev/null 2>&1; then
+  if ! grep -q '^COMPOSE_FILE=' .env; then
+    printf '\nCOMPOSE_FILE=docker-compose.yml:docker-compose.prepped-netz.yml\n' >>.env
+    echo "Netz $PREPPED_NETZ gefunden: HQ wird damit verbunden (COMPOSE_FILE in .env)."
+  fi
+else
+  echo "(Netz $PREPPED_NETZ gibt es nicht – das HQ läuft ohne Anbindung an Prepped im Docker-Netz.)"
+fi
 APP_PORT="$(sed -n 's/^APP_PORT=//p' .env | tail -n 1 | tr -d "\"'")"
 APP_PORT="${APP_PORT:-3040}"
 mkdir -p backups

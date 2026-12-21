@@ -280,7 +280,10 @@ Kurz:
 - Einmalig: `docker compose run --rm hq-app node_modules/.bin/tsx scripts/mail-einrichten.ts` (Domain, Relay, DNS-Ausgabe).
 - Der Worker holt alle 60 Sekunden neue Mails (`docker compose logs hq-worker`). Fehler stehen an der Adresse unter „Adressen & Signaturen“.
 - Backup: das Volume `stalwart-daten` ist NICHT im HQ-Backup (`scripts/backup.sh`). Vor dem Umzug von World4You ein eigenes Backup einplanen.
-- **Offen:** Wie die HQ-App `127.0.0.1:8080` des Servers erreicht (Host-Netzwerk oder `host.docker.internal`), ist nicht ausprobiert.
+- Docker-Netz: Stalwart tritt dem HQ-Netz `prepped-hq_default` bei (`HQ_NETZ`), das HQ erreicht es als `http://stalwart:8080`.
+  Das HQ erreicht Prepped über das Netz `prepped_default` (`PREPPED_NETZ`) als `http://weiche:3000`. `scripts/deploy.sh` trägt
+  dafür `COMPOSE_FILE=docker-compose.yml:docker-compose.prepped-netz.yml` in die `.env` ein, aber nur, wenn das Netz existiert.
+  Heißt das Prepped-Netz am Server anders (`docker network ls`), `PREPPED_NETZ=<name>` in die `.env` schreiben.
 
 ## 12. GitHub für Releases anbinden (Alex, einmalig, ab Etappe 10)
 
