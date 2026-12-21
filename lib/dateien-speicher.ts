@@ -1,6 +1,6 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { mkdir, readFile, stat, writeFile, unlink } from "node:fs/promises";
+import { mkdir, open, readFile, stat, writeFile, unlink } from "node:fs/promises";
 import { dirname } from "node:path";
 import { bildTypErkennen } from "@/lib/chat/dateien";
 import { dateiPfad } from "@/lib/chat/dateien-platte";
@@ -41,6 +41,51 @@ export async function medienSpeichern(bereich: MedienBereich, datei: { groesse: 
   await mkdir(dirname(ziel), { recursive: true });
   await writeFile(ziel, datei.bytes, { flag: "wx", mode: 0o640 });
   return { pfad, ...typ };
+}
+
+/**
+ * Ein Video aus einem Datenstrom auf die Platte schreiben (ohne die ganze Datei in den Speicher zu laden). Der Typ wird an den ersten Bytes
+ * erkannt, das Größenlimit gilt während des Schreibens (bei Überschreitung wird die halbe Datei sofort gelöscht).
+ */
+export async function medienVideoStromSpeichern(strom: ReadableStream<Uint8Array>, maxBytes: number): Promise<{ pfad: string; mime: string; art: "video"; groesse: number }> {
+  const leser = strom.getReader();
+  let kopf: Uint8Array = new Uint8Array(0);
+  const vorne: Uint8Array[] = [];
+  let ende = false;
+  while (kopf.length < 16 && !ende) {
+    const r = await leser.read();
+    if (r.done) { ende = true; break; }
+    vorne.push(r.value);
+    kopf = Buffer.concat(vorne);
+  }
+  if (kopf.length === 0) throw new Eingabefehler("Die Datei ist leer.");
+  const typ = medienTypErkennen(kopf);
+  if (!typ || typ.art !== "video") throw new Eingabefehler("Das ist kein Video (MP4 oder WebM).");
+  const jetzt = new Date();
+  const pfad = `marke/${jetzt.getUTCFullYear()}/${String(jetzt.getUTCMonth() + 1).padStart(2, "0")}/${randomBytes(16).toString("hex")}`;
+  const ziel = dateiPfad(pfad);
+  await mkdir(dirname(ziel), { recursive: true });
+  const datei = await open(ziel, "wx", 0o640);
+  let groesse = 0;
+  try {
+    const schreibe = async (b: Uint8Array) => {
+      groesse += b.length;
+      if (groesse > maxBytes) throw new Eingabefehler(`Die Datei ist größer als ${groesseGrenzeText("video")}.`);
+      await datei.write(b);
+    };
+    for (const b of vorne) await schreibe(b);
+    while (!ende) {
+      const r = await leser.read();
+      if (r.done) break;
+      await schreibe(r.value);
+    }
+  } catch (f) {
+    await datei.close().catch(() => {});
+    await unlink(ziel).catch(() => {});
+    throw f;
+  }
+  await datei.close();
+  return { pfad, mime: typ.mime, art: "video", groesse };
 }
 
 /** Absoluter Pfad und Größe für das Ausliefern in Stücken (Range), ohne die ganze Datei in den Speicher zu laden */

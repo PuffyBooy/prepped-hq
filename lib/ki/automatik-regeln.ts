@@ -22,6 +22,7 @@ export const AUTO_AKTIONEN: readonly AutoAktion[] = [
   { werkzeug: "aufgabe_kommentieren", name: "Aufgaben kommentieren", info: "Kommentar im Verlauf. Lässt sich nicht automatisch zurücknehmen.", bereich: "aufgaben" },
   { werkzeug: "wissen_schreiben", name: "Wissen-Seiten schreiben", info: "Seite anlegen oder ergänzen. Rückgängig löscht neue Seiten (Owner/Admin) oder stellt den alten Text her.", bereich: "wissen" },
   { werkzeug: "video_beschreiben", name: "Videos in der Videodatenbank beschreiben", info: "Thema, Stil, Stimme, Skript und Stand eines hochgeladenen Videos setzen. Rückgängig stellt die alten Angaben her.", bereich: "social" },
+  { werkzeug: "video_hochladelink", name: "Video selbst hochladen (Hochlade-Link)", info: "Die KI bekommt einen einmaligen 30-Minuten-Link und lädt ein fertiges Video in die Videodatenbank. Es wartet auf deine Freigabe. Damit die KI den Link sieht, muss das auf „Automatisch“ stehen. Lässt sich nicht zurücknehmen, aber du kannst das Video löschen.", bereich: "social" },
   { werkzeug: "termin_anlegen", name: "Termine anlegen", info: "Neuer Termin im Kalender (Standard: nur für dich sichtbar). Rückgängig löscht ihn wieder.", bereich: "kalender" },
 ];
 export const autoAktion = (werkzeug: string): AutoAktion | undefined => AUTO_AKTIONEN.find((a) => a.werkzeug === werkzeug);
