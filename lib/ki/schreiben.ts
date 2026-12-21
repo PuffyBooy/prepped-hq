@@ -13,6 +13,9 @@ import { Eingabefehler } from "@/lib/team/fehler";
 import { verbindungBeenden } from "./oauth";
 import { istKi, istKiStufe, istWerDarf, kiBereich, KI_NAME, KIS, type KiArt } from "./regeln";
 import { einstellungSetzen, erlaubteKisLesen, personLesen } from "./einstellungen";
+import { autoStufeSpeichern, pauseSpeichern } from "./automatik";
+import { autoAktion, istAutoStufe } from "./automatik-regeln";
+import { werkzeugVon } from "./werkzeuge";
 
 /**
  * KI verbinden: Aktionen der Menschen. Jede Funktion prüft zuerst das Recht (am Server), danach die Eingabe (zod), und schreibt
@@ -109,6 +112,7 @@ export async function zugangSetzen(z: Zugriff, roh: unknown): Promise<void> {
 const nutzlast = zod.discriminatedUnion("art", [
   zod.object({ art: zod.literal("aufgabe"), titel: zod.string().min(1).max(400), beschreibung: zod.string().max(10_000), zustaendigId: zod.string().uuid().nullable(), zustaendigName: zod.string().nullable(), frist: zod.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(), prio: zod.enum(["hoch", "mittel", "niedrig"]) }),
   zod.object({ art: zod.literal("social"), titel: zod.string().min(1).max(400), text: zod.string().max(10_000), format: zod.enum(FORMATE), kanaele: zod.array(zod.enum(KANAELE)).max(4) }),
+  zod.object({ art: zod.literal("werkzeug"), name: zod.string().max(60), args: zod.record(zod.string(), zod.unknown()) }),
   zod.object({ art: zod.literal("postfach"), gespraechId: zod.string().uuid(), betreff: zod.string().max(400), text: zod.string().min(1).max(20_000) }),
 ]);
 export type Nutzlast = zod.infer<typeof nutzlast>;
@@ -152,6 +156,13 @@ export async function entwurfBestaetigen(z: Zugriff, roh: unknown): Promise<{ er
     } else if (n.art === "social") {
       const neu = await postAnlegen(z, { titel: n.titel, format: n.format, kanaele: n.kanaele, text: n.text });
       ergebnis = nummerText(neu.nummer);
+    } else if (n.art === "werkzeug") {
+      const w = werkzeugVon(n.name);
+      if (!w || w.art !== "schreiben") throw new Eingabefehler("Dieses Werkzeug gibt es nicht mehr. Bitte lehne den Entwurf ab.");
+      const eingabe = w.eingabe.safeParse(n.args);
+      if (!eingabe.success) throw new Eingabefehler("Die Angaben im Entwurf stimmen nicht mehr. Bitte lehne ihn ab.");
+      const ausgang = await w.ausfuehren({ z, jetzt: new Date() }, eingabe.data as never);
+      ergebnis = (ausgang.ziel ?? ausgang.was).slice(0, 200);
     } else {
       postfachSchreibenPruefen(z);
       const g = await gespraechZugang(z, n.gespraechId);
@@ -174,4 +185,23 @@ export async function entwurfAblehnen(z: Zugriff, roh: unknown): Promise<void> {
   const [geholt] = await db().update(kiAktion).set({ status: "abgelehnt", bestaetigtVon: z.konto.id, entschiedenAm: new Date(), payloadJson: null }).where(and(eq(kiAktion.id, a.id), eq(kiAktion.status, "offen"))).returning({ id: kiAktion.id });
   if (!geholt) throw new KeinZugriffFehler(KEINE_AKTION);
   await protokolliere(z.akteur, `KI-Entwurf abgelehnt (${KI_NAME[istKi(a.ki) ? a.ki : "andere"]})`, a.ziel, "ki");
+}
+
+// ---------------------------------------------------------------- Automatik
+
+/** Eigene Einstellung „Was darf meine KI allein?“ je schreibender Aktion: automatisch, fragen oder aus */
+export async function autoSetzen(z: Zugriff, roh: unknown): Promise<void> {
+  const e = lesen(zod.object({ werkzeug: zod.string().max(60), stufe: zod.string().refine(istAutoStufe, "Diese Einstellung gibt es nicht.") }), roh);
+  const a = autoAktion(e.werkzeug);
+  if (!a) throw new Eingabefehler("Diese Aktion gibt es nicht.");
+  await autoStufeSpeichern(z.konto.id, a.werkzeug, e.stufe as "auto" | "fragen" | "aus");
+  await protokolliere(z.akteur, `KI-Automatik geändert: ${a.name}`, e.stufe === "auto" ? "automatisch" : e.stufe === "fragen" ? "fragen" : "aus", "ki");
+}
+
+/** Pause für alle KI-Aktionen im ganzen HQ (nur Owner). Lesen bleibt möglich, jede Änderung und jeder Entwurf wird abgewiesen. */
+export async function pauseSetzen(z: Zugriff, roh: unknown): Promise<void> {
+  nurOwner(z);
+  const e = lesen(zod.object({ an: zod.boolean() }), roh);
+  await pauseSpeichern(e.an);
+  await protokolliere(z.akteur, e.an ? "KI-Aktionen pausiert" : "KI-Pause aufgehoben", "alle Personen", "ki");
 }

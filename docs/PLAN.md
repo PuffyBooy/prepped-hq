@@ -522,3 +522,15 @@ HQ am Handy mit eigener Startansicht, Ausgaben/Abos, Onboarding neuer Leute, Abw
 Dokumente/Verträge je Schule, Antwortvorlagen für Meldungen im HQ pflegbar, Schul-Gespräche per Mail beantworten, PR-Fortschritt je Roadmap-Thema aus GitHub, Huddles, Schalter-Übersicht aus Prepped, Inhalte-Qualität, Audit-Export als CSV,
 mehrere Teams, JMAP-Push (EventSource) statt Abholen alle 60 s, „Kopie weiterleiten“ per Sieve, Adressen deaktivieren, Postfach-Daten des Stalwart-Volumes im HQ-Backup.
 Push-Benachrichtigungen für Erwähnungen am Handy (Web-Push braucht den Push-Dienst des Browsers, also einen Fremddienst; nur mit ausdrücklichem Ja), Offline-Lesen der letzten Chats (würde Inhalte im Gerät speichern, Datenschutz zuerst klären), `restore-test.sh` als monatlicher Job mit Ergebnis auf „Server & Status“.
+
+## Etappe 15 – Connector ausbauen: Automatik (21.12.2026, Wunsch von Alex)
+
+Abweichung von „Du kannst nur lesen und Entwürfe anlegen“ in Etappe 11: Schreibende Werkzeuge mit drei Einstellungen je Aktion und Person
+(Tab „Automatik“): automatisch (sofort, mit „Rückgängig“), fragen (Entwurf, ein Mensch bestätigt) oder aus. Start überall „fragen“.
+Nach außen (Mail, Social live, Chat senden), Löschen, Rollen, Zugänge gibt es weiterhin KEIN Werkzeug.
+
+- [~] Stufen + Pause des Owners + Bremse (30 pro Stunde), Rückgängig-Schritt in `ki_aktion.payload_json`, kein neues Datenbankschema
+      (Einstellungen in `einstellung`: `ki_auto:<konto>`, `ki_pause`).
+- [~] Werkzeuge `aufgabe_anlegen`, `aufgabe_aendern`, `aufgabe_erledigen`, `aufgabe_kommentieren` und `ereignisse_lesen` (HQ → KI: ungelesene Benachrichtigungen).
+- [ ] Noch offen (Ideen): Wissen und Kalender schreiben, Chat lesen, Webhook/Zeitplan für Morgenbriefing, bessere Zahlen/Diagramme, Live-Aktualisierung der Seiten.
+      Lokal nur Typecheck, Lint und `automatik-regeln.test.ts`; die Datenbank-Tests in `lib/ki/ki.test.ts` (neuer Block „Automatik“) laufen in GitHub Actions.

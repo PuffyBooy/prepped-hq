@@ -1,7 +1,8 @@
 "use server";
 
 import { sicher, type Ergebnis } from "@/lib/aktion";
-import { entwurfAblehnen, entwurfBestaetigen, eigenesRechtSetzen, erlaubteKisSetzen, kiRechtSetzen, verbindungTrennen, werSetzen, zugangSetzen } from "@/lib/ki/schreiben";
+import { aktionRueckgaengig } from "@/lib/ki/rueckgaengig";
+import { autoSetzen, pauseSetzen, entwurfAblehnen, entwurfBestaetigen, eigenesRechtSetzen, erlaubteKisSetzen, kiRechtSetzen, verbindungTrennen, werSetzen, zugangSetzen } from "@/lib/ki/schreiben";
 import { aktionsZugriff } from "@/lib/sitzung";
 
 /** Server-Actions von „KI verbinden“. Recht, Eingabe-Prüfung (zod) und Protokoll stecken in lib/ki/schreiben.ts; hier wird nur die Person geholt. */
@@ -14,3 +15,6 @@ export async function werAktion(roh: unknown): Promise<Ergebnis> { return sicher
 export async function erlaubteKisAktion(roh: unknown): Promise<Ergebnis> { return sicher(async () => erlaubteKisSetzen(await aktionsZugriff(), roh)); }
 export async function kiRechtAktion(roh: unknown): Promise<Ergebnis> { return sicher(async () => kiRechtSetzen(await aktionsZugriff(), roh)); }
 export async function zugangAktion(roh: unknown): Promise<Ergebnis> { return sicher(async () => zugangSetzen(await aktionsZugriff(), roh)); }
+export async function autoAktion(roh: unknown): Promise<Ergebnis> { return sicher(async () => autoSetzen(await aktionsZugriff(), roh)); }
+export async function pauseAktion(roh: unknown): Promise<Ergebnis> { return sicher(async () => pauseSetzen(await aktionsZugriff(), roh)); }
+export async function rueckgaengigAktion(roh: unknown): Promise<Ergebnis> { return sicher(async () => aktionRueckgaengig(await aktionsZugriff(), roh)); }
