@@ -229,3 +229,4 @@
   border-radius: var(--radius);
   color: var(--mu);
 }
+.zh-einbettung { display: block; width: 100%; height: 640px; border: 0; background: var(--fl); }

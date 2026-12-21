@@ -532,6 +532,7 @@ Nach außen (Mail, Social live, Chat senden), Löschen, Rollen, Zugänge gibt es
 - [~] Stufen + Pause des Owners + Bremse (30 pro Stunde), Rückgängig-Schritt in `ki_aktion.payload_json`, kein neues Datenbankschema
       (Einstellungen in `einstellung`: `ki_auto:<konto>`, `ki_pause`).
 - [~] Werkzeuge `aufgabe_anlegen`, `aufgabe_aendern`, `aufgabe_erledigen`, `aufgabe_kommentieren` und `ereignisse_lesen` (HQ → KI: ungelesene Benachrichtigungen).
+- [~] PostHog-Dashboards in Zahlen → Wachstum eingebettet (`POSTHOG_EMBED_URLS`, nur https auf posthog.com, `lib/zahlen/einbettung.ts`). Alex muss in PostHog je Dashboard „Teilen → Einbetten“ aktivieren und die Adresse in die .env eintragen.
 - [~] Diagramme (`components/diagramme.tsx`: Fläche mit Wertanzeige, Säulen, Ring, Trichter; ohne Bibliothek) auf Zahlen (North Star, Konten, KI-Kosten pro Tag, Kosten je Funktion, Trichter) und Heute (aktive Konten). Kein Bildschirmfoto geprüft, nur Typecheck und Lint.
-- [ ] Noch offen (Ideen): PostHog-Dashboards einbetten, Wissen/Kalender schreiben, Chat lesen, Webhook/Zeitplan für Morgenbriefing, Live-Aktualisierung der Seiten, Meldungen mit Rückgängig.
+- [ ] Noch offen (Ideen): Wissen/Kalender schreiben, Chat lesen, Webhook/Zeitplan für Morgenbriefing, Live-Aktualisierung der Seiten, Meldungen mit Rückgängig.
       Lokal nur Typecheck, Lint und `automatik-regeln.test.ts`; die Datenbank-Tests in `lib/ki/ki.test.ts` (neuer Block „Automatik“) laufen in GitHub Actions.
