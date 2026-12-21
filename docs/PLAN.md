@@ -569,3 +569,12 @@ Browser (Umschalter, Neuladen) wurde NICHT geprüft; die Docker-Anbindung (`dock
   prepped.at im HQ. Nur eine ganz eigene Installation mit eigener Datenbank braucht einen Eintrag in der Liste und einen Schlüssel.
 - Bekannt, nicht geändert: Der Verweis „Im Prepped-Admin ansehen“ (`adminPfad`) ist ein Pfad ohne Adresse und öffnet sich relativ zum HQ. Für Sacré Coeur müsste die Adresse der Installation davorgesetzt werden (`SC_ADMIN_URL` ist schon in der Liste).
 
+## Etappe 16 – Social-Handbuch (21.12.2026, Wunsch von Alex)
+
+Alle, die Social Media für Prepped machen (auch jemand, der die Videos über das HQ postet), finden alles im HQ: Regeln, Marke, Formate, Video- und Bilder-Handbuch, Textvorlagen, Ablauf mit Freigabe und Buffer, Antworten auf gutefrage/Reddit, Datenschutz, Dateien.
+
+- [~] 10 Wissen-Seiten in `wissen-import/social/` (Start: „Social-Handbuch“), Bereich Marketing, Quelle: Social-Stilguide vom 17.12.2026 und Social-Helfer-Notizen.
+- [~] `scripts/marke-import.ts` (`npm run marke:import <Ordner>`): spielt Logos (PNG), Beispielvideos je Stil, Standbilder, Karussell- und LinkedIn-Beispiele freigegeben in den Marken-Ordner ein. SVG nimmt der Marken-Ordner nicht (kommt weiter aus `lib/logo.ts`).
+- [~] Marken-Ordner verweist auf das Handbuch.
+- [ ] Noch offen (Ideen): Bauskripte (Bilder/Videos) als Download im HQ, Tagesmappe der Claude-Aufgabe automatisch als Wissen-Seite oder Post-Entwurf, Prüfliste vor „Zur Freigabe“ direkt im Post-Panel, Stil-Rotation (letzter Stil) im Wochenplan anzeigen.
+
