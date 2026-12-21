@@ -469,13 +469,13 @@ describe.skipIf(!datenbankDa)("Etappe 11: KI verbinden (mit Datenbank)", () => {
       expect(await db().select().from(kiAktion)).toHaveLength(0);
     });
 
-    it("jedes Werkzeug hat ein gültiges JSON-Schema und nur die erlaubten Hinweise (kein destruktives, nichts in der offenen Welt)", async () => {
+    it("jedes Werkzeug hat ein gültiges JSON-Schema und nur die erlaubten Hinweise (destruktiv nur bei „immer mit Bestätigung“, nichts in der offenen Welt)", async () => {
       const alex = await sitzung(team.alex);
       const tools = (await rpc(alex, "tools/list")).result.tools as { name: string; inputSchema: { type: string; $schema?: string }; annotations: Record<string, unknown>; description: string }[];
       for (const t of tools) {
         expect(t.inputSchema.type, t.name).toBe("object");
         expect(t.inputSchema.$schema).toBeUndefined();
-        expect(t.annotations.destructiveHint).toBe(false);
+        expect(t.annotations.destructiveHint, t.name).toBe(AUTO_AKTIONEN.some((a) => a.werkzeug === t.name && a.nurFragen === true));
         expect(t.annotations.openWorldHint).toBe(false);
         expect(t.description.length).toBeGreaterThan(20);
       }
