@@ -536,3 +536,13 @@ Nach außen (Mail, Social live, Chat senden), Löschen, Rollen, Zugänge gibt es
 - [~] Diagramme (`components/diagramme.tsx`: Fläche mit Wertanzeige, Säulen, Ring, Trichter; ohne Bibliothek) auf Zahlen (North Star, Konten, KI-Kosten pro Tag, Kosten je Funktion, Trichter) und Heute (aktive Konten). Kein Bildschirmfoto geprüft, nur Typecheck und Lint.
 - [ ] Noch offen (Ideen): Wissen/Kalender schreiben, Chat lesen, Webhook/Zeitplan für Morgenbriefing, Live-Aktualisierung der Seiten, Meldungen mit Rückgängig.
       Lokal nur Typecheck, Lint und `automatik-regeln.test.ts`; die Datenbank-Tests in `lib/ki/ki.test.ts` (neuer Block „Automatik“) laufen in GitHub Actions.
+
+## Etappe 16 – Social-Handbuch (21.12.2026, Wunsch von Alex)
+
+Alle, die Social Media für Prepped machen (auch jemand, der die Videos über das HQ postet), finden alles im HQ: Regeln, Marke, Formate, Video- und Bilder-Handbuch, Textvorlagen, Ablauf mit Freigabe und Buffer, Antworten auf gutefrage/Reddit, Datenschutz, Dateien.
+
+- [~] 10 Wissen-Seiten in `wissen-import/social/` (Start: „Social-Handbuch“), Bereich Marketing, Quelle: Social-Stilguide vom 17.12.2026 und Social-Helfer-Notizen.
+- [~] `scripts/marke-import.ts` (`npm run marke:import <Ordner>`): spielt Logos (PNG), Beispielvideos je Stil, Standbilder, Karussell- und LinkedIn-Beispiele freigegeben in den Marken-Ordner ein. SVG nimmt der Marken-Ordner nicht (kommt weiter aus `lib/logo.ts`).
+- [~] Marken-Ordner verweist auf das Handbuch.
+- [ ] Noch offen (Ideen): Bauskripte (Bilder/Videos) als Download im HQ, Tagesmappe der Claude-Aufgabe automatisch als Wissen-Seite oder Post-Entwurf, Prüfliste vor „Zur Freigabe“ direkt im Post-Panel, Stil-Rotation (letzter Stil) im Wochenplan anzeigen.
+

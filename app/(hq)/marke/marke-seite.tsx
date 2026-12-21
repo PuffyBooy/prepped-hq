@@ -57,7 +57,7 @@ export function MarkeSeite({ daten, logos }: { daten: MarkeDaten; logos: LogoDat
       <Tabs tabs={tabs} aktiv={tab} beiWechsel={setTab} label="Marken-Ordner" />
       <div className="ss-inhalt" role="tabpanel" aria-labelledby={`tab-${tab}`}>
         {meldung ? <div role="status" className="meldung">{meldung}</div> : null}
-        {daten.darfWissen ? <p className="nb" style={{ margin: 0 }}>Der ganze Markenleitfaden steht in <Link href="/wissen?seite=markenleitfaden">Wissen › Markenleitfaden</Link>.</p> : null}
+        {daten.darfWissen ? <p className="nb" style={{ margin: 0 }}>Der ganze Markenleitfaden steht in <Link href="/wissen?seite=markenleitfaden">Wissen › Markenleitfaden</Link>, alles zu Posten, Videos und Vorlagen im <Link href="/wissen?seite=social-handbuch">Social-Handbuch</Link>.</p> : null}
 
         {tab === "logo" ? (
           <>
