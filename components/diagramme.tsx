@@ -1,17 +1,22 @@
 "use client";
 
 import { useId, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { euro, zahlText } from "@/lib/zahlen-regeln";
 
 /**
  * Diagramme ohne Bibliothek (SVG/HTML, nur Variablen aus basis.css). Jedes Diagramm hat einen Text für Screenreader, zeigt den Wert
  * beim Darüberfahren oder Fokussieren (Tastatur: Pfeiltasten) und nutzt nie Farbe allein: Werte stehen immer auch als Zahl da.
  */
 export type Punkt = { name: string; wert: number };
+/** Funktionen dürfen nicht von Server- an Client-Komponenten gehen, darum wählt man das Zahlenformat per Name */
+export type Format = "zahl" | "euro";
+const FORMATE: Record<Format, (n: number) => string> = { zahl: zahlText, euro };
 
 const HOEHE = 100;
 
 /** Fläche mit Linie; beim Darüberfahren erscheint der Wert des Tages. */
-export function Flaeche({ punkte, format, label, hoehe = 120 }: { punkte: Punkt[]; format: (n: number) => string; label: string; hoehe?: number }) {
+export function Flaeche({ punkte, format: art, label, hoehe = 120 }: { punkte: Punkt[]; format: Format; label: string; hoehe?: number }) {
+  const format = FORMATE[art];
   const [aktiv, setAktiv] = useState<number | null>(null);
   const id = useId();
   if (punkte.length < 2) return <p className="nb dg-leer">Noch zu wenige Werte für ein Diagramm.</p>;
@@ -55,7 +60,8 @@ export function Flaeche({ punkte, format, label, hoehe = 120 }: { punkte: Punkt[
 }
 
 /** Säulen; jede Säule ist fokussierbar und zeigt Name und Wert. */
-export function Saeulen({ punkte, format, label, hoehe = 120 }: { punkte: Punkt[]; format: (n: number) => string; label: string; hoehe?: number }) {
+export function Saeulen({ punkte, format: art, label, hoehe = 120 }: { punkte: Punkt[]; format: Format; label: string; hoehe?: number }) {
+  const format = FORMATE[art];
   const [aktiv, setAktiv] = useState<number | null>(null);
   if (punkte.length === 0) return <p className="nb dg-leer">Noch keine Werte.</p>;
   const max = Math.max(...punkte.map((p) => p.wert), 1);
@@ -79,7 +85,8 @@ export function Saeulen({ punkte, format, label, hoehe = 120 }: { punkte: Punkt[
 const RING_FARBEN = ["var(--tx)", "var(--limette)", "var(--mu)", "var(--ln)"];
 
 /** Ring mit Legende: Anteil steht als Zahl daneben, die Farbe allein sagt nichts. */
-export function Ring({ teile, format, label, mitte }: { teile: Punkt[]; format: (n: number) => string; label: string; mitte?: string }) {
+export function Ring({ teile, format: art, label, mitte }: { teile: Punkt[]; format: Format; label: string; mitte?: string }) {
+  const format = FORMATE[art];
   const summe = teile.reduce((s, t) => s + t.wert, 0);
   if (summe <= 0) return <p className="nb dg-leer">Noch keine Werte.</p>;
   const r = 15.9155; // Umfang 100
@@ -104,7 +111,8 @@ export function Ring({ teile, format, label, mitte }: { teile: Punkt[]; format: 
 }
 
 /** Trichter: Balken in Schritten, jeweils mit Zahl und Anteil vom ersten Schritt. */
-export function Trichter({ schritte, format }: { schritte: Punkt[]; format: (n: number) => string }) {
+export function Trichter({ schritte, format: art }: { schritte: Punkt[]; format: Format }) {
+  const format = FORMATE[art];
   const erster = Math.max(schritte[0]?.wert ?? 0, 1);
   return (
     <ol className="dg-trichter">

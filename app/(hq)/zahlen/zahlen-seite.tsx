@@ -143,7 +143,7 @@ function Ueberblick({ daten }: { daten: ZahlenDaten }) {
               <span className="zh-gross">{zahlText(q.daten.northStar.wert)}</span>
               {q.daten.northStar.vorwoche !== null ? <span className="nb">Vorwoche {zahlText(q.daten.northStar.vorwoche)}</span> : null}
             </span>
-            <Flaeche punkte={q.daten.northStar.verlauf.map((p) => ({ name: `Woche ab ${tagName(p.woche)}`, wert: p.n }))} format={zahlText} label="Verlauf der North Star Metric nach Woche" hoehe={90} />
+            <Flaeche punkte={q.daten.northStar.verlauf.map((p) => ({ name: `Woche ab ${tagName(p.woche)}`, wert: p.n }))} format="zahl" label="Verlauf der North Star Metric nach Woche" hoehe={90} />
             <p style={{ margin: 0, maxWidth: 640 }}>Zählt Personen, die in einer Woche mindestens eine Übung aus ihrem eigenen hochgeladenen Stoff beantwortet haben. Registrierungen allein sagen das nicht.</p>
           </div>
           <div className="zh-raster">
@@ -171,7 +171,7 @@ function Wachstum({ daten }: { daten: ZahlenDaten }) {
         <>
           <section className="flaeche" aria-labelledby="z-trichter">
             <div className="abschnitt-kopf"><h2 id="z-trichter">Onboarding-Trichter</h2><span className="nb">{daten.zeitraum} Tage, nur mit Zustimmung, nie unter 14</span></div>
-            <Trichter schritte={p.daten.trichter.map((t) => ({ name: t.name, wert: t.personen }))} format={zahlText} />
+            <Trichter schritte={p.daten.trichter.map((t) => ({ name: t.name, wert: t.personen }))} format="zahl" />
           </section>
           <section className="flaeche" aria-labelledby="z-kohorten">
             <div className="abschnitt-kopf"><h2 id="z-kohorten">Kohorten nach Anmeldewoche</h2></div>
@@ -188,7 +188,7 @@ function Wachstum({ daten }: { daten: ZahlenDaten }) {
       {hatDaten(q) ? (
         <section className="flaeche" aria-labelledby="z-reg">
           <div className="abschnitt-kopf"><h2 id="z-reg">Neue Konten pro Tag</h2><strong>{zahlText(q.daten.konten.neu)}</strong></div>
-          <Flaeche punkte={q.daten.konten.verlauf.map((x) => ({ name: tagName(x.tag), wert: x.n }))} format={zahlText} label="Neue Konten pro Tag" />
+          <Flaeche punkte={q.daten.konten.verlauf.map((x) => ({ name: tagName(x.tag), wert: x.n }))} format="zahl" label="Neue Konten pro Tag" />
         </section>
       ) : <Quellenhinweis name="Prepped" quelle={q} />}
     </>
@@ -234,11 +234,11 @@ function KiKosten({ daten, darfSchreiben, beiBudget, beiLimit }: { daten: Zahlen
       </section>
       <section className="flaeche" aria-labelledby="z-tage">
         <div className="abschnitt-kopf"><h2 id="z-tage">Kosten pro Tag</h2><span className="nb">{k.tage.length} Tage</span></div>
-        <Saeulen punkte={k.tage.map((t) => ({ name: tagName(t.tag), wert: t.summe }))} format={euro} label="KI-Kosten pro Tag" />
+        <Saeulen punkte={k.tage.map((t) => ({ name: tagName(t.tag), wert: t.summe }))} format="euro" label="KI-Kosten pro Tag" />
       </section>
       <section className="flaeche" aria-labelledby="z-ring">
         <div className="abschnitt-kopf"><h2 id="z-ring">Wofür das Geld geht</h2><span className="nb">Anteil je Funktion im Zeitraum</span></div>
-        <Ring teile={ringTeile(k.funktionen)} format={euro} label="Kosten je Funktion" mitte={euro(k.funktionen.reduce((a, f) => a + f.summe, 0))} />
+        <Ring teile={ringTeile(k.funktionen)} format="euro" label="Kosten je Funktion" mitte={euro(k.funktionen.reduce((a, f) => a + f.summe, 0))} />
       </section>
       <section className="flaeche" aria-labelledby="z-funktionen">
         <div className="abschnitt-kopf"><h2 id="z-funktionen">Kosten je Funktion</h2></div>

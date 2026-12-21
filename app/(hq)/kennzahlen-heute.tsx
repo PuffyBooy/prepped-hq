@@ -39,7 +39,7 @@ export function KennzahlenHeute({ daten, darfZahlen }: { daten: HeuteKennzahlen;
       {hatDaten(k) && k.daten.aktiv.verlauf.length > 1 ? (
         <>
           <h3 className="dg-titel">Aktive Konten pro Tag</h3>
-          <Flaeche punkte={k.daten.aktiv.verlauf.map((p) => ({ name: p.tag.split("-").reverse().slice(0, 2).join(".") + ".", wert: p.n }))} format={zahlText} label="Aktive Konten pro Tag" />
+          <Flaeche punkte={k.daten.aktiv.verlauf.map((p) => ({ name: p.tag.split("-").reverse().slice(0, 2).join(".") + ".", wert: p.n }))} format="zahl" label="Aktive Konten pro Tag" />
         </>
       ) : null}
     </section>
