@@ -55,6 +55,26 @@ export const AUTO_AKTIONEN: readonly AutoAktion[] = [
   { werkzeug: "team_zugang_entziehen", name: "Zugang aus der Liste entfernen", info: `Entfernt einen Eintrag der Zugänge-Liste (nur Owner). ${NF}`, bereich: "team", nurFragen: true },
   { werkzeug: "rolle_recht_aendern", name: "Rechte einer Rolle ändern", info: `Ändert eine Zelle der Rechte-Matrix, nie die des Owners (nur Owner). ${NF}`, bereich: "team", nurFragen: true },
 ];
+/** Voreinstellungen: Aus drei Stufen wird für alle Aktionen auf einmal gesetzt, was die Person versteht, ohne jede einzeln zu kennen */
+export type Vorgabe = "vorsichtig" | "ausgewogen" | "viel";
+export const VORGABEN: readonly { id: Vorgabe; name: string; info: string }[] = [
+  { id: "vorsichtig", name: "Vorsichtig", info: "Deine KI fragt bei jeder Änderung vorher nach. Nichts passiert ohne dein Ja." },
+  { id: "ausgewogen", name: "Ausgewogen", info: "Kleine, leicht rückgängig zu machende Dinge erledigt sie selbst (Aufgaben, Termine, Wissen-Seiten). Alles andere fragt sie vorher." },
+  { id: "viel", name: "Viel selbst", info: "Sie erledigt alles Harmlose selbst. Senden, Veröffentlichen, Löschen und Rechte fragen immer nach." },
+];
+export const istVorgabe = (x: unknown): x is Vorgabe => x === "vorsichtig" || x === "ausgewogen" || x === "viel";
+/** Was „Ausgewogen“ allein tun darf: Dinge mit Rückgängig oder ohne Folgen nach außen */
+const AUSGEWOGEN_AUTO = new Set(["aufgabe_anlegen", "aufgabe_aendern", "aufgabe_erledigen", "aufgabe_kommentieren", "termin_anlegen", "wissen_schreiben", "wissen_kommentieren", "video_beschreiben", "social_post_anlegen_aendern"]);
+export function vorgabeStufe(v: Vorgabe, a: Pick<AutoAktion, "werkzeug" | "nurFragen">): AutoStufe {
+  if (a.nurFragen || v === "vorsichtig") return "fragen";
+  return v === "viel" || AUSGEWOGEN_AUTO.has(a.werkzeug) ? "auto" : "fragen";
+}
+/** Welche Voreinstellung passt zu den gespeicherten Stufen? `null` = eigene Auswahl (oder Aus bei einzelnen Aktionen) */
+export function vorgabeErkennen(stufen: Record<string, AutoStufe>): Vorgabe | null {
+  for (const v of VORGABEN) if (AUTO_AKTIONEN.every((a) => (stufen[a.werkzeug] ?? "fragen") === vorgabeStufe(v.id, a))) return v.id;
+  return null;
+}
+
 export const autoAktion = (werkzeug: string): AutoAktion | undefined => AUTO_AKTIONEN.find((a) => a.werkzeug === werkzeug);
 
 /** Gespeicherte Einstellungen lesen; Unbekanntes und Kaputtes wird ignoriert (dann gilt „fragen“) */

@@ -75,3 +75,17 @@ describe("Automatik: nurFragen wird am Server erzwungen", () => {
     for (const w of WERKZEUGE) expect(w.name, w.name).not.toMatch(/nutzer|notfall|passwort|schluessel|token|2fa|passkey|automatik|pause|protokoll|owner/);
   });
 });
+
+describe("Voreinstellungen", () => {
+  it("nurFragen steht in jeder Voreinstellung auf fragen", async () => {
+    const { AUTO_AKTIONEN, vorgabeStufe } = await import("./automatik-regeln");
+    for (const v of ["vorsichtig", "ausgewogen", "viel"] as const)
+      for (const a of AUTO_AKTIONEN.filter((x) => x.nurFragen)) expect(vorgabeStufe(v, a)).toBe("fragen");
+  });
+  it("erkennt die gesetzte Voreinstellung wieder", async () => {
+    const { AUTO_AKTIONEN, vorgabeStufe, vorgabeErkennen } = await import("./automatik-regeln");
+    for (const v of ["vorsichtig", "ausgewogen", "viel"] as const)
+      expect(vorgabeErkennen(Object.fromEntries(AUTO_AKTIONEN.map((a) => [a.werkzeug, vorgabeStufe(v, a)])))).toBe(v);
+    expect(vorgabeErkennen({ aufgabe_anlegen: "aus" })).toBeNull();
+  });
+});

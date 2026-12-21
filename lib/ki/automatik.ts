@@ -21,6 +21,10 @@ export async function autoStufeSpeichern(kontoId: string, werkzeug: string, stuf
   await einstellungSetzen(schluessel(kontoId), { ...jetzt, [werkzeug]: stufe });
 }
 
+export async function autoStufenSpeichern(kontoId: string, neu: Record<string, AutoStufe>): Promise<void> {
+  await einstellungSetzen(schluessel(kontoId), neu);
+}
+
 export async function pauseLesen(): Promise<boolean> {
   const [e] = await db().select({ w: einstellung.wertJson }).from(einstellung).where(eq(einstellung.schluessel, "ki_pause"));
   return e?.w === true;

@@ -16,7 +16,8 @@ import { datumZeit } from "@/lib/datum";
 import { BEISPIELE, FESTE_REGELN, KI_NAME, KIS, NIE_SIEHT, type KiArt, type KiStufe, type WerDarf } from "@/lib/ki/regeln";
 import type { AktionZeile, EntwurfZeile, KiSeitenDaten, TeamZeile, VerbindungZeile } from "@/lib/ki-typen";
 import { Zeitgesteuert } from "./zeitgesteuert";
-import { autoAktion, pauseAktion, rueckgaengigAktion, ablehnenAktion, bestaetigenAktion, eigenesRechtAktion, erlaubteKisAktion, kiRechtAktion, trennenAktion, werAktion, zugangAktion } from "./aktionen";
+import { vorgabeErkennen, VORGABEN, type Vorgabe } from "@/lib/ki/automatik-regeln";
+import { autoAktion, pauseAktion, vorgabeAktion, rueckgaengigAktion, ablehnenAktion, bestaetigenAktion, eigenesRechtAktion, erlaubteKisAktion, kiRechtAktion, trennenAktion, werAktion, zugangAktion } from "./aktionen";
 
 async function kopieren(text: string): Promise<boolean> {
   try {
@@ -291,7 +292,8 @@ function RechteTab({ daten, beiMeldung, beiFehler }: { daten: KiSeitenDaten } & 
   return (
     <>
       <section className="flaeche" aria-labelledby="ki-rechte">
-        <div className="abschnitt-kopf"><h2 id="ki-rechte" className="ki-h2">Rechte je Rolle</h2><span className="nb">Feld anklicken zum Ändern. Eine KI bekommt nie mehr als die Rolle selbst.</span></div>
+        <div className="abschnitt-kopf"><h2 id="ki-rechte" className="ki-h2">Was darf die KI je Rolle sehen?</h2><span className="nb">Feld anklicken zum Ändern.</span></div>
+        <p className="nb ki-fuss" style={{ paddingTop: 0 }}>Hier legst du fest, wie viel die KI einer Rolle sehen darf: „–“ nichts, „Lesen“ nur ansehen, „Entwurf“ ansehen und etwas vorschlagen. Eine KI bekommt nie mehr als die Rolle selbst. Wenn du unsicher bist, lass es so, wie es ist.</p>
         <div className="tabelle-huelle">
           <table className="tabelle">
             <caption className="nur-screenreader">Rechte der KI je Rolle und Bereich</caption>
@@ -398,6 +400,13 @@ function AutomatikTab({ daten, beiMeldung, beiFehler }: { daten: KiSeitenDaten }
     setLaeuft(null);
     if (r.ok) beiMeldung(`${name}: ${AUTO_NAME[stufe]}.`); else beiFehler(r.fehler);
   }
+  const aktuell = vorgabeErkennen(Object.fromEntries(daten.auto.map((a) => [a.werkzeug, a.stufe])));
+  async function vorgabe(v: Vorgabe, name: string) {
+    setLaeuft(`vorgabe-${v}`);
+    const r = await vorgabeAktion({ vorgabe: v });
+    setLaeuft(null);
+    if (r.ok) beiMeldung(`Eingestellt: ${name}.`); else beiFehler(r.fehler);
+  }
   async function pause(an: boolean) {
     setLaeuft("pause");
     const r = await pauseAktion({ an });
@@ -419,16 +428,29 @@ function AutomatikTab({ daten, beiMeldung, beiFehler }: { daten: KiSeitenDaten }
     <div className="ki-spalten">
       <div className="ki-spalte">
         {daten.pause ? <div role="status" className="meldung fehler-meldung">Alle KI-Aktionen sind pausiert. Lesen geht weiter, Änderungen und Entwürfe werden abgewiesen.</div> : null}
+        <section className="flaeche" aria-labelledby="ki-schnell">
+          <div className="abschnitt-kopf"><h2 id="ki-schnell" className="ki-h2">Wie selbstständig soll deine KI sein?</h2><span className="nb">{aktuell ? `Jetzt: ${VORGABEN.find((v) => v.id === aktuell)?.name}` : "Jetzt: eigene Auswahl"}</span></div>
+          <p className="nb ki-fuss" style={{ paddingTop: 0 }}>Such dir eine Stufe aus, das reicht. Wichtige Dinge wie Senden, Veröffentlichen und Löschen fragen in jeder Stufe vorher bei dir nach.</p>
+          {VORGABEN.map((v) => (
+            <div key={v.id} className="zeile ki-zeile">
+              <span className="ki-text"><strong>{v.name}</strong><span className="nb ki-info">{v.info}</span></span>
+              <Ladeknopf laedt={laeuft === `vorgabe-${v.id}`} ladetext="Stellt ein …" aria-pressed={aktuell === v.id} disabled={aktuell === v.id} onClick={() => void vorgabe(v.id, v.name)}>{aktuell === v.id ? "Eingestellt" : "Wählen"}</Ladeknopf>
+            </div>
+          ))}
+        </section>
         <section className="flaeche" aria-labelledby="ki-auto">
-          <div className="abschnitt-kopf"><h2 id="ki-auto" className="ki-h2">Was darf deine KI allein?</h2></div>
-          <p className="nb ki-fuss" style={{ paddingTop: 0 }}>Automatisch: sofort erledigt, mit „Rückgängig“ im Protokoll. Fragen: ein Entwurf, den du bestätigst. Aus: deine KI darf es nicht. Senden, Veröffentlichen und Löschen stehen weiter unten und gehen nie automatisch.</p>
-          {daten.auto.filter((a) => !a.nurFragen).map((a) => zeile(a))}
-          <p className="nb ki-fuss">Zum Start steht alles auf „Fragen“. Höchstens 30 automatische Änderungen pro Stunde, danach fragt deine KI wieder.</p>
+          <details>
+            <summary className="abschnitt-kopf"><h2 id="ki-auto" className="ki-h2">Einzeln einstellen</h2></summary>
+            <p className="nb ki-fuss" style={{ paddingTop: 0 }}>Automatisch: sofort erledigt, mit „Rückgängig“ im Protokoll. Fragen: ein Entwurf, den du bestätigst. Aus: deine KI darf es nicht. Höchstens 30 automatische Änderungen pro Stunde, danach fragt deine KI wieder.</p>
+            {daten.auto.filter((a) => !a.nurFragen).map((a) => zeile(a))}
+          </details>
         </section>
         <section className="flaeche" aria-labelledby="ki-immer">
-          <div className="abschnitt-kopf"><h2 id="ki-immer" className="ki-h2">Immer mit Bestätigung</h2></div>
-          <p className="nb ki-fuss" style={{ paddingTop: 0 }}>Senden, veröffentlichen, löschen, einladen, Zugänge und Rechte: Deine KI legt nur einen Entwurf an, der erst nach deiner Bestätigung im HQ ausgeführt wird. „Automatisch“ gibt es dafür nicht. Du kannst jede Aktion auf „Aus“ stellen.</p>
-          {daten.auto.filter((a) => a.nurFragen).map((a) => zeile(a))}
+          <details>
+            <summary className="abschnitt-kopf"><h2 id="ki-immer" className="ki-h2">Immer mit Bestätigung</h2></summary>
+            <p className="nb ki-fuss" style={{ paddingTop: 0 }}>Senden, veröffentlichen, löschen, einladen, Zugänge und Rechte: Deine KI legt nur einen Entwurf an, der erst nach deiner Bestätigung im HQ ausgeführt wird. „Automatisch“ gibt es dafür nicht. Du kannst jede Aktion auf „Aus“ stellen.</p>
+            {daten.auto.filter((a) => a.nurFragen).map((a) => zeile(a))}
+          </details>
         </section>
         <Zeitgesteuert />
         {daten.istOwner ? (

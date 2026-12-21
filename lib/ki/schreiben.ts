@@ -15,8 +15,8 @@ import { Eingabefehler } from "@/lib/team/fehler";
 import { verbindungBeenden } from "./oauth";
 import { istKi, istKiStufe, istWerDarf, kiBereich, KI_NAME, KIS, type KiArt } from "./regeln";
 import { einstellungSetzen, erlaubteKisLesen, personLesen } from "./einstellungen";
-import { autoStufeSpeichern, pauseSpeichern } from "./automatik";
-import { autoAktion, istAutoStufe } from "./automatik-regeln";
+import { autoStufeSpeichern, autoStufenSpeichern, pauseSpeichern } from "./automatik";
+import { AUTO_AKTIONEN, VORGABEN, autoAktion, istAutoStufe, istVorgabe, vorgabeStufe, type AutoStufe, type Vorgabe } from "./automatik-regeln";
 import { werkzeugVon } from "./werkzeuge";
 
 /**
@@ -206,6 +206,16 @@ export async function autoSetzen(z: Zugriff, roh: unknown): Promise<void> {
   if (a.nurFragen && e.stufe === "auto") throw new Eingabefehler("Diese Aktion geht immer nur nach deiner Bestätigung. „Automatisch“ gibt es dafür nicht.");
   await autoStufeSpeichern(z.konto.id, a.werkzeug, e.stufe as "auto" | "fragen" | "aus");
   await protokolliere(z.akteur, `KI-Automatik geändert: ${a.name}`, e.stufe === "auto" ? "automatisch" : e.stufe === "fragen" ? "fragen" : "aus", "ki");
+}
+
+/** Voreinstellung („Vorsichtig“, „Ausgewogen“, „Viel selbst“): setzt die Stufe aller Aktionen der Person auf einmal. Riskantes bleibt immer „fragen“. */
+export async function vorgabeSetzen(z: Zugriff, roh: unknown): Promise<void> {
+  const e = lesen(zod.object({ vorgabe: zod.string().refine(istVorgabe, "Diese Voreinstellung gibt es nicht.") }), roh);
+  const v = e.vorgabe as Vorgabe;
+  const neu: Record<string, AutoStufe> = {};
+  for (const a of AUTO_AKTIONEN) neu[a.werkzeug] = vorgabeStufe(v, a);
+  await autoStufenSpeichern(z.konto.id, neu);
+  await protokolliere(z.akteur, "KI-Voreinstellung geändert", VORGABEN.find((x) => x.id === v)?.name ?? v, "ki");
 }
 
 /** Pause für alle KI-Aktionen im ganzen HQ (nur Owner). Lesen bleibt möglich, jede Änderung und jeder Entwurf wird abgewiesen. */

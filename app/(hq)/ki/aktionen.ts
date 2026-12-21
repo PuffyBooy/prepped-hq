@@ -2,7 +2,7 @@
 
 import { sicher, type Ergebnis } from "@/lib/aktion";
 import { aktionRueckgaengig } from "@/lib/ki/rueckgaengig";
-import { autoSetzen, pauseSetzen, entwurfAblehnen, entwurfBestaetigen, eigenesRechtSetzen, erlaubteKisSetzen, kiRechtSetzen, verbindungTrennen, werSetzen, zugangSetzen } from "@/lib/ki/schreiben";
+import { autoSetzen, pauseSetzen, vorgabeSetzen, entwurfAblehnen, entwurfBestaetigen, eigenesRechtSetzen, erlaubteKisSetzen, kiRechtSetzen, verbindungTrennen, werSetzen, zugangSetzen } from "@/lib/ki/schreiben";
 import { aktionsZugriff } from "@/lib/sitzung";
 
 /** Server-Actions von „KI verbinden“. Recht, Eingabe-Prüfung (zod) und Protokoll stecken in lib/ki/schreiben.ts; hier wird nur die Person geholt. */
@@ -18,3 +18,4 @@ export async function zugangAktion(roh: unknown): Promise<Ergebnis> { return sic
 export async function autoAktion(roh: unknown): Promise<Ergebnis> { return sicher(async () => autoSetzen(await aktionsZugriff(), roh)); }
 export async function pauseAktion(roh: unknown): Promise<Ergebnis> { return sicher(async () => pauseSetzen(await aktionsZugriff(), roh)); }
 export async function rueckgaengigAktion(roh: unknown): Promise<Ergebnis> { return sicher(async () => aktionRueckgaengig(await aktionsZugriff(), roh)); }
+export async function vorgabeAktion(roh: unknown): Promise<Ergebnis> { return sicher(async () => vorgabeSetzen(await aktionsZugriff(), roh)); }
