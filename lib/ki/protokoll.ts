@@ -10,7 +10,7 @@ import type { KiArt } from "./regeln";
  * Aufgaben, nur was getan wurde und worauf es sich bezieht (Nummer, Titel einer Aufgabe, die die Person ohnehin sieht).
  */
 
-export type AktionStatus = "gelesen" | "offen" | "bestaetigt" | "abgelehnt" | "abgewiesen" | "fehler";
+export type AktionStatus = "gelesen" | "offen" | "bestaetigt" | "abgelehnt" | "abgewiesen" | "fehler" | "erledigt" | "zurueckgesetzt";
 
 export type AktionEingabe = {
   verbindungId: string | null;
@@ -20,7 +20,7 @@ export type AktionEingabe = {
   kiName: string;
   werkzeug: string;
   bereich: string;
-  art: "lesen" | "entwurf";
+  art: "lesen" | "entwurf" | "schreiben";
   was: string;
   ziel?: string;
   status: AktionStatus;

@@ -71,7 +71,7 @@ test("Alex sieht die Seite mit der Anleitung und dem Befehl für Claude Code; de
   await expect(alex.getByText("Du hast noch keine KI mit HQ verbunden.")).toBeVisible();
   await expect(alex.getByText(/claude mcp add --transport http hq https?:\/\/.+\/mcp/).first()).toBeVisible();
   await expect(alex.getByText("Nach außen immer nachfragen: Mail senden, Post veröffentlichen, Chat-Nachricht schicken")).toBeVisible();
-  for (const tab of ["Meine KI", "Team", "Rechte", "Protokoll"]) await expect(alex.getByRole("tab", { name: new RegExp(`^${tab}`) })).toBeVisible();
+  for (const tab of ["Meine KI", "Automatik", "Team", "Rechte", "Protokoll"]) await expect(alex.getByRole("tab", { name: new RegExp(`^${tab}`) })).toBeVisible();
   await alex.context().close();
 });
 
@@ -179,7 +179,9 @@ test("Jonas (Entwicklung) sieht die Owner-Tabs nicht", async ({ browser }) => {
   const jonas = await alsJonas(browser);
   await jonas.goto("/ki", { waitUntil: "networkidle" });
   await expect(jonas.getByRole("heading", { name: "KI verbinden", level: 1 })).toBeVisible();
-  await expect(jonas.getByRole("tab")).toHaveCount(0);
+  // Nicht-Owner sehen nur „Meine KI“ und „Automatik“, nie Team, Rechte oder Protokoll
+  await expect(jonas.getByRole("tab")).toHaveCount(2);
+  for (const tab of ["Team", "Rechte", "Protokoll"]) await expect(jonas.getByRole("tab", { name: new RegExp(`^${tab}`) })).toHaveCount(0);
   await expect(jonas.getByText("Rechte je Rolle")).toHaveCount(0);
   await jonas.context().close();
 });

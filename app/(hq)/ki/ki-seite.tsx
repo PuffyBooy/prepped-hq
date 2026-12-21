@@ -12,7 +12,7 @@ import { Tabs } from "@/components/tabs";
 import { datumZeit } from "@/lib/datum";
 import { BEISPIELE, FESTE_REGELN, KI_NAME, KIS, NIE_SIEHT, type KiArt, type KiStufe, type WerDarf } from "@/lib/ki/regeln";
 import type { AktionZeile, EntwurfZeile, KiSeitenDaten, TeamZeile, VerbindungZeile } from "@/lib/ki-typen";
-import { ablehnenAktion, bestaetigenAktion, eigenesRechtAktion, erlaubteKisAktion, kiRechtAktion, trennenAktion, werAktion, zugangAktion } from "./aktionen";
+import { autoAktion, pauseAktion, rueckgaengigAktion, ablehnenAktion, bestaetigenAktion, eigenesRechtAktion, erlaubteKisAktion, kiRechtAktion, trennenAktion, werAktion, zugangAktion } from "./aktionen";
 
 async function kopieren(text: string): Promise<boolean> {
   try {
@@ -24,8 +24,8 @@ async function kopieren(text: string): Promise<boolean> {
 }
 
 const STUFE_NAME: Record<KiStufe, string> = { entwurf: "Entwurf", lesen: "Lesen", keins: "–" };
-const STATUS_NAME: Record<string, string> = { gelesen: "gelesen", offen: "wartet", bestaetigt: "bestätigt", abgelehnt: "abgelehnt", abgewiesen: "abgewiesen", fehler: "Fehler" };
-const STATUS_ART = (s: string) => (s === "offen" ? "warnung" : s === "abgewiesen" || s === "fehler" ? "kritisch" : s === "bestaetigt" ? "ok" : "neutral") as "neutral" | "ok" | "warnung" | "kritisch";
+const STATUS_NAME: Record<string, string> = { gelesen: "gelesen", offen: "wartet", bestaetigt: "bestätigt", abgelehnt: "abgelehnt", abgewiesen: "abgewiesen", fehler: "Fehler", erledigt: "automatisch erledigt", zurueckgesetzt: "zurückgenommen" };
+const STATUS_ART = (s: string) => (s === "offen" ? "warnung" : s === "abgewiesen" || s === "fehler" ? "kritisch" : s === "bestaetigt" || s === "erledigt" ? "ok" : "neutral") as "neutral" | "ok" | "warnung" | "kritisch";
 
 const ANLEITUNG: Record<KiArt, { wo: string; titel: string; info: string; code: boolean; hinweis?: string }> = {
   claude: { wo: "Für claude.ai, die Claude App oder Claude Code.", titel: "In Claude: Einstellungen › Connectors › Connector hinzufügen", info: "Name „Prepped HQ“, URL einfügen, speichern.", code: true },
@@ -45,8 +45,8 @@ export function KiSeite({ daten }: { daten: KiSeitenDaten }) {
   async function url() { melde((await kopieren(daten.url)) ? "Connector-URL kopiert." : "Kopieren ging nicht. Markiere die URL und kopiere sie von Hand."); }
 
   const tabs = daten.owner
-    ? [{ id: "meine", name: "Meine KI" }, { id: "team", name: "Team" }, { id: "rechte", name: "Rechte" }, { id: "protokoll", name: `Protokoll${daten.owner.offeneInsgesamt > 0 ? ` (${daten.owner.offeneInsgesamt} offen)` : ""}` }]
-    : null;
+    ? [{ id: "meine", name: "Meine KI" }, { id: "automatik", name: "Automatik" }, { id: "team", name: "Team" }, { id: "rechte", name: "Rechte" }, { id: "protokoll", name: `Protokoll${daten.owner.offeneInsgesamt > 0 ? ` (${daten.owner.offeneInsgesamt} offen)` : ""}` }]
+    : [{ id: "meine", name: "Meine KI" }, { id: "automatik", name: "Automatik" }];
 
   return (
     <>
@@ -56,7 +56,8 @@ export function KiSeite({ daten }: { daten: KiSeitenDaten }) {
       <div className="ss-inhalt" role={tabs ? "tabpanel" : undefined} aria-labelledby={tabs ? `tab-${tab}` : undefined}>
         {meldung ? <div role="status" className="meldung">{meldung}</div> : null}
         {fehler ? <div role="alert" className="meldung fehler-meldung">{fehler}</div> : null}
-        {tab === "meine" || !daten.owner ? <MeineKi daten={daten} beiMeldung={melde} beiFehler={scheitere} /> : null}
+        {tab === "meine" ? <MeineKi daten={daten} beiMeldung={melde} beiFehler={scheitere} /> : null}
+        {tab === "automatik" ? <AutomatikTab daten={daten} beiMeldung={melde} beiFehler={scheitere} /> : null}
         {daten.owner && tab === "team" ? <TeamTab daten={daten} beiMeldung={melde} beiFehler={scheitere} /> : null}
         {daten.owner && tab === "rechte" ? <RechteTab daten={daten} beiMeldung={melde} beiFehler={scheitere} /> : null}
         {daten.owner && tab === "protokoll" ? <ProtokollTab daten={daten} beiMeldung={melde} beiFehler={scheitere} /> : null}
@@ -162,7 +163,7 @@ function MeineKi({ daten, beiMeldung, beiFehler }: { daten: KiSeitenDaten } & Ru
         {!daten.istOwner && daten.meinProtokoll.length > 0 ? (
           <section className="flaeche" aria-labelledby="ki-prot">
             <div className="abschnitt-kopf"><h2 id="ki-prot" className="ki-h2">Meine letzten KI-Aktionen</h2></div>
-            {daten.meinProtokoll.map((p) => <div key={p.id} className="zeile ki-zeile"><span className="nb" style={{ minWidth: 110 }}>{datumZeit(p.zeit)}</span><span className="ki-text">{p.was}{p.ziel ? <span className="nb"> · {p.ziel}</span> : null}</span><Status art={STATUS_ART(p.status)}>{STATUS_NAME[p.status] ?? p.status}</Status></div>)}
+            {daten.meinProtokoll.map((p) => <div key={p.id} className="zeile ki-zeile"><span className="nb" style={{ minWidth: 110 }}>{datumZeit(p.zeit)}</span><span className="ki-text">{p.was}{p.ziel ? <span className="nb"> · {p.ziel}</span> : null}</span><Status art={STATUS_ART(p.status)}>{STATUS_NAME[p.status] ?? p.status}</Status>{p.rueckgaengig ? <RueckgaengigKnopf id={p.id} was={p.was} /> : null}</div>)}
           </section>
         ) : null}
       </div>
@@ -347,6 +348,7 @@ function ProtokollTab({ daten, beiMeldung, beiFehler }: { daten: KiSeitenDaten }
                   <td>{p.was}{p.ziel ? <><br /><span className="nb">{p.ziel}</span></> : null}</td>
                   <td>
                     <Status art={STATUS_ART(p.status)}>{STATUS_NAME[p.status] ?? p.status}</Status>
+                    {p.rueckgaengig ? <RueckgaengigKnopf id={p.id} was={p.was} /> : null}
                     {p.status === "offen" ? <span className="ss-knoepfe" style={{ marginLeft: 8 }}><button type="button" className="kn" disabled={laeuft === p.id} onClick={() => void entscheide(p.id, true)}>Bestätigen</button><button type="button" className="kn" disabled={laeuft === p.id} onClick={() => void entscheide(p.id, false)}>Ablehnen</button></span> : null}
                   </td>
                 </tr>
@@ -357,5 +359,65 @@ function ProtokollTab({ daten, beiMeldung, beiFehler }: { daten: KiSeitenDaten }
       )}
       <p className="nb ki-fuss">Jede Aktion einer KI steht hier, auch reines Lesen, egal welcher Anbieter. Einträge werden 12 Monate aufbewahrt.</p>
     </section>
+  );
+}
+
+// ------------------------------------------------------------------ Tab „Automatik“
+
+const AUTO_NAME = { auto: "Automatisch", fragen: "Fragen", aus: "Aus" } as const;
+
+function RueckgaengigKnopf({ id, was }: { id: string; was: string }) {
+  const router = useRouter();
+  const [laeuft, setLaeuft] = useState(false);
+  const [antwort, setAntwort] = useState<string | null>(null);
+  async function los() {
+    setLaeuft(true);
+    const r = await rueckgaengigAktion({ id });
+    setLaeuft(false);
+    setAntwort(r.ok ? "Zurückgenommen." : r.fehler);
+    router.refresh();
+  }
+  return <span style={{ marginLeft: 8 }}><button type="button" className="kn" aria-label={`Rückgängig: ${was}`} disabled={laeuft} onClick={() => void los()}>{laeuft ? "Nimmt zurück …" : "Rückgängig"}</button>{antwort ? <span role="status" className="nb"> {antwort}</span> : null}</span>;
+}
+
+function AutomatikTab({ daten, beiMeldung, beiFehler }: { daten: KiSeitenDaten } & Rueck) {
+  const [laeuft, setLaeuft] = useState<string | null>(null);
+  async function setze(werkzeug: string, stufe: "auto" | "fragen" | "aus", name: string) {
+    setLaeuft(werkzeug);
+    const r = await autoAktion({ werkzeug, stufe });
+    setLaeuft(null);
+    if (r.ok) beiMeldung(`${name}: ${AUTO_NAME[stufe]}.`); else beiFehler(r.fehler);
+  }
+  async function pause(an: boolean) {
+    setLaeuft("pause");
+    const r = await pauseAktion({ an });
+    setLaeuft(null);
+    if (r.ok) beiMeldung(an ? "Alle KI-Aktionen sind pausiert." : "Pause aufgehoben."); else beiFehler(r.fehler);
+  }
+  return (
+    <div className="ki-spalten">
+      <div className="ki-spalte">
+        {daten.pause ? <div role="status" className="meldung fehler-meldung">Alle KI-Aktionen sind pausiert. Lesen geht weiter, Änderungen und Entwürfe werden abgewiesen.</div> : null}
+        <section className="flaeche" aria-labelledby="ki-auto">
+          <div className="abschnitt-kopf"><h2 id="ki-auto" className="ki-h2">Was darf deine KI allein?</h2></div>
+          <p className="nb ki-fuss" style={{ paddingTop: 0 }}>Automatisch: sofort erledigt, mit „Rückgängig“ im Protokoll. Fragen: ein Entwurf, den du bestätigst. Aus: deine KI darf es nicht. Nach außen (senden, veröffentlichen, löschen) geht nie etwas automatisch.</p>
+          {daten.auto.map((a) => (
+            <div key={a.werkzeug} className="zeile ki-zeile">
+              <span className="ki-text"><strong>{a.name}</strong><span className="nb ki-info">{a.moeglich ? a.info : "Deine Rolle oder der Owner erlaubt deiner KI hier keine Entwürfe."}</span></span>
+              <div role="radiogroup" aria-label={a.name} className="ki-auswahl">
+                {(["auto", "fragen", "aus"] as const).map((st) => <button key={st} type="button" role="radio" aria-checked={a.stufe === st} disabled={!a.moeglich || laeuft === a.werkzeug} className={`ki-seg${a.stufe === st ? " an" : ""}`} onClick={() => void setze(a.werkzeug, st, a.name)}>{AUTO_NAME[st]}</button>)}
+              </div>
+            </div>
+          ))}
+          <p className="nb ki-fuss">Zum Start steht alles auf „Fragen“. Höchstens 30 automatische Änderungen pro Stunde, danach fragt deine KI wieder.</p>
+        </section>
+        {daten.istOwner ? (
+          <section className="flaeche" aria-labelledby="ki-pause">
+            <div className="abschnitt-kopf"><h2 id="ki-pause" className="ki-h2">Notbremse</h2></div>
+            <div className="zeile ki-zeile"><span className="ki-text">Alle KI-Aktionen im HQ pausieren<span className="nb ki-info">Gilt für alle Personen, sofort.</span></span><button type="button" className="kn" disabled={laeuft === "pause"} onClick={() => void pause(!daten.pause)}>{daten.pause ? "Pause aufheben" : "Alles pausieren"}</button></div>
+          </section>
+        ) : null}
+      </div>
+    </div>
   );
 }

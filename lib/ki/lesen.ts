@@ -9,6 +9,9 @@ import { erlaubteKisLesen, kiRechteFuerRollen, personLesen, werDarfLesen } from 
 import { verbindenVerboten } from "./oauth";
 import { darfVerbinden, istKi, istKiStufe, KI_BEREICHE, KI_NAME, kiStufeFuer, kleinere, standardKiStufe, type KiArt, type KiStufe } from "./regeln";
 import { nutzlastLesen } from "./schreiben";
+import { autoStufeVon, autoStufenLesen, pauseLesen } from "./automatik";
+import { AUTO_AKTIONEN } from "./automatik-regeln";
+import { rueckschrittLesen } from "./rueckgaengig";
 import { wirksameStufe, type Stufe } from "@/lib/rechte-regeln";
 
 /** Daten der Seite „KI verbinden“. Recht „KI verbinden“ (lesen); der Bereich Owner (Team, Rechte, Protokoll) nur für den Owner. */
@@ -20,11 +23,13 @@ function inhaltVon(json: string | null): string {
   if (!n) return "";
   if (n.art === "aufgabe") return [n.titel, n.beschreibung && `Beschreibung: ${n.beschreibung}`, n.zustaendigName && `Zuständig: ${n.zustaendigName}`, n.frist && `Frist: ${n.frist}`, `Priorität: ${n.prio}`].filter(Boolean).join("\n");
   if (n.art === "social") return [n.titel, `Format: ${n.format}`, n.kanaele.length ? `Kanäle: ${n.kanaele.join(", ")}` : "", n.text].filter(Boolean).join("\n");
+  if (n.art === "werkzeug") return `${n.name}\n${JSON.stringify(n.args, null, 1).slice(0, 1500)}`;
   return `Antwort zu „${n.betreff}“:\n${n.text}`;
 }
 
 const aktionZeile = (a: typeof kiAktion.$inferSelect, name: string): AktionZeile => ({
   id: a.id, zeit: a.erstelltAm.toISOString(), kontoId: a.kontoId, person: name, ki: kiArt(a.ki), werkzeug: a.werkzeug, was: a.was, ziel: a.ziel, status: a.status, art: a.art, braucht: a.brauchtBestaetigung,
+  rueckgaengig: a.status === "erledigt" && a.art === "schreiben" && rueckschrittLesen(a.payloadJson) !== null,
 });
 
 export async function kiSeite(z: Zugriff, jetzt: Date = new Date()): Promise<KiSeitenDaten> {
@@ -65,11 +70,16 @@ export async function kiSeite(z: Zugriff, jetzt: Date = new Date()): Promise<KiS
   const eigene = await db().select().from(kiAktion).where(eq(kiAktion.kontoId, z.konto.id)).orderBy(desc(kiAktion.erstelltAm)).limit(15);
   const meinProtokoll = eigene.map((a) => aktionZeile(a, z.konto.name));
 
+  const stufen = await autoStufenLesen(z.konto.id);
+  const auto = AUTO_AKTIONEN.map((a) => {
+    const ohne = kiStufeFuer({ bereich: a.bereich, rolleSchluessel: z.konto.rolleSchluessel, rolleStufe: wirksameStufe(z.lage, a.bereich), kiRecht: kiRolle[a.bereich], aus: person.aus });
+    return { werkzeug: a.werkzeug, name: a.name, info: a.info, stufe: autoStufeVon(stufen, a.werkzeug), moeglich: ohne === "entwurf" };
+  });
   const verboten = await verbindenVerboten(z, "claude").catch(() => null);
   return {
     url, befehl: `claude mcp add --transport http hq ${url}`,
     satz: offen.length > 0 ? `${offen.length === 1 ? "Ein Entwurf deiner KI wartet" : `${offen.length} Entwürfe deiner KI warten`} auf deine Bestätigung.` : meine.length > 0 ? "Deine KI ist verbunden. Sie liest und legt Entwürfe an, gesendet wird nichts ohne dich." : "Verbinde Claude, ChatGPT oder eine andere KI mit deinem HQ-Konto. Sie arbeitet mit genau deinen Rechten.",
-    istOwner: z.istOwner, verbindenVerboten: verboten, meine, offen, rechte, meinProtokoll,
+    istOwner: z.istOwner, verbindenVerboten: verboten, meine, offen, rechte, meinProtokoll, auto, pause: await pauseLesen(),
     owner: z.istOwner ? await ownerDaten(z, jetzt, offen.length) : null,
   };
 }

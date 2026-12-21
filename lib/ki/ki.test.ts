@@ -19,8 +19,9 @@ import { mcpBehandeln } from "./mcp";
 import { anfragePruefen, clientRegistrieren, codeAusstellen, OAuthFehler, sitzungPruefen, tokenAusgeben, type Sitzung } from "./oauth";
 import { challengeVon } from "./oauth-regeln";
 import { WERKZEUGE } from "./werkzeuge";
-import { entwurfAblehnen, entwurfBestaetigen, eigenesRechtSetzen, erlaubteKisSetzen, kiRechtSetzen, verbindungTrennen, werSetzen, zugangSetzen } from "./schreiben";
+import { autoSetzen, pauseSetzen, entwurfAblehnen, entwurfBestaetigen, eigenesRechtSetzen, erlaubteKisSetzen, kiRechtSetzen, verbindungTrennen, werSetzen, zugangSetzen } from "./schreiben";
 import { kiSeite } from "./lesen";
+import { aktionRueckgaengig } from "./rueckgaengig";
 
 /**
  * Etappe 11 mit echter Datenbank: OAuth-Fluss (Code, PKCE, Refresh mit Rotation, nur Hashes in der Datenbank), Widerruf wirkt sofort,
@@ -243,7 +244,7 @@ describe.skipIf(!datenbankDa)("Etappe 11: KI verbinden (mit Datenbank)", () => {
       expect(mia).not.toContain("fristen_lesen");
       expect(mia).not.toContain("postfach_entwurf"); // Social Media hat im Postfach nur „lesen“
       await werSetzen(await zugriffVon(team.alex), { wer: "extern" });
-      expect(await namen(await sitzung(team.sarah))).toEqual(["meine_rechte", "social_entwerfen", "social_lesen"]);
+      expect(await namen(await sitzung(team.sarah))).toEqual(["ereignisse_lesen", "meine_rechte", "social_entwerfen", "social_lesen"]);
     });
 
     it("ein Werkzeug ohne Berechtigung wird beim Aufruf abgewiesen (auch wenn die KI es trotzdem aufruft) und steht im Protokoll", async () => {
@@ -589,6 +590,75 @@ describe.skipIf(!datenbankDa)("Etappe 11: KI verbinden (mit Datenbank)", () => {
       expect(t.access_token).toBeTruthy();
       await kiAufraeumen(new Date(Date.now() + 400 * 86_400_000));
       expect(await db().select().from(kiAktion)).toHaveLength(0);
+    });
+  });
+  describe("Automatik: schreibende Werkzeuge", () => {
+    it("zum Start gilt „fragen“: Entwurf statt Aufgabe; bestätigt führt es mit den Rechten des Menschen aus", async () => {
+      const mia = await sitzung(team.mia);
+      const r = await aufruf(mia, "aufgabe_anlegen", { titel: "Reel-Musik prüfen" });
+      expect(r.result.isError).toBe(false);
+      expect(text(r)).toMatch(/Entwurf/);
+      expect(await db().select().from(aufgabe)).toHaveLength(0);
+      const [a] = await db().select().from(kiAktion).where(eq(kiAktion.werkzeug, "aufgabe_anlegen"));
+      expect(a).toMatchObject({ status: "offen", art: "entwurf" });
+      const ok = await entwurfBestaetigen(await zugriffVon(team.mia), { id: a!.id });
+      expect(ok.ergebnis).toMatch(/PRE-\d+/);
+      expect(await db().select().from(aufgabe)).toHaveLength(1);
+    });
+
+    it("automatisch: sofort angelegt, geändert, abgehakt; „Rückgängig“ stellt wieder her und geht nur einmal", async () => {
+      await autoSetzen(await zugriffVon(team.mia), { werkzeug: "aufgabe_anlegen", stufe: "auto" });
+      await autoSetzen(await zugriffVon(team.mia), { werkzeug: "aufgabe_erledigen", stufe: "auto" });
+      const mia = await sitzung(team.mia);
+      const r = await aufruf(mia, "aufgabe_anlegen", { titel: "Reel-Musik prüfen" });
+      expect(r.result.isError).toBe(false);
+      const [neu] = await db().select().from(aufgabe);
+      expect(neu).toMatchObject({ titel: "Reel-Musik prüfen", quelle: "ki" });
+      await aufruf(mia, "aufgabe_erledigen", { nummer: neu!.nummer });
+      expect((await db().select().from(aufgabe))[0]!.status).toBe("erledigt");
+      const [erledigen] = await db().select().from(kiAktion).where(eq(kiAktion.werkzeug, "aufgabe_erledigen"));
+      expect(erledigen).toMatchObject({ status: "erledigt", art: "schreiben" });
+      await aktionRueckgaengig(await zugriffVon(team.mia), { id: erledigen!.id });
+      expect((await db().select().from(aufgabe))[0]!.status).toBe("eingang");
+      await expect(aktionRueckgaengig(await zugriffVon(team.mia), { id: erledigen!.id })).rejects.toThrow(/gibt es nicht|zurückgenommen/);
+      const [anlegen] = await db().select().from(kiAktion).where(eq(kiAktion.werkzeug, "aufgabe_anlegen"));
+      await aktionRueckgaengig(await zugriffVon(team.mia), { id: anlegen!.id });
+      expect(await db().select().from(aufgabe)).toHaveLength(0);
+    });
+
+    it("„aus“ und die Pause des Owners weisen ab; nur der Owner darf pausieren", async () => {
+      const mia = await sitzung(team.mia);
+      await autoSetzen(await zugriffVon(team.mia), { werkzeug: "aufgabe_anlegen", stufe: "aus" });
+      const r = await aufruf(mia, "aufgabe_anlegen", { titel: "Reel-Musik prüfen" });
+      expect(r.result.isError).toBe(true);
+      await autoSetzen(await zugriffVon(team.mia), { werkzeug: "aufgabe_anlegen", stufe: "auto" });
+      await expect(pauseSetzen(await zugriffVon(team.mia), { an: true })).rejects.toThrow();
+      await pauseSetzen(await zugriffVon(team.alex), { an: true });
+      expect((await aufruf(mia, "aufgabe_anlegen", { titel: "Reel-Musik prüfen" })).result.isError).toBe(true);
+      await pauseSetzen(await zugriffVon(team.alex), { an: false });
+      expect((await aufruf(mia, "aufgabe_anlegen", { titel: "Reel-Musik prüfen" })).result.isError).toBe(false);
+      expect(await db().select().from(aufgabe)).toHaveLength(1);
+    });
+
+    it("wissen_schreiben: Entwurf zuerst, automatisch legt die Seite an und Rückgängig löscht sie (Owner)", async () => {
+      const alex = await sitzung(team.alex);
+      expect(text(await aufruf(alex, "wissen_schreiben", { titel: "Test-Seite", inhalt: "Hallo" }))).toMatch(/Entwurf/);
+      await autoSetzen(await zugriffVon(team.alex), { werkzeug: "wissen_schreiben", stufe: "auto" });
+      const r = await aufruf(alex, "wissen_schreiben", { titel: "Test-Seite Zwei", inhalt: "Hallo", bereich: "technik" });
+      expect(r.result.isError).toBe(false);
+      const { wissenSeite } = await import("@/lib/db/schema");
+      const [seite] = await db().select().from(wissenSeite).where(eq(wissenSeite.titel, "Test-Seite Zwei"));
+      expect(seite).toMatchObject({ inhaltMd: "Hallo", bereich: "technik" });
+      const [akt] = await db().select().from(kiAktion).where(and(eq(kiAktion.werkzeug, "wissen_schreiben"), eq(kiAktion.status, "erledigt")));
+      await aktionRueckgaengig(await zugriffVon(team.alex), { id: akt!.id });
+      expect(await db().select().from(wissenSeite).where(eq(wissenSeite.titel, "Test-Seite Zwei"))).toHaveLength(0);
+    });
+
+    it("ereignisse_lesen zeigt, was für die Person neu ist (HQ → KI)", async () => {
+      await aufgabeAnlegen(await zugriffVon(team.alex), { titel: "Für Mia", zustaendigId: team.mia });
+      const r = await aufruf(await sitzung(team.mia), "ereignisse_lesen", { als_gelesen: true });
+      expect(JSON.parse(text(r)).anzahl).toBeGreaterThan(0);
+      expect(JSON.parse(text(await aufruf(await sitzung(team.mia), "ereignisse_lesen"))).anzahl).toBe(0);
     });
   });
 });

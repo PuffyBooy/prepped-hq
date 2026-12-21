@@ -33,6 +33,7 @@ COPY --from=bauen /app/public ./public
 # Migrationen, Skripte (Migration, Seed, Worker) und der Code, den sie brauchen
 COPY --from=bauen /app/drizzle ./drizzle
 COPY --from=bauen /app/scripts ./scripts
+COPY --from=bauen /app/wissen-import ./wissen-import
 COPY --from=bauen /app/lib ./lib
 
 # Ordner für Anhänge (Volume hq-dateien) – gehört dem Benutzer „node“

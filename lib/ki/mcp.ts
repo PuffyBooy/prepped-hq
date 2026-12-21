@@ -2,9 +2,11 @@ import "server-only";
 import { z } from "zod";
 import { KeinZugriffFehler } from "@/lib/rechte";
 import { Eingabefehler } from "@/lib/team/fehler";
+import { autoAnzahlLetzteStunde, autoStufeVon, autoStufenLesen, pauseLesen } from "./automatik";
+import { entscheide } from "./automatik-regeln";
 import { kiStufen } from "./einstellungen";
 import type { Sitzung } from "./oauth";
-import { aktionSchreiben } from "./protokoll";
+import { aktionSchreiben, type AktionEingabe } from "./protokoll";
 import { KI_BEREICHE, KI_NAME } from "./regeln";
 import { erlaubt, sichtbareWerkzeuge, werkzeugVon, type Werkzeug } from "./werkzeuge";
 import { nurLesenZugriff } from "./zugriff";
@@ -22,7 +24,8 @@ const MAX_ANTWORT_ZEICHEN = 60_000;
 const ANWEISUNG = [
   "Prepped HQ ist die interne Plattform von Prepped (Lernplattform für Schüler:innen in Österreich). Antworte auf Deutsch.",
   "Du arbeitest mit genau den Rechten der Person, die dich verbunden hat, und nie mit mehr. Rufe zuerst meine_rechte auf, wenn unklar ist, was möglich ist.",
-  "Du kannst lesen und ENTWÜRFE anlegen. Entwürfe (Aufgabe, Social-Post, Antwort im Postfach) warten auf die Bestätigung durch einen Menschen im HQ unter „KI verbinden“. Du sendest, veröffentlichst oder verschickst nie etwas.",
+  "Du kannst lesen, Entwürfe anlegen und Aufgaben bearbeiten. Je nach Einstellung der Person (KI verbinden, Tab Automatik) wird eine Änderung sofort ausgeführt (mit „Rückgängig“ im HQ) oder als Entwurf angelegt, den ein Mensch bestätigt. Entwürfe (Aufgabe, Social-Post, Antwort im Postfach) warten immer auf die Bestätigung durch einen Menschen. Du sendest, veröffentlichst, löschst oder verschickst nie etwas.",
+  "Mit ereignisse_lesen siehst du, was im HQ für die Person neu ist (zugewiesene Aufgaben, Erwähnungen, Fristen). Prüfe das regelmäßig, statt auf Fragen zu warten.",
   "Es gibt keine Passwörter, Schlüssel, privaten Lerninhalte, Tutor-Chats oder Prepped-Nutzerdaten über diese Schnittstelle. Frag nicht danach.",
 ].join("\n");
 
@@ -45,7 +48,7 @@ function werkzeugBeschreibung(w: Werkzeug) {
     title: w.titel,
     description: w.beschreibung,
     inputSchema: eingabeSchema(w),
-    annotations: { title: w.titel, readOnlyHint: true, destructiveHint: false, idempotentHint: w.art === "lesen", openWorldHint: false },
+    annotations: { title: w.titel, readOnlyHint: w.art === "lesen", destructiveHint: false, idempotentHint: w.art === "lesen", openWorldHint: false },
   };
 }
 
@@ -74,6 +77,7 @@ async function werkzeugAufrufen(s: Sitzung, params: unknown, jetzt: Date): Promi
   }
   const kontext = { z: nurLesenZugriff(s.z, stufen), jetzt };
   try {
+    if (w.art === "schreiben") return await schreibenAufrufen(s, w, args.data, basis, jetzt);
     if (w.name === "meine_rechte") {
       const daten = {
         person: s.z.konto.name, rolle: s.z.konto.rolleName,
@@ -98,6 +102,27 @@ async function werkzeugAufrufen(s: Sitzung, params: unknown, jetzt: Date): Promi
     await aktionSchreiben({ ...basis, was: `${w.titel}: ${f instanceof KeinZugriffFehler ? "abgewiesen" : "fehlgeschlagen"}`, status: f instanceof KeinZugriffFehler ? "abgewiesen" : "fehler" });
     return { ergebnis: text(meldung, true) };
   }
+}
+
+/**
+ * Schreibende Werkzeuge: Die Person stellt je Aktion „automatisch / fragen / aus“ ein (Tab Automatik). Pause des Owners und die Bremse
+ * gelten immer. Automatisch = sofort mit dem Zugriff der Person, Rückgängig-Schritt wird gespeichert; fragen = Entwurf zur Bestätigung.
+ */
+async function schreibenAufrufen(s: Sitzung, w: Werkzeug, args: unknown, basis: Omit<AktionEingabe, "was" | "status">, jetzt: Date): Promise<Aufruf> {
+  const stufe = autoStufeVon(await autoStufenLesen(s.kontoId), w.name);
+  const e = entscheide({ stufe, pausiert: await pauseLesen(), anzahlLetzteStunde: await autoAnzahlLetzteStunde(s.kontoId, jetzt) });
+  if (e.was === "abweisen") {
+    await aktionSchreiben({ ...basis, was: `${w.titel}: abgewiesen`, status: "abgewiesen" });
+    return { ergebnis: text(`${e.grund ?? "Nicht erlaubt."} Lege stattdessen einen Hinweis in der Antwort an die Person an.`, true) };
+  }
+  if (e.was === "entwurf") {
+    const nutzlast = { art: "werkzeug", name: w.name, args: args as Record<string, unknown> };
+    await aktionSchreiben({ ...basis, art: "entwurf", was: `${w.titel}: Entwurf`, ziel: JSON.stringify(args).slice(0, 100), status: "offen", payload: nutzlast });
+    return { ergebnis: text(JSON.stringify({ ok: true, hinweis: `Als Entwurf gespeichert. Ein Mensch bestätigt ihn im HQ unter „KI verbinden“.${e.grund ? ` ${e.grund}` : ""} Es wurde noch nichts geändert.` })) };
+  }
+  const a = await w.ausfuehren({ z: s.z, jetzt }, args as never);
+  await aktionSchreiben({ ...basis, was: a.was, ziel: a.ziel, status: "erledigt", payload: a.undo ? { undo: a.undo } : undefined });
+  return { ergebnis: text(JSON.stringify(a.daten)) };
 }
 
 /** Eine JSON-RPC-Anfrage beantworten. `null` = Benachrichtigung ohne Antwort. */

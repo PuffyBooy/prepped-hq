@@ -22,7 +22,7 @@ export type KiBereich = { bereich: string; name: string; lesen: boolean; entwurf
 export const KI_BEREICHE: readonly KiBereich[] = [
   { bereich: "aufgaben", name: "Aufgaben", lesen: true, entwurf: true, lesenInfo: "suchen und lesen, was du sehen darfst", entwurfInfo: "Aufgaben-Entwurf, du bestätigst" },
   { bereich: "kalender", name: "Kalender", lesen: true, entwurf: false, lesenInfo: "Termine und Deadlines", entwurfInfo: "" },
-  { bereich: "wissen", name: "Wissen", lesen: true, entwurf: false, lesenInfo: "Seiten suchen und lesen", entwurfInfo: "" },
+  { bereich: "wissen", name: "Wissen", lesen: true, entwurf: true, lesenInfo: "Seiten suchen und lesen", entwurfInfo: "Seiten anlegen und ergänzen, je nach Automatik sofort oder nach deiner Bestätigung" },
   { bereich: "social", name: "Social Media", lesen: true, entwurf: true, lesenInfo: "Post-Entwürfe und Plan", entwurfInfo: "Post-Entwurf, geht erst nach deiner Bestätigung in die Freigabe" },
   { bereich: "foerderungen", name: "Fristen", lesen: true, entwurf: false, lesenInfo: "Fristen und Förderanträge", entwurfInfo: "" },
   { bereich: "postfach", name: "Postfach", lesen: true, entwurf: true, lesenInfo: "nur Betreff und Status der Mails", entwurfInfo: "Antwort-Entwurf als interne Notiz, gesendet wird nie von der KI" },

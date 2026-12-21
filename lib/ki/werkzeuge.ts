@@ -1,13 +1,21 @@
 import "server-only";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { tageDazu } from "@/lib/aufgaben-regeln";
+import { feldAendern } from "@/lib/aufgaben/aendern";
+import { anlegen as aufgabeAnlegen, kommentieren as aufgabeKommentieren, statusSetzen, verlaufSchreiben } from "@/lib/aufgaben/schreiben";
+import { aufgabeZugang } from "@/lib/aufgaben/zugriff";
+import { seiteAnlegen, seiteSpeichern } from "@/lib/wissen/schreiben";
+import { sichtbarFuer as wissenSichtbar } from "@/lib/wissen/zugriff";
+import { bereichIds } from "@/lib/wissen-regeln";
+import { alsGelesen, benachrichtigungenLesen } from "@/lib/benachrichtigungen";
+import type { Rueckgaengig } from "./automatik-regeln";
 import { MAX_BESCHREIBUNG, MAX_TITEL as MAX_AUFGABE_TITEL, PRIO, STATUS } from "@/lib/aufgaben-regeln";
 import { detailLesen, listeLesen } from "@/lib/aufgaben/lesen";
 import { personenMitAufgaben, sichtbar as aufgabeSichtbar } from "@/lib/aufgaben/zugriff";
 import { wienerTag } from "@/lib/datum";
 import { db } from "@/lib/db";
-import { aufgabe } from "@/lib/db/schema";
+import { aufgabe, wissenSeite } from "@/lib/db/schema";
 import { datenLesen as fristenLesen } from "@/lib/fristen/lesen";
 import { eintraegeLesen } from "@/lib/kalender/lesen";
 import { gespraecheLesen, adressenKuerzen } from "@/lib/postfach/lesen";
@@ -32,12 +40,13 @@ import { KI_BEREICHE, type KiStufe } from "./regeln";
  */
 
 export type Kontext = { z: Zugriff; jetzt: Date };
-export type Ausgang = { daten: unknown; was: string; ziel?: string; entwurf?: EntwurfNutzlast };
+export type Ausgang = { daten: unknown; was: string; ziel?: string; entwurf?: EntwurfNutzlast; undo?: Rueckgaengig };
 
 export type EntwurfNutzlast =
   | { art: "aufgabe"; titel: string; beschreibung: string; zustaendigId: string | null; zustaendigName: string | null; frist: string | null; prio: string }
   | { art: "social"; titel: string; text: string; format: string; kanaele: string[] }
-  | { art: "postfach"; gespraechId: string; betreff: string; text: string };
+  | { art: "postfach"; gespraechId: string; betreff: string; text: string }
+  | { art: "werkzeug"; name: string; args: Record<string, unknown> };
 
 export type Werkzeug = {
   name: string;
@@ -45,7 +54,8 @@ export type Werkzeug = {
   beschreibung: string;
   /** Bereich aus der Rechte-Matrix; „allgemein“ = braucht kein Bereichsrecht */
   bereich: string;
-  art: "lesen" | "entwurf";
+  /** lesen = nur lesen; entwurf = legt einen Entwurf an; schreiben = ändert etwas (automatisch oder nach Bestätigung, je nach Einstellung „Automatik“) */
+  art: "lesen" | "entwurf" | "schreiben";
   eingabe: z.ZodType;
   ausfuehren: (k: Kontext, args: never) => Promise<Ausgang>;
 };
@@ -246,6 +256,118 @@ export const WERKZEUGE: Werkzeug[] = [
     },
   }),
 ];
+
+async function aufgabeIdVon(zl: Zugriff, nummer: number): Promise<string> {
+  const [zeile] = await db().select({ id: aufgabe.id }).from(aufgabe).where(sql`aufgabe.nummer = ${nummer} and ${aufgabeSichtbar(zl)}`);
+  if (!zeile) throw new Eingabefehler("Diese Aufgabe gibt es nicht, oder die Person hat keinen Zugriff darauf.");
+  return zeile.id;
+}
+
+async function teamPerson(name: string): Promise<{ id: string; name: string }> {
+  const gesucht = vereinfachen(name);
+  const personen = (await personenMitAufgaben()).filter((p) => !p.extern);
+  const treffer = personen.filter((p) => vereinfachen(p.name) === gesucht || vereinfachen(p.name.split(/\s+/)[0] ?? "") === gesucht);
+  if (treffer.length !== 1 || !treffer[0]) throw new Eingabefehler(treffer.length === 0 ? `Im Team gibt es niemanden mit dem Namen „${kurz(name, 40)}“.` : "Der Name passt auf mehrere Personen, bitte den vollen Namen angeben.");
+  return treffer[0];
+}
+
+const nummerEin = z.number().int().min(1).max(10_000_000).describe("Zahl aus PRE-<Zahl>");
+
+export const SCHREIB_WERKZEUGE: Werkzeug[] = [
+  definiere({
+    name: "aufgabe_anlegen", titel: "Aufgabe anlegen", bereich: "aufgaben", art: "schreiben",
+    beschreibung: "Legt eine Aufgabe an. Je nach Einstellung der Person entsteht sie sofort (mit „Rückgängig“ im HQ) oder als Entwurf, den ein Mensch bestätigt. „zustaendig“ ist ein Vorname oder voller Name aus dem Team.",
+    eingabe: z.object({
+      titel: z.string().trim().min(3).max(MAX_AUFGABE_TITEL), beschreibung: z.string().max(MAX_BESCHREIBUNG).optional(),
+      zustaendig: z.string().trim().max(80).optional(), frist: tag.optional(), prio: z.enum(PRIO).optional(),
+    }),
+    ausfuehren: async ({ z: zl }, a) => {
+      const person = a.zustaendig ? await teamPerson(a.zustaendig) : null;
+      const neu = await aufgabeAnlegen(zl, { titel: a.titel, beschreibung: a.beschreibung ?? "", zustaendigId: person?.id ?? null, prio: a.prio ?? "mittel", frist: a.frist ?? null });
+      await db().update(aufgabe).set({ quelle: "ki" }).where(eq(aufgabe.id, neu.id));
+      await verlaufSchreiben(neu.id, null, "Von der KI angelegt.");
+      return { daten: { ok: true, nummer: `PRE-${neu.nummer}` }, was: `Aufgabe PRE-${neu.nummer} angelegt`, ziel: `PRE-${neu.nummer} ${kurz(a.titel, 80)}`, undo: { art: "aufgabe_anlegen", id: neu.id } };
+    },
+  }),
+
+  definiere({
+    name: "aufgabe_aendern", titel: "Aufgabe ändern", bereich: "aufgaben", art: "schreiben",
+    beschreibung: "Ändert Titel, Beschreibung, Frist (null = Frist entfernen), Priorität oder Zuständige:n (Name, oder „niemand“) einer Aufgabe. Nur angegebene Felder ändern sich. Den Status ändert aufgabe_erledigen.",
+    eingabe: z.object({
+      nummer: nummerEin, titel: z.string().trim().min(3).max(MAX_AUFGABE_TITEL).optional(), beschreibung: z.string().max(MAX_BESCHREIBUNG).optional(),
+      zustaendig: z.string().trim().max(80).optional(), frist: tag.nullable().optional(), prio: z.enum(PRIO).optional(),
+    }),
+    ausfuehren: async ({ z: zl }, a) => {
+      const id = await aufgabeIdVon(zl, a.nummer);
+      const vorher = (await aufgabeZugang(zl, id)).zeile;
+      const f: Parameters<typeof feldAendern>[2] = {};
+      const alt: Extract<Rueckgaengig, { art: "aufgabe_felder" }>["vorher"] = {};
+      if (a.titel !== undefined) { f.titel = a.titel; alt.titel = vorher.titel; }
+      if (a.beschreibung !== undefined) { f.beschreibung = a.beschreibung; alt.beschreibung = vorher.beschreibung; }
+      if (a.frist !== undefined) { f.frist = a.frist; alt.frist = vorher.frist; }
+      if (a.prio !== undefined) { f.prio = a.prio; alt.prio = vorher.prio as "hoch" | "mittel" | "niedrig"; }
+      if (a.zustaendig !== undefined) { f.zustaendigId = vereinfachen(a.zustaendig) === "niemand" ? null : (await teamPerson(a.zustaendig)).id; alt.zustaendigId = vorher.zustaendigId; }
+      if (Object.keys(f).length === 0) throw new Eingabefehler("Es wurde kein Feld zum Ändern angegeben.");
+      await feldAendern(zl, id, f);
+      return { daten: { ok: true, nummer: `PRE-${a.nummer}`, geaendert: Object.keys(f) }, was: `Aufgabe PRE-${a.nummer} geändert (${Object.keys(f).join(", ")})`, ziel: `PRE-${a.nummer} ${kurz(vorher.titel, 80)}`, undo: { art: "aufgabe_felder", id, vorher: alt } };
+    },
+  }),
+
+  definiere({
+    name: "aufgabe_erledigen", titel: "Aufgabe abhaken oder verschieben", bereich: "aufgaben", art: "schreiben",
+    beschreibung: "Setzt den Status einer Aufgabe (Standard: erledigt). Mögliche Status: eingang, geplant, in_arbeit, review, erledigt.",
+    eingabe: z.object({ nummer: nummerEin, status: z.enum(STATUS).optional() }),
+    ausfuehren: async ({ z: zl }, a) => {
+      const id = await aufgabeIdVon(zl, a.nummer);
+      const nach = a.status ?? "erledigt";
+      const { von } = await statusSetzen(zl, id, nach);
+      return { daten: { ok: true, nummer: `PRE-${a.nummer}`, status: nach }, was: `Aufgabe PRE-${a.nummer}: Status ${nach}`, ziel: `PRE-${a.nummer}`, undo: { art: "aufgabe_status", id, von } };
+    },
+  }),
+
+  definiere({
+    name: "aufgabe_kommentieren", titel: "Aufgabe kommentieren", bereich: "aufgaben", art: "schreiben",
+    beschreibung: "Schreibt einen Kommentar in den Verlauf einer Aufgabe, zum Beispiel eine Zusammenfassung oder Rückfrage.",
+    eingabe: z.object({ nummer: nummerEin, text: z.string().trim().min(2).max(4000) }),
+    ausfuehren: async ({ z: zl }, a) => {
+      const id = await aufgabeIdVon(zl, a.nummer);
+      await aufgabeKommentieren(zl, id, `${a.text}\n\n(von der KI geschrieben)`);
+      return { daten: { ok: true, nummer: `PRE-${a.nummer}` }, was: `Aufgabe PRE-${a.nummer} kommentiert`, ziel: `PRE-${a.nummer}` };
+    },
+  }),
+
+  definiere({
+    name: "wissen_schreiben", titel: "Wissen-Seite schreiben", bereich: "wissen", art: "schreiben",
+    beschreibung: "Legt eine Wissen-Seite an oder ersetzt den Inhalt einer vorhandenen (dann „pfad“ aus wissen_suchen angeben). Inhalt als Markdown, Verknüpfungen mit [[Titel]]. Alte Fassungen bleiben im Verlauf. Nie Passwörter, Schlüssel oder private Angaben über Personen hineinschreiben.",
+    eingabe: z.object({
+      titel: z.string().trim().min(1).max(120), inhalt: z.string().max(100_000), bereich: z.enum(bereichIds).optional(),
+      pfad: z.string().trim().max(200).optional().describe("Pfad einer vorhandenen Seite, die ersetzt werden soll"),
+    }),
+    ausfuehren: async ({ z: zl }, a) => {
+      if (a.pfad) {
+        const [s] = await db().select().from(wissenSeite).where(sql`${wissenSeite.pfad} = ${a.pfad} and ${wissenSichtbar(zl)}`);
+        if (!s) throw new Eingabefehler("Diese Seite gibt es nicht, oder die Person hat keinen Zugriff darauf.");
+        await seiteSpeichern(zl, { id: s.id, titel: a.titel, inhalt: a.inhalt, bereich: a.bereich });
+        return { daten: { ok: true, pfad: s.pfad }, was: `Wissen-Seite geändert: ${kurz(a.titel, 80)}`, ziel: s.pfad, undo: { art: "wissen_inhalt", id: s.id, titel: s.titel, inhalt: s.inhaltMd } };
+      }
+      const neu = await seiteAnlegen(zl, { titel: a.titel, bereich: a.bereich ?? "firma" });
+      await seiteSpeichern(zl, { id: neu.id, inhalt: a.inhalt });
+      return { daten: { ok: true, pfad: neu.pfad }, was: `Wissen-Seite angelegt: ${kurz(a.titel, 80)}`, ziel: neu.pfad, undo: { art: "wissen_angelegt", id: neu.id } };
+    },
+  }),
+
+  definiere({
+    name: "ereignisse_lesen", titel: "Neuigkeiten aus dem HQ", bereich: "allgemein", art: "lesen",
+    beschreibung: "Das ist der Weg vom HQ zur KI: ungelesene Benachrichtigungen der Person (zugewiesene Aufgaben, Erwähnungen, Fristen). Mit als_gelesen=true werden die zurückgegebenen als gelesen markiert. Gut für einen regelmäßigen Check, zum Beispiel morgens.",
+    eingabe: z.object({ als_gelesen: z.boolean().optional(), limit: z.number().int().min(1).max(30).optional() }),
+    ausfuehren: async ({ z: zl }, a) => {
+      const zeilen = (await benachrichtigungenLesen(zl.konto.id, 60)).filter((b) => !b.gelesen).slice(0, a.limit ?? 30);
+      if (a.als_gelesen && zeilen.length > 0) await alsGelesen(zl.konto.id, zeilen.map((b) => b.id));
+      return { daten: { anzahl: zeilen.length, ereignisse: zeilen.map((b) => ({ art: b.art, text: b.text, link: b.link, am: b.erstelltAm })) }, was: `Neuigkeiten gelesen (${zeilen.length})` };
+    },
+  }),
+];
+WERKZEUGE.push(...SCHREIB_WERKZEUGE);
 
 export const werkzeugVon = (name: string): Werkzeug | undefined => WERKZEUGE.find((w) => w.name === name);
 
