@@ -1,11 +1,11 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { mkdir, readFile, writeFile, unlink } from "node:fs/promises";
+import { mkdir, readFile, stat, writeFile, unlink } from "node:fs/promises";
 import { dirname } from "node:path";
 import { bildTypErkennen } from "@/lib/chat/dateien";
 import { dateiPfad } from "@/lib/chat/dateien-platte";
 import { Eingabefehler } from "@/lib/team/fehler";
-import { MAX_DATEI_BYTES } from "@/lib/social-regeln";
+import { groesseGrenzeText, MAX_DATEI_BYTES, MAX_VIDEO_BYTES } from "@/lib/social-regeln";
 
 /**
  * Dateien von Social Media (Grafiken zu Posts) und Marken-Ordner (Fotos, Videos) im Volume `hq-dateien` (HQ_DATEIEN).
@@ -30,15 +30,23 @@ export const NUR_BILD_VIDEO = "Erlaubt sind nur Bilder (PNG, JPEG, GIF, WebP) un
 
 export async function medienSpeichern(bereich: MedienBereich, datei: { groesse: number; bytes: Uint8Array }): Promise<{ pfad: string; mime: string; art: "foto" | "video" }> {
   if (datei.groesse <= 0) throw new Eingabefehler("Die Datei ist leer.");
-  if (datei.groesse > MAX_DATEI_BYTES) throw new Eingabefehler("Die Datei ist größer als 50 MB.");
   const typ = medienTypErkennen(datei.bytes);
   if (!typ) throw new Eingabefehler(NUR_BILD_VIDEO);
+  // Videos im Marken-Ordner dürfen größer sein (Videodatenbank), Bilder und Social-Anhänge bleiben bei 50 MB
+  const grenze = typ.art === "video" && bereich === "marke" ? MAX_VIDEO_BYTES : MAX_DATEI_BYTES;
+  if (datei.groesse > grenze) throw new Eingabefehler(`Die Datei ist größer als ${groesseGrenzeText(typ.art === "video" && bereich === "marke" ? "video" : "foto")}.`);
   const jetzt = new Date();
   const pfad = `${bereich}/${jetzt.getUTCFullYear()}/${String(jetzt.getUTCMonth() + 1).padStart(2, "0")}/${randomBytes(16).toString("hex")}`;
   const ziel = dateiPfad(pfad);
   await mkdir(dirname(ziel), { recursive: true });
   await writeFile(ziel, datei.bytes, { flag: "wx", mode: 0o640 });
   return { pfad, ...typ };
+}
+
+/** Absoluter Pfad und Größe für das Ausliefern in Stücken (Range), ohne die ganze Datei in den Speicher zu laden */
+export async function medienOeffnen(pfad: string): Promise<{ abs: string; groesse: number }> {
+  const abs = dateiPfad(pfad);
+  return { abs, groesse: (await stat(abs)).size };
 }
 
 export async function medienLesen(pfad: string): Promise<Buffer> {

@@ -1,3 +1,4 @@
+import { videoWiederherstellen } from "@/lib/marke/schreiben";
 import "server-only";
 import { and, eq } from "drizzle-orm";
 import { z as zod } from "zod";
@@ -26,6 +27,7 @@ const schritt = zod.discriminatedUnion("art", [
   zod.object({ art: zod.literal("termin_angelegt"), id: zod.string().uuid() }),
   zod.object({ art: zod.literal("wissen_angelegt"), id: zod.string().uuid() }),
   zod.object({ art: zod.literal("wissen_inhalt"), id: zod.string().uuid(), titel: zod.string(), inhalt: zod.string() }),
+  zod.object({ art: zod.literal("video_felder"), id: zod.string().uuid(), vorher: zod.object({ motiv: zod.string(), stil: zod.string(), thema: zod.string(), stimme: zod.string(), skript: zod.string(), videoStatus: zod.string(), verwendetAm: zod.string().nullable() }) }),
   zod.object({ art: zod.literal("aufgabe_status"), id: zod.string().uuid(), von: zod.enum(["eingang", "geplant", "in_arbeit", "review", "erledigt"]) }),
 ]);
 
@@ -53,6 +55,7 @@ export async function aktionRueckgaengig(z: Zugriff, roh: unknown): Promise<void
     else if (r.art === "termin_angelegt") await terminLoeschen(z, r.id);
     else if (r.art === "wissen_angelegt") await seiteLoeschen(z, { id: r.id });
     else if (r.art === "wissen_inhalt") await seiteSpeichern(z, { id: r.id, titel: r.titel, inhalt: r.inhalt });
+    else if (r.art === "video_felder") await videoWiederherstellen(z, r.id, r.vorher);
     else if (r.art === "aufgabe_felder") await feldAendern(z, r.id, r.vorher);
     else await statusSetzen(z, r.id, r.von);
   } catch (f) {

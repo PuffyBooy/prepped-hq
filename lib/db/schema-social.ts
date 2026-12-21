@@ -150,6 +150,16 @@ export const markeDatei = pgTable(
     pfad: text("pfad").notNull(),
     hochgeladenVon: uuid("hochgeladen_von").references(() => konto.id, { onDelete: "set null" }),
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+    /** Videodatenbank (nur bei Videos): Stil, Thema, Stimme, Skript und Stand */
+    stil: text("stil").notNull().default(""),
+    thema: text("thema").notNull().default(""),
+    stimme: text("stimme").notNull().default(""),
+    skript: text("skript").notNull().default(""),
+    /** bereit | verwendet | archiv */
+    videoStatus: text("video_status").notNull().default("bereit"),
+    verwendetAm: zeit("verwendet_am"),
+    /** Wann der Worker die Videodatei gelöscht hat (gepostet + Frist); die Angaben bleiben */
+    dateiGeloeschtAm: zeit("datei_geloescht_am"),
   },
   (t) => [index("marke_datei_freigabe_idx").on(t.freigabe)],
 );

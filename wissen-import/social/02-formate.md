@@ -32,6 +32,6 @@ Das HQ prüft das, bevor du einen Post zur Freigabe schicken kannst.
 
 ## Dateien
 
-- Bilder als PNG, Videos als MP4 (H.264). Höchstens 50 MB je Datei im HQ.
+- Bilder als PNG (bis 50 MB), Videos als MP4 mit H.264 (bis 300 MB im Marken-Ordner).
 - Dateinamen ohne Umlaute und Leerzeichen, z. B. `2026-12-22-interleaving-insta-1.png`.
 - Immer einen **Alt-Text** zum Bild schreiben (ein bis zwei Sätze, was zu sehen ist und was es sagt).

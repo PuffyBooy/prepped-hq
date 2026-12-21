@@ -251,7 +251,7 @@ describe.skipIf(!datenbankDa)("Etappe 11: KI verbinden (mit Datenbank)", () => {
       expect(mia).not.toContain("fristen_lesen");
       expect(mia).not.toContain("postfach_entwurf"); // Social Media hat im Postfach nur „lesen“
       await werSetzen(await zugriffVon(team.alex), { wer: "extern" });
-      expect(await namenVon(await sitzung(team.sarah))).toEqual(["ereignisse_lesen", "meine_rechte", "social_entwerfen", "social_lesen"]);
+      expect(await namenVon(await sitzung(team.sarah))).toEqual(["ereignisse_lesen", "meine_rechte", "social_entwerfen", "social_lesen", "video_beschreiben", "videos_suchen"]);
     });
 
     it("ein Werkzeug ohne Berechtigung wird beim Aufruf abgewiesen (auch wenn die KI es trotzdem aufruft) und steht im Protokoll", async () => {
@@ -661,6 +661,25 @@ describe.skipIf(!datenbankDa)("Etappe 11: KI verbinden (mit Datenbank)", () => {
       const [akt] = await db().select().from(kiAktion).where(and(eq(kiAktion.werkzeug, "wissen_schreiben"), eq(kiAktion.status, "erledigt")));
       await aktionRueckgaengig(await zugriffVon(team.alex), { id: akt!.id });
       expect(await db().select().from(wissenSeite).where(eq(wissenSeite.titel, "Test-Seite Zwei"))).toHaveLength(0);
+    });
+
+    it("Videodatenbank: videos_suchen findet Unbeschriebenes, video_beschreiben fragt erst, schreibt dann automatisch und Rückgängig stellt her", async () => {
+      const { markeDatei } = await import("@/lib/db/schema");
+      const [v] = await db().insert(markeDatei).values({ motiv: "Neues Video von Diego", name: "diego.mp4", art: "video", kanal: "tiktok", lizenz: "eigen", freigabe: "freigegeben", mime: "video/mp4", groesse: 1_000_000, pfad: "marke/test/diego", hochgeladenVon: team.alex }).returning();
+      const alex = await sitzung(team.alex);
+      const offen = JSON.parse(text(await aufruf(alex, "videos_suchen", { nur_unbeschrieben: true })));
+      expect(offen.videos.map((x: { id: string }) => x.id)).toContain(v!.id);
+      expect(text(await aufruf(alex, "video_beschreiben", { id: v!.id, thema: "Schlaf", stil: "Handy-POV" }))).toMatch(/Entwurf/);
+      await autoSetzen(await zugriffVon(team.alex), { werkzeug: "video_beschreiben", stufe: "auto" });
+      expect((await aufruf(alex, "video_beschreiben", { id: v!.id, thema: "Schlaf", stil: "Handy-POV", stimme: "Alex" })).result.isError).toBe(false);
+      const [danach] = await db().select().from(markeDatei).where(eq(markeDatei.id, v!.id));
+      expect(danach).toMatchObject({ thema: "Schlaf", stil: "Handy-POV", stimme: "Alex", videoStatus: "bereit" });
+      expect(JSON.parse(text(await aufruf(alex, "videos_suchen", { nur_unbeschrieben: true }))).videos).toHaveLength(0);
+      expect(JSON.parse(text(await aufruf(alex, "videos_suchen", { suche: "schlaf", status: "bereit" }))).videos).toHaveLength(1);
+      const [akt] = await db().select().from(kiAktion).where(and(eq(kiAktion.werkzeug, "video_beschreiben"), eq(kiAktion.status, "erledigt")));
+      await aktionRueckgaengig(await zugriffVon(team.alex), { id: akt!.id });
+      const [zurueck] = await db().select().from(markeDatei).where(eq(markeDatei.id, v!.id));
+      expect(zurueck).toMatchObject({ thema: "", stil: "", stimme: "" });
     });
 
     it("ereignisse_lesen zeigt, was für die Person neu ist (HQ → KI)", async () => {

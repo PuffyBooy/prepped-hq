@@ -6,12 +6,13 @@ import { db } from "@/lib/db";
 import { einstellung, markeDatei, markeVorlage } from "@/lib/db/schema";
 import { benachrichtige } from "@/lib/benachrichtigungen";
 import { protokolliere } from "@/lib/protokoll";
-import { pruefe, type Zugriff } from "@/lib/rechte";
-import { hashtagsEingabe, idEingabe, markeHochladenEingabe, vorlageAendernEingabe, vorlageEingabe } from "@/lib/social-schemas";
+import { KeinZugriffFehler, pruefe, type Zugriff } from "@/lib/rechte";
+import { hashtagsEingabe, idEingabe, markeHochladenEingabe, videoBeschreibenEingabe, vorlageAendernEingabe, vorlageEingabe } from "@/lib/social-schemas";
 import { hashtagsBereinigen, HASHTAG_SCHLUESSEL, vorlagenLinkOk } from "@/lib/social-regeln";
 import { Eingabefehler } from "@/lib/team/fehler";
 import { freigebenPruefen, schreibenPruefen } from "@/lib/social/zugriff";
 import { KEINE_DATEI } from "./lesen";
+import { istExtern } from "@/lib/chat/zugriff";
 
 /**
  * Marken-Ordner schreiben. Hochladen darf, wer das Recht „Marken-Ordner“ (voll) hat, auch die externe Grafik (Sarah): Eine neue
@@ -37,6 +38,7 @@ export async function dateiHochladen(z: Zugriff, roh: unknown, datei: { name: st
   const [neu] = await db().insert(markeDatei).values({
     motiv: e.motiv, name: dateinameBereinigen(datei.name), art: e.art, kanal: e.kanal, lizenz: e.lizenz, freigabe: "wartet",
     mime: g.mime, groesse: datei.groesse, pfad: g.pfad, hochgeladenVon: z.konto.id,
+    ...(e.art === "video" ? { stil: e.stil ?? "", thema: e.thema ?? "", stimme: e.stimme ?? "", skript: e.skript ?? "" } : {}),
   }).returning({ id: markeDatei.id });
   if (!neu) throw new Error("Datei wurde nicht gespeichert.");
   await protokolliere(z.akteur, "Marken-Datei hochgeladen (wartet auf Freigabe)", e.motiv, "marke");
@@ -45,6 +47,44 @@ export async function dateiHochladen(z: Zugriff, roh: unknown, datei: { name: st
     for (const o of [...owner]) await benachrichtige(o.id, { art: "marke", text: `${z.konto.name} hat „${e.motiv}“ in den Marken-Ordner geladen. Wartet auf Freigabe.`, link: "/marke" });
   }
   return neu;
+}
+
+export type VideoVorher = { motiv: string; stil: string; thema: string; stimme: string; skript: string; videoStatus: string; verwendetAm: string | null };
+
+/**
+ * Videodatenbank: Stil, Thema, Stimme, Skript und Stand eines Videos setzen (nur angegebene Felder). Wer das Recht „Marken-Ordner“ (voll)
+ * hat und nicht extern ist, darf jedes Video beschreiben; Externe nur ihre eigenen Uploads. Gibt die alten Werte zurück (für „Rückgängig“).
+ */
+export async function videoBeschreiben(z: Zugriff, roh: unknown): Promise<{ id: string; vorher: VideoVorher }> {
+  pruefe(z, "marke", "schreiben");
+  const e = lesen(videoBeschreibenEingabe, roh);
+  const [d] = await db().select().from(markeDatei).where(eq(markeDatei.id, e.id));
+  if (!d || d.art !== "video") throw new Eingabefehler("Dieses Video gibt es nicht.");
+  if (istExtern(z) && d.hochgeladenVon !== z.konto.id) throw new KeinZugriffFehler(KEINE_DATEI);
+  const neu: Partial<typeof markeDatei.$inferInsert> = {};
+  if (e.motiv !== undefined) neu.motiv = e.motiv;
+  if (e.stil !== undefined) neu.stil = e.stil;
+  if (e.thema !== undefined) neu.thema = e.thema;
+  if (e.stimme !== undefined) neu.stimme = e.stimme;
+  if (e.skript !== undefined) neu.skript = e.skript;
+  if (e.status !== undefined) {
+    if (istExtern(z)) throw new KeinZugriffFehler("Den Stand „schon gepostet“ setzen nur Teammitglieder.");
+    neu.videoStatus = e.status;
+    neu.verwendetAm = e.status === "verwendet" ? new Date() : null;
+  }
+  if (Object.keys(neu).length === 0) throw new Eingabefehler("Es wurde kein Feld zum Ändern angegeben.");
+  const vorher: VideoVorher = { motiv: d.motiv, stil: d.stil, thema: d.thema, stimme: d.stimme, skript: d.skript, videoStatus: d.videoStatus, verwendetAm: d.verwendetAm ? d.verwendetAm.toISOString() : null };
+  await db().update(markeDatei).set(neu).where(eq(markeDatei.id, e.id));
+  await protokolliere(z.akteur, "Video beschrieben (Videodatenbank)", (e.motiv ?? d.motiv).slice(0, 160), "marke");
+  return { id: e.id, vorher };
+}
+
+/** Ein Schritt zurück: alte Werte wiederherstellen (für „Rückgängig“ der KI-Aktion) */
+export async function videoWiederherstellen(z: Zugriff, id: string, v: VideoVorher): Promise<void> {
+  pruefe(z, "marke", "schreiben");
+  const [d] = await db().select({ id: markeDatei.id }).from(markeDatei).where(eq(markeDatei.id, id));
+  if (!d) throw new Eingabefehler("Dieses Video gibt es nicht mehr.");
+  await db().update(markeDatei).set({ motiv: v.motiv, stil: v.stil, thema: v.thema, stimme: v.stimme, skript: v.skript, videoStatus: v.videoStatus, verwendetAm: v.verwendetAm ? new Date(v.verwendetAm) : null }).where(eq(markeDatei.id, id));
 }
 
 export async function dateiFreigeben(z: Zugriff, roh: unknown): Promise<void> {

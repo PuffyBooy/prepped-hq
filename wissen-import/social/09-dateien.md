@@ -8,7 +8,8 @@ bereich: marketing
 ## Im Marken-Ordner (HQ → Marken-Ordner)
 
 - **Logo und Farben:** Wortmarke hell, dunkel und auf Limette, Zeichen (Profilbild), Farbpalette. Immer diese Originale benutzen.
-- **Fotos und Videos:** Beispiele zu jedem Video-Stil („Stil: …“), Karussell-Beispiele, LinkedIn-Bilder, Profilbilder, Standbilder. Neue Dateien über „+ Hochladen“. Sie warten auf die Freigabe durch Alex und sind bis dahin für Externe unsichtbar.
+- **Videos:** eigener Tab „Videos“ = die [[Social: Videodatenbank]] mit Thema, Stil, Stimme und Stand.
+- **Fotos:** Beispiele zu jedem Video-Stil („Stil: …“), Karussell-Beispiele, LinkedIn-Bilder, Profilbilder, Standbilder. Neue Dateien über „+ Hochladen“. Sie warten auf die Freigabe durch Alex und sind bis dahin für Externe unsichtbar.
 - **Vorlagen:** Links zu Canva- oder Figma-Vorlagen. „Als Post starten“ öffnet direkt einen Entwurf mit dem richtigen Format.
 - **Schrift und Ton:** Regeln, Hashtag-Standard-Set.
 
@@ -24,7 +25,7 @@ Für Leute, die Bilder oder Videos selbst bauen: Es gibt Skripte für Bilder (Pl
 
 ## Dateiregeln
 
-- Bilder PNG, Videos MP4, höchstens 50 MB je Datei.
+- Bilder PNG bis 50 MB, Videos MP4 bis 300 MB. Gepostete Videos löscht das HQ nach 14 Tagen von selbst.
 - Motiv-Namen: kurz und eindeutig („Karussell Mischen beim Üben 22.12.“).
 - Lizenz angeben: eigenes Material, frei (CC) oder nur intern. Fremde Fotos nur, wenn die Lizenz es erlaubt, und mit Quelle.
 - Kanal angeben (Instagram, TikTok, LinkedIn, YouTube, Schulen).

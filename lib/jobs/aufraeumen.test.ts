@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { db, schliesseDb } from "@/lib/db";
-import { konto, protokoll, teamSitzung } from "@/lib/db/schema";
-import { abgelaufeneKontenSperren, aufraeumen } from "@/lib/jobs/aufraeumen";
+import { konto, markeDatei, protokoll, teamSitzung } from "@/lib/db/schema";
+import { abgelaufeneKontenSperren, aufraeumen, gepostetVideosLoeschen } from "@/lib/jobs/aufraeumen";
 import { zugriffFuerKonto } from "@/lib/rechte";
 import { datenbankDa, datenbankZuruecksetzen, kontoAnlegen, teamAnlegen } from "@/test/db-hilfe";
 
@@ -58,5 +58,22 @@ describe.skipIf(!datenbankDa)("Worker: Ablaufdatum und Aufräumen (mit Datenbank
     await aufraeumen(new Date("2026-12-17T00:00:00Z"));
     expect(await db().select().from(teamSitzung)).toHaveLength(1);
     expect((await db().select({ was: protokoll.was }).from(protokoll)).map((p) => p.was)).toEqual(["frisch"]);
+  });
+
+  it("Videodatenbank: gepostete Videos verlieren nach 14 Tagen die Datei, Angaben und andere Videos bleiben", async () => {
+    const basis = { name: "v.mp4", art: "video", kanal: "tiktok", lizenz: "eigen", freigabe: "freigegeben", mime: "video/mp4", groesse: 1000, pfad: "marke/2026/12/00000000000000000000000000000000" };
+    const gepostet = new Date("2026-12-01T10:00:00Z");
+    const [alt, frisch, bereit] = await db().insert(markeDatei).values([
+      { ...basis, motiv: "Alt gepostet", thema: "Schlaf", videoStatus: "verwendet", verwendetAm: gepostet },
+      { ...basis, motiv: "Frisch gepostet", videoStatus: "verwendet", verwendetAm: new Date("2026-12-20T10:00:00Z") },
+      { ...basis, motiv: "Noch bereit", videoStatus: "bereit" },
+    ]).returning();
+    expect(await gepostetVideosLoeschen(new Date("2026-12-21T10:00:00Z"))).toBe(1);
+    const lies = async (id: string) => (await db().select().from(markeDatei).where(eq(markeDatei.id, id)))[0]!;
+    expect((await lies(alt!.id)).dateiGeloeschtAm).not.toBeNull();
+    expect((await lies(alt!.id)).thema).toBe("Schlaf");
+    expect((await lies(frisch!.id)).dateiGeloeschtAm).toBeNull();
+    expect((await lies(bereit!.id)).dateiGeloeschtAm).toBeNull();
+    expect(await gepostetVideosLoeschen(new Date("2026-12-21T10:00:00Z"))).toBe(0);
   });
 });

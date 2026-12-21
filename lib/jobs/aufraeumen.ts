@@ -1,8 +1,10 @@
-import { and, eq, isNotNull, lt } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, lt } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { bestaetigung, bremse, konto, protokoll, teamSitzung } from "@/lib/db/schema";
+import { dateienLoeschen } from "@/lib/chat/dateien-platte";
+import { bestaetigung, bremse, konto, markeDatei, protokoll, teamSitzung } from "@/lib/db/schema";
 import { kiAufraeumen } from "@/lib/ki/aufraeumen";
 import { altesLoeschen } from "@/lib/postfach/eingang";
+import { videoDateiFaellig } from "@/lib/social-regeln";
 import { PROTOKOLL_TAGE, protokolliere, SYSTEM } from "@/lib/protokoll";
 
 /**
@@ -33,6 +35,25 @@ export async function abgelaufeneKontenSperren(jetzt: Date = new Date()): Promis
   return faellig.length;
 }
 
+/**
+ * Videodatenbank: Die Datei eines gepostetes Video wird nach VIDEO_AUFBEWAHRUNG_TAGE Tagen gelöscht (spart Platz). Thema, Stil, Stimme,
+ * Skript und Stand bleiben, das Video lässt sich später neu bauen. Gibt die Zahl der gelöschten Dateien zurück.
+ */
+export async function gepostetVideosLoeschen(jetzt: Date = new Date()): Promise<number> {
+  const kandidaten = await db().select().from(markeDatei).where(and(eq(markeDatei.art, "video"), eq(markeDatei.videoStatus, "verwendet"), isNotNull(markeDatei.verwendetAm), isNull(markeDatei.dateiGeloeschtAm)));
+  let n = 0;
+  for (const v of kandidaten) {
+    if (!videoDateiFaellig(v, jetzt)) continue;
+    // Bedingung nochmal im Update: ein Video, das gerade zurück auf „Bereit“ gesetzt wurde, bleibt unberührt
+    const [weg] = await db().update(markeDatei).set({ dateiGeloeschtAm: jetzt }).where(and(eq(markeDatei.id, v.id), eq(markeDatei.videoStatus, "verwendet"), isNull(markeDatei.dateiGeloeschtAm))).returning({ id: markeDatei.id });
+    if (!weg) continue;
+    await dateienLoeschen([v.pfad]);
+    await protokolliere(SYSTEM, "Videodatei nach dem Posten gelöscht (Videodatenbank)", v.motiv.slice(0, 160), "marke");
+    n++;
+  }
+  return n;
+}
+
 /** Alles Abgelaufene wegräumen; das Protokoll behält 1 Jahr */
 export async function aufraeumen(jetzt: Date = new Date()): Promise<void> {
   await db().delete(teamSitzung).where(lt(teamSitzung.expiresAt, jetzt));
@@ -43,4 +64,6 @@ export async function aufraeumen(jetzt: Date = new Date()): Promise<void> {
   await altesLoeschen(jetzt);
   // Etappe 11: abgelaufene Codes und Tokens der KI-Verbindungen, verfallene Entwürfe, altes KI-Protokoll
   await kiAufraeumen(jetzt);
+  // Videodatenbank: gepostete Videos nach 14 Tagen von der Platte nehmen
+  await gepostetVideosLoeschen(jetzt);
 }

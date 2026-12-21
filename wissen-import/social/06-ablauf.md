@@ -18,7 +18,7 @@ Status: Entwurf → Zur Freigabe → Freigegeben → Geplant in Buffer → Verö
 
 ## Videos
 
-Videos werden ab jetzt von einer eigenen Person über das HQ gepostet. Ablauf: Video prüfen ([[Social: Video-Handbuch]], Prüfliste), im HQ als Post anlegen, hochladen, Caption und Zeit eintragen, zur Freigabe schicken.
+Fertige Videos liegen in der [[Social: Videodatenbank]]. Videos werden ab jetzt von einer eigenen Person über das HQ gepostet. Ablauf: Video prüfen ([[Social: Video-Handbuch]], Prüfliste), im HQ als Post anlegen, hochladen, Caption und Zeit eintragen, zur Freigabe schicken.
 
 ## Die Tagesmappe
 

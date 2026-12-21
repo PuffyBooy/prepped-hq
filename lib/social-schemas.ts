@@ -1,6 +1,6 @@
 import { z } from "zod";
 import {
-  FORMATE, KANAELE, LIZENZEN, MARKE_ARTEN, MARKE_KANAELE, MAX_HASHTAGS, MAX_IDEE, MAX_KOMMENTAR, MAX_MOTIV, MAX_TEXT, MAX_TITEL,
+  FORMATE, KANAELE, LIZENZEN, MAX_SKRIPT, MAX_VIDEO_FELD, VIDEO_STATUS, MARKE_ARTEN, MARKE_KANAELE, MAX_HASHTAGS, MAX_IDEE, MAX_KOMMENTAR, MAX_MOTIV, MAX_TEXT, MAX_TITEL,
 } from "@/lib/social-regeln";
 
 /** Eingabe-Prüfungen für Social Media und Marken-Ordner (alles am Server, nie nur im Browser) */
@@ -53,6 +53,21 @@ export const markeHochladenEingabe = z.object({
   art: z.enum(MARKE_ARTEN),
   kanal: z.enum(MARKE_KANAELE),
   lizenz: z.enum(LIZENZEN),
+  stil: text(MAX_VIDEO_FELD).optional(),
+  thema: text(MAX_VIDEO_FELD).optional(),
+  stimme: text(MAX_VIDEO_FELD).optional(),
+  skript: text(MAX_SKRIPT).optional(),
+});
+
+/** Videodatenbank: nur angegebene Felder ändern sich */
+export const videoBeschreibenEingabe = z.object({
+  id,
+  motiv: text(MAX_MOTIV).min(3, "Bitte kurz beschreiben, was zu sehen ist.").optional(),
+  stil: text(MAX_VIDEO_FELD).optional(),
+  thema: text(MAX_VIDEO_FELD).optional(),
+  stimme: text(MAX_VIDEO_FELD).optional(),
+  skript: text(MAX_SKRIPT).optional(),
+  status: z.enum(VIDEO_STATUS).optional(),
 });
 
 export const vorlageEingabe = z.object({

@@ -1,0 +1,1 @@
+ALTER TABLE "marke_datei" ADD COLUMN "datei_geloescht_am" timestamp with time zone;

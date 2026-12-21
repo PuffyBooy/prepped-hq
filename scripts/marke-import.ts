@@ -28,7 +28,7 @@ async function main() {
     if (bytes.byteLength > MAX_DATEI_BYTES) { zuGross++; console.warn(`Zu groß, übersprungen: ${e.pfad}`); continue; }
     const g = await medienSpeichern("marke", { groesse: bytes.byteLength, bytes });
     await db().insert(markeDatei).values({
-      motiv: e.motiv, name: e.pfad.split("/").pop() ?? "datei", art: g.art, kanal: e.kanal, lizenz: "eigen", freigabe: "freigegeben",
+      motiv: e.motiv, name: e.pfad.split("/").pop() ?? "datei", art: g.art, kanal: e.kanal, lizenz: "eigen", freigabe: "freigegeben", ...(g.art === "video" ? { stil: e.stil ?? "", thema: e.thema ?? "" } : {}),
       freigegebenVon: owner.id, mime: g.mime, groesse: bytes.byteLength, pfad: g.pfad, hochgeladenVon: owner.id,
     });
     neu++;
