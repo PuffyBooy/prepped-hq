@@ -536,3 +536,36 @@ Nach außen (Mail, Social live, Chat senden), Löschen, Rollen, Zugänge gibt es
 - [~] Diagramme (`components/diagramme.tsx`: Fläche mit Wertanzeige, Säulen, Ring, Trichter; ohne Bibliothek) auf Zahlen (North Star, Konten, KI-Kosten pro Tag, Kosten je Funktion, Trichter) und Heute (aktive Konten). Kein Bildschirmfoto geprüft, nur Typecheck und Lint.
 - [ ] Noch offen (Ideen): Wissen/Kalender schreiben, Chat lesen, Webhook/Zeitplan für Morgenbriefing, Live-Aktualisierung der Seiten, Meldungen mit Rückgängig.
       Lokal nur Typecheck, Lint und `automatik-regeln.test.ts`; die Datenbank-Tests in `lib/ki/ki.test.ts` (neuer Block „Automatik“) laufen in GitHub Actions.
+
+## Etappe 15b – Mehrere Prepped-Installationen: Sacré Coeur (Branch `etappe-15-installationen`, 21.12.2026, Wunsch von Alex)
+
+Das HQ liest NEBEN prepped.at auch die Installation Sacré Coeur (`sacrecoeur.prepped.at`: eigene Datenbank, derselbe Code, dieselbe
+Schnittstelle `/api/intern/hq/*`, eigener HQ-Schlüssel). Die Datenbanken der Installationen bleiben getrennt; ins HQ kommen weiter nur
+Zahlen, Konten-Basisdaten, Meldungen, Schul-Anfragen und Wünsche (nichts unter 14, nichts Privates).
+
+- [~] Liste der Installationen in `lib/integrationen/installationen.ts` (Kennung, Name, Adresse, Schlüssel aus der `.env`, „eingerichtet“). Neue Installation = ein Eintrag, kein neuer Code.
+- [~] Client über Kontext (`installationKontext`, Standard „prepped“): `preppedAufruf` und alle Lese-/Aktionsfunktionen gehen an die aktive Installation, nie mit dem Schlüssel einer anderen.
+- [~] Zwischenspeicher je Installation (prepped unverändert, Sacré Coeur mit Präfix `sc:`); Migration `0013_installationen`: Spalte `installation` (Standard `prepped`, bestehende Daten bleiben gültig) bei Meldungen-Bearbeitung, Schul-CRM, Anfrage-Entscheidungen, Wünschen, Datenschutz-Fristen, Alarm-Merkzettel und Notfall-Einsicht; eindeutige Indizes umfassen jetzt Installation + externe ID.
+- [~] Worker: `prepped-abgleich` und `bereiche-abgleich` laufen für JEDE Installation mit Schlüssel (`lib/installationen-abgleich.ts`).
+- [~] Oberfläche: Umschalter (nur Text, Linie unter der aktiven) auf Zahlen, Server & Status, Prepped-Nutzer, Meldungen, Schulen, Umfragen, Roadmap & Wünsche, nur sichtbar bei mindestens 2 eingerichteten Installationen; Cookie `hq_installation`, am Server gegen die Liste geprüft; Aktionen gehen an die gewählte Installation, das Protokoll nennt sie.
+- [~] Docker: `docker-compose.sc-netz.yml` und `scripts/deploy.sh` verbinden das HQ mit dem Netz des SC-Projekts (`SC_NETZ`, Standard `sacrelernen_default`), nur wenn es existiert. `.env.example`: `SC_HQ_SCHLUESSEL`, `SC_INTERN_URL`, `SC_NETZ`.
+
+*Stand (Haken bewusst offen):* Logik und Rechte sind mit Vitest gegen Postgres (PGlite) und nachgebaute Prepped-Server geprüft
+(`lib/installationen.test.ts`, `lib/installationen-db.test.ts`, `lib/installation-wahl.test.ts`). Gegen ein echtes Sacré-Coeur-Prepped und im
+Browser (Umschalter, Neuladen) wurde NICHT geprüft; die Docker-Anbindung (`docker-compose.sc-netz.yml`, deploy.sh) ist nicht gegen echte Netze gelaufen.
+**Abweichungen und Entscheidungen:**
+- Im Docker-Netz heißt die Weiche in beiden Projekten „weiche“. Hängt das HQ in beiden Netzen, wäre der Name nicht eindeutig. Darum nimmt
+  `docker-compose.sc-netz.yml` den Containernamen (Standard `sacrelernen-weiche-1`), und `scripts/deploy.sh` findet ihn und trägt
+  `SC_INTERN_URL_DOCKER` (bei beiden Netzen auch `PREPPED_INTERN_URL_DOCKER`) in die `.env` ein, wenn dort noch nichts steht.
+- Alles, was Prepped-IDs speichert, ist je Installation getrennt (gleiche IDs in zwei Datenbanken sind möglich). Die externe ID der Schulanfragen im Postfach
+  bekommt bei Sacré Coeur das Präfix `sc:` (keine Postfach-Migration nötig).
+- Schul-CRM (`schule_kontakt`) und Wünsche sind je Installation: Die Seite zeigt immer nur die der gewählten. Roadmap-Themen und Aufgaben bleiben gemeinsam.
+- „Wunsch benachrichtigen“, Konto-Aktionen, Meldungs-Entscheidungen und Zugang verlängern gehen an die gewählte Installation. Eine Notfall-Einsicht wird in der
+  Installation beendet, in der sie geöffnet wurde (auch wenn gerade eine andere gewählt ist).
+- Heute, Wochenbericht, Releases und KI-Werkzeuge (MCP) bleiben bei prepped.at (kein Umschalter); KI-Budget und Tageslimits sind eine gemeinsame Einstellung des HQ.
+  Alarme anderer Installationen beginnen mit deren Namen („Sacré Coeur: …“).
+- Das Protokoll hängt bei einer anderen Installation als prepped.at „ · Installation: Sacré Coeur“ ans Ziel (nur für Einträge zu Prepped, Meldungen, Schulen, Roadmap, Umfragen).
+- Neue Schulen, die in der prepped.at-Datenbank angelegt werden (Admin → Schulen, eigene Subdomain), erscheinen automatisch in den Schul-Zahlen von
+  prepped.at im HQ. Nur eine ganz eigene Installation mit eigener Datenbank braucht einen Eintrag in der Liste und einen Schlüssel.
+- Bekannt, nicht geändert: Der Verweis „Im Prepped-Admin ansehen“ (`adminPfad`) ist ein Pfad ohne Adresse und öffnet sich relativ zum HQ. Für Sacré Coeur müsste die Adresse der Installation davorgesetzt werden (`SC_ADMIN_URL` ist schon in der Liste).
+

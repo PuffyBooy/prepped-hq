@@ -4,6 +4,7 @@ import { wienerTag } from "@/lib/datum";
 import { db } from "@/lib/db";
 import { aufgabe, frist, postfachGespraech, schuleAnfrageEntscheidung, schuleKontakt, schuleVerlauf } from "@/lib/db/schema";
 import { anlegen as aufgabeAnlegen } from "@/lib/aufgaben/schreiben";
+import { aktiveInstallation, externIdMitPraefix } from "@/lib/integrationen/installationen";
 import { preppedAktionV2, preppedEingerichtet, schulAnfragenLesen, schulZugaengeLesen, type Handelnder } from "@/lib/integrationen/prepped";
 import { anfrageAblehnenEingabe, anfrageIdEingabe, anfrageZuweisenEingabe, schrittEingabe, schuleIdEingabe, schuleNeuEingabe, schuleStatusEingabe, schuleZustaendigEingabe, verlaufEingabe, zugangVerlaengernEingabe } from "@/lib/bereiche-schemas";
 import { personenMitRecht } from "@/lib/personen";
@@ -13,6 +14,7 @@ import { pruefe, type Zugriff } from "@/lib/rechte";
 import { ERSTER_SCHRITT, erstKontaktBis, lizenzVerlaengern, SCHRITT_ERINNERN_TAGE, SCHUL_STATUS_NAME, type SchulStatus } from "@/lib/schulen-regeln";
 import { Eingabefehler } from "@/lib/team/fehler";
 import { kennzahlSpeicher } from "@/lib/db/schema";
+import { speicherSchluessel } from "@/lib/zahlen/speicher";
 import { ZUGAENGE_SCHLUESSEL } from "./lesen";
 
 /**
@@ -24,12 +26,15 @@ import { ZUGAENGE_SCHLUESSEL } from "./lesen";
 const wer = (z: Zugriff): Handelnder => ({ id: z.konto.id, rolle: z.konto.rolleName });
 const fehlerAus = (p: { error: { issues: { message: string }[] } }) => new Eingabefehler(p.error.issues[0]?.message ?? "Die Eingabe stimmt nicht.");
 
+/** Eine Entscheidung zu einer Anfrage der AKTIVEN Installation (Anfrage-IDs aus zwei Installationen können gleich sein) */
+const entscheidungVon = (anfrageId: string) => and(eq(schuleAnfrageEntscheidung.installation, aktiveInstallation()), eq(schuleAnfrageEntscheidung.anfrageRef, anfrageId));
+
 async function verlauf(schuleId: string, autorId: string | null, art: string, text: string): Promise<void> {
   await db().insert(schuleVerlauf).values({ schuleKontaktId: schuleId, art, text, autorId });
 }
 
 async function schuleHolen(id: string) {
-  const [s] = await db().select().from(schuleKontakt).where(eq(schuleKontakt.id, id));
+  const [s] = await db().select().from(schuleKontakt).where(and(eq(schuleKontakt.id, id), eq(schuleKontakt.installation, aktiveInstallation())));
   if (!s) throw new Eingabefehler("Diese Schule gibt es nicht mehr.");
   return s;
 }
@@ -59,7 +64,7 @@ export async function schuleAnlegen(z: Zugriff, roh: unknown, extra: { schulAnfr
   const e = p.data;
   const zustId = (await zustaendigePruefen(extra.zustId === undefined ? z.konto.id : extra.zustId)) ?? null;
   const [s] = await db().insert(schuleKontakt).values({
-    name: e.name, ort: e.ort, schulform: e.schulform, bundesland: e.bundesland, ansprechperson: e.ansprechperson, funktion: e.funktion, kontaktMail: e.kontaktMail,
+    installation: aktiveInstallation(), name: e.name, ort: e.ort, schulform: e.schulform, bundesland: e.bundesland, ansprechperson: e.ansprechperson, funktion: e.funktion, kontaktMail: e.kontaktMail,
     quelle: e.quelle, status: "angefragt", zustId, schulAnfrageId: extra.schulAnfrageId ?? null, preppedSchuleId: extra.preppedSchuleId ?? null, postfachGespraechId: extra.postfachGespraechId ?? null,
   }).returning({ id: schuleKontakt.id });
   if (!s) throw new Error("Schule wurde nicht angelegt.");
@@ -87,16 +92,16 @@ export async function anfrageUebernehmen(z: Zugriff, roh: unknown): Promise<{ id
   if (!p.success) throw fehlerAus(p);
   pruefe(z, "schulen", "schreiben");
   const a = await anfrageHolen(z, p.data.anfrageId);
-  const [alt] = await db().select().from(schuleAnfrageEntscheidung).where(eq(schuleAnfrageEntscheidung.anfrageRef, a.id));
+  const [alt] = await db().select().from(schuleAnfrageEntscheidung).where(entscheidungVon(a.id));
   if (alt?.entscheidung === "uebernommen") throw new Eingabefehler("Diese Anfrage ist schon übernommen.");
-  const [g] = await db().select({ id: postfachGespraech.id }).from(postfachGespraech).where(and(eq(postfachGespraech.quelle, "prepped_schule"), eq(postfachGespraech.externId, a.id)));
-  const [vorhanden] = a.preppedSchuleId ? await db().select({ id: schuleKontakt.id }).from(schuleKontakt).where(eq(schuleKontakt.preppedSchuleId, a.preppedSchuleId)) : [];
+  const [g] = await db().select({ id: postfachGespraech.id }).from(postfachGespraech).where(and(eq(postfachGespraech.quelle, "prepped_schule"), eq(postfachGespraech.externId, externIdMitPraefix(a.id))));
+  const [vorhanden] = a.preppedSchuleId ? await db().select({ id: schuleKontakt.id }).from(schuleKontakt).where(and(eq(schuleKontakt.installation, aktiveInstallation()), eq(schuleKontakt.preppedSchuleId, a.preppedSchuleId))) : [];
   const { id } = await schuleAnlegen(z, {
     name: a.schule, ort: a.ort, schulform: a.schulform, bundesland: a.bundesland, ansprechperson: a.ansprechperson, funktion: a.funktion, kontaktMail: a.kontaktMail, quelle: "formular",
   }, { schulAnfrageId: a.id, preppedSchuleId: vorhanden ? null : a.preppedSchuleId, postfachGespraechId: g?.id ?? null, zustId: alt?.zustId ?? z.konto.id });
   if (a.nachricht) await verlauf(id, z.konto.id, "notiz", `Nachricht aus der Anfrage: ${a.nachricht}`);
   const werte = { entscheidung: "uebernommen", schuleKontaktId: id, vonId: z.konto.id, am: new Date() };
-  await db().insert(schuleAnfrageEntscheidung).values({ anfrageRef: a.id, ...werte }).onConflictDoUpdate({ target: schuleAnfrageEntscheidung.anfrageRef, set: werte });
+  await db().insert(schuleAnfrageEntscheidung).values({ installation: aktiveInstallation(), anfrageRef: a.id, ...werte }).onConflictDoUpdate({ target: [schuleAnfrageEntscheidung.installation, schuleAnfrageEntscheidung.anfrageRef], set: werte });
   return { id };
 }
 
@@ -106,7 +111,7 @@ export async function anfrageZuweisen(z: Zugriff, roh: unknown): Promise<void> {
   pruefe(z, "schulen", "schreiben");
   const zustId = await zustaendigePruefen(p.data.zustId);
   const werte = { zustId, vonId: z.konto.id, am: new Date() };
-  await db().insert(schuleAnfrageEntscheidung).values({ anfrageRef: p.data.anfrageId, entscheidung: "offen", ...werte }).onConflictDoUpdate({ target: schuleAnfrageEntscheidung.anfrageRef, set: werte });
+  await db().insert(schuleAnfrageEntscheidung).values({ installation: aktiveInstallation(), anfrageRef: p.data.anfrageId, entscheidung: "offen", ...werte }).onConflictDoUpdate({ target: [schuleAnfrageEntscheidung.installation, schuleAnfrageEntscheidung.anfrageRef], set: werte });
   await protokolliere(z.akteur, zustId ? "Schul-Anfrage zugewiesen" : "Zuweisung einer Schul-Anfrage entfernt", `Anfrage ${p.data.anfrageId}`, "schule");
 }
 
@@ -115,7 +120,7 @@ export async function anfrageAblehnen(z: Zugriff, roh: unknown): Promise<void> {
   if (!p.success) throw fehlerAus(p);
   pruefe(z, "schulen", "schreiben");
   const werte = { entscheidung: "abgelehnt", grund: p.data.grund, vonId: z.konto.id, am: new Date() };
-  await db().insert(schuleAnfrageEntscheidung).values({ anfrageRef: p.data.anfrageId, ...werte }).onConflictDoUpdate({ target: schuleAnfrageEntscheidung.anfrageRef, set: werte });
+  await db().insert(schuleAnfrageEntscheidung).values({ installation: aktiveInstallation(), anfrageRef: p.data.anfrageId, ...werte }).onConflictDoUpdate({ target: [schuleAnfrageEntscheidung.installation, schuleAnfrageEntscheidung.anfrageRef], set: werte });
   await protokolliere(z.akteur, "Schul-Anfrage abgelehnt", `Anfrage ${p.data.anfrageId}: ${p.data.grund}`, "schule");
 }
 
@@ -123,7 +128,7 @@ export async function ablehnenRueckgaengig(z: Zugriff, roh: unknown): Promise<vo
   const p = anfrageIdEingabe.safeParse(roh);
   if (!p.success) throw fehlerAus(p);
   pruefe(z, "schulen", "schreiben");
-  await db().delete(schuleAnfrageEntscheidung).where(and(eq(schuleAnfrageEntscheidung.anfrageRef, p.data.anfrageId), eq(schuleAnfrageEntscheidung.entscheidung, "abgelehnt")));
+  await db().delete(schuleAnfrageEntscheidung).where(and(entscheidungVon(p.data.anfrageId), eq(schuleAnfrageEntscheidung.entscheidung, "abgelehnt")));
   await protokolliere(z.akteur, "Ablehnung einer Schul-Anfrage zurückgenommen", `Anfrage ${p.data.anfrageId}`, "schule");
 }
 
@@ -222,8 +227,8 @@ export async function zugangVerlaengern(z: Zugriff, roh: unknown, jetzt: Date = 
   }
   const neu = r.daten.lizenzBis ?? v.neu;
   await protokolliere(z.akteur, "Schul-Zugang verlängert", `${sch.name}: bis ${neu.split("-").reverse().join(".")}${v.gekappt ? " (Höchstdauer erreicht)" : ""}`, "schule");
-  const [crm] = await db().select({ id: schuleKontakt.id }).from(schuleKontakt).where(eq(schuleKontakt.preppedSchuleId, sch.id));
+  const [crm] = await db().select({ id: schuleKontakt.id }).from(schuleKontakt).where(and(eq(schuleKontakt.installation, aktiveInstallation()), eq(schuleKontakt.preppedSchuleId, sch.id)));
   if (crm) await verlauf(crm.id, z.konto.id, "system", `Zugang verlängert bis ${neu.split("-").reverse().join(".")}.`);
-  await db().delete(kennzahlSpeicher).where(and(eq(kennzahlSpeicher.schluessel, ZUGAENGE_SCHLUESSEL), eq(kennzahlSpeicher.beispiel, false)));
+  await db().delete(kennzahlSpeicher).where(and(eq(kennzahlSpeicher.schluessel, speicherSchluessel(ZUGAENGE_SCHLUESSEL)), eq(kennzahlSpeicher.beispiel, false)));
   return { hinweis: `Zugang von ${sch.name} verlängert bis ${neu.split("-").reverse().join(".")}.` };
 }

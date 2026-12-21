@@ -1,7 +1,8 @@
 import "server-only";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { kennzahlSpeicher, konto, meldungBearbeitung } from "@/lib/db/schema";
+import { aktiveInstallation } from "@/lib/integrationen/installationen";
 import { meldungenLesen, type Handelnder } from "@/lib/integrationen/prepped";
 import { fristStand, fristText, meldungenSortieren, meldungenSatz, seitText, type FristStufe } from "@/lib/meldungen-regeln";
 import { personenMitRecht } from "@/lib/personen";
@@ -9,7 +10,7 @@ import type { PersonAuswahl } from "@/lib/postfach-typen";
 import { meldungenSchema, type Meldung } from "@/lib/prepped-vertrag";
 import { hinweisVon } from "@/lib/quelle-hinweis";
 import { darf, pruefe, type Zugriff } from "@/lib/rechte";
-import { mitSpeicher, type Quelle } from "@/lib/zahlen/speicher";
+import { mitSpeicher, speicherSchluessel, type Quelle } from "@/lib/zahlen/speicher";
 
 /**
  * Meldungen & Moderation. Die Meldungen selbst bleiben in Prepped und werden hier gelesen (Zwischenspeicher höchstens 30 Sekunden alt);
@@ -49,7 +50,7 @@ export async function meldungenSeite(z: Zugriff, opt: { erzwingen?: boolean; jet
   const jetzt = opt.jetzt ?? new Date();
   const q = await mitSpeicher(MELDUNGEN_SCHLUESSEL, meldungenSchema, () => meldungenLesen(wer(z)), { maxAlterMs: MELDUNGEN_FRISCH_MS, erzwingen: opt.erzwingen, jetzt });
   const liste = q.zustand === "ok" || q.zustand === "veraltet" ? q.daten.meldungen : [];
-  const bearb = liste.length > 0 ? await db().select({ b: meldungBearbeitung, zustName: konto.name }).from(meldungBearbeitung).leftJoin(konto, eq(konto.id, meldungBearbeitung.zustId)).where(inArray(meldungBearbeitung.preppedMeldungRef, liste.map((m) => m.id))) : [];
+  const bearb = liste.length > 0 ? await db().select({ b: meldungBearbeitung, zustName: konto.name }).from(meldungBearbeitung).leftJoin(konto, eq(konto.id, meldungBearbeitung.zustId)).where(and(eq(meldungBearbeitung.installation, aktiveInstallation()), inArray(meldungBearbeitung.preppedMeldungRef, liste.map((m) => m.id)))) : [];
   const nachRef = new Map(bearb.map((r) => [r.b.preppedMeldungRef, r]));
   const zeilen: MeldungZeile[] = meldungenSortieren(liste).map((m) => {
     const r = nachRef.get(m.id);
@@ -71,7 +72,7 @@ export async function meldungenSeite(z: Zugriff, opt: { erzwingen?: boolean; jet
 
 /** Eine Meldung aus dem Zwischenspeicher (für „Übernehmen“ und „Inhalt ansehen“, die keinen neuen Aufruf brauchen) */
 export async function meldungAusSpeicher(ref: string): Promise<Meldung | null> {
-  const [r] = await db().select({ w: kennzahlSpeicher.wertJson, beispiel: kennzahlSpeicher.beispiel }).from(kennzahlSpeicher).where(eq(kennzahlSpeicher.schluessel, MELDUNGEN_SCHLUESSEL));
+  const [r] = await db().select({ w: kennzahlSpeicher.wertJson, beispiel: kennzahlSpeicher.beispiel }).from(kennzahlSpeicher).where(eq(kennzahlSpeicher.schluessel, speicherSchluessel(MELDUNGEN_SCHLUESSEL)));
   if (!r || r.beispiel) return null;
   try {
     const p = meldungenSchema.safeParse(JSON.parse(r.w));

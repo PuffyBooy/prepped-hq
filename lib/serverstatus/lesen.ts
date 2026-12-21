@@ -1,4 +1,5 @@
 import "server-only";
+import { aktiveInstallation, installationFinden } from "@/lib/integrationen/installationen";
 import { readdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { and, count, eq, gt, sql } from "drizzle-orm";
@@ -36,7 +37,7 @@ export type ServerDaten = {
 };
 
 export const backupOrdner = (env: NodeJS.ProcessEnv = process.env): string => env.HQ_BACKUPS?.trim() || join(process.cwd(), "backups");
-export const preppedAdminUrl = (env: NodeJS.ProcessEnv = process.env): string => env.PREPPED_ADMIN_URL?.trim() || "https://prepped.at/admin";
+export const preppedAdminUrl = (env: NodeJS.ProcessEnv = process.env): string => installationFinden(aktiveInstallation(), env)?.adminUrl ?? "https://prepped.at/admin";
 
 /** `.update-status` besteht aus Zeilen SCHLUESSEL=Wert (ZEIT, OK, COMMIT, DAUER, TEXT), geschrieben von scripts/deploy.sh */
 export function updateStatusParsen(text: string): HqStatus["update"] {

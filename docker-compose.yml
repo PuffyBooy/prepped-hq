@@ -52,6 +52,10 @@ services:
       HQ_DATEIEN: /app/dateien
       PREPPED_INTERN_URL: ${PREPPED_INTERN_URL:-http://127.0.0.1:3020}
       PREPPED_HQ_SCHLUESSEL: ${PREPPED_HQ_SCHLUESSEL:-}
+      # Weitere Installation (Etappe 15): Sacré Coeur, eigener Schlüssel; ohne Schlüssel ist sie im HQ einfach nicht da
+      SC_INTERN_URL: ${SC_INTERN_URL:-http://127.0.0.1:3010}
+      SC_HQ_SCHLUESSEL: ${SC_HQ_SCHLUESSEL:-}
+      SC_ADMIN_URL: ${SC_ADMIN_URL:-https://sacrecoeur.prepped.at/admin}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       BUFFER_TOKEN: ${BUFFER_TOKEN:-}

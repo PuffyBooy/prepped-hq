@@ -1,4 +1,6 @@
 import "server-only";
+import { eq } from "drizzle-orm";
+import { aktiveInstallation } from "@/lib/integrationen/installationen";
 import { wienerTag } from "@/lib/datum";
 import { meldungenLesen, preppedEingerichtet, type Handelnder } from "@/lib/integrationen/prepped";
 import { fristAlarm, fristStand } from "@/lib/meldungen-regeln";
@@ -22,7 +24,7 @@ export async function meldungenAbgleichen(jetzt: Date = new Date()): Promise<{ m
   if (!preppedEingerichtet()) return { meldungen: 0, alarme: 0 };
   const q = await mitSpeicher(MELDUNGEN_SCHLUESSEL, meldungenSchema, () => meldungenLesen(SYSTEM), { erzwingen: true, jetzt });
   if (q.zustand !== "ok") return { meldungen: 0, alarme: 0 };
-  const bearb = await db().select({ ref: meldungBearbeitung.preppedMeldungRef, entscheidung: meldungBearbeitung.entscheidung }).from(meldungBearbeitung);
+  const bearb = await db().select({ ref: meldungBearbeitung.preppedMeldungRef, entscheidung: meldungBearbeitung.entscheidung }).from(meldungBearbeitung).where(eq(meldungBearbeitung.installation, aktiveInstallation()));
   const entschieden = new Set(bearb.filter((b) => b.entscheidung).map((b) => b.ref));
   let alarme = 0;
   let empf: string[] | null = null;

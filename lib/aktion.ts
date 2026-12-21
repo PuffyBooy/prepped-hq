@@ -1,4 +1,5 @@
 import "server-only";
+import { mitGewaehlterInstallation } from "@/lib/installation-wahl";
 import { KeinZugriffFehler } from "@/lib/rechte";
 import { Eingabefehler } from "@/lib/team/fehler";
 
@@ -26,4 +27,14 @@ export async function sicher<T extends Record<string, unknown>>(arbeit: () => Pr
   } catch (fehler) {
     return { ok: false, fehler: fehlerText(fehler) };
   }
+}
+
+/**
+ * Wie `sicher`, aber für die vom Menschen gewählte Prepped-Installation (Cookie `hq_installation`, Etappe 15): Alles, was die Arbeit an Prepped
+ * liest oder ausführt, geht an diese Installation, und das Protokoll nennt sie. Nur für Aktionen der Seiten, die Daten aus Prepped zeigen.
+ */
+export function sicherInstallation(arbeit: () => Promise<void>): Promise<Ergebnis>;
+export function sicherInstallation<T extends Record<string, unknown>>(arbeit: () => Promise<T>): Promise<Ergebnis<T>>;
+export function sicherInstallation<T extends Record<string, unknown>>(arbeit: () => Promise<T | void>): Promise<Ergebnis<T>> {
+  return sicher(() => mitGewaehlterInstallation(arbeit) as Promise<T>);
 }

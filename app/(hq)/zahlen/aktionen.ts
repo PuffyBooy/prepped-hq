@@ -1,6 +1,6 @@
 "use server";
 
-import { sicher, type Ergebnis } from "@/lib/aktion";
+import { sicher, sicherInstallation, type Ergebnis } from "@/lib/aktion";
 import { budgetEingabe, sentryAufgabeEingabe, tageslimitEingabe, zeitraumEingabe } from "@/lib/nutzer-schemas";
 import { aktionsZugriff } from "@/lib/sitzung";
 import { Eingabefehler } from "@/lib/team/fehler";
@@ -20,7 +20,7 @@ function lesen<T>(schema: Pruefer<T>, roh: unknown): T {
 }
 
 export async function zahlenLadenAktion(roh: unknown): Promise<Ergebnis<{ daten: ZahlenDaten }>> {
-  return sicher(async () => {
+  return sicherInstallation(async () => {
     const e = lesen(zeitraumEingabe, roh);
     return { daten: await zahlenDaten(await aktionsZugriff(), zeitraumVon(e.tage), e.erzwingen === true) };
   });

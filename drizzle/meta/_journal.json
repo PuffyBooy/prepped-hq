@@ -92,6 +92,13 @@
       "when": 1797808885057,
       "tag": "0012_ki_verbinden",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797879227266,
+      "tag": "0013_installationen",
+      "breakpoints": true
     }
   ]
 }

@@ -11,11 +11,10 @@ import { abgelaufeneKontenSperren, aufraeumen } from "../lib/jobs/aufraeumen";
 import { fristenErinnern } from "../lib/fristen/erinnern";
 import { googleEingerichtet } from "../lib/integrationen/google-kalender";
 import { alleAbholen } from "../lib/postfach/eingang";
-import { bereicheAbgleichen } from "../lib/bereiche-abgleich";
+import { bereicheAbgleichenAlle, preppedAbgleichenAlle } from "../lib/installationen-abgleich";
 import { socialAbgleichen } from "../lib/social/abgleich";
 import { wochenberichtErzeugen } from "../lib/bericht/erzeugen";
 import { releasesAbgleichen } from "../lib/releases/abgleich";
-import { preppedAbgleichen } from "../lib/prepped-abgleich";
 import { termineErinnern } from "../lib/kalender/erinnern";
 import { alleAbgleichen } from "../lib/kalender/google-sync";
 import { SYNC_ALLE_MS } from "../lib/kalender-regeln";
@@ -52,14 +51,14 @@ const JOBS: Record<string, (job: Job) => Promise<void>> = {
     const r = await alleAbholen();
     if (r.neu + r.fehler > 0) console.log(`Worker: Postfach: ${r.neu} neue Mail(s) aus ${r.adressen} Adresse(n)${r.fehler ? `, ${r.fehler} Fehler` : ""}.`);
   },
-  // Etappe 6: Kennzahlen, KI-Kosten und Server-Status von Prepped holen, Alarme auslösen (tut nichts ohne PREPPED_HQ_SCHLUESSEL)
+  // Etappe 6: Kennzahlen, KI-Kosten und Server-Status von Prepped holen, Alarme auslösen (für jede Installation mit Schlüssel, Etappe 15; tut nichts ohne Schlüssel)
   "prepped-abgleich": async () => {
-    const r = await preppedAbgleichen();
+    const r = await preppedAbgleichenAlle();
     if (r.aktualisiert + r.alarme > 0) console.log(`Worker: Prepped: ${r.aktualisiert} Quelle(n) aktualisiert, ${r.alarme} Alarm(e) gemeldet.`);
   },
-  // Etappe 8: Meldungen (24-Stunden-Alarm), Schulanfragen (ins Postfach), Wünsche (Stimmen); tut nichts ohne PREPPED_HQ_SCHLUESSEL
+  // Etappe 8: Meldungen (24-Stunden-Alarm), Schulanfragen (ins Postfach), Wünsche (Stimmen); tut nichts ohne Schlüssel, für jede Installation
   "bereiche-abgleich": async () => {
-    const r = await bereicheAbgleichen();
+    const r = await bereicheAbgleichenAlle();
     if (r.alarme + r.schulAnfragenNeu + r.wuenscheNeu > 0) console.log(`Worker: Bereiche: ${r.alarme} Meldungs-Alarm(e), ${r.schulAnfragenNeu} neue Schulanfrage(n), ${r.wuenscheNeu} neue(r) Wunsch/Wünsche.`);
   },
   // Etappe 9: Status und Summen geplanter Posts aus Buffer lesen; tut nichts ohne BUFFER_TOKEN

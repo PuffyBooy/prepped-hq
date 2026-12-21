@@ -1,4 +1,5 @@
 import "server-only";
+import { aktiveInstallation } from "@/lib/integrationen/installationen";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { wienerTag } from "@/lib/datum";
 import { db } from "@/lib/db";
@@ -52,7 +53,8 @@ export async function schulenSeite(z: Zugriff, jetzt: Date = new Date()): Promis
     mitSpeicher(ZUGAENGE_SCHLUESSEL, schulZugaengeSchema, () => schulZugaengeLesen(wer(z)), { jetzt }),
   ]);
   const namen = new Map((await db().select({ id: konto.id, name: konto.name }).from(konto)).map((k) => [k.id, k.name]));
-  const entsch = await db().select().from(schuleAnfrageEntscheidung);
+  const inst = aktiveInstallation();
+  const entsch = await db().select().from(schuleAnfrageEntscheidung).where(eq(schuleAnfrageEntscheidung.installation, inst));
   const nachAnfrage = new Map(entsch.map((e) => [e.anfrageRef, e]));
   const alleAnfragen = aq.zustand === "ok" || aq.zustand === "veraltet" ? aq.daten.anfragen : [];
   const anfragen: AnfrageZeile[] = alleAnfragen
@@ -74,6 +76,7 @@ export async function schulenSeite(z: Zugriff, jetzt: Date = new Date()): Promis
     .from(schuleKontakt)
     .leftJoin(konto, eq(konto.id, schuleKontakt.zustId))
     .leftJoin(frist, eq(frist.id, schuleKontakt.fristId))
+    .where(eq(schuleKontakt.installation, inst))
     .orderBy(asc(schuleKontakt.name));
   const schulen: SchuleZeile[] = zeilen.map(({ s, zustName, letzte }) => ({
     id: s.id, name: s.name, ort: s.ort, schulform: s.schulform, bundesland: s.bundesland, ansprechperson: s.ansprechperson, funktion: s.funktion, kontaktMail: s.kontaktMail,

@@ -297,3 +297,23 @@ Ohne Token zeigt „Releases“ den Hinweis „GitHub ist noch nicht verbunden�
    „Jetzt bei GitHub prüfen“. Der Aufruf gegen das echte GitHub ist noch nicht getestet: Meldet die Seite einen Fehler, steht dort der Grund.
 
 Der Wochenbericht braucht nichts Zusätzliches: Die Mail geht über Brevo (wie die Einladungen), ohne Brevo gibt es nur #general und die Druckansicht.
+
+## 13. Mehrere Installationen (Sacré Coeur, ab Etappe 15b)
+
+Das HQ kann neben prepped.at weitere Prepped-Installationen lesen (eigene Datenbank, derselbe Code). Bisher: **Sacré Coeur** (`sacrecoeur.prepped.at`).
+Ohne `SC_HQ_SCHLUESSEL` gibt es sie im HQ nicht (kein Umschalter, kein Abgleich). Sobald zwei Installationen eingerichtet sind, erscheint auf den Seiten
+Zahlen, Server & Status, Prepped-Nutzer, Meldungen, Schulen, Umfragen und Roadmap & Wünsche oben ein Umschalter „Installation“.
+
+1. Im **Admin von Sacré Coeur** (Sicherheit) einen HQ-Schlüssel ausstellen (wie bei prepped.at, Schnittstelle `/api/intern/hq/*`).
+2. Am Server in `~/prepped-hq/.env` eintragen: `SC_HQ_SCHLUESSEL=…`. Den Schlüssel nie weitergeben und nie ins Repo.
+3. Adresse: Läuft Sacré Coeur als eigenes Compose-Projekt mit dem Netz `sacrelernen_default`, erledigt `scripts/deploy.sh` den Rest (HQ tritt dem Netz bei und trägt
+   `SC_INTERN_URL_DOCKER` ein). Heißt das Netz anders, `SC_NETZ=…` in die `.env`. Ohne Netz gilt `SC_INTERN_URL` (Standard `http://127.0.0.1:3010`).
+4. `docker compose up -d` (oder auf das nächste Auto-Update warten). Danach unter „Server & Status“ mit dem Umschalter auf Sacré Coeur prüfen: Es zeigt dort die Zahlen
+   dieser Installation oder den Grund, warum es nicht geht (z. B. „Prepped lehnt den Schlüssel ab“).
+
+Hinweise:
+- Der Worker gleicht jede eingerichtete Installation alle 5 Minuten ab (eigener Schlüssel, eigener Zwischenspeicher). Fällt eine aus, laufen die anderen weiter.
+- Aktionen (Konto sperren, Meldung entscheiden, Notfall-Einsicht, Zugang verlängern) gehen immer an die **gewählte** Installation; das Protokoll nennt sie.
+- Neue Schulen, die in der prepped.at-Datenbank angelegt werden (Admin → Schulen, eigene Subdomain), erscheinen automatisch in den Schul-Zahlen von prepped.at im HQ.
+  Nur eine ganz eigene Installation mit eigener Datenbank braucht einen Eintrag in `lib/integrationen/installationen.ts` (Kennung, Name, Namen der `.env`-Werte) und einen Schlüssel.
+

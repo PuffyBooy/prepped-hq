@@ -10,11 +10,12 @@ import { pruefe, type Zugriff } from "@/lib/rechte";
 import { wunschAusUmfrage } from "@/lib/roadmap/schreiben";
 import { Eingabefehler } from "@/lib/team/fehler";
 import { statusWechselErlaubt, UMFRAGE_STATUS_NAME, umfragePruefen } from "@/lib/umfragen-regeln";
+import { speicherSchluessel } from "@/lib/zahlen/speicher";
 import { UMFRAGEN_SCHLUESSEL } from "./lesen";
 
 const wer = (z: Zugriff): Handelnder => ({ id: z.konto.id, rolle: z.konto.rolleName });
 const keinPrepped = () => { if (!preppedEingerichtet()) throw new Eingabefehler("Prepped ist nicht verbunden. Hier ist nichts angelegt oder geändert worden."); };
-const speicherLeeren = () => db().delete(kennzahlSpeicher).where(and(eq(kennzahlSpeicher.schluessel, UMFRAGEN_SCHLUESSEL), eq(kennzahlSpeicher.beispiel, false)));
+const speicherLeeren = () => db().delete(kennzahlSpeicher).where(and(eq(kennzahlSpeicher.schluessel, speicherSchluessel(UMFRAGEN_SCHLUESSEL)), eq(kennzahlSpeicher.beispiel, false)));
 
 /**
  * Neue Umfrage. DIE REGELN GEHÖREN DEM SERVER: Mindestalter 14, nur mit Zustimmung, anonym, Löschung nach 12 Monaten und die Sperre

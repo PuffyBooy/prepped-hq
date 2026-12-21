@@ -2,6 +2,8 @@ import "server-only";
 import { and, desc, eq, ilike } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { notfallEinsicht, protokoll } from "@/lib/db/schema";
+import { aktiveInstallation } from "@/lib/integrationen/installationen";
+import { installationBedingung } from "@/lib/protokoll";
 import { datenschutzLesen, kontenLesen, kontoLesen, type Handelnder, type PreppedAntwort } from "@/lib/integrationen/prepped";
 import type { Datenschutz, KontoDetail, Konten } from "@/lib/prepped-vertrag";
 import { kontenFilterEingabe } from "@/lib/nutzer-schemas";
@@ -54,14 +56,14 @@ export async function kontoPanel(z: Zugriff, kontoId: string, jetzt: Date = new 
   let log: ProtokollZeile[] = [];
   if (antwort.zustand === "ok") {
     if (z.istOwner) {
-      const zeilen = await db().select().from(notfallEinsicht).where(eq(notfallEinsicht.preppedKontoRef, kontoId)).orderBy(desc(notfallEinsicht.gestartetAm)).limit(10);
+      const zeilen = await db().select().from(notfallEinsicht).where(and(eq(notfallEinsicht.installation, aktiveInstallation()), eq(notfallEinsicht.preppedKontoRef, kontoId))).orderBy(desc(notfallEinsicht.gestartetAm)).limit(10);
       einsichten = zeilen.map((e) => einsichtZeile(e, jetzt));
       aktive = einsichten.find((e) => e.aktiv) ?? null;
     }
     // Protokoll dieses Kontos: Einträge der Art „prepped“, deren Ziel die Konto-Nummer nennt (Nummer, nie Namen)
     const nummer = antwort.daten.nummer;
     const l = await db().select({ id: protokoll.id, wer: protokoll.werName, was: protokoll.was, zeit: protokoll.zeit }).from(protokoll)
-      .where(and(eq(protokoll.art, "prepped"), ilike(protokoll.ziel, `%Konto ${nummer.replace(/[%_\\]/g, "\\$&")}%`))).orderBy(desc(protokoll.zeit)).limit(10);
+      .where(and(eq(protokoll.art, "prepped"), ilike(protokoll.ziel, `%Konto ${nummer.replace(/[%_\\]/g, "\\$&")}%`), installationBedingung())).orderBy(desc(protokoll.zeit)).limit(10);
     log = l.map((p) => ({ id: p.id, wer: p.wer, was: p.was, zeit: p.zeit.toISOString() }));
   }
   return { antwort, aktionen, istOwner: z.istOwner, einsichten, aktiveEinsicht: aktive, protokoll: log };

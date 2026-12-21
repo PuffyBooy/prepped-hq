@@ -156,6 +156,10 @@ Umfrage-Antworten, Meldungen selbst. Die bleiben in Prepped und werden über die
 
 Wird **im Prepped-Repo** gebaut (eigener PR dort, Etappe 6 im Plan).
 
+**Mehrere Installationen (Etappe 15b):** Dieselbe Schnittstelle gibt es in jeder Prepped-Installation (prepped.at, Sacré Coeur …), je mit eigener Datenbank und
+eigenem Schlüssel. Die Liste steht in `lib/integrationen/installationen.ts`, die aktive Installation gilt über einen Kontext (Standard „prepped“); was das HQ aus
+einer Installation speichert (Zwischenspeicher, Meldungs-Verweise, Schul-CRM, Wünsche, Fristen, Alarme, Notfall-Einsicht), trägt ihre Kennung in der Spalte `installation`.
+
 - Routen unter `/api/intern/hq/…` in Prepped. Der Eingang sperrt `/api/intern/*` schon heute von außen; das HQ ruft
   direkt `http://127.0.0.1:3020` auf (gleicher Server). Zusätzlich Schlüssel im Header `Authorization: Bearer …`,
   ausgestellt und sperrbar in Prepped unter Admin → Sicherheit. Jeder Zugriff steht im Prepped-Protokoll.
