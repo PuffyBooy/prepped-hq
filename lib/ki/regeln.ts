@@ -17,17 +17,18 @@ export const istKiStufe = (x: unknown): x is KiStufe => x === "keins" || x === "
 export const MCP_PFAD = "/mcp";
 
 /** Was eine KI in einem Bereich überhaupt kann (mehr gibt es nicht, egal welche Rolle) */
-export type KiBereich = { bereich: string; name: string; lesen: boolean; entwurf: boolean; lesenInfo: string; entwurfInfo: string };
+export type KiBereich = { bereich: string; name: string; lesen: boolean; entwurf: boolean; lesenInfo: string; entwurfInfo: string; /** nur für den Owner (die Rolle „owner“), für niemanden sonst */ nurOwner?: boolean };
 
 export const KI_BEREICHE: readonly KiBereich[] = [
-  { bereich: "aufgaben", name: "Aufgaben", lesen: true, entwurf: true, lesenInfo: "suchen und lesen, was du sehen darfst", entwurfInfo: "Aufgaben-Entwurf, du bestätigst" },
-  { bereich: "kalender", name: "Kalender", lesen: true, entwurf: true, lesenInfo: "Termine und Deadlines", entwurfInfo: "Termine anlegen, je nach Automatik sofort oder nach deiner Bestätigung" },
-  { bereich: "chat", name: "Chat", lesen: true, entwurf: true, lesenInfo: "Kanäle, in denen du Mitglied bist (keine Direktnachrichten)", entwurfInfo: "Nachrichten-Entwurf, gesendet wird erst nach deiner Bestätigung" },
+  { bereich: "aufgaben", name: "Aufgaben", lesen: true, entwurf: true, lesenInfo: "suchen und lesen, was du sehen darfst", entwurfInfo: "Aufgaben anlegen und bearbeiten, je nach Automatik sofort oder nach deiner Bestätigung; Löschen immer nach deiner Bestätigung" },
+  { bereich: "kalender", name: "Kalender", lesen: true, entwurf: true, lesenInfo: "Termine und Deadlines", entwurfInfo: "Termine anlegen und ändern, je nach Automatik sofort oder nach deiner Bestätigung; Löschen immer nach deiner Bestätigung" },
+  { bereich: "chat", name: "Chat", lesen: true, entwurf: true, lesenInfo: "Kanäle, in denen du Mitglied bist (keine Direktnachrichten)", entwurfInfo: "Nachrichten senden und löschen nur nach deiner Bestätigung" },
   { bereich: "zahlen", name: "Zahlen", lesen: true, entwurf: false, lesenInfo: "Summen und die häufigsten Fehler, nie einzelne Personen", entwurfInfo: "" },
-  { bereich: "wissen", name: "Wissen", lesen: true, entwurf: true, lesenInfo: "Seiten suchen und lesen", entwurfInfo: "Seiten anlegen und ergänzen, je nach Automatik sofort oder nach deiner Bestätigung" },
-  { bereich: "social", name: "Social Media", lesen: true, entwurf: true, lesenInfo: "Post-Entwürfe und Plan", entwurfInfo: "Post-Entwurf, geht erst nach deiner Bestätigung in die Freigabe" },
-  { bereich: "foerderungen", name: "Fristen", lesen: true, entwurf: false, lesenInfo: "Fristen und Förderanträge", entwurfInfo: "" },
-  { bereich: "postfach", name: "Postfach", lesen: true, entwurf: true, lesenInfo: "nur Betreff und Status der Mails", entwurfInfo: "Antwort-Entwurf als interne Notiz, gesendet wird nie von der KI" },
+  { bereich: "wissen", name: "Wissen", lesen: true, entwurf: true, lesenInfo: "Seiten suchen und lesen", entwurfInfo: "Seiten anlegen, ergänzen und kommentieren, je nach Automatik sofort oder nach deiner Bestätigung; Löschen immer nach deiner Bestätigung" },
+  { bereich: "social", name: "Social Media", lesen: true, entwurf: true, lesenInfo: "Post-Entwürfe und Plan", entwurfInfo: "Post-Entwürfe anlegen und ändern; Veröffentlichen und Löschen nur nach deiner Bestätigung" },
+  { bereich: "foerderungen", name: "Fristen", lesen: true, entwurf: true, lesenInfo: "Fristen und Förderanträge", entwurfInfo: "Fristen und Anträge anlegen und ändern, je nach Automatik sofort oder nach deiner Bestätigung; Löschen immer nach deiner Bestätigung" },
+  { bereich: "postfach", name: "Postfach", lesen: true, entwurf: true, lesenInfo: "nur Betreff und Status der Mails", entwurfInfo: "Antwort-Entwurf, Gespräche ordnen; Senden nur nach deiner Bestätigung" },
+  { bereich: "team", name: "Team (nur Owner)", lesen: true, entwurf: true, nurOwner: true, lesenInfo: "es gibt nichts zu lesen, nur Vorschläge", entwurfInfo: "Einladen, Zugänge-Liste und Rechte der Rollen, immer nur nach deiner Bestätigung" },
 ];
 export const kiBereich = (bereich: string): KiBereich | undefined => KI_BEREICHE.find((b) => b.bereich === bereich);
 
@@ -36,7 +37,7 @@ export const kleinere = (a: KiStufe, b: KiStufe): KiStufe => (RANG[a] <= RANG[b]
 export const stufeGenuegt = (stufe: KiStufe, art: "lesen" | "entwurf"): boolean => RANG[stufe] >= RANG[art];
 
 /** Bereiche, die eine KI erst nach ausdrücklicher Erlaubnis sieht (private Gespräche, Geschäftszahlen) */
-export const NUR_AUF_WUNSCH: readonly string[] = ["chat", "zahlen"];
+export const NUR_AUF_WUNSCH: readonly string[] = ["chat", "zahlen", "team"];
 
 /** Standard, wenn der Owner für die Rolle nichts eingestellt hat: voll = Entwürfe, lesen = lesen, keins = keins. Externe: nur Social Media. */
 export function standardKiStufe(rolleSchluessel: string | null, rolleStufe: Stufe, bereich: string): KiStufe {
@@ -77,6 +78,7 @@ export function kiStufeFuer(e: StufeEingabe): KiStufe {
   // nie mehr, als es in diesem Bereich gibt
   if (!b.entwurf) stufe = kleinere(stufe, "lesen");
   if (!b.lesen) stufe = "keins";
+  if (b.nurOwner && e.rolleSchluessel !== "owner") return "keins";
   if (e.aus.includes(`${e.bereich}:lesen`)) return "keins";
   if (e.aus.includes(`${e.bereich}:entwurf`)) stufe = kleinere(stufe, "lesen");
   return stufe;
@@ -96,7 +98,8 @@ export const FESTE_REGELN: readonly string[] = [
   "Keine KI sieht je Passwörter, Schlüssel oder Zugangsdaten.",
   "Keine KI sieht private Lerninhalte, Tutor-Chats oder Uploads von Schüler:innen.",
   "Prepped-Nutzerdaten gibt es nie über die KI, nur im HQ selbst.",
-  "Nichts wird ohne Bestätigung nach außen geschickt (Mail, Post, Chat-Nachricht). Die KI legt nur Entwürfe an.",
+  "Senden, Veröffentlichen, Löschen, Einladen und Rechte ändern gehen nur nach Bestätigung durch einen Menschen im HQ, auch bei „Automatisch“.",
+  "Keine KI ändert ihre eigenen Einstellungen (Automatik, Pause), löscht das KI-Protokoll, ändert die Owner-Rolle oder sieht Notfall-Einsicht.",
   "Jeder Aufruf steht im Protokoll, auch reines Lesen.",
   "Für alle KIs gelten dieselben Regeln und Rechte, egal von welchem Anbieter.",
 ];

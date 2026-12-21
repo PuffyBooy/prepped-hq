@@ -404,22 +404,31 @@ function AutomatikTab({ daten, beiMeldung, beiFehler }: { daten: KiSeitenDaten }
     setLaeuft(null);
     if (r.ok) beiMeldung(an ? "Alle KI-Aktionen sind pausiert." : "Pause aufgehoben."); else beiFehler(r.fehler);
   }
+  function zeile(a: KiSeitenDaten["auto"][number]) {
+    const optionen = a.nurFragen ? (["fragen", "aus"] as const) : (["auto", "fragen", "aus"] as const);
+    return (
+      <div key={a.werkzeug} className="zeile ki-zeile">
+        <span className="ki-text"><strong>{a.name}</strong><span className="nb ki-info">{a.moeglich ? a.info : "Deine Rolle oder der Owner erlaubt deiner KI hier keine Entwürfe."}</span></span>
+        <div role="radiogroup" aria-label={a.name} className="ki-auswahl">
+          {optionen.map((st) => <button key={st} type="button" role="radio" aria-checked={a.stufe === st} disabled={!a.moeglich || laeuft === a.werkzeug} className={`ki-seg${a.stufe === st ? " an" : ""}`} onClick={() => void setze(a.werkzeug, st, a.name)}>{AUTO_NAME[st]}</button>)}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="ki-spalten">
       <div className="ki-spalte">
         {daten.pause ? <div role="status" className="meldung fehler-meldung">Alle KI-Aktionen sind pausiert. Lesen geht weiter, Änderungen und Entwürfe werden abgewiesen.</div> : null}
         <section className="flaeche" aria-labelledby="ki-auto">
           <div className="abschnitt-kopf"><h2 id="ki-auto" className="ki-h2">Was darf deine KI allein?</h2></div>
-          <p className="nb ki-fuss" style={{ paddingTop: 0 }}>Automatisch: sofort erledigt, mit „Rückgängig“ im Protokoll. Fragen: ein Entwurf, den du bestätigst. Aus: deine KI darf es nicht. Nach außen (senden, veröffentlichen, löschen) geht nie etwas automatisch.</p>
-          {daten.auto.map((a) => (
-            <div key={a.werkzeug} className="zeile ki-zeile">
-              <span className="ki-text"><strong>{a.name}</strong><span className="nb ki-info">{a.moeglich ? a.info : "Deine Rolle oder der Owner erlaubt deiner KI hier keine Entwürfe."}</span></span>
-              <div role="radiogroup" aria-label={a.name} className="ki-auswahl">
-                {(["auto", "fragen", "aus"] as const).map((st) => <button key={st} type="button" role="radio" aria-checked={a.stufe === st} disabled={!a.moeglich || laeuft === a.werkzeug} className={`ki-seg${a.stufe === st ? " an" : ""}`} onClick={() => void setze(a.werkzeug, st, a.name)}>{AUTO_NAME[st]}</button>)}
-              </div>
-            </div>
-          ))}
+          <p className="nb ki-fuss" style={{ paddingTop: 0 }}>Automatisch: sofort erledigt, mit „Rückgängig“ im Protokoll. Fragen: ein Entwurf, den du bestätigst. Aus: deine KI darf es nicht. Senden, Veröffentlichen und Löschen stehen weiter unten und gehen nie automatisch.</p>
+          {daten.auto.filter((a) => !a.nurFragen).map((a) => zeile(a))}
           <p className="nb ki-fuss">Zum Start steht alles auf „Fragen“. Höchstens 30 automatische Änderungen pro Stunde, danach fragt deine KI wieder.</p>
+        </section>
+        <section className="flaeche" aria-labelledby="ki-immer">
+          <div className="abschnitt-kopf"><h2 id="ki-immer" className="ki-h2">Immer mit Bestätigung</h2></div>
+          <p className="nb ki-fuss" style={{ paddingTop: 0 }}>Senden, veröffentlichen, löschen, einladen, Zugänge und Rechte: Deine KI legt nur einen Entwurf an, der erst nach deiner Bestätigung im HQ ausgeführt wird. „Automatisch“ gibt es dafür nicht. Du kannst jede Aktion auf „Aus“ stellen.</p>
+          {daten.auto.filter((a) => a.nurFragen).map((a) => zeile(a))}
         </section>
         <Zeitgesteuert />
         {daten.istOwner ? (

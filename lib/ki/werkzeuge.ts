@@ -10,6 +10,8 @@ import { sichtbarFuer as wissenSichtbar } from "@/lib/wissen/zugriff";
 import { bereichIds } from "@/lib/wissen-regeln";
 import { alsGelesen, benachrichtigungenLesen } from "@/lib/benachrichtigungen";
 import type { Rueckgaengig } from "./automatik-regeln";
+import { AKTIONS_WERKZEUGE } from "./werkzeuge-aktionen";
+import { definiere, kurz, tag, type EntwurfNutzlast, type Werkzeug } from "./werkzeug-basis";
 import { MAX_BESCHREIBUNG, MAX_TITEL as MAX_AUFGABE_TITEL, PRIO, STATUS } from "@/lib/aufgaben-regeln";
 import { detailLesen, listeLesen } from "@/lib/aufgaben/lesen";
 import { personenMitAufgaben, sichtbar as aufgabeSichtbar } from "@/lib/aufgaben/zugriff";
@@ -47,38 +49,12 @@ import { KI_BEREICHE, type KiStufe } from "./regeln";
  *   nicht sehen darf, sieht die KI auch nicht.
  * - Entwurf-Werkzeuge legen NICHTS an. Sie prüfen die Eingabe und geben einen Entwurf zurück, den mcp.ts als offene Aktion speichert.
  *   Erst wenn ein Mensch in „KI verbinden“ bestätigt, entsteht die Aufgabe, der Post-Entwurf oder die Notiz (lib/ki/bestaetigen.ts).
- *   Gesendet, gepostet oder verschickt wird von der KI aus nie etwas.
+ *   Gesendet, veröffentlicht, gelöscht oder eingeladen wird von der KI aus nie direkt: Diese Werkzeuge (`nurFragen`, lib/ki/werkzeuge-aktionen.ts) sind
+ *   immer ein Entwurf, den ein Mensch bestätigt.
  * - Keine Passwörter, Schlüssel, Schüler:innen-Inhalte oder Prepped-Nutzerdaten: Es gibt dafür schlicht kein Werkzeug.
  */
 
-export type Kontext = { z: Zugriff; jetzt: Date };
-export type Ausgang = { daten: unknown; was: string; ziel?: string; entwurf?: EntwurfNutzlast; undo?: Rueckgaengig };
-
-export type EntwurfNutzlast =
-  | { art: "aufgabe"; titel: string; beschreibung: string; zustaendigId: string | null; zustaendigName: string | null; frist: string | null; prio: string }
-  | { art: "social"; titel: string; text: string; format: string; kanaele: string[] }
-  | { art: "chat"; kanalId: string; kanalName: string; text: string }
-  | { art: "postfach"; gespraechId: string; betreff: string; text: string }
-  | { art: "werkzeug"; name: string; args: Record<string, unknown> };
-
-export type Werkzeug = {
-  name: string;
-  titel: string;
-  beschreibung: string;
-  /** Bereich aus der Rechte-Matrix; „allgemein“ = braucht kein Bereichsrecht */
-  bereich: string;
-  /** lesen = nur lesen; entwurf = legt einen Entwurf an; schreiben = ändert etwas (automatisch oder nach Bestätigung, je nach Einstellung „Automatik“) */
-  art: "lesen" | "entwurf" | "schreiben";
-  eingabe: z.ZodType;
-  ausfuehren: (k: Kontext, args: never) => Promise<Ausgang>;
-};
-
-const tag = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Datum als JJJJ-MM-TT angeben.").refine((s) => new Date(`${s}T12:00:00Z`).toISOString().startsWith(s), "Dieses Datum gibt es nicht.");
-const kurz = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
-
-function definiere<S extends z.ZodType>(w: Omit<Werkzeug, "ausfuehren" | "eingabe"> & { eingabe: S; ausfuehren: (k: Kontext, args: z.infer<S>) => Promise<Ausgang> }): Werkzeug {
-  return w as unknown as Werkzeug;
-}
+export type { Ausgang, EntwurfNutzlast, Kontext, Vorschau, Werkzeug } from "./werkzeug-basis";
 
 export const WERKZEUGE: Werkzeug[] = [
   definiere({
@@ -138,7 +114,7 @@ export const WERKZEUGE: Werkzeug[] = [
       if (tageDazu(von, 62) < bis) throw new Eingabefehler("Höchstens 62 Tage auf einmal.");
       const r = await eintraegeLesen(zl, von, bis);
       const eintraege = r.eintraege.slice(0, 200).map((e) => ({
-        titel: e.titel, von: e.tagVon, bis: e.tagBis, ganztag: e.ganztag, uhr: e.ganztag ? null : `${e.startUhr}–${e.endeUhr}`, ebene: e.ebene,
+        id: e.id, quelle: e.quelle, titel: e.titel, von: e.tagVon, bis: e.tagBis, ganztag: e.ganztag, uhr: e.ganztag ? null : `${e.startUhr}–${e.endeUhr}`, ebene: e.ebene,
         teilnehmer: e.teilnehmer.map((t) => t.name), notiz: e.beschaeftigt ? "" : kurz(e.notiz, 300),
       }));
       return { daten: { von, bis, anzahl: eintraege.length, eintraege }, was: `Kalender gelesen (${von} bis ${bis}, ${eintraege.length} Einträge)`, ziel: `${von} bis ${bis}` };
@@ -174,7 +150,7 @@ export const WERKZEUGE: Werkzeug[] = [
       const d = await socialSeite(zl, { jetzt });
       return {
         daten: {
-          posts: d.posts.slice(0, 80).map((p) => ({ nummer: nummerText(p.nummer), titel: p.titel, format: p.format, status: p.status, tag: p.tag, uhr: p.uhr, kanaele: p.kanaele.map((k) => k.kanal), zustaendig: p.zustName })),
+          posts: d.posts.slice(0, 80).map((p) => ({ id: p.id, nummer: nummerText(p.nummer), titel: p.titel, format: p.format, status: p.status, tag: p.tag, uhr: p.uhr, kanaele: p.kanaele.map((k) => k.kanal), zustaendig: p.zustName })),
           ideen: d.ideen.slice(0, 40).map((i) => ({ titel: i.titel, stimmen: i.stimmen })),
         },
         was: `Social-Planer gelesen (${d.posts.length} Posts)`, ziel: "Social Media",
@@ -222,8 +198,8 @@ export const WERKZEUGE: Werkzeug[] = [
       return {
         daten: {
           heute: d.heute,
-          fristen: d.fristen.map((f) => ({ titel: f.titel, datum: f.datum, art: f.art, zustaendig: f.zustName, antrag: f.antragName })),
-          antraege: d.antraege.map((a) => ({ stelle: a.stelle, programm: a.programm, art: a.art, betrag: a.betrag, status: a.status, zustaendig: a.zustaendigName, naechsteFrist: a.fristDatum, fuer: a.fristTitel })),
+          fristen: d.fristen.map((f) => ({ id: f.id, titel: f.titel, datum: f.datum, art: f.art, zustaendig: f.zustName, antrag: f.antragName })),
+          antraege: d.antraege.map((a) => ({ id: a.id, stelle: a.stelle, programm: a.programm, art: a.art, betrag: a.betrag, status: a.status, zustaendig: a.zustaendigName, naechsteFrist: a.fristDatum, fuer: a.fristTitel })),
         },
         was: `Fristen gelesen (${d.fristen.length} offen)`, ziel: "Förderungen & Fristen",
       };
@@ -253,7 +229,7 @@ export const WERKZEUGE: Werkzeug[] = [
       if (zug.kanal.art !== "kanal") throw new KeinZugriffFehler(KEIN_KANAL);
       const v = await verlaufLesen(zl, a.kanal_id);
       const nachrichten = v.nachrichten.filter((n) => !n.geloescht).slice(-(a.limit ?? 50)).map((n) => ({
-        untrusted_von: n.autorName, am: n.erstelltAm, antworten: n.antworten, angeheftet: n.angeheftet,
+        id: n.id, untrusted_von: n.autorName, am: n.erstelltAm, antworten: n.antworten, angeheftet: n.angeheftet,
         untrusted_anhaenge: n.anhaenge.map((x) => x.name), untrusted_text: kurz(n.text, 2000),
       }));
       return {
@@ -514,7 +490,7 @@ export const SCHREIB_WERKZEUGE: Werkzeug[] = [
     },
   }),
 ];
-WERKZEUGE.push(...SCHREIB_WERKZEUGE);
+WERKZEUGE.push(...SCHREIB_WERKZEUGE, ...AKTIONS_WERKZEUGE);
 
 export const werkzeugVon = (name: string): Werkzeug | undefined => WERKZEUGE.find((w) => w.name === name);
 

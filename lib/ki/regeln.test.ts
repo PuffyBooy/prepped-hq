@@ -20,19 +20,31 @@ describe("KI-Rechte: Rolle ∩ ki_recht ∩ eigene Einschränkung", () => {
     expect(kiStufeFuer({ ...basis, rolleStufe: "lesen", kiRecht: "entwurf" })).toBe("lesen");
     expect(kiStufeFuer({ ...basis, rolleStufe: "keins", kiRecht: "entwurf" })).toBe("keins");
   });
-  it("Bereiche ohne Entwurf (Fristen, Zahlen) bleiben bei „lesen“, auch wenn ki_recht mehr sagt", () => {
-    for (const b of ["foerderungen", "zahlen"]) expect(kiStufeFuer({ ...basis, bereich: b, kiRecht: "entwurf" })).toBe("lesen");
+  it("Bereiche ohne Entwurf (Zahlen) bleiben bei „lesen“, auch wenn ki_recht mehr sagt", () => {
+    for (const b of ["zahlen"]) expect(kiStufeFuer({ ...basis, bereich: b, kiRecht: "entwurf" })).toBe("lesen");
   });
   it("Bereiche, die es für die KI nicht gibt (Nutzer, Team, Meldungen, Schulen), sind immer „keins“", () => {
-    for (const b of ["nutzer", "team", "server", "meldungen", "schulen", "ki", "heute"]) expect(kiStufeFuer({ ...basis, bereich: b, kiRecht: "entwurf" })).toBe("keins");
-    expect(KI_BEREICHE.map((b) => b.bereich).sort()).toEqual(["aufgaben", "chat", "foerderungen", "kalender", "postfach", "social", "wissen", "zahlen"]);
+    for (const b of ["nutzer", "server", "meldungen", "schulen", "ki", "heute"]) expect(kiStufeFuer({ ...basis, bereich: b, kiRecht: "entwurf" })).toBe("keins");
+    expect(KI_BEREICHE.map((b) => b.bereich).sort()).toEqual(["aufgaben", "chat", "foerderungen", "kalender", "postfach", "social", "team", "wissen", "zahlen"]);
   });
   it("Kalender und Chat erlauben Entwürfe, Zahlen nur Lesen", () => {
     expect(kiStufeFuer({ ...basis, bereich: "kalender", kiRecht: "entwurf" })).toBe("entwurf");
     // ohne ausdrückliche Erlaubnis sieht keine KI Chat oder Zahlen
-    for (const b of ["chat", "zahlen"]) expect(kiStufeFuer({ ...basis, bereich: b })).toBe("keins");
+    for (const b of ["chat", "zahlen", "team"]) expect(kiStufeFuer({ ...basis, bereich: b })).toBe("keins");
     expect(kiStufeFuer({ ...basis, bereich: "chat", kiRecht: "entwurf" })).toBe("entwurf");
     expect(kiStufeFuer({ ...basis, bereich: "zahlen", kiRecht: "entwurf" })).toBe("lesen");
+  });
+  it("Team (Einladen, Zugänge, Rechte) gibt es für die KI nur für den Owner und nur auf ausdrücklichen Wunsch", () => {
+    const owner = { ...basis, bereich: "team", rolleSchluessel: "owner" };
+    expect(KI_BEREICHE.find((b) => b.bereich === "team")).toMatchObject({ nurOwner: true, entwurf: true });
+    expect(kiStufeFuer(owner)).toBe("keins");
+    expect(kiStufeFuer({ ...owner, kiRecht: "entwurf" })).toBe("entwurf");
+    // auch mit ki_recht „entwurf“ und voller Rolle: kein Owner, kein Team-Bereich (Admin, Social Media, …)
+    for (const r of ["admin", "social", "support", "entwicklung", "extern", "lesen", null]) expect(kiStufeFuer({ ...owner, rolleSchluessel: r, kiRecht: "entwurf" })).toBe("keins");
+  });
+  it("Fristen erlauben jetzt Entwürfe (anlegen und ändern), Lesen bleibt die Obergrenze der Rolle", () => {
+    expect(kiStufeFuer({ ...basis, bereich: "foerderungen" })).toBe("entwurf");
+    expect(kiStufeFuer({ ...basis, bereich: "foerderungen", rolleStufe: "lesen" })).toBe("lesen");
   });
   it("eigene Einschränkung: Entwürfe aus = nur lesen, Lesen aus = nichts", () => {
     expect(kiStufeFuer({ ...basis, aus: ["aufgaben:entwurf"] })).toBe("lesen");
