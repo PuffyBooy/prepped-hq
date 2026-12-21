@@ -27,6 +27,7 @@ Alles, was du brauchst, wenn du für Prepped Social Media machst: Regeln, Marke,
 | Wissen, wann was gepostet wird und wer es freigibt | [[Social: Ablauf, Zeiten und Freigabe]] |
 | Auf gutefrage oder Reddit antworten | [[Social: Antworten auf gutefrage und Reddit]] |
 | Wissen, was nicht erlaubt ist | [[Social: Datenschutz und Verbote]] |
+| Ein fertiges Video hochladen oder eines für die Tagesmappe suchen | [[Social: Videodatenbank]] |
 | Logos, Beispielvideos, Vorlagen herunterladen | [[Social: Dateien und Vorlagen]] |
 
 ## Wer macht was

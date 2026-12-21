@@ -27,6 +27,11 @@ describe("Marken-Import: was kommt in den Ordner", () => {
       "Stil: Retro-Arcade, Standbild Einstieg",
     ]);
   });
+  it("Beispielvideos tragen Stil und Thema für die Videodatenbank ein", () => {
+    const v = sammeln(ordner()).find((e) => e.motiv.startsWith("Stil: Retro-Arcade (Beispielvideo"));
+    expect(v?.stil).toBe("Retro-Arcade");
+    expect(v?.thema).toBe("100 woerter");
+  });
   it("Videos und Standbilder gehören zu TikTok, Logos zu Instagram", () => {
     const l = sammeln(ordner());
     expect(l[0]?.kanal).toBe("instagram");

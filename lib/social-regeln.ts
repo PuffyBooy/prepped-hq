@@ -134,6 +134,19 @@ export const LIZENZ_NAME: Record<Lizenz, string> = { eigen: "eigenes Material", 
 export const MARKE_ARTEN = ["foto", "video"] as const;
 export const MAX_MOTIV = 160;
 
+/* ---------- Videodatenbank (Videos im Marken-Ordner mit Stil, Thema, Stimme, Skript) ---------- */
+
+export const VIDEO_STATUS = ["bereit", "verwendet", "archiv"] as const;
+export type VideoStatus = (typeof VIDEO_STATUS)[number];
+export const VIDEO_STATUS_NAME: Record<VideoStatus, string> = { bereit: "Bereit", verwendet: "Schon gepostet", archiv: "Archiv" };
+export const istVideoStatus = (x: unknown): x is VideoStatus => typeof x === "string" && (VIDEO_STATUS as readonly string[]).includes(x);
+/** Vorschläge für den Stil (frei wählbar, damit neue Stile ohne Änderung gehen) */
+export const VIDEO_STILE = ["Kinetische Typo", "Handy-POV", "Duell / Split-Screen", "Karopapier / Notizzettel", "Retro-Arcade", "Was wäre wenn (3D)", "Klassenchat-Mix"] as const;
+export const MAX_VIDEO_FELD = 120;
+export const MAX_SKRIPT = 4000;
+/** Ein Video ist „unbeschrieben“, solange Thema und Stil fehlen: Dann fragt die KI nach, bevor sie es in eine Mappe nimmt */
+export const videoUnbeschrieben = (v: { thema: string; stil: string }): boolean => v.thema.trim() === "" || v.stil.trim() === "";
+
 export const FARBEN = [
   { name: "Ink", hex: "#111111", info: "Text, dunkle Flächen, Text auf Limette" },
   { name: "Papier", hex: "#f2f2ec", info: "Hintergrund hell, Text auf Ink" },

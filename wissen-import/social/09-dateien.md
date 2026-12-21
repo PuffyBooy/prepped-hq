@@ -8,7 +8,8 @@ bereich: marketing
 ## Im Marken-Ordner (HQ → Marken-Ordner)
 
 - **Logo und Farben:** Wortmarke hell, dunkel und auf Limette, Zeichen (Profilbild), Farbpalette. Immer diese Originale benutzen.
-- **Fotos und Videos:** Beispiele zu jedem Video-Stil („Stil: …“), Karussell-Beispiele, LinkedIn-Bilder, Profilbilder, Standbilder. Neue Dateien über „+ Hochladen“. Sie warten auf die Freigabe durch Alex und sind bis dahin für Externe unsichtbar.
+- **Videos:** eigener Tab „Videos“ = die [[Social: Videodatenbank]] mit Thema, Stil, Stimme und Stand.
+- **Fotos:** Beispiele zu jedem Video-Stil („Stil: …“), Karussell-Beispiele, LinkedIn-Bilder, Profilbilder, Standbilder. Neue Dateien über „+ Hochladen“. Sie warten auf die Freigabe durch Alex und sind bis dahin für Externe unsichtbar.
 - **Vorlagen:** Links zu Canva- oder Figma-Vorlagen. „Als Post starten“ öffnet direkt einen Entwurf mit dem richtigen Format.
 - **Schrift und Ton:** Regeln, Hashtag-Standard-Set.
 

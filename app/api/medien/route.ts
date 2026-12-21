@@ -40,7 +40,7 @@ export async function POST(anfrage: Request) {
       return antwort({ ok: true, ...(await socialHochladen(person, postId, roh)) }, 200);
     }
     if (art === "marke") {
-      return antwort({ ok: true, ...(await markeHochladen(person, { motiv: feld("motiv"), art: feld("bildart"), kanal: feld("kanal"), lizenz: feld("lizenz") }, roh)) }, 200);
+      return antwort({ ok: true, ...(await markeHochladen(person, { motiv: feld("motiv"), art: feld("bildart"), kanal: feld("kanal"), lizenz: feld("lizenz"), stil: feld("stil"), thema: feld("thema"), stimme: feld("stimme"), skript: feld("skript") }, roh)) }, 200);
     }
     return antwort({ ok: false, fehler: "Unbekannter Bereich." }, 400);
   } catch (fehler) {

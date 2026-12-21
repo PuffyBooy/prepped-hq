@@ -588,3 +588,12 @@ Alle, die Social Media für Prepped machen (auch jemand, der die Videos über da
 - [~] Marken-Ordner verweist auf das Handbuch.
 - [ ] Noch offen (Ideen): Bauskripte (Bilder/Videos) als Download im HQ, Tagesmappe der Claude-Aufgabe automatisch als Wissen-Seite oder Post-Entwurf, Prüfliste vor „Zur Freigabe“ direkt im Post-Panel, Stil-Rotation (letzter Stil) im Wochenplan anzeigen.
 
+### Etappe 16b – Videodatenbank (21.12.2026, Wunsch von Alex)
+
+Fertige Videos lagern im Marken-Ordner (Tab „Videos“), mit Thema, Stil, Stimme, Skript und Stand (bereit, schon gepostet, Archiv). Wer ein Video produziert hat (z. B. Diego), lädt es hoch und sagt seiner KI, dass es in der Videodatenbank ist; die Tagesmappe sucht daraus oder baut ein neues.
+
+- [~] Migration 0014: Spalten an `marke_datei` (stil, thema, stimme, skript, video_status, verwendet_am), kein neuer Bereich im Rechte-Modell.
+- [~] Tab „Videos“ im Marken-Ordner (Suche, Stand, Beschreiben, „Als gepostet markieren“); Upload-Formular mit Video-Feldern.
+- [~] Connector: `videos_suchen` (lesen) und `video_beschreiben` (schreiben, Automatik, Rückgängig), beide im KI-Bereich „Social Media“, damit bestehende Verbindungen sofort funktionieren. Die KI sieht das Video nicht und trägt nur ein, was die Person sagt.
+- [ ] Offen (Ideen): Video direkt aus der Datenbank an einen Social-Post hängen (`social_entwerfen` mit `video_id`), Dauer und Vorschaubild automatisch, Videos größer als 50 MB.
+

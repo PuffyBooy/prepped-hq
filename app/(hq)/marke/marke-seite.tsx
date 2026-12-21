@@ -15,9 +15,9 @@ import { groesseText } from "@/lib/chat-regeln";
 import { datumKurz } from "@/lib/datum";
 import type { MarkeDaten, MarkeDateiZeile } from "@/lib/marke-typen";
 import {
-  EINWILLIGUNG_HINWEIS, FARBEN, FORMAT_NAME, HASHTAG_REGELN, LIZENZEN, LIZENZ_NAME, LOGO_REGELN, MARKE_ARTEN, MARKE_KANAELE, MARKE_KANAL_NAME, NICHT_SCHREIBEN, SCHRIFT_REGEL, SCHRIFTEN, TON,
+  EINWILLIGUNG_HINWEIS, FARBEN, VIDEO_STATUS, VIDEO_STATUS_NAME, VIDEO_STILE, videoUnbeschrieben, FORMAT_NAME, HASHTAG_REGELN, LIZENZEN, LIZENZ_NAME, LOGO_REGELN, MARKE_ARTEN, MARKE_KANAELE, MARKE_KANAL_NAME, NICHT_SCHREIBEN, SCHRIFT_REGEL, SCHRIFTEN, TON,
 } from "@/lib/social-regeln";
-import { freigebenAktion, hashtagsAktion, loeschenAktion, vorlageAnlegenAktion, vorlageLoeschenAktion } from "./aktionen";
+import { freigebenAktion, hashtagsAktion, loeschenAktion, videoBeschreibenAktion, vorlageAnlegenAktion, vorlageLoeschenAktion } from "./aktionen";
 
 export type LogoDatei = { name: string; info: string; datei: string; url: string; breite: number };
 type Antwort = { ok: boolean; fehler?: string };
@@ -36,6 +36,9 @@ export function MarkeSeite({ daten, logos }: { daten: MarkeDaten; logos: LogoDat
   const [fFrei, setFFrei] = useState("");
   const [hashtags, setHashtags] = useState(daten.hashtags);
   const [vorlageNeu, setVorlageNeu] = useState(false);
+  const [videoBearb, setVideoBearb] = useState<MarkeDateiZeile | null>(null);
+  const [vSuche, setVSuche] = useState("");
+  const [vStand, setVStand] = useState("");
 
   const los = async (f: () => Promise<Antwort>, ok?: string): Promise<boolean> => {
     const r = await f();
@@ -46,9 +49,9 @@ export function MarkeSeite({ daten, logos }: { daten: MarkeDaten; logos: LogoDat
   const kopieren = (text: string) => { try { void navigator.clipboard?.writeText(text); } catch { /* Zwischenablage nicht erlaubt */ } setKopiert(text); setTimeout(() => setKopiert(""), 2000); };
 
   const q = suche.trim().toLowerCase();
-  const dateien = daten.dateien.filter((d) => (!fArt || d.art === fArt) && (!fKanal || d.kanal === fKanal) && (!fFrei || d.freigabe === fFrei) && (!q || `${d.motiv} ${d.kanal} ${d.von ?? ""} ${LIZENZ_NAME[d.lizenz]}`.toLowerCase().includes(q)));
+  const dateien = daten.dateien.filter((d) => d.art === "foto" && (!fArt || d.art === fArt) && (!fKanal || d.kanal === fKanal) && (!fFrei || d.freigabe === fFrei) && (!q || `${d.motiv} ${d.kanal} ${d.von ?? ""} ${LIZENZ_NAME[d.lizenz]}`.toLowerCase().includes(q)));
   const aktiv = [fArt, fKanal, fFrei].filter(Boolean).length;
-  const tabs = [{ id: "logo", name: "Logo & Farben" }, ...(daten.extern ? [] : [{ id: "vorlagen", name: "Vorlagen" }]), { id: "fotos", name: "Fotos & Videos" }, { id: "ton", name: "Schrift & Ton" }];
+  const tabs = [{ id: "logo", name: "Logo & Farben" }, ...(daten.extern ? [] : [{ id: "vorlagen", name: "Vorlagen" }]), { id: "fotos", name: "Fotos" }, { id: "videos", name: "Videos" }, { id: "ton", name: "Schrift & Ton" }];
 
   return (
     <>
@@ -107,10 +110,10 @@ export function MarkeSeite({ daten, logos }: { daten: MarkeDaten; logos: LogoDat
         {tab === "fotos" ? (
           <>
             <div className="zh-leiste">
-              <label className="nur-screenreader" htmlFor="mk-suche">Suche in Fotos und Videos</label>
+              <label className="nur-screenreader" htmlFor="mk-suche">Suche in Fotos</label>
               <input id="mk-suche" className="eing" style={{ maxWidth: 280 }} value={suche} onChange={(e) => setSuche(e.target.value)} placeholder="Suche nach Motiv, Kanal, Person …" />
               <button type="button" className="kn" aria-expanded={filterOffen} aria-controls="mk-filter" onClick={() => setFilterOffen(!filterOffen)}>Filter{aktiv ? ` (${aktiv})` : ""}</button>
-              <span className="grow" /><span className="nb">{dateien.length} von {daten.dateien.length} Dateien</span>
+              <span className="grow" /><span className="nb">{dateien.length} von {daten.dateien.filter((d) => d.art === "foto").length} Fotos</span>
               {filterOffen ? (
                 <div id="mk-filter" className="filter-felder" style={{ flexBasis: "100%" }}>
                   <label>Art<select className="eing" value={fArt} onChange={(e) => setFArt(e.target.value)}><option value="">Alle</option>{MARKE_ARTEN.map((a) => <option key={a} value={a}>{a === "foto" ? "Foto" : "Video"}</option>)}</select></label>
@@ -127,6 +130,10 @@ export function MarkeSeite({ daten, logos }: { daten: MarkeDaten; logos: LogoDat
               <div className="mk-raster">{dateien.map((d) => <DateiKarte key={d.id} d={d} daten={daten} los={los} />)}</div>
             )}
           </>
+        ) : null}
+
+        {tab === "videos" ? (
+          <VideosTab daten={daten} suche={vSuche} setSuche={setVSuche} stand={vStand} setStand={setVStand} bearbeiten={setVideoBearb} los={los} hochladen={() => setHoch(true)} />
         ) : null}
 
         {tab === "ton" ? (
@@ -159,7 +166,11 @@ export function MarkeSeite({ daten, logos }: { daten: MarkeDaten; logos: LogoDat
       </div>
 
       <Dialog offen={hoch} beiSchliessen={() => setHoch(false)} titel="Datei hochladen" fuss={<button type="submit" form="mk-hoch" className="kn voll">Hochladen</button>}>
-        <HochladenForm beiFertig={() => { setHoch(false); setTab("fotos"); setMeldung("Hochgeladen. Die Datei wartet auf die Freigabe durch Alex."); router.refresh(); }} />
+        <HochladenForm startArt={tab === "videos" ? "video" : "foto"} beiFertig={() => { setHoch(false); setTab(tab === "videos" ? "videos" : "fotos"); setMeldung("Hochgeladen. Die Datei wartet auf die Freigabe durch Alex."); router.refresh(); }} />
+      </Dialog>
+      <datalist id="mk-stile">{VIDEO_STILE.map((x) => <option key={x} value={x} />)}</datalist>
+      <Dialog offen={videoBearb !== null} beiSchliessen={() => setVideoBearb(null)} titel="Video beschreiben" fuss={<button type="submit" form="mk-video" className="kn voll">Speichern</button>}>
+        {videoBearb ? <VideoForm key={videoBearb.id} v={videoBearb} darfStand={!daten.extern} beiFertig={() => { setVideoBearb(null); setMeldung("Gespeichert."); router.refresh(); }} /> : null}
       </Dialog>
       <Dialog offen={vorlageNeu} beiSchliessen={() => setVorlageNeu(false)} titel="Vorlage hinzufügen" fuss={<button type="submit" form="mk-vorlage" className="kn voll">Hinzufügen</button>}>
         <VorlageForm beiFertig={() => { setVorlageNeu(false); setMeldung("Vorlage hinzugefügt."); router.refresh(); }} />
@@ -188,8 +199,9 @@ function DateiKarte({ d, daten, los }: { d: MarkeDateiZeile; daten: MarkeDaten; 
   );
 }
 
-function HochladenForm({ beiFertig }: { beiFertig: () => void }) {
+function HochladenForm({ beiFertig, startArt = "foto" }: { beiFertig: () => void; startArt?: string }) {
   const [fehler, setFehler] = useState<string | null>(null);
+  const [art, setArt] = useState(startArt);
   const [laed, setLaed] = useState(false);
   async function senden(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -213,10 +225,21 @@ function HochladenForm({ beiFertig }: { beiFertig: () => void }) {
       <label className="ss-feld">Datei (Bild oder Video, höchstens 50 MB)<input name="datei" type="file" className="eing" accept="image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm" required data-autofokus /></label>
       <label className="ss-feld">Motiv / Beschreibung<input name="motiv" className="eing" required minLength={3} maxLength={160} /></label>
       <div className="ss-feldraster">
-        <label>Art<select name="bildart" className="eing" defaultValue="foto">{MARKE_ARTEN.map((a) => <option key={a} value={a}>{a === "foto" ? "Foto" : "Video"}</option>)}</select></label>
+        <label>Art<select name="bildart" className="eing" value={art} onChange={(e) => setArt(e.target.value)}>{MARKE_ARTEN.map((a) => <option key={a} value={a}>{a === "foto" ? "Foto" : "Video"}</option>)}</select></label>
         <label>Kanal<select name="kanal" className="eing" defaultValue="instagram">{MARKE_KANAELE.map((k) => <option key={k} value={k}>{MARKE_KANAL_NAME[k]}</option>)}</select></label>
         <label>Lizenz<select name="lizenz" className="eing" defaultValue="eigen">{LIZENZEN.map((l) => <option key={l} value={l}>{LIZENZ_NAME[l]}</option>)}</select></label>
       </div>
+      {art === "video" ? (
+        <fieldset className="ss-feld" style={{ border: 0, padding: 0, margin: 0 }}>
+          <legend className="nb">Videodatenbank (kann später ergänzt werden, auch von der KI)</legend>
+          <div className="ss-feldraster">
+            <label>Thema<input name="thema" className="eing" maxLength={120} placeholder="z. B. Mischen beim Üben" /></label>
+            <label>Stil<input name="stil" className="eing" maxLength={120} list="mk-stile" placeholder="z. B. Retro-Arcade" /></label>
+            <label>Stimme<input name="stimme" className="eing" maxLength={120} placeholder="z. B. Alex" /></label>
+          </div>
+          <label className="ss-feld">Skript oder Notiz<textarea name="skript" className="eing" rows={3} maxLength={4000} /></label>
+        </fieldset>
+      ) : null}
       <p className="nb" style={{ margin: 0 }}>{EINWILLIGUNG_HINWEIS}</p>
       {laed ? <p className="nb" role="status" style={{ margin: 0 }}>Lädt hoch …</p> : null}
     </form>
@@ -239,6 +262,83 @@ function VorlageForm({ beiFertig }: { beiFertig: () => void }) {
       <label className="ss-feld">Format<input name="format" className="eing" maxLength={120} placeholder="1080 × 1920 px · 9:16" /></label>
       <label className="ss-feld">Hinweis<input name="hinweis" className="eing" maxLength={300} /></label>
       <label className="ss-feld">Post-Format<select name="postFormat" className="eing" defaultValue="reel">{Object.entries(FORMAT_NAME).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
+    </form>
+  );
+}
+
+function VideosTab({ daten, suche, setSuche, stand, setStand, bearbeiten, los, hochladen }: {
+  daten: MarkeDaten; suche: string; setSuche: (s: string) => void; stand: string; setStand: (s: string) => void;
+  bearbeiten: (v: MarkeDateiZeile) => void; los: (f: () => Promise<Antwort>, ok?: string) => Promise<boolean>; hochladen: () => void;
+}) {
+  const alle = daten.dateien.filter((d) => d.art === "video");
+  const q = suche.trim().toLowerCase();
+  const liste = alle.filter((v) => (!stand || v.videoStatus === stand) && (!q || `${v.motiv} ${v.thema} ${v.stil} ${v.stimme} ${v.skript}`.toLowerCase().includes(q)));
+  const offen = alle.filter((v) => videoUnbeschrieben(v)).length;
+  const darfBearb = (v: MarkeDateiZeile) => daten.darfSchreiben || v.vonMir;
+  return (
+    <>
+      <p className="nb" style={{ margin: 0 }}>
+        Videodatenbank: Hier liegen alle fertigen Videos. Lade ein Video hoch, trag Thema und Stil ein (oder sag deiner KI, dass es in der Videodatenbank ist), dann findet es die Tagesmappe.
+        {offen > 0 ? ` ${offen} ${offen === 1 ? "Video hat" : "Videos haben"} noch kein Thema oder keinen Stil.` : ""}
+      </p>
+      <div className="zh-leiste">
+        <label className="nur-screenreader" htmlFor="mk-vsuche">Suche in Videos</label>
+        <input id="mk-vsuche" className="eing" style={{ maxWidth: 280 }} value={suche} onChange={(e) => setSuche(e.target.value)} placeholder="Suche nach Thema, Stil, Stimme …" />
+        <label className="nur-screenreader" htmlFor="mk-vstand">Stand</label>
+        <select id="mk-vstand" className="eing" value={stand} onChange={(e) => setStand(e.target.value)}><option value="">Alle Stände</option>{VIDEO_STATUS.map((x) => <option key={x} value={x}>{VIDEO_STATUS_NAME[x]}</option>)}</select>
+        <span className="grow" /><span className="nb">{liste.length} von {alle.length} Videos</span>
+      </div>
+      {alle.length === 0 ? <section className="flaeche"><Leerzustand satz="Noch kein Video in der Videodatenbank." aktion={<button type="button" className="kn" onClick={hochladen}>Video hochladen</button>} /></section>
+        : liste.length === 0 ? <section className="flaeche"><Leerzustand satz="Kein Video passt zu Suche und Stand." aktion={<button type="button" className="kn" onClick={() => { setSuche(""); setStand(""); }}>Zurücksetzen</button>} /></section>
+        : (
+          <div className="mk-raster">
+            {liste.map((v) => (
+              <article key={v.id} className="mk-karte" aria-label={`${v.motiv}, ${VIDEO_STATUS_NAME[v.videoStatus]}`}>
+                <div className="mk-bild"><video src={`/api/medien/marke/${v.id}`} controls preload="none" aria-label={v.motiv} /></div>
+                <div className="mk-text">
+                  <strong>{v.thema || v.motiv}</strong>
+                  <span className="nb">{[v.stil || "Stil fehlt", v.stimme, v.von ?? "?", datumKurz(v.erstelltAm), groesseText(v.groesse)].filter(Boolean).join(" · ")}</span>
+                  {v.skript ? <span className="nb">{v.skript.length > 140 ? `${v.skript.slice(0, 139)}…` : v.skript}</span> : null}
+                  <span style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                    <Status art={v.videoStatus === "bereit" ? "ok" : "neutral"}>{VIDEO_STATUS_NAME[v.videoStatus]}</Status>
+                    <Status art={v.freigabe === "freigegeben" ? "ok" : "warnung"}>{v.freigabe === "freigegeben" ? "Freigegeben" : "Wartet auf Freigabe"}</Status>
+                    {videoUnbeschrieben(v) ? <Status art="warnung">Noch beschreiben</Status> : null}
+                  </span>
+                  <span className="ss-knoepfe">
+                    <a className="kn" href={`/api/medien/marke/${v.id}?laden=1`} aria-label={`${v.motiv} herunterladen`}>Herunterladen</a>
+                    {darfBearb(v) ? <button type="button" className="kn" onClick={() => bearbeiten(v)} aria-label={`${v.motiv} beschreiben`}>Beschreiben</button> : null}
+                    {daten.darfSchreiben && v.videoStatus === "bereit" ? <button type="button" className="kn" onClick={() => void los(() => videoBeschreibenAktion({ id: v.id, status: "verwendet" }), "Als gepostet markiert.")} aria-label={`${v.motiv} als gepostet markieren`}>Als gepostet markieren</button> : null}
+                    {daten.darfFreigeben && v.freigabe === "wartet" ? <button type="button" className="kn" onClick={() => void los(() => freigebenAktion({ id: v.id }), `„${v.motiv}“ ist freigegeben.`)}>Freigeben</button> : null}
+                  </span>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+    </>
+  );
+}
+
+function VideoForm({ v, darfStand, beiFertig }: { v: MarkeDateiZeile; darfStand: boolean; beiFertig: () => void }) {
+  const [fehler, setFehler] = useState<string | null>(null);
+  async function senden(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const feld = (n: string) => String(f.get(n) ?? "");
+    const r = await videoBeschreibenAktion({ id: v.id, motiv: feld("motiv"), thema: feld("thema"), stil: feld("stil"), stimme: feld("stimme"), skript: feld("skript"), ...(darfStand ? { status: feld("status") } : {}) });
+    if (r.ok) beiFertig(); else setFehler(r.fehler ?? "Das hat nicht geklappt.");
+  }
+  return (
+    <form id="mk-video" onSubmit={(e) => void senden(e)} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      {fehler ? <div role="alert" className="meldung fehler-meldung">{fehler}</div> : null}
+      <label className="ss-feld">Motiv / Beschreibung<input name="motiv" className="eing" required minLength={3} maxLength={160} defaultValue={v.motiv} data-autofokus /></label>
+      <div className="ss-feldraster">
+        <label>Thema<input name="thema" className="eing" maxLength={120} defaultValue={v.thema} /></label>
+        <label>Stil<input name="stil" className="eing" maxLength={120} list="mk-stile" defaultValue={v.stil} /></label>
+        <label>Stimme<input name="stimme" className="eing" maxLength={120} defaultValue={v.stimme} /></label>
+      </div>
+      <label className="ss-feld">Skript oder Notiz<textarea name="skript" className="eing" rows={5} maxLength={4000} defaultValue={v.skript} /></label>
+      {darfStand ? <label className="ss-feld">Stand<select name="status" className="eing" defaultValue={v.videoStatus}>{VIDEO_STATUS.map((x) => <option key={x} value={x}>{VIDEO_STATUS_NAME[x]}</option>)}</select></label> : null}
     </form>
   );
 }

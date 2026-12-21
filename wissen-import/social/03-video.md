@@ -5,7 +5,7 @@ bereich: marketing
 
 # Video-Handbuch
 
-Gilt für TikTok und Instagram-Reels. Ab jetzt postet eine eigene Person die Videos über das HQ. Diese Seite sagt, wie ein Video aussehen muss und was vor dem Hochladen zu prüfen ist.
+Gilt für TikTok und Instagram-Reels. Ab jetzt postet eine eigene Person die Videos über das HQ. Fertige Videos kommen in die [[Social: Videodatenbank]]. Diese Seite sagt, wie ein Video aussehen muss und was vor dem Hochladen zu prüfen ist.
 
 ## Aufbau (30 bis 40 Sekunden)
 

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { MARKE_KANAELE } from "@/lib/social-regeln";
 
 /** Reine Regeln für scripts/marke-import.ts: welche Dateien des Stilguide-Ordners mit welchem Motiv und Kanal in den Marken-Ordner kommen */
-export type Eintrag = { pfad: string; motiv: string; kanal: (typeof MARKE_KANAELE)[number] };
+export type Eintrag = { pfad: string; motiv: string; kanal: (typeof MARKE_KANAELE)[number]; stil?: string; thema?: string };
 
 const NAMEN: Record<string, string> = {
   "retro-arcade": "Retro-Arcade", "kinetische-typo": "Kinetische Typo", "handy-pov": "Handy-POV", "duell-splitscreen": "Duell / Split-Screen",
@@ -32,7 +32,7 @@ export function sammeln(wurzel: string): Eintrag[] {
     if (!n.endsWith(".mp4")) continue;
     const m = /^stil-(.+?)_(.+)\.mp4$/.exec(n);
     const stil = m ? (NAMEN[m[1] ?? ""] ?? schoen(m[1] ?? n)) : schoen(n);
-    l.push({ pfad: join(wurzel, "03-video-beispiele", n), motiv: `Stil: ${stil} (Beispielvideo${m ? `: ${schoen(m[2] ?? "")}` : ""})`, kanal: "tiktok" });
+    l.push({ pfad: join(wurzel, "03-video-beispiele", n), motiv: `Stil: ${stil} (Beispielvideo${m ? `: ${schoen(m[2] ?? "")}` : ""})`, kanal: "tiktok", stil, ...(m ? { thema: schoen(m[2] ?? "") } : {}) });
   }
   for (const n of dateien(join(wurzel, "04-standbilder"))) {
     if (!/\.(jpg|jpeg|png)$/i.test(n) || n.startsWith("ALT_")) continue;

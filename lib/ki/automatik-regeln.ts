@@ -21,6 +21,7 @@ export const AUTO_AKTIONEN: readonly AutoAktion[] = [
   { werkzeug: "aufgabe_erledigen", name: "Aufgaben abhaken und verschieben", info: "Status setzen, zum Beispiel erledigt. Rückgängig stellt den alten Status her.", bereich: "aufgaben" },
   { werkzeug: "aufgabe_kommentieren", name: "Aufgaben kommentieren", info: "Kommentar im Verlauf. Lässt sich nicht automatisch zurücknehmen.", bereich: "aufgaben" },
   { werkzeug: "wissen_schreiben", name: "Wissen-Seiten schreiben", info: "Seite anlegen oder ergänzen. Rückgängig löscht neue Seiten (Owner/Admin) oder stellt den alten Text her.", bereich: "wissen" },
+  { werkzeug: "video_beschreiben", name: "Videos in der Videodatenbank beschreiben", info: "Thema, Stil, Stimme, Skript und Stand eines hochgeladenen Videos setzen. Rückgängig stellt die alten Angaben her.", bereich: "social" },
   { werkzeug: "termin_anlegen", name: "Termine anlegen", info: "Neuer Termin im Kalender (Standard: nur für dich sichtbar). Rückgängig löscht ihn wieder.", bereich: "kalender" },
 ];
 export const autoAktion = (werkzeug: string): AutoAktion | undefined => AUTO_AKTIONEN.find((a) => a.werkzeug === werkzeug);
@@ -50,4 +51,5 @@ export type Rueckgaengig =
   | { art: "termin_angelegt"; id: string }
   | { art: "wissen_angelegt"; id: string }
   | { art: "wissen_inhalt"; id: string; titel: string; inhalt: string }
+  | { art: "video_felder"; id: string; vorher: { motiv: string; stil: string; thema: string; stimme: string; skript: string; videoStatus: string; verwendetAm: string | null } }
   | { art: "aufgabe_status"; id: string; von: "eingang" | "geplant" | "in_arbeit" | "review" | "erledigt" };

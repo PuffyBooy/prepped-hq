@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { einstellung, konto, markeDatei, markeVorlage } from "@/lib/db/schema";
 import type { MarkeDaten, MarkeDateiZeile, VorlageZeile } from "@/lib/marke-typen";
 import { darf, KeinZugriffFehler, pruefe, type Zugriff } from "@/lib/rechte";
-import { HASHTAG_SCHLUESSEL, HASHTAG_STANDARD, type Lizenz, type PostFormat } from "@/lib/social-regeln";
+import { HASHTAG_SCHLUESSEL, HASHTAG_STANDARD, istVideoStatus, videoUnbeschrieben, type Lizenz, type PostFormat } from "@/lib/social-regeln";
 
 /**
  * Marken-Ordner lesen. Recht „Marken-Ordner“ (lesen). Externe sehen nur freigegebene Dateien, die nicht „nur intern“ sind,
@@ -29,6 +29,7 @@ export async function markeSeite(z: Zugriff): Promise<MarkeDaten> {
     id: d.id, motiv: d.motiv, name: d.name, art: d.art === "video" ? "video" : "foto", kanal: d.kanal, lizenz: d.lizenz as Lizenz,
     freigabe: d.freigabe === "freigegeben" ? "freigegeben" : "wartet", von, vonMir: d.hochgeladenVon === z.konto.id,
     erstelltAm: d.erstelltAm.toISOString(), mime: d.mime, groesse: d.groesse,
+    stil: d.stil, thema: d.thema, stimme: d.stimme, skript: d.skript, videoStatus: istVideoStatus(d.videoStatus) ? d.videoStatus : "bereit", verwendetAm: d.verwendetAm ? d.verwendetAm.toISOString() : null,
   }));
   const vorlagen: VorlageZeile[] = (await db().select().from(markeVorlage).orderBy(asc(markeVorlage.reihenfolge), asc(markeVorlage.name))).map((v) => ({
     id: v.id, name: v.name, format: v.format, hinweis: v.hinweis, link: v.link, postFormat: v.postFormat as PostFormat,
@@ -51,4 +52,35 @@ export async function markeDateiLesen(z: Zugriff, id: string): Promise<{ name: s
   const [d] = await db().select({ name: markeDatei.name, mime: markeDatei.mime, pfad: markeDatei.pfad }).from(markeDatei).where(and(eq(markeDatei.id, id), sichtbar(z)));
   if (!d) throw new KeinZugriffFehler(KEINE_DATEI);
   return d;
+}
+
+export type VideoSuche = { suche?: string; status?: "bereit" | "verwendet" | "archiv"; nurUnbeschrieben?: boolean; stil?: string; limit?: number };
+export type VideoZeile = {
+  id: string; motiv: string; thema: string; stil: string; stimme: string; skript: string; status: string; freigabe: string;
+  hochgeladenVon: string | null; erstelltAm: string; verwendetAm: string | null; groesseMb: number; unbeschrieben: boolean; pfad: string;
+};
+
+/** Videodatenbank durchsuchen (für den Connector und die Videos-Seite). Sichtbar ist, was die Person im Marken-Ordner sehen darf. */
+export async function videosSuchen(z: Zugriff, f: VideoSuche = {}): Promise<VideoZeile[]> {
+  pruefe(z, "marke", "lesen");
+  const zeilen = await db()
+    .select({ d: markeDatei, von: konto.name })
+    .from(markeDatei).leftJoin(konto, eq(konto.id, markeDatei.hochgeladenVon))
+    .where(and(eq(markeDatei.art, "video"), sichtbar(z))).orderBy(desc(markeDatei.erstelltAm));
+  const q = (f.suche ?? "").trim().toLowerCase();
+  const l: VideoZeile[] = [];
+  for (const { d, von } of zeilen) {
+    const unbeschrieben = videoUnbeschrieben(d);
+    if (f.status && d.videoStatus !== f.status) continue;
+    if (f.nurUnbeschrieben && !unbeschrieben) continue;
+    if (f.stil && d.stil.trim().toLowerCase() !== f.stil.trim().toLowerCase()) continue;
+    if (q && !`${d.motiv} ${d.thema} ${d.stil} ${d.stimme} ${d.skript}`.toLowerCase().includes(q)) continue;
+    l.push({
+      id: d.id, motiv: d.motiv, thema: d.thema, stil: d.stil, stimme: d.stimme, skript: d.skript, status: d.videoStatus, freigabe: d.freigabe,
+      hochgeladenVon: von, erstelltAm: d.erstelltAm.toISOString(), verwendetAm: d.verwendetAm ? d.verwendetAm.toISOString() : null,
+      groesseMb: Math.round((d.groesse / 1024 / 1024) * 10) / 10, unbeschrieben, pfad: `/api/medien/marke/${d.id}`,
+    });
+    if (l.length >= (f.limit ?? 50)) break;
+  }
+  return l;
 }
