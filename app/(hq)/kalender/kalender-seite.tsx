@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Ladeknopf } from "@/components/ladeknopf";
 import { useKopfplatz } from "@/components/kopfplatz";
+import { useMeldung } from "@/components/meldungen";
 import { Seitenpanel } from "@/components/dialog";
 import { Seitenkopf } from "@/components/seitenkopf";
 import { Tabs } from "@/components/tabs";
@@ -61,7 +63,17 @@ export function KalenderSeite({
   const [ebenenOffen, setEbenenOffen] = useState(false);
   const [offen, setOffen] = useState<string | null>(() => start.eintraege.find((e) => e.id === startTermin)?.schluessel ?? null);
   const [dialog, setDialog] = useState<DialogStart | null>(startDialog ? { modus: "neu", datum: start.heute, start: "09:00", ende: "10:00" } : null);
-  const [meldung, setMeldung] = useState<{ art: "ok" | "fehler"; text: string } | null>(googleHinweis ? (GOOGLE_MELDUNG[googleHinweis] ?? null) : null);
+  const meldung = useMeldung();
+  const [trennt, setTrennt] = useState(false);
+  const hinweisGezeigt = useRef(false);
+
+  // Rückmeldung nach der Verbindung mit Google (?google=…) einmal in der Meldungsleiste zeigen
+  useEffect(() => {
+    if (hinweisGezeigt.current || !googleHinweis) return;
+    hinweisGezeigt.current = true;
+    const h = GOOGLE_MELDUNG[googleHinweis];
+    if (h) meldung(h);
+  }, [googleHinweis, meldung]);
 
   const bereich = useMemo(() => bereichFuer(ansicht, anker), [ansicht, anker]);
   const erster = useRef(true);
@@ -71,8 +83,8 @@ export function KalenderSeite({
     if (a.ok) {
       setDaten(a.daten);
       if (mitSatz) setSatz(a.daten.satz);
-    } else setMeldung({ art: "fehler", text: a.fehler });
-  }, []);
+    } else meldung({ text: a.fehler, art: "fehler" });
+  }, [meldung]);
 
   // Beim Blättern den passenden Zeitraum nachladen (das erste Mal steht er schon in `start`)
   useEffect(() => {
@@ -116,9 +128,11 @@ export function KalenderSeite({
   };
 
   async function trennen() {
+    setTrennt(true);
     const a = await googleTrennenAktion();
-    setMeldung(a.ok ? { art: "ok", text: "Google Kalender ist getrennt. Die gespiegelten Google-Termine sind aus dem HQ entfernt." } : { art: "fehler", text: a.fehler });
+    meldung(a.ok ? { text: "Google Kalender ist getrennt. Die gespiegelten Google-Termine sind aus dem HQ entfernt." } : { text: a.fehler, art: "fehler" });
     await neuLaden();
+    setTrennt(false);
   }
 
   const g = daten.google;
@@ -140,8 +154,6 @@ export function KalenderSeite({
           Ebenen ({nAn === EBENEN.length ? EBENEN.length : `${nAn} von ${EBENEN.length}`})
         </button>
       </div>
-
-      {meldung ? <div role={meldung.art === "fehler" ? "alert" : "status"} className={meldung.art === "fehler" ? "meldung fehler-meldung" : "meldung"} style={{ margin: "0 24px 12px" }}>{meldung.text}</div> : null}
 
       {ebenenOffen ? (
         <section id="kal-ebenen" className="kal-ebenen" aria-label="Ebenen">
@@ -169,7 +181,7 @@ export function KalenderSeite({
             <strong>Google Kalender {g.mail ?? ""} ist verbunden.</strong>
             <span>{g.letzterSync ? `Letzter Abgleich um ${uhrzeit(g.letzterSync)} Uhr.` : "Der erste Abgleich läuft gleich."} Das Team sieht private Google-Termine nur als „Beschäftigt“.</span>
             {g.fehler ? <span role="alert" className="kal-warn">{g.fehler} <button type="button" className="kn" style={{ height: 26 }} onClick={verbinden}>Neu verbinden</button></span> : null}
-            {daten.darfSchreiben ? <button type="button" className="kn" style={{ height: 26 }} onClick={() => void trennen()}>Google trennen</button> : null}
+            {daten.darfSchreiben ? <Ladeknopf className="kn" style={{ height: 26 }} laedt={trennt} ladetext="Trennt …" onClick={() => void trennen()}>Google trennen</Ladeknopf> : null}
           </>
         ) : (
           <>
@@ -210,7 +222,7 @@ export function KalenderSeite({
             key={gewaehlt.schluessel} eintrag={gewaehlt} personen={daten.personen} ich={daten.ich} darfAufgabe={daten.darfAufgabe}
             beiAendern={() => { setDialog({ modus: "aendern", eintrag: gewaehlt }); setOffen(null); }}
             beiGeaendert={() => void neuLaden()}
-            beiGeloescht={() => { setOffen(null); setMeldung({ art: "ok", text: "Termin gelöscht." }); void neuLaden(); }}
+            beiGeloescht={() => { setOffen(null); meldung({ text: "Termin gelöscht." }); void neuLaden(); }}
           />
         ) : null}
       </Seitenpanel>
@@ -219,7 +231,7 @@ export function KalenderSeite({
         start={dialog} personen={daten.personen} schulePersonen={daten.schulePersonen} ich={daten.ich} beiSchliessen={() => setDialog(null)}
         beiGespeichert={(datum) => {
           setDialog(null);
-          setMeldung({ art: "ok", text: "Termin gespeichert." });
+          meldung({ text: "Termin gespeichert." });
           // zum gespeicherten Tag springen, damit man ihn sieht
           const b = bereich;
           if (datum < b.von || datum > b.bis) setAnker(ansicht === "monat" ? `${datum.slice(0, 7)}-01` : ansicht === "jahr" ? `${datum.slice(0, 4)}-01-01` : datum);

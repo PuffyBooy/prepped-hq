@@ -1,12 +1,13 @@
 import { useState } from "react";
+import { Ladeknopf } from "@/components/ladeknopf";
 import { Leerzustand } from "@/components/leerzustand";
 import { ANTRAG_ART_NAME } from "@/lib/fristen-regeln";
 import type { AntragZeile } from "@/lib/fristen-typen";
 
 /** Ideen & mögliche Programme: „In Arbeit nehmen“ macht daraus einen Antrag, „Verwerfen“ löscht die Idee (nach Rückfrage) */
 export function IdeenTab({
-  ideen, darfSchreiben, beiOeffnen, beiStarten, beiVerwerfen, beiNeu,
-}: { ideen: AntragZeile[]; darfSchreiben: boolean; beiOeffnen: (id: string) => void; beiStarten: (id: string) => void; beiVerwerfen: (id: string) => void; beiNeu: () => void }) {
+  ideen, darfSchreiben, beiOeffnen, beiStarten, beiVerwerfen, beiNeu, laeuft,
+}: { ideen: AntragZeile[]; darfSchreiben: boolean; beiOeffnen: (id: string) => void; beiStarten: (id: string) => void; beiVerwerfen: (id: string) => void; beiNeu: () => void; laeuft: string | null }) {
   const [sicher, setSicher] = useState<string | null>(null);
   return (
     <div className="fr-inhalt">
@@ -26,9 +27,9 @@ export function IdeenTab({
               </span>
               {darfSchreiben ? (
                 <>
-                  <button type="button" className="kn" style={{ height: 28 }} onClick={() => beiStarten(i.id)}>In Arbeit nehmen</button>
+                  <Ladeknopf style={{ height: 28 }} laedt={laeuft === `starten-${i.id}`} disabled={laeuft !== null} onClick={() => beiStarten(i.id)}>In Arbeit nehmen</Ladeknopf>
                   {sicher === i.id ? (
-                    <button type="button" className="kn" style={{ height: 28 }} onClick={() => { setSicher(null); beiVerwerfen(i.id); }}>Wirklich verwerfen</button>
+                    <Ladeknopf style={{ height: 28 }} laedt={laeuft === `verwerfen-${i.id}`} disabled={laeuft !== null} onClick={() => { setSicher(null); beiVerwerfen(i.id); }}>Wirklich verwerfen</Ladeknopf>
                   ) : (
                     <button type="button" className="kn" style={{ height: 28 }} onClick={() => setSicher(i.id)}>Verwerfen</button>
                   )}

@@ -42,10 +42,23 @@ export function MeldungenAnbieter({ children }: { children: ReactNode }) {
 
   const wert = useMemo(() => ({ meldung }), [meldung]);
 
+  // Als Popover liegt die Leiste in der obersten Ebene des Browsers: Sie bleibt auch über offenen Dialogen und Seitenpanels sichtbar
+  // (modale <dialog> liegen sonst darüber). Bei jeder neuen Meldung erneut öffnen, damit sie über einem inzwischen geöffneten Dialog liegt.
+  const behaelter = useRef<HTMLDivElement>(null);
+  const letzteId = liste.length > 0 ? liste[liste.length - 1]!.id : 0;
+  useEffect(() => {
+    const el = behaelter.current;
+    if (!el || typeof el.showPopover !== "function") return;
+    try {
+      if (el.matches(":popover-open")) el.hidePopover();
+      if (letzteId > 0) el.showPopover();
+    } catch { /* ältere Browser: normale Leiste ohne Top-Layer */ }
+  }, [letzteId]);
+
   return (
     <Meldungen.Provider value={wert}>
       {children}
-      <div className="meldungen" role="region" aria-label="Meldungen" aria-live="polite">
+      <div ref={behaelter} popover="manual" className="meldungen" role="region" aria-label="Meldungen" aria-live="polite">
         {liste.map((e) => (
           <MeldungZeile key={e.id} e={e} beiEnde={entfernen} meldung={meldung} />
         ))}

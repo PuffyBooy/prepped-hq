@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Ladeknopf } from "@/components/ladeknopf";
 import { Status } from "@/components/status";
 import {
   ANTRAG_ART, ANTRAG_ART_NAME, ANTRAG_STATUS_ART, ANTRAG_STATUS_NAME, erlaubteUebergaenge, fortschritt, hatErinnerung, MAX_UNTERLAGEN, type AntragArt, type AntragStatus,
@@ -20,10 +21,11 @@ export function Panel({
 }: {
   antrag?: AntragZeile; frist?: FristZeile; personen: PersonFrist[]; darfSchreiben: boolean; darfWissen: boolean;
   beiAntragFeld: (f: Record<string, unknown>) => Antwort; beiStatus: (nach: AntragStatus) => Antwort;
-  beiFristFeld: (f: Record<string, unknown>) => Antwort; beiWeg: () => void;
+  beiFristFeld: (f: Record<string, unknown>) => Antwort; beiWeg: (text?: string) => void;
 }) {
   const [fehler, setFehler] = useState<string | null>(null);
   const [sicher, setSicher] = useState(false);
+  const [lauf, setLauf] = useState<string | null>(null);
   const [neueUnterlage, setNeueUnterlage] = useState("");
   const [betrag, setBetrag] = useState(antrag?.betrag ?? "");
   const [ergebnis, setErgebnis] = useState(antrag?.ergebnis ?? "");
@@ -31,9 +33,10 @@ export function Panel({
   const [titel, setTitel] = useState(antrag?.programm ?? frist?.titel ?? "");
   const [fristTitel, setFristTitel] = useState(antrag?.fristTitel ?? "");
 
-  async function loeschen(f: () => Promise<{ ok: boolean; fehler?: string }>) {
-    const a = await f();
-    if (a.ok) beiWeg();
+  async function loeschen(f: () => Promise<{ ok: boolean; fehler?: string }>, text: string) {
+    setLauf("loeschen");
+    const a = await f().finally(() => setLauf(null));
+    if (a.ok) beiWeg(text);
     else setFehler(a.fehler ?? "Das hat nicht geklappt.");
   }
 
@@ -77,8 +80,8 @@ export function Panel({
         </div>
         {darfSchreiben ? (
           <div style={{ display: "flex", gap: 8 }}>
-            <button type="button" className="kn" onClick={() => void beiFristFeld({ id: frist.id, erledigt: true }).then(beiWeg)}>Als erledigt markieren</button>
-            {sicher ? <button type="button" className="kn voll" onClick={() => void loeschen(() => fristLoeschenAktion({ id: frist.id }))}>Wirklich löschen</button> : <button type="button" className="kn" onClick={() => setSicher(true)}>Frist löschen</button>}
+            <Ladeknopf laedt={lauf === "erledigt"} disabled={lauf !== null} onClick={() => { setLauf("erledigt"); void beiFristFeld({ id: frist.id, erledigt: true }).finally(() => setLauf(null)).then(() => beiWeg()); }}>Als erledigt markieren</Ladeknopf>
+            {sicher ? <Ladeknopf className="kn voll" laedt={lauf === "loeschen"} disabled={lauf !== null} ladetext="Löscht …" onClick={() => void loeschen(() => fristLoeschenAktion({ id: frist.id }), "Frist gelöscht.")}>Wirklich löschen</Ladeknopf> : <button type="button" className="kn" onClick={() => setSicher(true)}>Frist löschen</button>}
           </div>
         ) : null}
       </div>
@@ -172,7 +175,7 @@ export function Panel({
 
       {darfSchreiben ? (
         <div>
-          {sicher ? <button type="button" className="kn voll" onClick={() => void loeschen(() => antragLoeschenAktion({ id: antrag.id }))}>Wirklich löschen</button> : <button type="button" className="kn" onClick={() => setSicher(true)}>Antrag löschen</button>}
+          {sicher ? <Ladeknopf className="kn voll" laedt={lauf === "loeschen"} disabled={lauf !== null} ladetext="Löscht …" onClick={() => void loeschen(() => antragLoeschenAktion({ id: antrag.id }), "Antrag gelöscht.")}>Wirklich löschen</Ladeknopf> : <button type="button" className="kn" onClick={() => setSicher(true)}>Antrag löschen</button>}
         </div>
       ) : null}
     </div>

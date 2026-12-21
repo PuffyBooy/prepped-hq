@@ -13,6 +13,21 @@
   pointer-events: none;
 }
 
+/* Als Popover: Browser-Vorgaben (Rahmen, Hintergrund, Mitte) zurücknehmen; ohne Meldung ist es ausgeblendet */
+.meldungen[popover] {
+  inset: auto 16px 16px auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow: visible;
+}
+
+.meldungen[popover]:not(:popover-open) {
+  display: none;
+}
+
 .meldung-toast {
   pointer-events: auto;
   display: flex;

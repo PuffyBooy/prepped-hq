@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { Ladeknopf } from "@/components/ladeknopf";
 import { Status } from "@/components/status";
 import { EBENE_NAME, ERINNERUNG_NAME, SCHULE_BIS, WIEDERHOLUNG_NAME, tagLang, tagMitWochentag, zeitText } from "@/lib/kalender-regeln";
 import type { KalenderEintrag, KalenderPerson } from "@/lib/kalender-typen";
@@ -26,6 +27,7 @@ export function TerminPanel({
   const [aufgabe, setAufgabe] = useState<{ id: string; nummer: number; titel: string } | null>(null);
   const [sicher, setSicher] = useState(false);
   const [laeuft, setLaeuft] = useState(false);
+  const [aktion, setAktion] = useState<"notiz" | "aufgabe" | "loeschen" | null>(null);
 
   const hq = eintrag.quelle === "hq";
   const abgeleitet = eintrag.quelle === "aufgabe" || eintrag.quelle === "frist" || eintrag.quelle === "social";
@@ -43,12 +45,15 @@ export function TerminPanel({
 
   async function notizKnopf() {
     setLaeuft(true);
+    setAktion("notiz");
     if (await speichern()) setMeldung({ art: "ok", text: "Notiz gespeichert." });
     setLaeuft(false);
+    setAktion(null);
   }
 
   async function ausNotiz() {
     setLaeuft(true);
+    setAktion("aufgabe");
     setMeldung(null);
     if (await speichern()) {
       const a = await aufgabeAusNotizAktion({ id: eintrag.id, text: gewaehlt });
@@ -56,12 +61,15 @@ export function TerminPanel({
       else setMeldung({ art: "fehler", text: a.fehler });
     }
     setLaeuft(false);
+    setAktion(null);
   }
 
   async function loeschen() {
     setLaeuft(true);
+    setAktion("loeschen");
     const a = await terminLoeschenAktion({ id: eintrag.id });
     setLaeuft(false);
+    setAktion(null);
     if (!a.ok) { setMeldung({ art: "fehler", text: a.fehler }); setSicher(false); return; }
     beiGeloescht();
   }
@@ -113,7 +121,7 @@ export function TerminPanel({
 
       {hq && eintrag.darfAendern ? (
         <div className="kal-aktionen">
-          <button type="button" className="kn" onClick={() => void notizKnopf()} disabled={laeuft || notiz === gespeichert}>Notiz speichern</button>
+          <Ladeknopf laedt={aktion === "notiz"} ladetext="Speichert …" onClick={() => void notizKnopf()} disabled={laeuft || notiz === gespeichert}>Notiz speichern</Ladeknopf>
           {darfAufgabe ? (
             <>
               {zeilen.length > 1 ? (
@@ -121,7 +129,7 @@ export function TerminPanel({
                   {zeilen.map((z) => <option key={z} value={z}>{z.length > 50 ? `${z.slice(0, 49)}…` : z}</option>)}
                 </select>
               ) : null}
-              <button type="button" className="kn" onClick={() => void ausNotiz()} disabled={laeuft || zeilen.length === 0}>Aufgabe aus Notiz</button>
+              <Ladeknopf laedt={aktion === "aufgabe"} ladetext="Legt an …" onClick={() => void ausNotiz()} disabled={laeuft || zeilen.length === 0}>Aufgabe aus Notiz</Ladeknopf>
             </>
           ) : null}
         </div>
@@ -140,7 +148,7 @@ export function TerminPanel({
           <button type="button" className="kn" onClick={beiAendern}>Bearbeiten</button>
           {sicher ? (
             <>
-              <button type="button" className="kn voll" onClick={() => void loeschen()} disabled={laeuft}>Wirklich löschen</button>
+              <Ladeknopf className="kn voll" laedt={aktion === "loeschen"} ladetext="Löscht …" onClick={() => void loeschen()} disabled={laeuft}>Wirklich löschen</Ladeknopf>
               <button type="button" className="kn" onClick={() => setSicher(false)}>Abbrechen</button>
             </>
           ) : (

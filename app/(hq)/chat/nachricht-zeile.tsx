@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Avatar } from "@/components/avatar";
+import { Ladeknopf } from "@/components/ladeknopf";
 import { STATUS_NAME, type Status } from "@/lib/aufgaben-regeln";
 import type { AufgabeAnNachricht, NachrichtDaten } from "@/lib/chat-typen";
 import { uhrzeit } from "@/lib/datum";
@@ -20,10 +21,12 @@ export function NachrichtZeile({
 }) {
   const [aendern, setAendern] = useState<string | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
+  const [laedt, setLaedt] = useState(false);
 
   async function speichernAendern() {
-    if (aendern === null) return;
-    const f = await aktionen.bearbeiten(n, aendern);
+    if (aendern === null || laedt) return;
+    setLaedt(true);
+    const f = await aktionen.bearbeiten(n, aendern).finally(() => setLaedt(false));
     if (f) setFehler(f);
     else {
       setAendern(null);
@@ -52,7 +55,7 @@ export function NachrichtZeile({
             <textarea id={`aendern-${n.id}`} className="eing" style={{ height: 80, padding: 8 }} value={aendern} onChange={(e) => setAendern(e.target.value)} autoFocus />
             {fehler ? <div role="alert" className="meldung fehler-meldung">{fehler}</div> : null}
             <div style={{ display: "flex", gap: 8 }}>
-              <button type="button" className="kn voll" onClick={speichernAendern}>Speichern</button>
+              <Ladeknopf className="kn voll" laedt={laedt} ladetext="Speichert …" onClick={speichernAendern}>Speichern</Ladeknopf>
               <button type="button" className="kn" onClick={() => { setAendern(null); setFehler(null); }}>Abbrechen</button>
             </div>
           </div>
