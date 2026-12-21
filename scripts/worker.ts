@@ -8,6 +8,7 @@ import { writeFileSync } from "node:fs";
 import { verwaisteUploadsRaeumen } from "../lib/chat/dateien-platte";
 import { schliesseDb } from "../lib/db";
 import { abgelaufeneKontenSperren, aufraeumen } from "../lib/jobs/aufraeumen";
+import { automationenLaufen } from "../lib/automationen/laufen";
 import { fristenErinnern } from "../lib/fristen/erinnern";
 import { googleEingerichtet } from "../lib/integrationen/google-kalender";
 import { alleAbholen } from "../lib/postfach/eingang";
@@ -77,6 +78,11 @@ const JOBS: Record<string, (job: Job) => Promise<void>> = {
     const r = await wochenberichtErzeugen();
     if (r.erzeugt) console.log("Worker: Wochenbericht-Entwurf erstellt.");
   },
+  // Etappe 16: Morgenbriefing (werktags ab 7:30), Sentry-Fehler als Aufgabe, KI-Budget-Warnung; je Person eingeschaltet, idempotent, nichts nach außen
+  automationen: async () => {
+    const r = await automationenLaufen();
+    if (r.briefings + r.aufgaben + r.warnungen > 0) console.log(`Worker: Automationen: ${r.briefings} Briefing(s), ${r.aufgaben} Fehler-Aufgabe(n), ${r.warnungen} Budget-Warnung(en).`);
+  },
   // Etappe 5: Abgleich mit Google Kalender, nur wenn Google eingerichtet ist (sonst tut der Job nichts)
   "google-sync": async () => {
     if (!googleEingerichtet()) return;
@@ -101,6 +107,8 @@ const ZEITPLAN: { art: string; alleMs: number }[] = [
   // höchstens 5 Minuten, bis ein neuer Merge in Prepped unter Releases steht (Ziel: innerhalb von 10 Minuten)
   { art: "releases-abgleich", alleMs: 5 * 60_000 },
   { art: "wochenbericht-erzeugen", alleMs: 10 * 60_000 },
+  // alle 5 Minuten: Das Morgenbriefing kommt höchstens 5 Minuten nach 7:30 (je Person und Tag nur einmal)
+  { art: "automationen", alleMs: 5 * 60_000 },
 ];
 const zuletzt = new Map<string, number>();
 

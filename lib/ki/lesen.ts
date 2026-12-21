@@ -24,6 +24,7 @@ function inhaltVon(json: string | null): string {
   if (n.art === "aufgabe") return [n.titel, n.beschreibung && `Beschreibung: ${n.beschreibung}`, n.zustaendigName && `Zuständig: ${n.zustaendigName}`, n.frist && `Frist: ${n.frist}`, `Priorität: ${n.prio}`].filter(Boolean).join("\n");
   if (n.art === "social") return [n.titel, `Format: ${n.format}`, n.kanaele.length ? `Kanäle: ${n.kanaele.join(", ")}` : "", n.text].filter(Boolean).join("\n");
   if (n.art === "werkzeug") return `${n.name}\n${JSON.stringify(n.args, null, 1).slice(0, 1500)}`;
+  if (n.art === "chat") return `Nachricht an #${n.kanalName}:\n${n.text}`;
   return `Antwort zu „${n.betreff}“:\n${n.text}`;
 }
 

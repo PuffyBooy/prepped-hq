@@ -7,6 +7,8 @@ import { aufgabe, konto, kiAktion, kiPerson, kiRecht, kiVerbindung, postfachNach
 import { protokolliere } from "@/lib/protokoll";
 import { KeinZugriffFehler, nurOwner, type Zugriff } from "@/lib/rechte";
 import { gespraechZugang, schreibenPruefen as postfachSchreibenPruefen } from "@/lib/postfach/zugriff";
+import { MAX_TEXT as MAX_CHAT_TEXT } from "@/lib/chat-regeln";
+import { senden as chatSenden } from "@/lib/chat/schreiben";
 import { postAnlegen } from "@/lib/social/schreiben";
 import { FORMATE, KANAELE, nummerText } from "@/lib/social-regeln";
 import { Eingabefehler } from "@/lib/team/fehler";
@@ -113,6 +115,7 @@ const nutzlast = zod.discriminatedUnion("art", [
   zod.object({ art: zod.literal("aufgabe"), titel: zod.string().min(1).max(400), beschreibung: zod.string().max(10_000), zustaendigId: zod.string().uuid().nullable(), zustaendigName: zod.string().nullable(), frist: zod.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(), prio: zod.enum(["hoch", "mittel", "niedrig"]) }),
   zod.object({ art: zod.literal("social"), titel: zod.string().min(1).max(400), text: zod.string().max(10_000), format: zod.enum(FORMATE), kanaele: zod.array(zod.enum(KANAELE)).max(4) }),
   zod.object({ art: zod.literal("werkzeug"), name: zod.string().max(60), args: zod.record(zod.string(), zod.unknown()) }),
+  zod.object({ art: zod.literal("chat"), kanalId: zod.string().uuid(), kanalName: zod.string().max(200), text: zod.string().trim().min(1).max(MAX_CHAT_TEXT) }),
   zod.object({ art: zod.literal("postfach"), gespraechId: zod.string().uuid(), betreff: zod.string().max(400), text: zod.string().min(1).max(20_000) }),
 ]);
 export type Nutzlast = zod.infer<typeof nutzlast>;
@@ -135,7 +138,7 @@ async function offeneAktion(z: Zugriff, aktionId: string) {
 /**
  * „Bestätigen“: Erst jetzt entsteht etwas, und zwar mit den Rechten des bestätigenden MENSCHEN (fehlt ihm ein Recht, scheitert es).
  * Aufgabe → Aufgabe im Eingang; Social → Post-Entwurf (Freigabe und Planung bleiben Menschen vorbehalten); Postfach → interne Notiz
- * im Gespräch (gesendet wird nur mit dem Knopf „Senden“ im Postfach). Es geht nie etwas nach außen.
+ * im Gespräch (gesendet wird nur mit dem Knopf „Senden“ im Postfach). Chat → Nachricht im Kanal (intern, mit dem Namen des Bestätigenden). Nach außen (Mail, Social live) geht nie etwas.
  */
 export async function entwurfBestaetigen(z: Zugriff, roh: unknown): Promise<{ ergebnis: string }> {
   const e = lesen(zod.object({ id }), roh);
@@ -163,6 +166,10 @@ export async function entwurfBestaetigen(z: Zugriff, roh: unknown): Promise<{ er
       if (!eingabe.success) throw new Eingabefehler("Die Angaben im Entwurf stimmen nicht mehr. Bitte lehne ihn ab.");
       const ausgang = await w.ausfuehren({ z, jetzt: new Date() }, eingabe.data as never);
       ergebnis = (ausgang.ziel ?? ausgang.was).slice(0, 200);
+    } else if (n.art === "chat") {
+      // Erst hier, mit den Rechten des bestätigenden Menschen (Mitglied, Recht „Chat“ voll, Kanal nicht archiviert), geht die Nachricht raus
+      await chatSenden(z, { kanalId: n.kanalId, text: n.text, anhangIds: [] });
+      ergebnis = `Nachricht in #${n.kanalName}`.slice(0, 200);
     } else {
       postfachSchreibenPruefen(z);
       const g = await gespraechZugang(z, n.gespraechId);

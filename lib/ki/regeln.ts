@@ -21,7 +21,9 @@ export type KiBereich = { bereich: string; name: string; lesen: boolean; entwurf
 
 export const KI_BEREICHE: readonly KiBereich[] = [
   { bereich: "aufgaben", name: "Aufgaben", lesen: true, entwurf: true, lesenInfo: "suchen und lesen, was du sehen darfst", entwurfInfo: "Aufgaben-Entwurf, du bestätigst" },
-  { bereich: "kalender", name: "Kalender", lesen: true, entwurf: false, lesenInfo: "Termine und Deadlines", entwurfInfo: "" },
+  { bereich: "kalender", name: "Kalender", lesen: true, entwurf: true, lesenInfo: "Termine und Deadlines", entwurfInfo: "Termine anlegen, je nach Automatik sofort oder nach deiner Bestätigung" },
+  { bereich: "chat", name: "Chat", lesen: true, entwurf: true, lesenInfo: "Kanäle, in denen du Mitglied bist (keine Direktnachrichten)", entwurfInfo: "Nachrichten-Entwurf, gesendet wird erst nach deiner Bestätigung" },
+  { bereich: "zahlen", name: "Zahlen", lesen: true, entwurf: false, lesenInfo: "Summen und die häufigsten Fehler, nie einzelne Personen", entwurfInfo: "" },
   { bereich: "wissen", name: "Wissen", lesen: true, entwurf: true, lesenInfo: "Seiten suchen und lesen", entwurfInfo: "Seiten anlegen und ergänzen, je nach Automatik sofort oder nach deiner Bestätigung" },
   { bereich: "social", name: "Social Media", lesen: true, entwurf: true, lesenInfo: "Post-Entwürfe und Plan", entwurfInfo: "Post-Entwurf, geht erst nach deiner Bestätigung in die Freigabe" },
   { bereich: "foerderungen", name: "Fristen", lesen: true, entwurf: false, lesenInfo: "Fristen und Förderanträge", entwurfInfo: "" },
@@ -32,6 +34,9 @@ export const kiBereich = (bereich: string): KiBereich | undefined => KI_BEREICHE
 const RANG: Record<KiStufe, number> = { keins: 0, lesen: 1, entwurf: 2 };
 export const kleinere = (a: KiStufe, b: KiStufe): KiStufe => (RANG[a] <= RANG[b] ? a : b);
 export const stufeGenuegt = (stufe: KiStufe, art: "lesen" | "entwurf"): boolean => RANG[stufe] >= RANG[art];
+
+/** Bereiche, die eine KI erst nach ausdrücklicher Erlaubnis sieht (private Gespräche, Geschäftszahlen) */
+export const NUR_AUF_WUNSCH: readonly string[] = ["chat", "zahlen"];
 
 /** Standard, wenn der Owner für die Rolle nichts eingestellt hat: voll = Entwürfe, lesen = lesen, keins = keins. Externe: nur Social Media. */
 export function standardKiStufe(rolleSchluessel: string | null, rolleStufe: Stufe, bereich: string): KiStufe {
@@ -64,7 +69,9 @@ export type StufeEingabe = {
 export function kiStufeFuer(e: StufeEingabe): KiStufe {
   const b = kiBereich(e.bereich);
   if (!b) return "keins";
-  let stufe: KiStufe = e.kiRecht ?? standardKiStufe(e.rolleSchluessel, e.rolleStufe, e.bereich);
+  // Chat und Zahlen sind NICHT automatisch an: erst wenn Owner oder Person es ausdrücklich erlaubt (kiRecht)
+  const ohneWahl: KiStufe = NUR_AUF_WUNSCH.includes(e.bereich) ? "keins" : standardKiStufe(e.rolleSchluessel, e.rolleStufe, e.bereich);
+  let stufe: KiStufe = e.kiRecht ?? ohneWahl;
   // nie mehr als die Rolle selbst
   stufe = kleinere(stufe, standardKiStufe(null, e.rolleStufe, e.bereich));
   // nie mehr, als es in diesem Bereich gibt
@@ -106,6 +113,10 @@ export const BEISPIELE: readonly string[] = [
   "Welche Fristen laufen in den nächsten 30 Tagen ab?",
   "Lege einen Aufgaben-Entwurf an: Story zu Lernmythen planen, bis Freitag.",
   "Such im Wissen nach „Onboarding“ und fass es kurz zusammen.",
+  "Was gibt es Neues in #general?",
+  "Wie viele neue Konten gab es in den letzten 30 Tagen, und was sind die häufigsten Fehler?",
+  "Trag am Donnerstag um 16:00 einen Termin „Reel-Dreh“ ein.",
+  "Entwirf eine Chat-Nachricht für #general: Das Team-Meeting beginnt um 10:00.",
 ];
 
 export const MCP_URL_BEISPIEL = "https://team.prepped.at/mcp";

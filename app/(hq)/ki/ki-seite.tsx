@@ -1,9 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Dialog } from "@/components/dialog";
+import { useEchtzeitLaden } from "@/components/echtzeit-client";
+import { Ladeknopf } from "@/components/ladeknopf";
+import { useMeldung } from "@/components/meldungen";
 import { useKopfplatz } from "@/components/kopfplatz";
 import { Leerzustand } from "@/components/leerzustand";
 import { Seitenkopf } from "@/components/seitenkopf";
@@ -12,6 +15,7 @@ import { Tabs } from "@/components/tabs";
 import { datumZeit } from "@/lib/datum";
 import { BEISPIELE, FESTE_REGELN, KI_NAME, KIS, NIE_SIEHT, type KiArt, type KiStufe, type WerDarf } from "@/lib/ki/regeln";
 import type { AktionZeile, EntwurfZeile, KiSeitenDaten, TeamZeile, VerbindungZeile } from "@/lib/ki-typen";
+import { Zeitgesteuert } from "./zeitgesteuert";
 import { autoAktion, pauseAktion, rueckgaengigAktion, ablehnenAktion, bestaetigenAktion, eigenesRechtAktion, erlaubteKisAktion, kiRechtAktion, trennenAktion, werAktion, zugangAktion } from "./aktionen";
 
 async function kopieren(text: string): Promise<boolean> {
@@ -37,11 +41,19 @@ export function KiSeite({ daten }: { daten: KiSeitenDaten }) {
   const router = useRouter();
   const kopfplatz = useKopfplatz();
   const [tab, setTab] = useState("meine");
-  const [meldung, setMeldung] = useState<string | null>(null);
-  const [fehler, setFehler] = useState<string | null>(null);
+  const toast = useMeldung();
 
-  const melde = (m: string) => { setFehler(null); setMeldung(m); router.refresh(); };
-  const scheitere = (f: string) => { setMeldung(null); setFehler(f); };
+  // Neue KI-Aktionen und Entwürfe erscheinen ohne Neuladen; mehrere Signale hintereinander laden nur einmal (kein Flackern)
+  const wartet = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const live = useCallback(() => {
+    if (wartet.current) return;
+    wartet.current = setTimeout(() => { wartet.current = null; router.refresh(); }, 600);
+  }, [router]);
+  useEffect(() => () => { if (wartet.current) clearTimeout(wartet.current); }, []);
+  useEchtzeitLaden("ki", live);
+
+  const melde = (m: string) => { toast({ text: m }); router.refresh(); };
+  const scheitere = (f: string) => toast({ text: f, art: "fehler" });
   async function url() { melde((await kopieren(daten.url)) ? "Connector-URL kopiert." : "Kopieren ging nicht. Markiere die URL und kopiere sie von Hand."); }
 
   const tabs = daten.owner
@@ -54,8 +66,6 @@ export function KiSeite({ daten }: { daten: KiSeitenDaten }) {
       <Seitenkopf titel="KI verbinden" satz={daten.satz} />
       {tabs ? <Tabs tabs={tabs} aktiv={tab} beiWechsel={setTab} label="Bereiche" /> : null}
       <div className="ss-inhalt" role={tabs ? "tabpanel" : undefined} aria-labelledby={tabs ? `tab-${tab}` : undefined}>
-        {meldung ? <div role="status" className="meldung">{meldung}</div> : null}
-        {fehler ? <div role="alert" className="meldung fehler-meldung">{fehler}</div> : null}
         {tab === "meine" ? <MeineKi daten={daten} beiMeldung={melde} beiFehler={scheitere} /> : null}
         {tab === "automatik" ? <AutomatikTab daten={daten} beiMeldung={melde} beiFehler={scheitere} /> : null}
         {daten.owner && tab === "team" ? <TeamTab daten={daten} beiMeldung={melde} beiFehler={scheitere} /> : null}
@@ -203,7 +213,7 @@ function Entwurf({ e, beiMeldung, beiFehler }: { e: EntwurfZeile } & Rueck) {
       <div className="ki-entwurf-kopf"><span><strong>{e.was}</strong> <span className="nb">· {KI_NAME[e.ki]}{e.eigener ? "" : ` von ${e.person}`} · {datumZeit(e.zeit)}</span></span></div>
       {e.inhalt ? <pre className="ki-inhalt" aria-label="Inhalt des Entwurfs">{e.inhalt}</pre> : null}
       <div className="ss-knoepfe">
-        <button type="button" className="kn" disabled={laeuft} onClick={() => void los("ja")}>Bestätigen</button>
+        <Ladeknopf laedt={laeuft} ladetext="Einen Moment …" onClick={() => void los("ja")}>Bestätigen</Ladeknopf>
         <button type="button" className="kn" disabled={laeuft} onClick={() => void los("nein")}>Ablehnen</button>
       </div>
     </div>
@@ -368,16 +378,16 @@ const AUTO_NAME = { auto: "Automatisch", fragen: "Fragen", aus: "Aus" } as const
 
 function RueckgaengigKnopf({ id, was }: { id: string; was: string }) {
   const router = useRouter();
+  const toast = useMeldung();
   const [laeuft, setLaeuft] = useState(false);
-  const [antwort, setAntwort] = useState<string | null>(null);
   async function los() {
     setLaeuft(true);
     const r = await rueckgaengigAktion({ id });
     setLaeuft(false);
-    setAntwort(r.ok ? "Zurückgenommen." : r.fehler);
+    toast(r.ok ? { text: `Zurückgenommen: ${was}` } : { text: r.fehler, art: "fehler" });
     router.refresh();
   }
-  return <span style={{ marginLeft: 8 }}><button type="button" className="kn" aria-label={`Rückgängig: ${was}`} disabled={laeuft} onClick={() => void los()}>{laeuft ? "Nimmt zurück …" : "Rückgängig"}</button>{antwort ? <span role="status" className="nb"> {antwort}</span> : null}</span>;
+  return <span style={{ marginLeft: 8 }}><Ladeknopf aria-label={`Rückgängig: ${was}`} laedt={laeuft} ladetext="Nimmt zurück …" onClick={() => void los()}>Rückgängig</Ladeknopf></span>;
 }
 
 function AutomatikTab({ daten, beiMeldung, beiFehler }: { daten: KiSeitenDaten } & Rueck) {
@@ -411,6 +421,7 @@ function AutomatikTab({ daten, beiMeldung, beiFehler }: { daten: KiSeitenDaten }
           ))}
           <p className="nb ki-fuss">Zum Start steht alles auf „Fragen“. Höchstens 30 automatische Änderungen pro Stunde, danach fragt deine KI wieder.</p>
         </section>
+        <Zeitgesteuert />
         {daten.istOwner ? (
           <section className="flaeche" aria-labelledby="ki-pause">
             <div className="abschnitt-kopf"><h2 id="ki-pause" className="ki-h2">Notbremse</h2></div>
