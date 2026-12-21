@@ -1,0 +1,263 @@
+/* Releases und Wochenbericht (Etappe 10): Liste, Vorschau, Berichtsblatt, Druckansicht (docs/SEITEN.md) */
+
+.rb-filter summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--mu);
+  padding: 4px 0;
+}
+
+.rb-haken {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.rb-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rb-zeile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 8px 12px;
+  min-height: 40px;
+}
+
+.rb-datum {
+  flex: 0 0 72px;
+}
+
+.rb-titel {
+  flex: 1 1 320px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  color: var(--tx);
+  cursor: pointer;
+  font: 500 13px var(--schrift-text), Inter, sans-serif;
+}
+
+.rb-titel:hover {
+  text-decoration: underline;
+}
+
+.rb-marken {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.rb-auswahl {
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  margin: 0;
+  padding: 8px 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rb-auswahl label {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.rb-vorschau {
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--so);
+  border-radius: 6px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 400 13px/1.5 var(--schrift-text), Inter, sans-serif;
+}
+
+.rb-bericht-raster {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.rb-berichte ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rb-bericht-link {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: 6px;
+  color: var(--tx);
+  text-decoration: none;
+  font-size: 13px;
+}
+
+.rb-bericht-link:hover,
+.rb-bericht-link[aria-current="page"] {
+  background: var(--so);
+}
+
+.rb-bericht-link[aria-current="page"] {
+  font-weight: 600;
+}
+
+.rb-hauptspalte {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.rb-werkzeuge {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rb-blatt {
+  padding: 18px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 820px;
+}
+
+.rb-h2 {
+  font: 800 22px var(--schrift-titel), "Inter Tight", sans-serif;
+  margin: 0;
+}
+
+.rb-h3 {
+  font: 700 14px var(--schrift-titel), "Inter Tight", sans-serif;
+  margin: 0;
+}
+
+.rb-abschnitt {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px solid var(--ln);
+  padding-top: 10px;
+}
+
+.rb-abschnitt-kopf {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.rb-abschnitt ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.rb-zeilen {
+  list-style: none;
+  padding-left: 0 !important;
+}
+
+.rb-zahl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  align-items: baseline;
+  min-height: 28px;
+  border-bottom: 1px dotted var(--ln);
+}
+
+.rb-zahl span:first-child {
+  flex: 1 1 220px;
+}
+
+.rb-zahl strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.rb-punkt {
+  list-style: disc;
+  margin-left: 18px;
+  font-size: 13px;
+}
+
+.rb-kommentar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.rb-kommentar .ss-feld {
+  width: 100%;
+}
+
+.rb-nur-druck {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .rb-bericht-raster {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Druckansicht („Als PDF / Drucken“): nur der Bericht, ohne Menü, Kopfzeile, Knöpfe und ausgeblendete Abschnitte */
+@media print {
+  .menue,
+  .kopfzeile,
+  .sprunglink,
+  .seitenkopf,
+  .rb-berichte,
+  .rb-werkzeuge,
+  .rb-nicht-drucken,
+  .rb-aus,
+  .meldung {
+    display: none !important;
+  }
+
+  .rb-nur-druck {
+    display: flex;
+  }
+
+  .rahmen,
+  .rahmen-haupt,
+  main {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .rb-bericht-raster {
+    display: block;
+    padding: 0;
+  }
+
+  .rb-blatt {
+    border: 0;
+    max-width: none;
+    padding: 0;
+  }
+
+  body {
+    background: #fff !important;
+    color: #111 !important;
+  }
+}

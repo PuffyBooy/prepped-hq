@@ -6,7 +6,7 @@ import { protokoll } from "@/lib/db/schema";
  * Jede Server-Action, die Rollen, Zugänge, Einladungen, Einstellungen oder Konten ändert, ruft `protokolliere` auf.
  */
 
-export type ProtokollArt = "anmeldung" | "konto" | "rolle" | "recht" | "einladung" | "zugang" | "einstellung" | "sicherheit" | "chat" | "foerderung" | "kalender" | "postfach" | "prepped" | "meldung" | "schule" | "roadmap" | "umfrage" | "system";
+export type ProtokollArt = "anmeldung" | "konto" | "rolle" | "recht" | "einladung" | "zugang" | "einstellung" | "sicherheit" | "chat" | "foerderung" | "kalender" | "postfach" | "prepped" | "meldung" | "schule" | "roadmap" | "umfrage" | "social" | "marke" | "wissen" | "release" | "bericht" | "ki" | "system";
 
 export type Akteur = { id: string | null; name: string };
 

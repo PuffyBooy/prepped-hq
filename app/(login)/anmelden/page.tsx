@@ -1,18 +1,21 @@
 import { redirect } from "next/navigation";
 import { LoginRahmen } from "@/components/login-rahmen";
 import { aktuellerZugriff, ersteErlaubteSeite } from "@/lib/sitzung";
+import { sichererPfad } from "@/lib/weiter";
 import { AnmeldeFormular } from "./anmelde-formular";
 
 export const metadata = { title: "Anmelden" };
 export const dynamic = "force-dynamic";
 
 // Schon angemeldet? Dann gleich weiter (kein zweites Login nötig)
-export default async function Anmelden() {
+// `weiter` (nur Pfade im HQ): z. B. die Zustimmungsseite einer KI, die sich verbinden will
+export default async function Anmelden({ searchParams }: { searchParams: Promise<{ weiter?: string | string[] }> }) {
+  const weiter = sichererPfad((await searchParams).weiter);
   const z = await aktuellerZugriff();
-  if (z) redirect(ersteErlaubteSeite(z));
+  if (z) redirect(weiter ?? ersteErlaubteSeite(z));
   return (
     <LoginRahmen>
-      <AnmeldeFormular />
+      <AnmeldeFormular weiter={weiter} />
     </LoginRahmen>
   );
 }

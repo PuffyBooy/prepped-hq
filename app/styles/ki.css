@@ -1,0 +1,172 @@
+/* KI verbinden (Etappe 11): Verbindungen, Anleitung, Rechte, Protokoll (docs/SEITEN.md) */
+
+.ki-spalten {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.ki-spalte {
+  flex: 1 1 360px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ki-spalte:first-child {
+  flex: 2 1 480px;
+}
+
+.ki-h2 {
+  margin: 0;
+  flex: 1;
+  font: 700 14px var(--schrift-titel), "Inter Tight", sans-serif;
+}
+
+.ki-zeile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 12px;
+  min-height: 40px;
+}
+
+.ki-text {
+  flex: 1 1 220px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ki-info {
+  display: block;
+}
+
+.ki-fuss {
+  margin: 0;
+  padding: 10px 12px;
+}
+
+.ki-gruppe {
+  margin: 0;
+  padding: 12px 12px 4px;
+}
+
+.ki-auswahl {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--so);
+}
+
+.ki-seg {
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--mu);
+  height: 28px;
+  padding: 0 10px;
+  cursor: pointer;
+  font: 600 12px var(--schrift-text), Inter, sans-serif;
+}
+
+.ki-seg.an {
+  background: #c6f432;
+  color: #111;
+}
+
+.ki-schritte {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  counter-reset: schritt;
+}
+
+.ki-schritte li {
+  counter-increment: schritt;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 8px 12px 8px 40px;
+  position: relative;
+  border-top: 1px solid var(--ln);
+}
+
+.ki-schritte li::before {
+  content: counter(schritt);
+  position: absolute;
+  left: 14px;
+  color: var(--mu);
+  font-family: ui-monospace, monospace;
+}
+
+.ki-schritte code,
+.ki-inhalt {
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.ki-entwurf {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--ln);
+}
+
+.ki-inhalt {
+  margin: 0;
+  padding: 8px;
+  white-space: pre-wrap;
+  background: var(--so);
+  border-radius: 6px;
+  max-height: 220px;
+  overflow: auto;
+}
+
+.ki-feld {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--mu);
+}
+
+.ki-erlaubt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.ki-erlaubt label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--tx);
+}
+
+.ki-zelle {
+  border: 0;
+  background: transparent;
+  padding: 4px 0;
+  cursor: pointer;
+  color: var(--tx);
+  font: 600 13px var(--schrift-text), Inter, sans-serif;
+}
+
+.ki-zelle.aus {
+  color: var(--mu);
+  font-weight: 400;
+}

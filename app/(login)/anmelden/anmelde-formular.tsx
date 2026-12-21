@@ -8,7 +8,7 @@ import { deutsch } from "./anmelde-text";
 import { CodeSchritt } from "./code-schritt";
 
 /** Anmelden mit E-Mail + Passwort oder Passkey. Hat das Konto 2FA, folgt Schritt 2 (CodeSchritt). */
-export function AnmeldeFormular() {
+export function AnmeldeFormular({ weiter = null }: { weiter?: string | null }) {
   const router = useRouter();
   const id = useId();
   const [codeSchritt, setCodeSchritt] = useState(false);
@@ -19,7 +19,7 @@ export function AnmeldeFormular() {
 
   /** Nach der Anmeldung: neu laden, damit der Server die Sitzung sieht, dann zur Startseite */
   function fertig() {
-    router.push("/");
+    router.push(weiter ?? "/");
     router.refresh();
   }
 

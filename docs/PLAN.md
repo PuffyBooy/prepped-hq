@@ -235,8 +235,7 @@ Abweichungen und Hinweise:
       *Stand Förderungen & Fristen (Haken fehlt noch, bis Tests mit Datenbank und Browser gelaufen sind):* Seite,
       Server-Actions, Worker-Job `fristen-erinnern`, Karte „Fristen“ in Heute, Seed und Tests sind gebaut. Abweichungen:
       `foerderung` hat zusätzlich `art`, `zustaendig_id`, `ergebnis`; neue Tabelle `frist_erinnerung` (Merkzettel gegen
-      doppelte Erinnerungen); „Verwerfen“ löscht eine Idee; der Verweis auf Wissen im Panel fehlt, bis es die Wissen-Seite
-      gibt (Etappe 9). Verantwortlich kann nur sein, wer das Recht „Förderungen“ hat (Standard: Owner, Admin).
+      doppelte Erinnerungen); „Verwerfen“ löscht eine Idee; der Verweis auf Wissen im Panel (Link „Wissen zu diesem Programm ansehen“, sucht nach dem Programmnamen) kam mit Etappe 9. Verantwortlich kann nur sein, wer das Recht „Förderungen“ hat (Standard: Owner, Admin).
 
 **Fertig, wenn:** Ein im HQ angelegter Termin steht in Google Kalender und umgekehrt (Sync höchstens 5 Min.), und eine
 Frist in 7 Tagen erscheint automatisch in Heute bei der zuständigen Person.
@@ -321,32 +320,120 @@ Konten unter 14 erreichen. (Im HQ und gegen den Mock erfüllt; echt erst nach de
 
 ## Etappe 9 – Social Media, Marken-Ordner, Wissen
 
-- [ ] Social: Wochenplan je Kanal, Ideen mit Stimmen, Entwurf → Freigabe durch Alex → über Buffer geplant, Änderung
+- [~] Social: Wochenplan je Kanal, Ideen mit Stimmen, Entwurf → Freigabe durch Alex → über Buffer geplant, Änderung
       anfordern, Grafik-Auftrag an Sarah (extern), Kennzahlen je Post (UTM, nur Summen), „Ansehen als“.
-- [ ] Marken-Ordner: Logo, Farben, Schriften, Tonalität, Hashtags, Vorlagen-Links, Fotos/Videos mit Lizenz und Freigabe.
-- [ ] Wissen: Seiten in Markdown mit Bereichen, Versionen + Wiederherstellen, `[[Verknüpfungen]]`, Sichtbarkeit (alle,
+- [~] Marken-Ordner: Logo, Farben, Schriften, Tonalität, Hashtags, Vorlagen-Links, Fotos/Videos mit Lizenz und Freigabe.
+- [~] Wissen: Seiten in Markdown mit Bereichen, Versionen + Wiederherstellen, `[[Verknüpfungen]]`, Sichtbarkeit (alle,
       nur Owner & Admin, extern sichtbar), Kommentare, Vorlagen.
+
+*Stand (Haken bewusst offen, bis Browser-Test und CI gelaufen sind):* Logik, Server-Actions und Rechte sind mit Vitest gegen
+Postgres (PGlite) und einem Buffer-Mock geprüft (`lib/social.test.ts`, `lib/social-regeln.test.ts`); die e2e-Datei
+`e2e/a8-social.spec.ts` läuft nur in GitHub Actions und wurde lokal nicht ausgeführt. Die Oberfläche wurde nicht im Browser
+angesehen. **Abweichungen und offene Punkte:**
+- Freigabe nur durch den Owner, auch wenn „Extern“ und „Social“ in der Rechtetabelle Voll auf `social` haben: Die Freigabe wird
+  zusätzlich im Code auf Owner begrenzt. Die Freigabe gilt für eine Prüfsumme (Titel, Text, Hashtags, Zeit, Kanäle); jede
+  Änderung danach setzt den Post zurück auf „Entwurf“. Nur `freigegebenerPost()` stellt den Typ aus, den der Buffer-Client braucht.
+- Buffer (`lib/integrationen/buffer.ts`): GraphQL-Client **nicht gegen das echte Buffer geprüft** (ohne `BUFFER_TOKEN` tut er
+  nichts), austauschbar per `bufferClientSetzen()`. Geplant wird nur mit fester Zeit, nie „jetzt“ oder Warteschlange. Medien
+  werden nicht automatisch übertragen, sie hängt man in Buffer an. Der Worker-Job `social-abgleich` liest nur Status und Summen.
+- Kennzahlen je Post: manuelle Eingabe plus Summen aus Buffer, nur fünf Felder, keine Personendaten.
+- Extern (Sarah) sieht nur Posts mit ihrem Grafik-Auftrag, lädt Dateien hoch und kommentiert, gibt nichts frei.
+- Marken-Ordner: Logo nur als SVG (hell) aus `lib/logo.ts`; PNG- und Dunkel-Varianten fehlen. Medien nur Bild/Video (kein SVG).
+- Wissen: ⌘K-Suche findet Wissen-Seiten noch nicht; die Wissen-Seite hat eine eigene Suche. Kein Drag-and-drop im Wochenplan.
+- Kalender: Die Ebene „Social“ ist angebunden (geplante Posts, nur für Personen mit Social-Lesen, nicht Extern). Die Karte in
+  Heute ist unverändert.
 
 **Fertig, wenn:** Kein Post geht ohne Freigabe zu Buffer, Sarah kann eine Grafik hochladen und kommentieren, aber nichts
 freigeben, und eine Wissen-Seite lässt sich auf eine alte Fassung zurücksetzen.
 
 ## Etappe 10 – Releases und Wochenbericht
 
-- [ ] Releases: PRs/Tags aus GitHub, Bereich, Changelog-Text bearbeiten, „In #releases posten“, „Im Social posten“,
+- [~] Releases: PRs/Tags aus GitHub, Bereich, Changelog-Text bearbeiten, „In #releases posten“, „Im Social posten“,
       Vorschau prepped.at/neu (nur wenn Prepped das anbietet, sonst Text kopieren).
-- [ ] Wochenbericht: automatisch Mo 7:30 als Entwurf aus Zahlen, Aufgaben, Social, Postfach, Fristen; Alex prüft und
+- [~] Wochenbericht: automatisch Mo 7:30 als Entwurf aus Zahlen, Aufgaben, Social, Postfach, Fristen; Alex prüft und
       sendet (Mail an Team, #general, PDF). **Ohne eingebaute KI:** feste Vorlage mit Zahlen und Listen.
-- [ ] Danach im Prepped-Admin die Monatsbericht-Mail abschalten (Alex entscheidet).
+- [ ] Danach im Prepped-Admin die Monatsbericht-Mail abschalten (Alex entscheidet). Im HQ **nicht** angefasst: nur ein Hinweis
+      in den Einstellungen des Wochenberichts.
+
+*Stand (Haken bewusst offen, bis Browser-Test und CI gelaufen sind):* Logik, Server-Actions und Rechte sind mit Vitest gegen
+Postgres (PGlite), einem GitHub-Mock und einem Mail-Mock geprüft (`lib/releases-bericht.test.ts`, `lib/bericht-regeln.test.ts`,
+`lib/releases-regeln.test.ts`); die e2e-Datei `e2e/a9-releases.spec.ts` läuft nur in GitHub Actions und wurde lokal nicht
+ausgeführt. Die Oberfläche wurde nicht im Browser angesehen. **Abweichungen und offene Punkte:**
+- GitHub (`lib/integrationen/github.ts`): REST-Client, nur GET, **nicht gegen das echte GitHub geprüft** (ohne `GITHUB_TOKEN` tut er
+  nichts und die Seite zeigt „GitHub ist noch nicht verbunden“). Er liest die zuletzt gemergten PRs (50) und bis zu 10 Tags von
+  `PuffyBooy/Prepped`. Der Worker-Job `releases-abgleich` läuft alle 5 Minuten (Ziel: neuer Merge in unter 10 Minuten sichtbar).
+  Jede Änderung wird nur einmal übernommen; ein bearbeiteter Text, Bereich oder die Sichtbarkeit bleibt danach unberührt.
+- Der Bereich wird aus Label `bereich:<name>` oder Stichwörtern im Titel **geraten** (Schüler, Lehrkräfte, Admin, Technik) und ist
+  immer änderbar. Standard „für Nutzer sichtbar“: Schüler und Lehrkräfte. Der Changelog-Text startet als PR-Titel; der PR-Text wird
+  nie übernommen, nur gekürzt als Schreibhilfe angezeigt.
+- „In #releases posten“ und „In #general posten“ senden nur nach Bestätigungs-Dialog **und** `bestaetigt: true` am Server, einmal je
+  Eintrag. „Im Social posten“ legt nur einen **Entwurf** an (braucht zusätzlich das Recht „Social Media“ voll); Mia wird dabei nicht
+  benachrichtigt, Zuständig ist die anlegende Person.
+- „Neu bei Prepped“ / prepped.at/neu: Prepped bietet die Seite nicht an, darum Auswahl, Vorschau und „Text kopieren“ im HQ.
+- Wochenbericht: Entwurf entsteht im Worker (`wochenbericht-erzeugen`, alle 10 Minuten geprüft) zur eingestellten Zeit (Mo 7:30, Mo 9:00
+  oder Fr 16:00, Wiener Zeit). Montags deckt er die Woche davor ab, freitags die laufende. Es gibt höchstens einen Bericht je KW. Wurde
+  der Worker versäumt, entsteht der Entwurf beim nächsten Lauf nachträglich. Auf der Seite gibt es zusätzlich „Entwurf jetzt erstellen“.
+- Rechte: Lesen mit Recht „Wochenbericht“ (lesen), Ändern (Kommentar, Abschnitte, Zahlen neu holen, Einstellungen) mit „voll“;
+  **Prüfen und Senden nur der Owner**, auch wenn jemand „voll“ hat. Externe haben auf Releases und Wochenbericht keinen Zugriff.
+- Datenschutz: Aus Postfach, Meldungen und Schul-Anfragen kommen nur Zahlen in den Bericht. Titel von Aufgaben stehen nur, wenn die
+  Aufgabe von Hand oder aus dem Chat entstand (nicht aus Postfach, Meldung oder Schule). Das Team schreibt diese Titel selbst: Alex
+  prüft den Bericht vor dem Senden (Bestätigungs-Schritt). Zahlen aus Prepped nur als Summen aus der Lese-Schnittstelle (7 Tage).
+- Mail geht über die bestehende Funktion (`lib/mail.ts`, Brevo-Relay) als **eine Mail je Empfänger:in** an Teammitglieder mit
+  Recht „Wochenbericht“; ohne Brevo kommt der Hinweis „Mail ist noch nicht verbunden“ und nichts wird gesendet. PDF: Druckansicht
+  des Browsers („Als PDF / Drucken“), kein eigener PDF-Erzeuger.
+- Nicht gebaut (nicht im Plan): Heute-Karte für den Berichts-Entwurf, Releases im Kalender (Ebene „Releases“ bleibt leer),
+  „Zuletzt live“ in Roadmap aus Releases, Bericht-Archiv-Suche. Bei Bedarf unter „Ideen für später“.
 
 **Fertig, wenn:** Montag 7:30 liegt ein Bericht-Entwurf bereit, der nur Summen und keine Namen von Schüler:innen
-enthält, und ein neuer Merge in Prepped erscheint innerhalb von 10 Minuten unter Releases.
+enthält, und ein neuer Merge in Prepped erscheint innerhalb von 10 Minuten unter Releases. (Im HQ und gegen Mocks erfüllt;
+echt erst mit `GITHUB_TOKEN` und einem Lauf am Montag.)
 
 ## Etappe 11 – KI verbinden (MCP)
 
-- [ ] MCP-Endpunkt `/mcp` mit OAuth 2.1 (HQ-Konto), Werkzeuge je Bereich, Rechte = Rolle ∩ `ki_recht`.
-- [ ] Seite KI verbinden: Meine Verbindungen, Anleitung je KI (Claude, Claude Code, ChatGPT, andere), was meine KI
+- [~] MCP-Endpunkt `/mcp` mit OAuth 2.1 (HQ-Konto), Werkzeuge je Bereich, Rechte = Rolle ∩ `ki_recht`.
+- [~] Seite KI verbinden: Meine Verbindungen, Anleitung je KI (Claude, Claude Code, ChatGPT, andere), was meine KI
       darf, feste Regeln, Bestätigungen, Owner-Einstellungen (wer darf verbinden, erlaubte KIs, Rechte je Rolle),
       Protokoll.
+
+*Stand (Haken bewusst offen, bis Browser-Test, CI und ein echter Client gelaufen sind):* Der OAuth-Fluss (Registrierung, Code, PKCE,
+Refresh mit Rotation, Widerruf), der MCP-Endpunkt als echte Route, die Rechte (Rolle ∩ `ki_recht` ∩ eigene Einschränkung bei jedem Aufruf),
+„Entwurf statt Senden“ und das Protokoll sind mit Vitest gegen Postgres (PGlite) geprüft (`lib/ki/ki.test.ts`, `lib/ki/regeln.test.ts`;
+dabei spielt der Test den Client nach der MCP-Spezifikation selbst). `e2e/a10-mcp.spec.ts` läuft nur in GitHub Actions und wurde lokal nicht
+ausgeführt. **Nicht geprüft:** ein echtes Claude (App, Claude Code), ChatGPT oder eine andere KI gegen `https://team.prepped.at/mcp`
+(die Spezifikation ist nachgebaut, aber jeder Client hat Eigenheiten), und die Oberfläche wurde nicht im Browser angesehen.
+**Abweichungen und offene Punkte:**
+- **Eigener OAuth-Server** statt des MCP-Plugins von better-auth (`docs/ARCHITEKTUR.md` sagte „prüfen“): Nur so liegen Zugriffs-Token,
+  Refresh-Token und Codes ausschließlich als Hash in der Datenbank und „Trennen“ wirkt ohne Umweg sofort. Er kann: Dynamic Client
+  Registration (RFC 7591, öffentliche Clients ohne Geheimnis), Authorization-Code mit PKCE (nur S256), Refresh-Tokens mit Rotation,
+  Widerruf (RFC 7009), Metadaten (`/.well-known/oauth-authorization-server` und `/.well-known/oauth-protected-resource[/mcp]`),
+  Resource-Indicators (RFC 8707). Code 5 Minuten, Zugriffs-Token 60 Minuten, Refresh-Token 30 Tage. Anmeldung läuft über die bestehende
+  HQ-Anmeldung (Passkey oder Passwort plus 2FA; `/anmelden?weiter=…` leitet nur auf Pfade im HQ weiter). Neue Tabellen: `ki_client`,
+  `ki_code`, `ki_token`, `ki_person` zusätzlich zu `ki_verbindung`, `ki_recht`, `ki_aktion` (Migration `0012`, Beschreibung in `lib/db/schema-ki.ts`).
+- **MCP:** Streamable HTTP, nur POST, Antworten als JSON (kein Server-Stream, GET gibt 405, keine Sitzungs-ID), Protokollversionen
+  2025-11-25, 2025-06-18, 2025-03-26 und 2024-11-05. Nur Werkzeuge (`tools/list`, `tools/call`), keine Ressourcen oder Prompts. Origin-Prüfung:
+  nur das HQ selbst und `HQ_MCP_ORIGINS` (ohne Origin-Kopf, wie bei KI-Diensten vom Server aus, ist es erlaubt).
+- **Werkzeuge:** `meine_rechte`, `aufgaben_suchen`, `aufgabe_lesen`, `kalender_lesen`, `wissen_suchen`, `wissen_lesen`, `social_lesen`,
+  `fristen_lesen`, `postfach_gespraeche` (nur Betreff, Kategorie, Priorität, Status von Mail-Gesprächen, keine Texte, keine Absender, nichts aus
+  Prepped), und die drei Entwurf-Werkzeuge `aufgabe_entwerfen`, `social_entwerfen`, `postfach_entwurf`. **Bewusst nicht** dabei: Chat
+  (private Kanäle und DMs, `chat_lesen` aus der Architektur-Liste entfällt), Zahlen, Prepped-Nutzer, Meldungen, Schulen, Team, Server.
+  Jedes Lese-Werkzeug läuft mit einem Nur-Lesen-Zugriff (`lib/ki/zugriff.ts`), der in keinem Bereich mehr als „lesen“ hat.
+- **Entwurf statt Senden:** Die drei Entwurf-Werkzeuge legen nur einen **offenen Eintrag** in `ki_aktion` an. Erst „Bestätigen“ (die Person, deren
+  KI es war, oder der Owner; unter „Meine KI“ und im Tab Protokoll) legt etwas an, und zwar mit den Rechten des bestätigenden Menschen:
+  Aufgabe (Eingang, Quelle `ki`), Social-Post als **Entwurf** (Freigabe und Planung bleiben Menschen vorbehalten), oder bei der Mail eine
+  **interne Notiz** im Gespräch mit dem Antworttext. **Die KI sendet nie eine Mail**, weder an Kund:innen noch an sich selbst; der
+  Mensch prüft die Notiz und sendet mit „Senden“ im Postfach. Unentschiedene Entwürfe verfallen nach 14 Tagen. „Ablehnen“ verwirft den Inhalt.
+- **Rechte:** KI-Stufe = Rolle (Matrix, inklusive Einladungs-Einschränkung) ∩ `ki_recht` der Rolle (Standard: voll = Entwurf, lesen = lesen,
+  keins = keins; Externe nur Social Media) ∩ eigene Einschränkung („Was meine KI darf“) ∩ was es im Bereich gibt. Berechnet bei **jedem**
+  `tools/list` und `tools/call` neu aus der Datenbank, nichts wird zwischengespeichert. Owner-Einstellungen („Wer darf verbinden“, erlaubte KIs,
+  Zugang entziehen, Rechte je Rolle) wirken auf bestehende Verbindungen sofort (sie werden mit 403 abgewiesen, nicht erst beim Token-Ablauf).
+- **Protokoll:** Jeder Aufruf (auch Lesen, Abgewiesenes und Fehler) steht in `ki_aktion` (Tab Protokoll, 12 Monate) **und** im allgemeinen
+  Protokoll (Art „ki“). Die Texte enthalten nie Inhalte aus Mails oder Chats.
+- Die Entwurf-Zeile „Chat-Nachricht als Entwurf“ (`Claude.dc.html`) fehlt (kein Chat über MCP, siehe oben); „Immer nachfragen vor dem Senden“ ist
+  nur noch die feste, nicht abschaltbare Regel. Die Seite zeigt „Aktionen“ der letzten 7 Tage statt „KW 51“.
+- Bremse: Registrierung 20, Token 60, `/mcp` 300 Aufrufe je Minute und IP, im Speicher des Prozesses (bei mehreren App-Prozessen je Prozess).
+  Die Registrierung ist offen (anders geht es für KIs nicht): höchstens 60 neue Clients je Stunde, 500 insgesamt; ungenutzte Clients löscht der Worker nach 7 Tagen.
+- Am Eingang (Caddy) ist nichts zu ändern, solange er alle Pfade von `team.prepped.at` weitergibt (`/mcp`, `/oauth/*`, `/.well-known/*`). **Nicht am echten
+  Eingang geprüft.**
 
 **Fertig, wenn:** Alex verbindet Claude mit `claude mcp add --transport http hq https://team.prepped.at/mcp`, Claude
 kann Aufgaben lesen und einen Aufgaben-Entwurf anlegen, eine Mail kann Claude nur als Entwurf anlegen, den ein Mensch
@@ -354,10 +441,32 @@ bestätigt, und Trennen beendet den Zugriff sofort.
 
 ## Etappe 12 – Feinschliff
 
-- [ ] Handy: alles benutzbar, HQ als PWA installierbar, Push für Erwähnungen (optional).
-- [ ] Barrierefreiheit prüfen (axe in Playwright), Ladezeiten (jede Seite unter 1 s am Server).
-- [ ] Backups einmal wirklich wiederherstellen (Test).
-- [ ] `docs/DATENSCHUTZ.md`: was das HQ speichert, wie lange, wer was sieht; Datenschutzhinweise für das Team.
+Stand 20.12.2026 (Branch `etappe-12-feinschliff`). `[~]` = gebaut und so weit geprüft, wie es ohne Server und echte Geräte geht.
+
+- [~] Handy: alles benutzbar, HQ als PWA installierbar. **Geprüft:** Alle 21 Seiten scrollen bei 390 px nicht waagrecht (automatisch in
+      `e2e/a11-barrierefreiheit.spec.ts`), sechs Seiten (Heute, Aufgaben, Kalender, Postfach, Social Media, Team) wurden als Bild angesehen. Manifest, Symbole
+      (aus dem Prepped-Zeichen, `scripts/pwa-icons.ts`), Service Worker und Offline-Hinweis laufen im Chromium (Test „App:“ im selben Spec).
+      **Ungeprüft:** Installation auf einem echten Android-Gerät und iPhone, „Zum Home-Bildschirm“, Verhalten hinter dem echten Eingang (Caddy).
+- [ ] Push für Erwähnungen (optional): **nicht gebaut.** Web-Push läuft immer über den Push-Dienst des Browser-Herstellers (Google, Mozilla, Apple)
+      und braucht VAPID-Schlüssel und einen Abonnement-Speicher: das geht nicht „ohne Fremddienst“. Darum unter „Ideen für später“.
+- [x] Barrierefreiheit (axe in Playwright, `e2e/a11-barrierefreiheit.spec.ts`): alle Hauptseiten mit Alex in hell und dunkel, dazu Anmeldung, Tastatur-Fokus.
+      Lokal mit Beispieldaten ohne Verstöße (WCAG 2.0/2.1 A und AA, Kontrast 4.5:1). Gefundene Verstöße wurden behoben, keine Regel ist abgeschaltet:
+      Datei-Feld im Chat ohne Beschriftung, Schul-Beschriftung im Kalender zu blass (Deckkraft nur noch am Hintergrund), Wochenplan Social Media
+      ohne Tabellenzeilen und Namen, die den sichtbaren Text nicht enthielten, Warn-Text (`#b45309`) auf dunklem Grund nur 3,6:1 (neue Variable
+      `--warnung-text`, hell `#9a4507`, dunkel `#e08a2e`; Punkte und Balken behalten das Marken-Orange). **GitHub Actions ist für den Spec noch nicht gelaufen**
+      (dort ist der Zustand nach den anderen Browser-Tests etwas voller als lokal; ein Fund dort wird behoben, nicht ausgenommen).
+- [x] Ladezeiten: Antwortzeit jeder der 21 Seiten (Median von 3, Produktionsbau, mit Sitzung, lokal ohne Netz, PGlite): 20–75 ms, Test verlangt unter 1 s. Nichts
+      Auffälliges. Echte Zeiten am Server hängen vom Netz ab und sind nicht gemessen.
+- [~] Backups wiederherstellen: `scripts/restore-test.sh` (entschlüsseln, in eine neue Test-Datenbank einspielen, Tabellen und Zeilen prüfen, Dateien-Sicherung
+      lesen, aufräumen) und Anleitung in `docs/BETRIEB.md` Abschnitt 6. **Geprüft** mit PostgreSQL 16 (kein 17, kein Docker): verschlüsselter `pg_dump` wie in
+      `backup.sh`, 74 Tabellen, alle Zeilen gleich; falsche Passphrase und abgeschnittene Datei brechen ab. **Ungeprüft:** der Lauf am Server im Container `hq-db` und mit einer echten Nacht-Sicherung. Den Haken setzt Alex nach dem ersten Lauf am Server.
+- [~] `docs/DATENSCHUTZ.md`: was das HQ speichert, wie lange, wer was sieht (Rollen, Notfall-Einsicht, Protokoll, KI-Zugriffe, Prepped nur Zahlen, nie Nutzungsdaten
+      unter 14), Datenschutzhinweis für das Team als Vorlage. **Entwurf, nicht juristisch geprüft** (Alex). Offene Punkte stehen dort unter 9.
+
+Abweichungen und Hinweise:
+- Der Service Worker speichert bewusst nur die Offline-Seite, nie Daten (Datenschutz). Kein „Offline arbeiten“.
+- Neue Variable `--warnung-text` für Text in Warnfarbe (Marken-Orange `#b45309` bleibt für Punkte, Balken, Rahmen).
+- Lokal wurde PGlite (Postgres als WebAssembly) statt Docker benutzt; Browser-Tests liefen nur für den neuen Spec, nicht die ganze Suite.
 
 **Fertig, wenn:** Alex hat eine Woche nur mit dem HQ gearbeitet und die Liste „stört mich“ ist leer.
 
@@ -374,6 +483,8 @@ bestätigt, und Trennen beendet den Zugriff sofort.
 5. Etappe 8: Wer pflegt das Schul-CRM, Alex allein oder auch Lena?
 6. Etappe 9: Reicht Buffer Essentials für 4 Kanäle?
 7. Etappe 10: Soll der Wochenbericht später per verbundener KI zusammengefasst werden (über MCP, nicht eingebaut)?
+8. Etappe 12 (Datenschutz): juristische Prüfung von `docs/DATENSCHUTZ.md`, Auftragsverarbeitungsverträge, automatische Löschung im Chat
+   (Empfehlung: Nachrichten bleiben, Dateien nach 24 Monaten fragen), Dauer der Offsite-Backups, Regeln für private KI-Konten (siehe dort Abschnitt 9).
 
 ## Bewusst nicht bauen
 
@@ -388,3 +499,4 @@ Terminserien mit Ausnahmen (einzelnes Vorkommen ändern), Einladungen an Externe
 HQ am Handy mit eigener Startansicht, Ausgaben/Abos, Onboarding neuer Leute, Abwesenheit/Stunden,
 Dokumente/Verträge je Schule, Antwortvorlagen für Meldungen im HQ pflegbar, Schul-Gespräche per Mail beantworten, PR-Fortschritt je Roadmap-Thema aus GitHub, Huddles, Schalter-Übersicht aus Prepped, Inhalte-Qualität, Audit-Export als CSV,
 mehrere Teams, JMAP-Push (EventSource) statt Abholen alle 60 s, „Kopie weiterleiten“ per Sieve, Adressen deaktivieren, Postfach-Daten des Stalwart-Volumes im HQ-Backup.
+Push-Benachrichtigungen für Erwähnungen am Handy (Web-Push braucht den Push-Dienst des Browsers, also einen Fremddienst; nur mit ausdrücklichem Ja), Offline-Lesen der letzten Chats (würde Inhalte im Gerät speichern, Datenschutz zuerst klären), `restore-test.sh` als monatlicher Job mit Ergebnis auf „Server & Status“.

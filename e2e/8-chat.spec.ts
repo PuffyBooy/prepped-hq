@@ -43,7 +43,7 @@ test("eine Erwähnung mit @ und eine Thread-Antwort erzeugen Benachrichtigungen 
 
   await schreiben(alex, "#general", "@Jonas kannst du das Release prüfen?");
   await expect(jonas.getByTestId("glocke-zahl")).toBeVisible({ timeout: 3000 });
-  await jonas.getByRole("button", { name: /Benachrichtigungen, \d+ ungelesen/ }).click();
+  await jonas.getByRole("button", { name: /Benachrichtigungen,? \d+ ungelesen/ }).click();
   const panel = jonas.getByRole("dialog", { name: "Benachrichtigungen" });
   await expect(panel.getByText("Alex Hoebe hat dich in #general erwähnt")).toBeVisible();
   await panel.getByRole("button", { name: "Alle als gelesen" }).click();

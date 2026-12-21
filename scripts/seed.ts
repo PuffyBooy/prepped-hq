@@ -7,10 +7,13 @@ import postgres from "postgres";
 import { einstellung } from "../lib/db/schema";
 import { EINSTELLUNGEN } from "../lib/db/seed-daten";
 import { fristenSeed } from "../lib/db/seed-fristen";
+import { berichtSeed } from "../lib/db/seed-bericht";
 import { bereicheSeed } from "../lib/db/seed-bereiche";
+import { kiSeed } from "../lib/db/seed-ki";
 import { kalenderSeed } from "../lib/db/seed-kalender";
 import { postfachSeed } from "../lib/db/seed-postfach";
 import { preppedSeed } from "../lib/db/seed-prepped";
+import { socialSeed } from "../lib/db/seed-social";
 import { teamSeed } from "../lib/db/seed-team";
 import { rollenSicherstellen } from "../lib/rollen-seed";
 
@@ -53,6 +56,15 @@ try {
     // Etappe 8: Beispiel-Meldungen, -Schulen, -Wünsche, -Umfragen (aus Prepped als Beispieldaten markiert)
     const { angelegt: bereiche } = await bereicheSeed(db);
     console.log(bereiche > 0 ? `Seed: ${bereiche} Beispiel-Einträge für Meldungen, Schulen, Roadmap und Umfragen angelegt.` : "Beispiele für Meldungen, Schulen, Roadmap sind schon da.");
+    // Etappe 9: Beispiel-Posts, Ideen, Vorlagen und Wissen-Seiten (nichts davon ist „geplant“ oder an Buffer übergeben)
+    const { angelegt: sozial } = await socialSeed(db);
+    console.log(sozial > 0 ? `Seed: ${sozial} Beispiel-Einträge für Social Media, Marken-Ordner und Wissen angelegt.` : "Beispiele für Social und Wissen sind schon da.");
+    // Etappe 10: Beispiel-Änderungen für Releases und ein Wochenbericht-Entwurf (als Beispiel markiert, nichts davon ist gepostet oder gesendet)
+    const { angelegt: berichte } = await berichtSeed(db);
+    console.log(berichte > 0 ? `Seed: ${berichte} Beispiel-Einträge für Releases und Wochenbericht angelegt.` : "Beispiele für Releases und Wochenbericht sind schon da.");
+    // Etappe 11: Einstellungen für KI verbinden und ein offener Beispiel-Entwurf im KI-Protokoll (keine Verbindung, kein Token)
+    const { angelegt: ki } = await kiSeed(db);
+    console.log(ki > 0 ? `Seed: ${ki} Beispiel-Einträge im KI-Protokoll angelegt.` : "KI-Protokoll hat schon Einträge.");
     console.log(zahlen > 0 ? `Seed: ${zahlen} Beispiel-Kennzahlen (als Beispieldaten markiert) angelegt.` : "Beispiel-Kennzahlen sind schon da.");
   }
 } catch (fehler) {

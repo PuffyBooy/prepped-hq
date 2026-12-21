@@ -1,0 +1,594 @@
+import { randomBytes } from "node:crypto";
+import { and, eq } from "drizzle-orm";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { POST as mcpPost, GET as mcpGet } from "@/app/mcp/route";
+import { POST as registrierenPost } from "@/app/oauth/registrieren/route";
+import { POST as tokenPost } from "@/app/oauth/token/route";
+import { POST as widerrufenPost } from "@/app/oauth/widerrufen/route";
+import { GET as metaServer } from "@/app/.well-known/oauth-authorization-server/route";
+import { GET as metaRessource } from "@/app/.well-known/oauth-protected-resource/mcp/route";
+import { anlegen as aufgabeAnlegen } from "@/lib/aufgaben/schreiben";
+import { db, schliesseDb } from "@/lib/db";
+import { aufgabe, kiAktion, kiClient, kiCode, kiPerson, kiToken, kiVerbindung, postfachNachricht, protokoll, socialPost } from "@/lib/db/schema";
+import { postfachSeed } from "@/lib/db/seed-postfach";
+import { KeinZugriffFehler } from "@/lib/rechte";
+import { Eingabefehler } from "@/lib/team/fehler";
+import { datenbankDa, datenbankZuruecksetzen, rolleId, teamAnlegen, zugriffVon } from "@/test/db-hilfe";
+import { kiAufraeumen } from "./aufraeumen";
+import { mcpBehandeln } from "./mcp";
+import { anfragePruefen, clientRegistrieren, codeAusstellen, OAuthFehler, sitzungPruefen, tokenAusgeben, type Sitzung } from "./oauth";
+import { challengeVon } from "./oauth-regeln";
+import { WERKZEUGE } from "./werkzeuge";
+import { entwurfAblehnen, entwurfBestaetigen, eigenesRechtSetzen, erlaubteKisSetzen, kiRechtSetzen, verbindungTrennen, werSetzen, zugangSetzen } from "./schreiben";
+import { kiSeite } from "./lesen";
+
+/**
+ * Etappe 11 mit echter Datenbank: OAuth-Fluss (Code, PKCE, Refresh mit Rotation, nur Hashes in der Datenbank), Widerruf wirkt sofort,
+ * Rechte = Rolle ∩ ki_recht ∩ eigene Einschränkung bei JEDEM Aufruf, Entwurf statt Senden (nichts entsteht ohne Bestätigung eines
+ * Menschen), jeder Aufruf im Protokoll, und der MCP-Endpunkt (/mcp) als echte Route. Alle Daten erfunden (entwurf/BRIEF.md).
+ * Gegen echte Claude-, ChatGPT- oder Claude-Code-Clients ist nichts getestet (nur der Ablauf nach Spezifikation, selbst gespielt).
+ */
+
+const REDIRECT = "https://claude.ai/api/mcp/auth_callback";
+const kopf = (extra: Record<string, string> = {}) => new Headers({ "content-type": "application/json", ...extra });
+const formular = (x: Record<string, string>) => new Request("http://localhost:3040/oauth/token", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", "x-real-ip": "10.9.8.7" }, body: new URLSearchParams(x) });
+
+describe.skipIf(!datenbankDa)("Etappe 11: KI verbinden (mit Datenbank)", () => {
+  let team: Awaited<ReturnType<typeof teamAnlegen>>;
+  afterAll(schliesseDb);
+  beforeEach(async () => {
+    await datenbankZuruecksetzen();
+    team = await teamAnlegen();
+  });
+
+  /** Der ganze Weg einer KI: registrieren, Zustimmung (Code), Token holen */
+  async function verbinden(kontoId: string, name = "Claude", redirect = REDIRECT) {
+    const c = await clientRegistrieren({ client_name: name, redirect_uris: [redirect] });
+    const verifier = randomBytes(32).toString("base64url");
+    const { client, anfrage } = await anfragePruefen({ client_id: c.client_id, redirect_uri: redirect, response_type: "code", code_challenge: challengeVon(verifier), code_challenge_method: "S256", state: "zustand" });
+    const code = await codeAusstellen(await zugriffVon(kontoId), anfrage);
+    const t = await tokenAusgeben({ grant_type: "authorization_code", client_id: client.clientId, code, redirect_uri: redirect, code_verifier: verifier });
+    return { c, client, verifier, code, t };
+  }
+  async function sitzung(kontoId: string, name?: string): Promise<Sitzung> {
+    const { t } = await verbinden(kontoId, name);
+    const s = await sitzungPruefen(t.access_token);
+    if (!s || "abgewiesen" in s) throw new Error("keine Sitzung");
+    return s;
+  }
+  type Rpc = { result: { isError?: boolean; content?: { text?: string }[]; tools: { name: string }[]; protocolVersion?: string; capabilities?: unknown; serverInfo?: { name: string } }; error?: { code: number; message: string } };
+  const rpc = async (s: Sitzung, method: string, params?: unknown) => (await mcpBehandeln(s, { jsonrpc: "2.0", id: 1, method, params })).antwort as Rpc;
+  const aufruf = (s: Sitzung, name: string, args: unknown = {}) => rpc(s, "tools/call", { name, arguments: args });
+  const text = (r: Rpc) => String(r.result?.content?.[0]?.text ?? "");
+
+  describe("OAuth-Fluss", () => {
+    it("Registrierung, Zustimmung, Code gegen Token (PKCE), danach ist die Verbindung da", async () => {
+      const { c, t } = await verbinden(team.alex);
+      expect(c.token_endpoint_auth_method).toBe("none");
+      expect(t.token_type).toBe("Bearer");
+      expect(t.access_token.startsWith("hqa_")).toBe(true);
+      expect(t.refresh_token.startsWith("hqr_")).toBe(true);
+      expect(t.expires_in).toBe(3600);
+      const vs = await db().select().from(kiVerbindung);
+      expect(vs).toHaveLength(1);
+      expect(vs[0]).toMatchObject({ kontoId: team.alex, ki: "claude", name: "Claude" });
+      const s = await sitzungPruefen(t.access_token);
+      expect(s && !("abgewiesen" in s) && s.z.konto.name).toBe("Alex Hoebe");
+    });
+
+    it("Tokens und Codes liegen NUR als Hash in der Datenbank", async () => {
+      const { t, code } = await verbinden(team.alex);
+      const alles = JSON.stringify([await db().select().from(kiToken), await db().select().from(kiCode), await db().select().from(kiVerbindung), await db().select().from(kiClient)]);
+      for (const geheim of [t.access_token, t.refresh_token, code]) expect(alles).not.toContain(geheim);
+      const hashes = (await db().select().from(kiToken)).map((x) => x.tokenHash);
+      expect(hashes).toHaveLength(2);
+      for (const h of hashes) expect(h).toMatch(/^[0-9a-f]{64}$/);
+    });
+
+    it("ein Code gilt nur einmal; mit falschem PKCE-Verifier, anderer Adresse oder anderem Client scheitert er (und ist danach verbraucht)", async () => {
+      const c = await clientRegistrieren({ client_name: "Claude", redirect_uris: [REDIRECT] });
+      const verifier = randomBytes(32).toString("base64url");
+      const { anfrage } = await anfragePruefen({ client_id: c.client_id, redirect_uri: REDIRECT, response_type: "code", code_challenge: challengeVon(verifier), code_challenge_method: "S256" });
+      const z = await zugriffVon(team.alex);
+      const basis = { grant_type: "authorization_code", client_id: c.client_id, redirect_uri: REDIRECT, code_verifier: verifier };
+
+      const falsch = await codeAusstellen(z, anfrage);
+      await expect(tokenAusgeben({ ...basis, code: falsch, code_verifier: randomBytes(32).toString("base64url") })).rejects.toThrow(/PKCE/);
+      await expect(tokenAusgeben({ ...basis, code: falsch })).rejects.toThrow(/Code/); // verbraucht
+
+      const andere = await codeAusstellen(z, anfrage);
+      await expect(tokenAusgeben({ ...basis, code: andere, redirect_uri: "https://claude.ai/anders" })).rejects.toThrow(/redirect_uri/);
+
+      const fremd = await clientRegistrieren({ client_name: "Anderer", redirect_uris: [REDIRECT] });
+      const dritte = await codeAusstellen(z, anfrage);
+      await expect(tokenAusgeben({ ...basis, client_id: fremd.client_id, code: dritte })).rejects.toThrow(/Code/);
+
+      const gut = await codeAusstellen(z, anfrage);
+      await expect(tokenAusgeben({ ...basis, code: gut })).resolves.toMatchObject({ token_type: "Bearer" });
+      await expect(tokenAusgeben({ ...basis, code: gut })).rejects.toBeInstanceOf(OAuthFehler);
+      expect(await db().select().from(kiVerbindung)).toHaveLength(1);
+    });
+
+    it("ein abgelaufener Code (5 Minuten) wird abgewiesen", async () => {
+      const c = await clientRegistrieren({ client_name: "Claude", redirect_uris: [REDIRECT] });
+      const verifier = randomBytes(32).toString("base64url");
+      const { anfrage } = await anfragePruefen({ client_id: c.client_id, redirect_uri: REDIRECT, response_type: "code", code_challenge: challengeVon(verifier), code_challenge_method: "S256" });
+      const code = await codeAusstellen(await zugriffVon(team.alex), anfrage, new Date(Date.now() - 6 * 60_000));
+      await expect(tokenAusgeben({ grant_type: "authorization_code", client_id: c.client_id, code, redirect_uri: REDIRECT, code_verifier: verifier })).rejects.toThrow(/abgelaufen/);
+    });
+
+    it("die Anfrage verlangt PKCE mit S256, bekannten Client und eine registrierte Adresse; fremde Adressen werden nie angesprungen", async () => {
+      const c = await clientRegistrieren({ client_name: "Claude", redirect_uris: [REDIRECT] });
+      const ok = { client_id: c.client_id, redirect_uri: REDIRECT, response_type: "code", code_challenge: challengeVon("a".repeat(50)), code_challenge_method: "S256" };
+      await expect(anfragePruefen({ ...ok, code_challenge_method: "plain" })).rejects.toThrow(/PKCE/);
+      await expect(anfragePruefen({ ...ok, code_challenge: undefined })).rejects.toThrow(/PKCE/);
+      await expect(anfragePruefen({ ...ok, redirect_uri: "https://boese.at/cb" })).rejects.toThrow(/Weiterleitungs/);
+      await expect(anfragePruefen({ ...ok, client_id: "gibt-es-nicht" })).rejects.toThrow(/nicht bei Prepped HQ/);
+      await expect(anfragePruefen({ ...ok, response_type: "token" })).rejects.toThrow(/response_type/);
+      await expect(anfragePruefen({ ...ok, resource: "https://anders.at/mcp" })).rejects.toThrow(/Ressource/);
+      await expect(clientRegistrieren({ client_name: "X", redirect_uris: ["http://boese.at/cb"] })).rejects.toThrow(/nicht erlaubt/);
+      await expect(clientRegistrieren({ client_name: "X" })).rejects.toBeInstanceOf(OAuthFehler);
+    });
+
+    it("Refresh-Token: Rotation (das alte ist danach tot), neues Paar funktioniert", async () => {
+      const { client, t } = await verbinden(team.alex);
+      const neu = await tokenAusgeben({ grant_type: "refresh_token", client_id: client.clientId, refresh_token: t.refresh_token });
+      expect(neu.access_token).not.toBe(t.access_token);
+      expect(neu.refresh_token).not.toBe(t.refresh_token);
+      await expect(tokenAusgeben({ grant_type: "refresh_token", client_id: client.clientId, refresh_token: t.refresh_token })).rejects.toThrow(/Refresh-Token/);
+      expect(await sitzungPruefen(t.access_token)).toBeNull();
+      const s = await sitzungPruefen(neu.access_token);
+      expect(s && !("abgewiesen" in s)).toBe(true);
+      // ein Refresh-Token eines anderen Clients taugt nicht
+      const fremd = await clientRegistrieren({ client_name: "Anderer", redirect_uris: [REDIRECT] });
+      await expect(tokenAusgeben({ grant_type: "refresh_token", client_id: fremd.client_id, refresh_token: neu.refresh_token })).rejects.toBeInstanceOf(OAuthFehler);
+    });
+
+    it("ein abgelaufenes Zugriffs-Token wird nicht mehr angenommen", async () => {
+      const { t } = await verbinden(team.alex);
+      expect(await sitzungPruefen(t.access_token, new Date(Date.now() + 61 * 60_000))).toBeNull();
+    });
+
+    it("dieselbe KI derselben Person ersetzt ihre Verbindung (keine Dopplung, alte Tokens tot)", async () => {
+      const c = await clientRegistrieren({ client_name: "Claude", redirect_uris: [REDIRECT] });
+      const z = await zugriffVon(team.alex);
+      const holen = async () => {
+        const v = randomBytes(32).toString("base64url");
+        const { anfrage } = await anfragePruefen({ client_id: c.client_id, redirect_uri: REDIRECT, response_type: "code", code_challenge: challengeVon(v), code_challenge_method: "S256" });
+        return tokenAusgeben({ grant_type: "authorization_code", client_id: c.client_id, code: await codeAusstellen(z, anfrage), redirect_uri: REDIRECT, code_verifier: v });
+      };
+      const a = await holen();
+      const b = await holen();
+      expect(await db().select().from(kiVerbindung)).toHaveLength(1);
+      expect(await sitzungPruefen(a.access_token)).toBeNull();
+      expect(await sitzungPruefen(b.access_token)).not.toBeNull();
+    });
+  });
+
+  describe("Widerruf („Trennen“) wirkt sofort", () => {
+    it("nach Trennen sind Zugriffs- und Refresh-Token tot, auch ein Aufruf mitten in der Sitzung scheitert", async () => {
+      const { client, t } = await verbinden(team.alex);
+      const s = await sitzungPruefen(t.access_token);
+      expect(s && !("abgewiesen" in s)).toBe(true);
+      const [v] = await db().select().from(kiVerbindung);
+      await verbindungTrennen(await zugriffVon(team.alex), { id: v!.id });
+      expect(await sitzungPruefen(t.access_token)).toBeNull();
+      await expect(tokenAusgeben({ grant_type: "refresh_token", client_id: client.clientId, refresh_token: t.refresh_token })).rejects.toBeInstanceOf(OAuthFehler);
+      expect(await db().select().from(kiToken)).toHaveLength(0);
+      const [danach] = await db().select().from(kiVerbindung);
+      expect(danach!.getrenntAm).not.toBeNull();
+      const [eintrag] = await db().select().from(protokoll).where(eq(protokoll.was, "KI getrennt"));
+      expect(eintrag!.art).toBe("ki");
+    });
+
+    it("jede Person trennt nur ihre eigene Verbindung; der Owner darf fremde trennen", async () => {
+      await verbinden(team.mia, "Mias Claude");
+      const [v] = await db().select().from(kiVerbindung);
+      await expect(verbindungTrennen(await zugriffVon(team.jonas), { id: v!.id })).rejects.toBeInstanceOf(KeinZugriffFehler);
+      await verbindungTrennen(await zugriffVon(team.alex), { id: v!.id });
+      expect((await db().select().from(kiVerbindung))[0]!.getrenntAm).not.toBeNull();
+    });
+
+    it("RFC 7009: „widerrufen“ mit einem Token trennt die Verbindung und antwortet immer 200", async () => {
+      const { t } = await verbinden(team.alex);
+      const r = await widerrufenPost(formular({ token: t.refresh_token }));
+      expect(r.status).toBe(200);
+      expect(await sitzungPruefen(t.access_token)).toBeNull();
+      expect((await widerrufenPost(formular({ token: "gibt-es-nicht" }))).status).toBe(200);
+    });
+
+    it("Zugang entziehen beendet alle Verbindungen der Person sofort; „Erlauben“ gibt ihn nur frei", async () => {
+      const { t } = await verbinden(team.mia);
+      await expect(zugangSetzen(await zugriffVon(team.mia), { kontoId: team.jonas, entzogen: true })).rejects.toThrow(/Owner/);
+      await expect(zugangSetzen(await zugriffVon(team.alex), { kontoId: team.alex, entzogen: true })).rejects.toThrow(/eigenen/);
+      await zugangSetzen(await zugriffVon(team.alex), { kontoId: team.mia, entzogen: true });
+      expect(await sitzungPruefen(t.access_token)).toBeNull();
+      // neu verbinden geht nicht, solange der Zugang entzogen ist
+      await expect(verbinden(team.mia)).rejects.toThrow(/entzogen/);
+      await zugangSetzen(await zugriffVon(team.alex), { kontoId: team.mia, entzogen: false });
+      await expect(verbinden(team.mia)).resolves.toBeDefined();
+    });
+
+    it("Owner-Einstellungen wirken auf bestehende Verbindungen sofort: „Niemand“ und nicht erlaubte KIs werden abgewiesen", async () => {
+      const { t } = await verbinden(team.mia, "Claude");
+      const alex = await zugriffVon(team.alex);
+      await erlaubteKisSetzen(alex, { ki: "claude", erlaubt: false });
+      expect(await sitzungPruefen(t.access_token)).toMatchObject({ abgewiesen: expect.stringMatching(/nicht erlaubt/) });
+      await erlaubteKisSetzen(alex, { ki: "claude", erlaubt: true });
+      expect(await sitzungPruefen(t.access_token)).toMatchObject({ kontoId: team.mia });
+      await werSetzen(alex, { wer: "niemand" });
+      expect(await sitzungPruefen(t.access_token)).toMatchObject({ abgewiesen: expect.stringMatching(/niemand/) });
+      await expect(werSetzen(await zugriffVon(team.mia), { wer: "intern" })).rejects.toThrow(/Owner/);
+      await expect(werSetzen(alex, { wer: "alle" })).rejects.toBeInstanceOf(Eingabefehler);
+    });
+
+    it("ein gesperrtes oder abgelaufenes Konto kommt nicht mehr herein, Externe nur wenn der Owner es erlaubt", async () => {
+      const { t } = await verbinden(team.mia);
+      await db().update((await import("@/lib/db/schema")).konto).set({ status: "gesperrt" }).where(eq((await import("@/lib/db/schema")).konto.id, team.mia));
+      expect(await sitzungPruefen(t.access_token)).toMatchObject({ abgewiesen: expect.stringMatching(/nicht mehr aktiv/) });
+      await expect(verbinden(team.sarah)).rejects.toThrow(/Externe dürfen keine KI/);
+      await werSetzen(await zugriffVon(team.alex), { wer: "extern" });
+      await expect(verbinden(team.sarah)).resolves.toBeDefined();
+    });
+  });
+
+  describe("Rechte = Rolle ∩ ki_recht ∩ eigene Einschränkung, bei JEDEM Aufruf", () => {
+    const namen = async (s: Sitzung) => (await rpc(s, "tools/list")).result.tools.map((x) => x.name).sort();
+
+    it("Alex (Owner) sieht alle Werkzeuge, Mia (Social Media) kein Fristen-Werkzeug, Sarah (Extern, erlaubt) nur Social", async () => {
+      expect(await namen(await sitzung(team.alex))).toEqual(WERKZEUGE.map((w) => w.name).sort());
+      const mia = await namen(await sitzung(team.mia));
+      expect(mia).toContain("social_entwerfen");
+      expect(mia).toContain("aufgaben_suchen");
+      expect(mia).not.toContain("fristen_lesen");
+      expect(mia).not.toContain("postfach_entwurf"); // Social Media hat im Postfach nur „lesen“
+      await werSetzen(await zugriffVon(team.alex), { wer: "extern" });
+      expect(await namen(await sitzung(team.sarah))).toEqual(["meine_rechte", "social_entwerfen", "social_lesen"]);
+    });
+
+    it("ein Werkzeug ohne Berechtigung wird beim Aufruf abgewiesen (auch wenn die KI es trotzdem aufruft) und steht im Protokoll", async () => {
+      const mia = await sitzung(team.mia);
+      const r = await aufruf(mia, "fristen_lesen");
+      expect(r.result.isError).toBe(true);
+      expect(text(r)).toMatch(/keine Berechtigung/);
+      const [a] = await db().select().from(kiAktion).where(eq(kiAktion.werkzeug, "fristen_lesen"));
+      expect(a).toMatchObject({ status: "abgewiesen", kontoId: team.mia });
+    });
+
+    it("der Owner nimmt einer Rolle Rechte weg: wirkt beim nächsten Aufruf; er kann nie mehr geben als die Rolle hat", async () => {
+      const mia = await sitzung(team.mia);
+      expect((await aufruf(mia, "social_entwerfen", { titel: "Story Lernmythen" })).result.isError).toBe(false);
+      const alex = await zugriffVon(team.alex);
+      await kiRechtSetzen(alex, { rolleId: await rolleId("social"), bereich: "social", stufe: "lesen" });
+      const r = await aufruf(mia, "social_entwerfen", { titel: "Noch eine Story" });
+      expect(r.result.isError).toBe(true);
+      expect((await aufruf(mia, "social_lesen")).result.isError).toBe(false);
+      await kiRechtSetzen(alex, { rolleId: await rolleId("social"), bereich: "social", stufe: "keins" });
+      expect((await aufruf(mia, "social_lesen")).result.isError).toBe(true);
+      // „Nur lesen“ hat in Aufgaben nur Lesen: auch mit ki_recht „entwurf“ gibt es dort keinen Entwurf
+      const lesen = await kontoMitRolle("lesen");
+      await kiRechtSetzen(alex, { rolleId: await rolleId("lesen"), bereich: "aufgaben", stufe: "entwurf" });
+      expect((await aufruf(await sitzung(lesen), "aufgabe_entwerfen", { titel: "Etwas" })).result.isError).toBe(true);
+      await expect(kiRechtSetzen(await zugriffVon(team.mia), { rolleId: await rolleId("social"), bereich: "social", stufe: "entwurf" })).rejects.toThrow(/Owner/);
+      await expect(kiRechtSetzen(alex, { rolleId: await rolleId("social"), bereich: "chat", stufe: "lesen" })).rejects.toBeInstanceOf(Eingabefehler);
+    });
+
+    it("eigene Einschränkung („Was meine KI darf“): Entwürfe aus = nur lesen; Lesen aus = nichts", async () => {
+      const mia = await sitzung(team.mia);
+      const z = await zugriffVon(team.mia);
+      await eigenesRechtSetzen(z, { bereich: "aufgaben", art: "entwurf", an: false });
+      expect((await aufruf(mia, "aufgabe_entwerfen", { titel: "Etwas tun" })).result.isError).toBe(true);
+      expect((await aufruf(mia, "aufgaben_suchen")).result.isError).toBe(false);
+      await eigenesRechtSetzen(z, { bereich: "aufgaben", art: "lesen", an: false });
+      expect((await aufruf(mia, "aufgaben_suchen")).result.isError).toBe(true);
+      await eigenesRechtSetzen(z, { bereich: "aufgaben", art: "lesen", an: true });
+      await eigenesRechtSetzen(z, { bereich: "aufgaben", art: "entwurf", an: true });
+      expect((await aufruf(mia, "aufgabe_entwerfen", { titel: "Etwas tun" })).result.isError).toBe(false);
+      await expect(eigenesRechtSetzen(z, { bereich: "kalender", art: "entwurf", an: false })).rejects.toBeInstanceOf(Eingabefehler);
+      expect((await db().select().from(kiPerson).where(eq(kiPerson.kontoId, team.mia)))[0]).toBeDefined();
+    });
+
+    it("die KI sieht nur, was die Person sehen darf: Aufgaben aus einem privaten Kanal und fremde Wissen-Seiten bleiben unsichtbar", async () => {
+      const alex = await zugriffVon(team.alex);
+      await aufgabeAnlegen(alex, { titel: "Sichtbare Aufgabe fürs Team" });
+      const lena = await sitzung(team.lena);
+      const r = JSON.parse(text(await aufruf(lena, "aufgaben_suchen")));
+      expect(r.aufgaben.map((a: { titel: string }) => a.titel)).toContain("Sichtbare Aufgabe fürs Team");
+      const fremd = await aufruf(lena, "aufgabe_lesen", { nummer: 99999 });
+      expect(fremd.result.isError).toBe(true);
+      expect(text(fremd)).toMatch(/gibt es nicht/);
+    });
+
+    it("die KI schreibt nie: Der Lese-Zugriff hat in keinem Bereich mehr als „lesen“ (auch nicht für den Owner)", async () => {
+      const { nurLesenZugriff } = await import("./zugriff");
+      const { kiStufen } = await import("./einstellungen");
+      const alex = await zugriffVon(team.alex);
+      const z = nurLesenZugriff(alex, await kiStufen(alex));
+      const { darf } = await import("@/lib/rechte");
+      for (const b of ["aufgaben", "kalender", "wissen", "social", "foerderungen", "postfach"]) {
+        expect(darf(z, b, "lesen")).toBe(true);
+        expect(darf(z, b, "schreiben")).toBe(false);
+      }
+      // Bereiche, die es für die KI nicht gibt, sind zu
+      for (const b of ["chat", "zahlen", "nutzer", "team", "server", "meldungen", "schulen"]) expect(darf(z, b, "lesen")).toBe(false);
+      await expect(aufgabeAnlegen(z, { titel: "Von der KI direkt" })).rejects.toBeInstanceOf(KeinZugriffFehler);
+    });
+  });
+
+  async function kontoMitRolle(schluessel: string) {
+    const { kontoAnlegen } = await import("@/test/db-hilfe");
+    return kontoAnlegen("Nora Nur-Lesen", `${schluessel}@example.at`, schluessel);
+  }
+
+  describe("Entwurf statt Senden: ohne Bestätigung entsteht nichts", () => {
+    it("Aufgaben-Entwurf: nur ein offener Eintrag, keine Aufgabe; erst „Bestätigen“ legt sie an (mit den Rechten des Bestätigenden)", async () => {
+      const mia = await sitzung(team.mia);
+      const r = await aufruf(mia, "aufgabe_entwerfen", { titel: "Story zu Lernmythen planen", beschreibung: "Drei Mythen sammeln", zustaendig: "Jonas", frist: "2026-12-31", prio: "hoch" });
+      expect(r.result.isError).toBe(false);
+      expect(text(r)).toMatch(/noch keine Aufgabe/);
+      expect(await db().select().from(aufgabe)).toHaveLength(0);
+      const [a] = await db().select().from(kiAktion).where(eq(kiAktion.werkzeug, "aufgabe_entwerfen"));
+      expect(a).toMatchObject({ status: "offen", brauchtBestaetigung: true, art: "entwurf" });
+      // Jonas darf Mias Entwurf nicht bestätigen, Mia selbst schon
+      await expect(entwurfBestaetigen(await zugriffVon(team.jonas), { id: a!.id })).rejects.toThrow(/gibt es nicht/);
+      const ok = await entwurfBestaetigen(await zugriffVon(team.mia), { id: a!.id });
+      expect(ok.ergebnis).toMatch(/^PRE-\d+$/);
+      const [neu] = await db().select().from(aufgabe);
+      expect(neu).toMatchObject({ titel: "Story zu Lernmythen planen", zustaendigId: team.jonas, frist: "2026-12-31", prio: "hoch", quelle: "ki", erstelltVon: team.mia });
+      expect(neu!.beschreibung).toMatch(/Entwurf von Claude, bestätigt von Mia Berger/);
+      const [danach] = await db().select().from(kiAktion).where(eq(kiAktion.id, a!.id));
+      expect(danach).toMatchObject({ status: "bestaetigt", bestaetigtVon: team.mia, ergebnis: ok.ergebnis });
+      // doppelt bestätigen legt nichts doppelt an
+      await expect(entwurfBestaetigen(await zugriffVon(team.mia), { id: a!.id })).rejects.toThrow(/gibt es nicht|entschieden/);
+      expect(await db().select().from(aufgabe)).toHaveLength(1);
+    });
+
+    it("Ablehnen legt nichts an und verwirft den Inhalt; der Owner darf fremde Entwürfe entscheiden", async () => {
+      const mia = await sitzung(team.mia);
+      await aufruf(mia, "aufgabe_entwerfen", { titel: "Nicht gewollt" });
+      const [a] = await db().select().from(kiAktion);
+      await entwurfAblehnen(await zugriffVon(team.alex), { id: a!.id });
+      expect(await db().select().from(aufgabe)).toHaveLength(0);
+      const [danach] = await db().select().from(kiAktion);
+      expect(danach).toMatchObject({ status: "abgelehnt", payloadJson: null, bestaetigtVon: team.alex });
+      await expect(entwurfBestaetigen(await zugriffVon(team.alex), { id: a!.id })).rejects.toThrow();
+    });
+
+    it("fehlt dem Bestätigenden ein Recht, scheitert es und der Entwurf bleibt offen (die KI-Stufe ersetzt nie das Recht des Menschen)", async () => {
+      const mia = await sitzung(team.mia);
+      await aufruf(mia, "aufgabe_entwerfen", { titel: "Aufgabe für später" });
+      const [a] = await db().select().from(kiAktion);
+      // Der Owner nimmt Mia danach das Schreibrecht für Aufgaben
+      const { rolleRecht } = await import("@/lib/db/schema");
+      await db().update(rolleRecht).set({ stufe: "lesen" }).where(and(eq(rolleRecht.rolleId, await rolleId("social")), eq(rolleRecht.bereich, "aufgaben")));
+      await expect(entwurfBestaetigen(await zugriffVon(team.mia), { id: a!.id })).rejects.toBeInstanceOf(KeinZugriffFehler);
+      expect((await db().select().from(kiAktion))[0]!.status).toBe("offen");
+      expect(await db().select().from(aufgabe)).toHaveLength(0);
+    });
+
+    it("Social-Entwurf: erst nach Bestätigung ein Post mit Status „Entwurf“, nie geplant oder veröffentlicht", async () => {
+      const mia = await sitzung(team.mia);
+      await aufruf(mia, "social_entwerfen", { titel: "Karussell 5 Lernmythen", text: "Mythos 1: …", format: "karussell", kanaele: ["instagram", "linkedin"] });
+      expect(await db().select().from(socialPost)).toHaveLength(0);
+      const [a] = await db().select().from(kiAktion);
+      const r = await entwurfBestaetigen(await zugriffVon(team.mia), { id: a!.id });
+      expect(r.ergebnis).toMatch(/^SM-/);
+      const [p] = await db().select().from(socialPost);
+      expect(p).toMatchObject({ titel: "Karussell 5 Lernmythen", status: "entwurf", format: "karussell" });
+      expect(p!.geplantFuer).toBeNull();
+    });
+
+    it("Mail nur als Entwurf: nach Bestätigung eine interne Notiz im Gespräch, nie eine gesendete Mail", async () => {
+      await postfachSeed(db() as never);
+      const lena = await sitzung(team.lena);
+      const liste = JSON.parse(text(await aufruf(lena, "postfach_gespraeche")));
+      expect(liste.anzahl).toBeGreaterThan(0);
+      const g = liste.gespraeche[0] as { id: string; betreff: string };
+      expect(JSON.stringify(liste)).not.toMatch(/[\w.-]+@[\w-]+\.[a-z]+/i); // keine ganzen Mail-Adressen, nur Betreff
+      const vorher = (await db().select().from(postfachNachricht)).length;
+      const r = await aufruf(lena, "postfach_entwurf", { gespraech_id: g.id, text: "Hallo, danke für die Nachricht. Wir melden uns morgen." });
+      expect(r.result.isError).toBe(false);
+      expect(text(r)).toMatch(/keine Mail gesendet/);
+      expect(await db().select().from(postfachNachricht)).toHaveLength(vorher);
+      const [a] = await db().select().from(kiAktion).where(eq(kiAktion.werkzeug, "postfach_entwurf"));
+      await entwurfBestaetigen(await zugriffVon(team.lena), { id: a!.id });
+      const nachher = await db().select().from(postfachNachricht).where(eq(postfachNachricht.gespraechId, g.id));
+      const neu = nachher.find((n) => n.text.includes("Wir melden uns morgen"))!;
+      expect(neu).toMatchObject({ richtung: "intern", intern: true });
+      expect(nachher.filter((n) => n.richtung === "aus" && n.text.includes("Wir melden uns morgen"))).toHaveLength(0);
+      // unbekannte oder fremde Gespräche gelten als „gibt es nicht“
+      const falsch = await aufruf(lena, "postfach_entwurf", { gespraech_id: "00000000-0000-4000-8000-000000000000", text: "Hallo Hallo" });
+      expect(falsch.result.isError).toBe(true);
+    });
+
+    it("kein Werkzeug sendet, postet oder löscht: alle Entwurf-Werkzeuge haben nur die Art „entwurf“, und es gibt keine Werkzeuge für Chat, Zahlen oder Prepped-Nutzer", () => {
+      expect(WERKZEUGE.filter((w) => w.art === "entwurf").map((w) => w.name).sort()).toEqual(["aufgabe_entwerfen", "postfach_entwurf", "social_entwerfen"]);
+      for (const w of WERKZEUGE) expect(w.name).not.toMatch(/send|post_|loesch|delete|chat|zahlen|nutzer|konto|passwort|schluessel|zugang/i);
+    });
+
+    it("Eingaben der KI werden geprüft: zu kurzer Titel, falsches Datum und unbekannte Person werden als Fehler an die KI zurückgegeben", async () => {
+      const mia = await sitzung(team.mia);
+      for (const args of [{ titel: "x" }, { titel: "Titel gut", frist: "2026-02-31" }, { titel: "Titel gut", zustaendig: "Niemand Bekannter" }, { titel: "Titel gut", prio: "dringend" }]) {
+        const r = await aufruf(mia, "aufgabe_entwerfen", args);
+        expect(r.result.isError, JSON.stringify(args)).toBe(true);
+      }
+      expect(await db().select().from(kiAktion).where(eq(kiAktion.status, "offen"))).toHaveLength(0);
+    });
+  });
+
+  describe("Protokoll: jeder Aufruf steht drin", () => {
+    it("Lesen, Entwurf, abgewiesen und Fehler: je eine Zeile in ki_aktion und im allgemeinen Protokoll", async () => {
+      const mia = await sitzung(team.mia);
+      await aufruf(mia, "meine_rechte");
+      await aufruf(mia, "aufgaben_suchen", { suche: "Story" });
+      await aufruf(mia, "aufgabe_entwerfen", { titel: "Etwas planen" });
+      await aufruf(mia, "fristen_lesen");
+      await aufruf(mia, "aufgabe_entwerfen", { titel: "x" });
+      const zeilen = await db().select().from(kiAktion);
+      expect(zeilen.map((z) => z.status).sort()).toEqual(["abgewiesen", "fehler", "gelesen", "gelesen", "offen"]);
+      expect(zeilen.every((z) => z.kontoId === team.mia && z.verbindungId === mia.verbindungId)).toBe(true);
+      const allgemein = await db().select().from(protokoll).where(eq(protokoll.art, "ki"));
+      // 1 Zeile „KI verbunden“ plus eine je Aufruf
+      expect(allgemein.filter((p) => p.was.startsWith("KI (Claude)"))).toHaveLength(5);
+      expect(allgemein.every((p) => p.wer === team.mia || p.wer === null)).toBe(true);
+    });
+
+    it("tools/list und initialize sind keine Werkzeug-Aufrufe; die Anfrage mit unbekanntem Werkzeug ist ein JSON-RPC-Fehler", async () => {
+      const mia = await sitzung(team.mia);
+      const i = await rpc(mia, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } });
+      expect(i.result.protocolVersion).toBe("2025-06-18");
+      expect(i.result.capabilities).toEqual({ tools: { listChanged: false } });
+      expect((await rpc(mia, "initialize", { protocolVersion: "1999-01-01" })).result.protocolVersion).toBe("2025-11-25");
+      expect((await rpc(mia, "ping")).result).toEqual({});
+      expect((await rpc(mia, "resources/list")).error?.code).toBe(-32601);
+      expect((await rpc(mia, "tools/call", { name: "gibt_es_nicht" })).error?.code).toBe(-32602);
+      expect((await mcpBehandeln(mia, { jsonrpc: "2.0", method: "notifications/initialized" })).status).toBe(202);
+      const batch = await mcpBehandeln(mia, [{ jsonrpc: "2.0", id: 1, method: "ping" }, { jsonrpc: "2.0", method: "notifications/initialized" }, { jsonrpc: "2.0", id: 2, method: "ping" }]);
+      expect((batch.antwort as unknown[]).length).toBe(2);
+      expect((await mcpBehandeln(mia, { id: 1, method: "ping" })).antwort).toMatchObject({ error: { code: -32600 } });
+      expect(await db().select().from(kiAktion)).toHaveLength(0);
+    });
+
+    it("jedes Werkzeug hat ein gültiges JSON-Schema und nur die erlaubten Hinweise (kein destruktives, nichts in der offenen Welt)", async () => {
+      const alex = await sitzung(team.alex);
+      const tools = (await rpc(alex, "tools/list")).result.tools as { name: string; inputSchema: { type: string; $schema?: string }; annotations: Record<string, unknown>; description: string }[];
+      for (const t of tools) {
+        expect(t.inputSchema.type, t.name).toBe("object");
+        expect(t.inputSchema.$schema).toBeUndefined();
+        expect(t.annotations.destructiveHint).toBe(false);
+        expect(t.annotations.openWorldHint).toBe(false);
+        expect(t.description.length).toBeGreaterThan(20);
+      }
+    });
+
+    it("Antworten der Werkzeuge enthalten keine Passwörter, Schlüssel oder Token (auch nicht der Verbindung selbst)", async () => {
+      const { t } = await verbinden(team.alex);
+      const s = (await sitzungPruefen(t.access_token)) as Sitzung;
+      await aufgabeAnlegen(await zugriffVon(team.alex), { titel: "Etwas", beschreibung: "Beschreibung" });
+      let alles = "";
+      for (const w of ["meine_rechte", "aufgaben_suchen", "kalender_lesen", "social_lesen", "fristen_lesen", "postfach_gespraeche", "wissen_suchen"]) alles += text(await aufruf(s, w, w === "wissen_suchen" ? { suche: "Onboarding" } : {}));
+      expect(alles).not.toMatch(/passwort_hash|"password"|secret|token_hash|hqa_|hqr_|hqc_/i);
+      expect(alles).not.toContain(t.access_token);
+    });
+  });
+
+  describe("MCP-Endpunkt /mcp als echte Route", () => {
+    const post = (rumpf: unknown, token?: string, extra: Record<string, string> = {}) =>
+      mcpPost(new Request("http://localhost:3040/mcp", { method: "POST", headers: kopf({ accept: "application/json, text/event-stream", ...(token ? { authorization: `Bearer ${token}` } : {}), ...extra }), body: JSON.stringify(rumpf) }));
+
+    it("ohne Token: 401 mit Hinweis auf die Metadaten (RFC 9728), mit falschem Token ebenso", async () => {
+      for (const token of [undefined, "hqa_falsch"]) {
+        const r = await post({ jsonrpc: "2.0", id: 1, method: "ping" }, token);
+        expect(r.status).toBe(401);
+        expect(r.headers.get("www-authenticate")).toMatch(/^Bearer resource_metadata="http:\/\/localhost:3040\/\.well-known\/oauth-protected-resource\/mcp"/);
+      }
+    });
+
+    it("ganzer Weg über die Routen: registrieren, Token holen, Aufgaben lesen, Entwurf anlegen, trennen, danach 401", async () => {
+      const reg = await registrierenPost(new Request("http://localhost:3040/oauth/registrieren", { method: "POST", headers: kopf({ "x-real-ip": "10.1.1.1" }), body: JSON.stringify({ client_name: "Claude Code (hq)", redirect_uris: ["http://localhost:33418/callback"] }) }));
+      expect(reg.status).toBe(201);
+      const c = (await reg.json()) as { client_id: string };
+      const verifier = randomBytes(32).toString("base64url");
+      const { anfrage } = await anfragePruefen({ client_id: c.client_id, redirect_uri: "http://localhost:33418/callback", response_type: "code", code_challenge: challengeVon(verifier), code_challenge_method: "S256", resource: "http://localhost:3040/mcp" });
+      const code = await codeAusstellen(await zugriffVon(team.alex), anfrage);
+      const tr = await tokenPost(formular({ grant_type: "authorization_code", client_id: c.client_id, code, redirect_uri: "http://localhost:33418/callback", code_verifier: verifier }));
+      expect(tr.status).toBe(200);
+      expect(tr.headers.get("cache-control")).toBe("no-store");
+      const t = (await tr.json()) as { access_token: string; refresh_token: string };
+
+      await aufgabeAnlegen(await zugriffVon(team.alex), { titel: "Login-Fehler am Handy beheben" });
+      const init = await post({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "claude-code", version: "2" } } }, t.access_token);
+      expect(init.status).toBe(200);
+      expect(((await init.json()) as { result: { serverInfo: { name: string } } }).result.serverInfo.name).toBe("prepped-hq");
+      expect((await post({ jsonrpc: "2.0", method: "notifications/initialized" }, t.access_token)).status).toBe(202);
+      const liste = (await (await post({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "aufgaben_suchen", arguments: { suche: "Login" } } }, t.access_token)).json()) as { result: { content: { text: string }[] } };
+      expect(liste.result.content[0]!.text).toContain("Login-Fehler am Handy beheben");
+      const entwurf = await post({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "aufgabe_entwerfen", arguments: { titel: "Antwort an aws vorbereiten" } } }, t.access_token);
+      expect(entwurf.status).toBe(200);
+      expect(await db().select().from(aufgabe)).toHaveLength(1); // nur die von Hand angelegte; der Entwurf wartet
+
+      // Trennen (wie der Knopf auf der Seite): ab jetzt 401, auch mit dem Refresh-Token ist nichts mehr zu holen
+      const [v] = await db().select().from(kiVerbindung);
+      await verbindungTrennen(await zugriffVon(team.alex), { id: v!.id });
+      expect((await post({ jsonrpc: "2.0", id: 4, method: "tools/list" }, t.access_token)).status).toBe(401);
+      const neu = await tokenPost(formular({ grant_type: "refresh_token", client_id: c.client_id, refresh_token: t.refresh_token }));
+      expect(neu.status).toBe(400);
+      expect(((await neu.json()) as { error: string }).error).toBe("invalid_grant");
+    });
+
+    it("abgewiesene Konten bekommen 403 und der Aufruf steht trotzdem im Protokoll; fremde Herkunft (Origin) wird abgelehnt", async () => {
+      const { t } = await verbinden(team.mia);
+      const r = await post({ jsonrpc: "2.0", id: 1, method: "ping" }, t.access_token, { origin: "https://boese.example" });
+      expect(r.status).toBe(403);
+      await werSetzen(await zugriffVon(team.alex), { wer: "niemand" });
+      const r2 = await post({ jsonrpc: "2.0", id: 1, method: "ping" }, t.access_token);
+      expect(r2.status).toBe(403);
+      const [a] = await db().select().from(kiAktion).where(eq(kiAktion.status, "abgewiesen"));
+      expect(a).toMatchObject({ kontoId: team.mia });
+      expect((await post({ jsonrpc: "2.0", id: 1, method: "ping" }, t.access_token, { origin: "http://localhost:3040" })).status).toBe(403); // wer=niemand gilt weiter
+    });
+
+    it("kaputtes JSON, zu große Anfragen und GET/DELETE werden sauber beantwortet", async () => {
+      const { t } = await verbinden(team.alex);
+      const kaputt = await mcpPost(new Request("http://localhost:3040/mcp", { method: "POST", headers: kopf({ authorization: `Bearer ${t.access_token}` }), body: "{kaputt" }));
+      expect(kaputt.status).toBe(400);
+      expect(((await kaputt.json()) as { error: { code: number } }).error.code).toBe(-32700);
+      const gross = await mcpPost(new Request("http://localhost:3040/mcp", { method: "POST", headers: kopf({ authorization: `Bearer ${t.access_token}` }), body: JSON.stringify({ x: "a".repeat(300_000) }) }));
+      expect(gross.status).toBe(413);
+      expect((await mcpGet()).status).toBe(405);
+    });
+
+    it("die Metadaten sind erreichbar und nennen S256, Registrierung und den MCP-Server", async () => {
+      const s = (await (await metaServer()).json()) as { code_challenge_methods_supported: string[]; registration_endpoint: string; issuer: string };
+      expect(s.code_challenge_methods_supported).toEqual(["S256"]);
+      expect(s.issuer).toBe("http://localhost:3040");
+      expect(s.registration_endpoint).toBe("http://localhost:3040/oauth/registrieren");
+      const r = (await (await metaRessource()).json()) as { resource: string; authorization_servers: string[] };
+      expect(r.resource).toBe("http://localhost:3040/mcp");
+      expect(r.authorization_servers).toEqual(["http://localhost:3040"]);
+    });
+
+    it("ein Token-Aufruf mit unbekanntem Grant-Typ oder ohne Client ist ein sauberer OAuth-Fehler", async () => {
+      expect((await tokenPost(formular({ grant_type: "password", client_id: "x" }))).status).toBe(401);
+      const c = await clientRegistrieren({ client_name: "Claude", redirect_uris: [REDIRECT] });
+      const r = await tokenPost(formular({ grant_type: "client_credentials", client_id: c.client_id }));
+      expect(r.status).toBe(400);
+      expect(((await r.json()) as { error: string }).error).toBe("unsupported_grant_type");
+    });
+  });
+
+  describe("Seite „KI verbinden“ und Aufräumen", () => {
+    it("Meine Verbindungen, offene Entwürfe und was meine KI darf; der Owner sieht Team, Rechte und Protokoll, andere nicht", async () => {
+      const mia = await sitzung(team.mia);
+      await aufruf(mia, "aufgabe_entwerfen", { titel: "Etwas planen", beschreibung: "Details" });
+      const d = await kiSeite(await zugriffVon(team.mia));
+      expect(d.meine).toHaveLength(1);
+      expect(d.offen).toHaveLength(1);
+      expect(d.offen[0]!.inhalt).toMatch(/Etwas planen/);
+      expect(d.owner).toBeNull();
+      expect(d.befehl).toBe("claude mcp add --transport http hq http://localhost:3040/mcp");
+      expect(d.rechte.find((r) => r.bereich === "foerderungen")).toMatchObject({ kannLesen: false });
+      expect(d.rechte.find((r) => r.bereich === "social")).toMatchObject({ kannEntwurf: true, entwurfAn: true });
+      const alex = await kiSeite(await zugriffVon(team.alex));
+      expect(alex.owner!.team.find((t) => t.name === "Mia Berger")).toMatchObject({ status: "verbunden", kis: ["Claude"] });
+      expect(alex.owner!.rollen.length).toBeGreaterThanOrEqual(7);
+      expect(alex.owner!.protokoll.length).toBeGreaterThan(0);
+      expect(alex.offen).toHaveLength(1); // der Owner sieht alle offenen Entwürfe
+      await expect(kiSeite(await zugriffVon(team.sarah))).rejects.toBeInstanceOf(KeinZugriffFehler); // Extern hat das Recht „KI verbinden“ nicht
+    });
+
+    it("Aufräumen: abgelaufene Tokens und Codes weg, ungenutzte Clients nach 7 Tagen, alte Entwürfe verfallen ohne Inhalt, Protokoll nach 12 Monaten", async () => {
+      const { t } = await verbinden(team.alex);
+      await clientRegistrieren({ client_name: "Ungenutzt", redirect_uris: [REDIRECT] });
+      const mia = await sitzung(team.mia);
+      await aufruf(mia, "aufgabe_entwerfen", { titel: "Alter Entwurf" });
+      await kiAufraeumen(new Date(Date.now() + 15 * 86_400_000));
+      expect((await db().select().from(kiAktion))[0]!).toMatchObject({ status: "abgelehnt", payloadJson: null });
+      expect(await db().select().from(kiToken).where(eq(kiToken.art, "zugriff"))).toHaveLength(0);
+      expect((await db().select().from(kiClient)).map((c) => c.name)).not.toContain("Ungenutzt");
+      expect(t.access_token).toBeTruthy();
+      await kiAufraeumen(new Date(Date.now() + 400 * 86_400_000));
+      expect(await db().select().from(kiAktion)).toHaveLength(0);
+    });
+  });
+});

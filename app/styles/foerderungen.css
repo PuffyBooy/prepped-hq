@@ -51,7 +51,7 @@
 }
 
 .fr-datum[data-nah="true"] strong {
-  color: var(--warnung);
+  color: var(--warnung-text);
 }
 
 .fr-datum[data-ueber="true"] strong {

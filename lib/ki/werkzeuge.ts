@@ -1,0 +1,264 @@
+import "server-only";
+import { sql } from "drizzle-orm";
+import { z } from "zod";
+import { tageDazu } from "@/lib/aufgaben-regeln";
+import { MAX_BESCHREIBUNG, MAX_TITEL as MAX_AUFGABE_TITEL, PRIO, STATUS } from "@/lib/aufgaben-regeln";
+import { detailLesen, listeLesen } from "@/lib/aufgaben/lesen";
+import { personenMitAufgaben, sichtbar as aufgabeSichtbar } from "@/lib/aufgaben/zugriff";
+import { wienerTag } from "@/lib/datum";
+import { db } from "@/lib/db";
+import { aufgabe } from "@/lib/db/schema";
+import { datenLesen as fristenLesen } from "@/lib/fristen/lesen";
+import { eintraegeLesen } from "@/lib/kalender/lesen";
+import { gespraecheLesen, adressenKuerzen } from "@/lib/postfach/lesen";
+import { gespraechZugang } from "@/lib/postfach/zugriff";
+import { MAX_TEXT as MAX_MAIL_TEXT } from "@/lib/postfach-regeln";
+import type { Zugriff } from "@/lib/rechte";
+import { socialSeite } from "@/lib/social/lesen";
+import { FORMATE, KANAELE, MAX_TEXT as MAX_POST_TEXT, MAX_TITEL as MAX_POST_TITEL, nummerText } from "@/lib/social-regeln";
+import { vereinfachen } from "@/lib/suche-regeln";
+import { Eingabefehler } from "@/lib/team/fehler";
+import { wissenSeiteLesen } from "@/lib/wissen/lesen";
+import { KI_BEREICHE, type KiStufe } from "./regeln";
+
+/**
+ * Die Werkzeuge des MCP-Servers (docs/ARCHITEKTUR.md: `aufgaben_suchen`, `aufgabe_entwerfen`, `postfach_entwurf` …).
+ * - Lesen-Werkzeuge rufen die bestehenden Lese-Funktionen mit dem Nur-Lesen-Zugriff der KI auf (lib/ki/zugriff.ts): Was die Person
+ *   nicht sehen darf, sieht die KI auch nicht.
+ * - Entwurf-Werkzeuge legen NICHTS an. Sie prüfen die Eingabe und geben einen Entwurf zurück, den mcp.ts als offene Aktion speichert.
+ *   Erst wenn ein Mensch in „KI verbinden“ bestätigt, entsteht die Aufgabe, der Post-Entwurf oder die Notiz (lib/ki/bestaetigen.ts).
+ *   Gesendet, gepostet oder verschickt wird von der KI aus nie etwas.
+ * - Keine Passwörter, Schlüssel, Schüler:innen-Inhalte oder Prepped-Nutzerdaten: Es gibt dafür schlicht kein Werkzeug.
+ */
+
+export type Kontext = { z: Zugriff; jetzt: Date };
+export type Ausgang = { daten: unknown; was: string; ziel?: string; entwurf?: EntwurfNutzlast };
+
+export type EntwurfNutzlast =
+  | { art: "aufgabe"; titel: string; beschreibung: string; zustaendigId: string | null; zustaendigName: string | null; frist: string | null; prio: string }
+  | { art: "social"; titel: string; text: string; format: string; kanaele: string[] }
+  | { art: "postfach"; gespraechId: string; betreff: string; text: string };
+
+export type Werkzeug = {
+  name: string;
+  titel: string;
+  beschreibung: string;
+  /** Bereich aus der Rechte-Matrix; „allgemein“ = braucht kein Bereichsrecht */
+  bereich: string;
+  art: "lesen" | "entwurf";
+  eingabe: z.ZodType;
+  ausfuehren: (k: Kontext, args: never) => Promise<Ausgang>;
+};
+
+const tag = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Datum als JJJJ-MM-TT angeben.").refine((s) => new Date(`${s}T12:00:00Z`).toISOString().startsWith(s), "Dieses Datum gibt es nicht.");
+const kurz = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+
+function definiere<S extends z.ZodType>(w: Omit<Werkzeug, "ausfuehren" | "eingabe"> & { eingabe: S; ausfuehren: (k: Kontext, args: z.infer<S>) => Promise<Ausgang> }): Werkzeug {
+  return w as unknown as Werkzeug;
+}
+
+export const WERKZEUGE: Werkzeug[] = [
+  definiere({
+    name: "meine_rechte", titel: "Meine Rechte", bereich: "allgemein", art: "lesen",
+    beschreibung: "Zeigt, was diese KI im HQ darf: je Bereich lesen, Entwurf oder nichts. Zuerst aufrufen, wenn unklar ist, was möglich ist.",
+    eingabe: z.object({}),
+    ausfuehren: async () => ({ daten: null, was: "Eigene Rechte abgefragt" }),
+  }),
+
+  definiere({
+    name: "aufgaben_suchen", titel: "Aufgaben suchen", bereich: "aufgaben", art: "lesen",
+    beschreibung: "Sucht Aufgaben (PRE-Nummern), die die Person sehen darf. Filter: Suchtext im Titel, Status, nur meine. Gibt höchstens 30 zurück.",
+    eingabe: z.object({
+      suche: z.string().max(100).optional().describe("Text im Titel"),
+      status: z.enum(STATUS).optional(),
+      nur_meine: z.boolean().optional().describe("nur Aufgaben, die mir zugewiesen sind"),
+      limit: z.number().int().min(1).max(30).optional(),
+    }),
+    ausfuehren: async ({ z: zl, jetzt }, a) => {
+      const liste = await listeLesen(zl, jetzt);
+      const q = a.suche ? vereinfachen(a.suche.trim()) : "";
+      const treffer = liste.aufgaben
+        .filter((x) => (a.status ? x.status === a.status : true) && (a.nur_meine ? x.zustaendigId === zl.konto.id : true) && (q ? vereinfachen(x.titel).includes(q) : true))
+        .slice(0, a.limit ?? 30)
+        .map((x) => ({ nummer: `PRE-${x.nummer}`, titel: x.titel, status: x.status, prio: x.prio, frist: x.frist, zustaendig: x.zustaendigName, projekt: x.projektName }));
+      return { daten: { heute: liste.heute, anzahl: treffer.length, aufgaben: treffer }, was: `Aufgaben gesucht (${treffer.length} Treffer)`, ziel: a.suche ? kurz(a.suche, 60) : "alle" };
+    },
+  }),
+
+  definiere({
+    name: "aufgabe_lesen", titel: "Aufgabe lesen", bereich: "aufgaben", art: "lesen",
+    beschreibung: "Liest eine Aufgabe mit Beschreibung, Unteraufgaben und Verlauf. Die Nummer ohne „PRE-“ angeben.",
+    eingabe: z.object({ nummer: z.number().int().min(1).max(10_000_000).describe("Zahl aus PRE-<Zahl>") }),
+    ausfuehren: async ({ z: zl }, a) => {
+      const [zeile] = await db().select({ id: aufgabe.id }).from(aufgabe).where(sql`aufgabe.nummer = ${a.nummer} and ${aufgabeSichtbar(zl)}`);
+      if (!zeile) throw new Eingabefehler("Diese Aufgabe gibt es nicht, oder die Person hat keinen Zugriff darauf.");
+      const d = await detailLesen(zl, zeile.id);
+      return {
+        daten: {
+          nummer: `PRE-${d.nummer}`, titel: d.titel, status: d.status, prio: d.prio, frist: d.frist, zustaendig: d.zustaendigName, projekt: d.projektName,
+          beschreibung: kurz(d.beschreibung, 6000), unteraufgaben: d.unter.map((u) => ({ nummer: `PRE-${u.nummer}`, titel: u.titel, status: u.status })),
+          verlauf: d.verlauf.slice(-15).map((v) => ({ wer: v.autorName, text: kurz(v.text, 400), am: v.am })),
+        },
+        was: `Aufgabe PRE-${d.nummer} gelesen`, ziel: `PRE-${d.nummer} ${kurz(d.titel, 80)}`,
+      };
+    },
+  }),
+
+  definiere({
+    name: "kalender_lesen", titel: "Kalender lesen", bereich: "kalender", art: "lesen",
+    beschreibung: "Termine und Deadlines (Aufgaben-Fristen, Förderungen, geplante Posts) in einem Zeitraum, höchstens 62 Tage. Ohne Angabe: die nächsten 7 Tage. Termine anderer Personen aus Google erscheinen nur als „Beschäftigt“.",
+    eingabe: z.object({ von: tag.optional(), bis: tag.optional() }),
+    ausfuehren: async ({ z: zl, jetzt }, a) => {
+      const von = a.von ?? wienerTag(jetzt);
+      const bis = a.bis ?? tageDazu(von, 7);
+      if (bis < von) throw new Eingabefehler("„bis“ darf nicht vor „von“ liegen.");
+      if (tageDazu(von, 62) < bis) throw new Eingabefehler("Höchstens 62 Tage auf einmal.");
+      const r = await eintraegeLesen(zl, von, bis);
+      const eintraege = r.eintraege.slice(0, 200).map((e) => ({
+        titel: e.titel, von: e.tagVon, bis: e.tagBis, ganztag: e.ganztag, uhr: e.ganztag ? null : `${e.startUhr}–${e.endeUhr}`, ebene: e.ebene,
+        teilnehmer: e.teilnehmer.map((t) => t.name), notiz: e.beschaeftigt ? "" : kurz(e.notiz, 300),
+      }));
+      return { daten: { von, bis, anzahl: eintraege.length, eintraege }, was: `Kalender gelesen (${von} bis ${bis}, ${eintraege.length} Einträge)`, ziel: `${von} bis ${bis}` };
+    },
+  }),
+
+  definiere({
+    name: "wissen_suchen", titel: "Wissen durchsuchen", bereich: "wissen", art: "lesen",
+    beschreibung: "Sucht Seiten im Wissen (Titel und Volltext). Gibt Titel, Pfad und Bereich zurück; den Inhalt liefert wissen_lesen.",
+    eingabe: z.object({ suche: z.string().trim().min(2).max(80) }),
+    ausfuehren: async ({ z: zl }, a) => {
+      const d = await wissenSeiteLesen(zl, { suche: a.suche });
+      return { daten: { anzahl: d.treffer.length, seiten: d.treffer.map((s) => ({ titel: s.titel, pfad: s.pfad, bereich: s.bereich })) }, was: `Wissen durchsucht (${d.treffer.length} Treffer)`, ziel: kurz(a.suche, 60) };
+    },
+  }),
+
+  definiere({
+    name: "wissen_lesen", titel: "Wissen-Seite lesen", bereich: "wissen", art: "lesen",
+    beschreibung: "Liest eine Wissen-Seite als Markdown. Den Pfad liefert wissen_suchen.",
+    eingabe: z.object({ pfad: z.string().trim().min(1).max(200) }),
+    ausfuehren: async ({ z: zl }, a) => {
+      const d = await wissenSeiteLesen(zl, { seite: a.pfad });
+      if (!d.aktiv) throw new Eingabefehler("Diese Seite gibt es nicht, oder die Person hat keinen Zugriff darauf.");
+      return { daten: { titel: d.aktiv.titel, pfad: d.aktiv.pfad, bereich: d.aktiv.bereich, geaendertAm: d.aktiv.geaendertAm, inhalt: kurz(d.aktiv.inhaltMd, 20_000) }, was: `Wissen-Seite gelesen: ${d.aktiv.titel}`, ziel: d.aktiv.pfad };
+    },
+  }),
+
+  definiere({
+    name: "social_lesen", titel: "Social-Entwürfe lesen", bereich: "social", art: "lesen",
+    beschreibung: "Posts im Social-Planer (Nummer, Titel, Format, Status, Termin, Kanäle) und die Ideenliste. Keine Kennzahlen einzelner Personen.",
+    eingabe: z.object({}),
+    ausfuehren: async ({ z: zl, jetzt }) => {
+      const d = await socialSeite(zl, { jetzt });
+      return {
+        daten: {
+          posts: d.posts.slice(0, 80).map((p) => ({ nummer: nummerText(p.nummer), titel: p.titel, format: p.format, status: p.status, tag: p.tag, uhr: p.uhr, kanaele: p.kanaele.map((k) => k.kanal), zustaendig: p.zustName })),
+          ideen: d.ideen.slice(0, 40).map((i) => ({ titel: i.titel, stimmen: i.stimmen })),
+        },
+        was: `Social-Planer gelesen (${d.posts.length} Posts)`, ziel: "Social Media",
+      };
+    },
+  }),
+
+  definiere({
+    name: "fristen_lesen", titel: "Fristen lesen", bereich: "foerderungen", art: "lesen",
+    beschreibung: "Offene Fristen der nächsten 90 Tage und die Förderanträge mit Stand (Stelle, Programm, Betrag, Status).",
+    eingabe: z.object({}),
+    ausfuehren: async ({ z: zl, jetzt }) => {
+      const d = await fristenLesen(zl, jetzt);
+      return {
+        daten: {
+          heute: d.heute,
+          fristen: d.fristen.map((f) => ({ titel: f.titel, datum: f.datum, art: f.art, zustaendig: f.zustName, antrag: f.antragName })),
+          antraege: d.antraege.map((a) => ({ stelle: a.stelle, programm: a.programm, art: a.art, betrag: a.betrag, status: a.status, zustaendig: a.zustaendigName, naechsteFrist: a.fristDatum, fuer: a.fristTitel })),
+        },
+        was: `Fristen gelesen (${d.fristen.length} offen)`, ziel: "Förderungen & Fristen",
+      };
+    },
+  }),
+
+  definiere({
+    name: "postfach_gespraeche", titel: "Postfach-Gespräche (nur Betreff)", bereich: "postfach", art: "lesen",
+    beschreibung: "Offene Gespräche im Postfach, nur Betreff, Kategorie, Priorität und Status mit der ID für postfach_entwurf. Kein Mail-Text, keine Absender, keine Gespräche aus Prepped.",
+    eingabe: z.object({ limit: z.number().int().min(1).max(30).optional() }),
+    ausfuehren: async ({ z: zl, jetzt }, a) => {
+      const alle = (await gespraecheLesen(zl, jetzt)).filter((g) => g.quelle === "mail" && g.status !== "erledigt").slice(0, a.limit ?? 20);
+      return {
+        daten: { anzahl: alle.length, gespraeche: alle.map((g) => ({ id: g.id, betreff: kurz(adressenKuerzen(g.betreff), 120), kategorie: g.kategorie, prio: g.prio, status: g.status, wartetStunden: g.wartetStunden })) },
+        was: `Postfach-Betreffzeilen gelesen (${alle.length})`, ziel: "Postfach",
+      };
+    },
+  }),
+
+  definiere({
+    name: "aufgabe_entwerfen", titel: "Aufgaben-Entwurf anlegen", bereich: "aufgaben", art: "entwurf",
+    beschreibung: "Legt einen ENTWURF für eine Aufgabe an. Die Aufgabe entsteht erst, wenn ein Mensch den Entwurf im HQ unter „KI verbinden“ bestätigt. „zustaendig“ ist ein Vorname oder voller Name aus dem Team.",
+    eingabe: z.object({
+      titel: z.string().trim().min(3).max(MAX_AUFGABE_TITEL),
+      beschreibung: z.string().max(MAX_BESCHREIBUNG).optional(),
+      zustaendig: z.string().trim().max(80).optional(),
+      frist: tag.optional(),
+      prio: z.enum(PRIO).optional(),
+    }),
+    ausfuehren: async (_k, a) => {
+      let zustaendigId: string | null = null;
+      let zustaendigName: string | null = null;
+      if (a.zustaendig) {
+        const gesucht = vereinfachen(a.zustaendig);
+        const personen = (await personenMitAufgaben()).filter((p) => !p.extern);
+        const treffer = personen.filter((p) => vereinfachen(p.name) === gesucht || vereinfachen(p.name.split(/\s+/)[0] ?? "") === gesucht);
+        if (treffer.length !== 1 || !treffer[0]) throw new Eingabefehler(treffer.length === 0 ? `Im Team gibt es niemanden mit dem Namen „${kurz(a.zustaendig, 40)}“.` : "Der Name passt auf mehrere Personen, bitte den vollen Namen angeben.");
+        zustaendigId = treffer[0].id;
+        zustaendigName = treffer[0].name;
+      }
+      const n: EntwurfNutzlast = { art: "aufgabe", titel: a.titel.replace(/\s+/g, " "), beschreibung: a.beschreibung ?? "", zustaendigId, zustaendigName, frist: a.frist ?? null, prio: a.prio ?? "mittel" };
+      return {
+        daten: { ok: true, hinweis: "Entwurf gespeichert. Er wartet auf die Bestätigung durch einen Menschen im HQ (KI verbinden). Es wurde noch keine Aufgabe angelegt." },
+        was: "Aufgaben-Entwurf angelegt", ziel: kurz(n.titel, 100), entwurf: n,
+      };
+    },
+  }),
+
+  definiere({
+    name: "social_entwerfen", titel: "Social-Entwurf anlegen", bereich: "social", art: "entwurf",
+    beschreibung: "Legt einen ENTWURF für einen Social-Post an. Nach der Bestätigung im HQ liegt er im Social-Planer als Entwurf. Veröffentlicht wird nie von hier: Freigabe und Planung machen Menschen im Social-Planer.",
+    eingabe: z.object({
+      titel: z.string().trim().min(3).max(MAX_POST_TITEL),
+      text: z.string().max(MAX_POST_TEXT).optional().describe("Text des Posts"),
+      format: z.enum(FORMATE).optional(),
+      kanaele: z.array(z.enum(KANAELE)).max(4).optional(),
+    }),
+    ausfuehren: async (_k, a) => {
+      const n: EntwurfNutzlast = { art: "social", titel: a.titel.replace(/\s+/g, " "), text: a.text ?? "", format: a.format ?? "post", kanaele: [...new Set(a.kanaele ?? [])] };
+      return { daten: { ok: true, hinweis: "Entwurf gespeichert. Er wartet auf die Bestätigung durch einen Menschen im HQ (KI verbinden). Es wurde nichts veröffentlicht." }, was: "Social-Entwurf angelegt", ziel: kurz(n.titel, 100), entwurf: n };
+    },
+  }),
+
+  definiere({
+    name: "postfach_entwurf", titel: "Antwort-Entwurf fürs Postfach", bereich: "postfach", art: "entwurf",
+    beschreibung: "Legt den ENTWURF einer Mail-Antwort zu einem Postfach-Gespräch an (ID aus postfach_gespraeche). Nach der Bestätigung steht der Text als interne Notiz im Gespräch; ein Mensch prüft und sendet selbst. Die KI sendet nie eine Mail.",
+    eingabe: z.object({ gespraech_id: z.string().uuid(), text: z.string().trim().min(5).max(Math.min(MAX_MAIL_TEXT, 8000)) }),
+    ausfuehren: async ({ z: zl }, a) => {
+      // Das Gespräch muss für die Person sichtbar sein (sonst wie „gibt es nicht“) und aus einer Mail stammen, nicht aus Prepped
+      const g = await gespraechZugang(zl, a.gespraech_id);
+      if (g.quelle !== "mail") throw new Eingabefehler("Auf dieses Gespräch gibt es keine Mail-Antwort (es kommt aus Prepped).");
+      const n: EntwurfNutzlast = { art: "postfach", gespraechId: g.id, betreff: kurz(adressenKuerzen(g.betreff), 120), text: a.text };
+      return { daten: { ok: true, hinweis: "Entwurf gespeichert. Er wartet auf die Bestätigung durch einen Menschen im HQ (KI verbinden). Es wurde keine Mail gesendet." }, was: "Antwort-Entwurf im Postfach angelegt", ziel: n.betreff, entwurf: n };
+    },
+  }),
+];
+
+export const werkzeugVon = (name: string): Werkzeug | undefined => WERKZEUGE.find((w) => w.name === name);
+
+/** Welche Werkzeuge sieht diese KI in tools/list? Nur die, die ihre Stufen erlauben (geprüft wird beim Aufruf trotzdem noch einmal). */
+export function sichtbareWerkzeuge(stufen: Record<string, KiStufe>): Werkzeug[] {
+  return WERKZEUGE.filter((w) => erlaubt(w, stufen));
+}
+
+export function erlaubt(w: Werkzeug, stufen: Record<string, KiStufe>): boolean {
+  if (w.bereich === "allgemein") return true;
+  const s = stufen[w.bereich] ?? "keins";
+  return w.art === "lesen" ? s === "lesen" || s === "entwurf" : s === "entwurf";
+}
+
+export const BEREICH_NAME = (bereich: string): string => KI_BEREICHE.find((b) => b.bereich === bereich)?.name ?? bereich;
+

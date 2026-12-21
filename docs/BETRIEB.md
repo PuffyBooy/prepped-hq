@@ -134,12 +134,45 @@ Was zuletzt passiert ist: `cat backups/.update-status`. Von Hand zurück: `bash 
 **Offsite-Kopie:** dieselbe Stelle wie bei Prepped. Wie Prepped das macht, steht in dessen Betriebsanleitung. Die
 Kopie von `~/prepped-hq/backups/` dorthin wird dort eingetragen, sobald Alex den Ort bestätigt hat (offener Punkt).
 
-Wiederherstellen (Test in Etappe 12 geplant):
+### Backup wiederherstellen testen (einmal im Monat und nach jeder größeren Änderung)
+
+Ein Backup, das nie zurückgespielt wurde, ist keins. `scripts/restore-test.sh` prüft das **ohne die echte Datenbank anzufassen**:
 
 ```bash
-openssl enc -d -aes-256-cbc -pbkdf2 -in backups/db_<STAND>.dump.enc -pass env:BACKUP_PASSPHRASE \
-  | docker compose exec -T hq-db pg_restore -U hq -d hq --clean --if-exists
+cd ~/prepped-hq
+bash scripts/restore-test.sh                                   # neuestes Backup
+bash scripts/restore-test.sh backups/db_2026-12-20_033000.dump.enc
 ```
+
+Was es tut: entschlüsselt die Sicherung mit `BACKUP_PASSPHRASE` (nichts landet unverschlüsselt auf der Platte), legt im Container
+`hq-db` eine **eigene Test-Datenbank** `hq_restore_test` an, spielt die Sicherung dort ein und prüft (1) die Zahl der Tabellen,
+(2) dass jede Tabelle genau so viele Zeilen hat wie in der Sicherung, (3) dass es Konten und vermerkte Migrationen gibt, und liest die
+Dateien-Sicherung (`dateien_*.tar.gz.enc`) auf Lesbarkeit. Zum Schluss löscht es die Test-Datenbank. Es zeigt auch die Zeilenzahlen der echten
+Datenbank daneben (Unterschiede sind normal: seit der Sicherung ist etwas passiert). Am Ende steht „FERTIG: … wiederherstellbar“ (Exit-Code 0)
+oder ein „FEHLER“ mit Grund.
+
+**Stand der Prüfung:** Das Skript lief mit einer echten **PostgreSQL-16**-Datenbank (nicht 17, kein Docker) gegen die komplette
+HQ-Struktur mit Beispieldaten: eine mit `openssl` wie in `backup.sh` verschlüsselte `pg_dump`-Sicherung ließ sich einspielen und
+vollständig prüfen (74 Tabellen, alle Zeilen gleich); falsche Passphrase und abgeschnittene Datei brechen mit Fehler ab. **Ungeprüft:** der Lauf
+im Container `hq-db` mit PostgreSQL 17 am echten Server (der Weg über `docker compose exec`) und mit einer echten Nacht-Sicherung. **Bitte
+einmal am Server ausführen und mir das Ergebnis sagen**, dann kommt der Haken in `docs/PLAN.md`.
+
+**Im Ernstfall (Datenbank kaputt oder verloren)**: nicht das Testskript benutzen, sondern die echte Datenbank ersetzen. Die Schritte sind
+bewusst von Hand und **am Server noch nie im Ernstfall gemacht**:
+
+```bash
+cd ~/prepped-hq
+docker compose stop hq-app hq-worker                       # niemand schreibt mehr
+bash scripts/backup.sh                                     # den kaputten Stand sicherheitshalber noch sichern
+openssl enc -d -aes-256-cbc -pbkdf2 -in backups/db_<STAND>.dump.enc -pass env:BACKUP_PASSPHRASE \
+  | docker compose exec -T hq-db pg_restore -U hq -d hq --clean --if-exists --no-owner
+docker compose start hq-app hq-worker
+curl -s http://127.0.0.1:3040/api/gesund
+```
+
+Dateien (Volume `hq-dateien`) zurückspielen: `openssl enc -d -aes-256-cbc -pbkdf2 -in backups/dateien_<STAND>.tar.gz.enc -pass env:BACKUP_PASSPHRASE |
+docker run --rm -i -v prepped-hq_hq-dateien:/daten alpine tar -C /daten -xzf -`. Das Passwort `BACKUP_PASSPHRASE` steht nur im Passwort-Manager und in `.env`:
+ohne sie ist kein Backup lesbar.
 
 ## 7. Ersten Owner anlegen (einmalig, nach dem ersten Start)
 
@@ -161,8 +194,7 @@ der Seed sie (`NODE_ENV=production`).
 Solange es keinen Passwort-Reset ohne Mail gibt, hilft am Server nur eine Hand am Konto. Das gibt es bewusst nicht als
 Skript, weil jedes Skript, das ein Passwort setzt, auch ein Weg für Angreifer wäre. Bis Brevo verbunden ist:
 **Ersatzcodes für 2FA und das Passwort in den Passwort-Manager legen.** Für den echten Notfall (Datenbank-Zugriff über
-`docker compose exec hq-db psql …`) schreiben wir die Schritte in Etappe 12 in `docs/DATENSCHUTZ.md`/`BETRIEB.md` auf,
-nachdem wir sie einmal wirklich durchgespielt haben. Das ist offen und noch nicht getestet.
+`docker compose exec hq-db psql …`) bleibt offen: Die Schritte sind noch nicht durchgespielt und deshalb nicht aufgeschrieben (Stand Etappe 12).
 
 ## 9. Google Kalender anbinden (Alex, einmalig, ab Etappe 5)
 
@@ -211,6 +243,20 @@ Das HQ lädt nie Gäste ein und verschickt über Google keine Mails. Andere im T
 unter [myaccount.google.com/permissions](https://myaccount.google.com/permissions) den Zugriff von „Prepped HQ“ entfernen und neu verbinden.
 Fehler des Abgleichs stehen im Worker-Log: `docker compose logs hq-worker`.
 
+## 9b. HQ als App auf dem Handy (ab Etappe 12)
+
+Das HQ ist eine **installierbare Web-App** (PWA). Nichts am Server einzurichten, nur `https://team.prepped.at` muss über HTTPS laufen.
+
+- **Android (Chrome):** Seite öffnen → Menü ⋮ → „App installieren“ (oder „Zum Startbildschirm“).
+- **iPhone (Safari):** Teilen → „Zum Home-Bildschirm“.
+- **Rechner (Chrome/Edge):** Symbol „Installieren“ in der Adressleiste.
+
+Das App-Symbol ist das Prepped-Zeichen (`public/icons/`, erzeugt mit `npx tsx scripts/pwa-icons.ts`, nur nötig, wenn sich das Logo ändert).
+Ohne Internet zeigt die App „Keine Verbindung“ (`public/offline.html`). **Es werden bewusst keine Daten, Seiten oder Chats im Gerät
+gespeichert** (`public/sw.js` legt nur diese eine Hinweisseite ab). Push-Benachrichtigungen gibt es nicht (siehe „Ideen für später“ in `docs/PLAN.md`).
+Der Service Worker wird nie zwischengespeichert (`Cache-Control: no-store` für `/sw.js`), eine neue Version greift beim nächsten Öffnen.
+**Ungeprüft:** Installation auf einem echten Android-Gerät und iPhone; im Browser wurden Manifest, Symbole, Anmeldung des Service Workers und die Offline-Seite automatisch geprüft.
+
 ## 10. Probleme
 
 | Was | Tun |
@@ -235,3 +281,16 @@ Kurz:
 - Der Worker holt alle 60 Sekunden neue Mails (`docker compose logs hq-worker`). Fehler stehen an der Adresse unter „Adressen & Signaturen“.
 - Backup: das Volume `stalwart-daten` ist NICHT im HQ-Backup (`scripts/backup.sh`). Vor dem Umzug von World4You ein eigenes Backup einplanen.
 - **Offen:** Wie die HQ-App `127.0.0.1:8080` des Servers erreicht (Host-Netzwerk oder `host.docker.internal`), ist nicht ausprobiert.
+
+## 12. GitHub für Releases anbinden (Alex, einmalig, ab Etappe 10)
+
+Ohne Token zeigt „Releases“ den Hinweis „GitHub ist noch nicht verbunden“. Mit Token liest das HQ die gemergten PRs und Tags von
+`PuffyBooy/Prepped` (nur lesen, alle 5 Minuten).
+
+1. GitHub → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → „Generate new token“.
+2. Resource owner `PuffyBooy`, „Only select repositories“ → `Prepped`. Rechte: **Pull requests: Read-only** und **Contents: Read-only**
+   (sonst nichts). Ablauf z. B. 1 Jahr und im Kalender eintragen.
+3. Token in die `.env` am Server als `GITHUB_TOKEN=…`, danach `docker compose up -d` (Container neu starten). Unter Releases
+   „Jetzt bei GitHub prüfen“. Der Aufruf gegen das echte GitHub ist noch nicht getestet: Meldet die Seite einen Fehler, steht dort der Grund.
+
+Der Wochenbericht braucht nichts Zusätzliches: Die Mail geht über Brevo (wie die Einladungen), ohne Brevo gibt es nur #general und die Druckansicht.

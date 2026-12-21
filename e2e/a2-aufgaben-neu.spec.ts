@@ -39,7 +39,7 @@ test("Zuweisen per Eingabezeile: @person, #projekt und „bis Freitag“ werden 
   await expect(alex.getByRole("region", { name: /Neu für dich/ })).toHaveCount(0);
 
   // Die Glocke zeigt die Zuweisung
-  await jonas.getByRole("button", { name: /Benachrichtigungen, \d+ ungelesen/ }).click();
+  await jonas.getByRole("button", { name: /Benachrichtigungen,? \d+ ungelesen/ }).click();
   const glocke = jonas.getByRole("dialog", { name: "Benachrichtigungen" });
   await expect(glocke.getByText(/Alex Hoebe hat dir PRE-\d+ zugewiesen/)).toBeVisible();
   await glocke.getByRole("button", { name: "Schließen" }).click();

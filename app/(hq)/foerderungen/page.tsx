@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Seitenrahmen } from "@/components/seitenrahmen";
+import { darf } from "@/lib/rechte";
 import { datenLesen } from "@/lib/fristen/lesen";
 import { seitenZugriff } from "@/lib/sitzung";
 import { FoerderungenSeite } from "./foerderungen-seite";
@@ -21,7 +22,7 @@ export default async function Foerderungen({ searchParams }: { searchParams: Pro
   const anfang = gewuenscht && daten.antraege.some((a) => a.id === gewuenscht) ? gewuenscht : null;
   return (
     <Seitenrahmen seite="Förderungen & Fristen">
-      <FoerderungenSeite key={anfang ?? "-"} start={daten} anfangAntrag={anfang} />
+      <FoerderungenSeite key={anfang ?? "-"} start={daten} anfangAntrag={anfang} darfWissen={darf(person, "wissen", "lesen")} />
     </Seitenrahmen>
   );
 }

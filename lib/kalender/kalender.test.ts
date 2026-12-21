@@ -141,7 +141,7 @@ describe.skipIf(!datenbankDa)("Kalender (mit Datenbank)", () => {
       expect(jonas[1]?.link).toBeNull();
     });
 
-    it("Ebenen ohne Daten sind einfach leer (keine Posts, keine Releases)", async () => {
+    it("Ebenen ohne Daten sind einfach leer (keine Releases, ohne Social-Posts auch keine Posts)", async () => {
       const d = await datenLesen(await zugriffVon(team.alex), VON, BIS, JETZT);
       expect(d.eintraege).toEqual([]);
       expect(d.google).toMatchObject({ verbunden: false, mail: null });

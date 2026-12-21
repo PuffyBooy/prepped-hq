@@ -16,9 +16,9 @@ type Antwort = Promise<void>;
  * (voll) sind alle Felder gesperrt; der Server lehnt Änderungen ohnehin ab.
  */
 export function Panel({
-  antrag, frist, personen, darfSchreiben, beiAntragFeld, beiStatus, beiFristFeld, beiWeg,
+  antrag, frist, personen, darfSchreiben, darfWissen, beiAntragFeld, beiStatus, beiFristFeld, beiWeg,
 }: {
-  antrag?: AntragZeile; frist?: FristZeile; personen: PersonFrist[]; darfSchreiben: boolean;
+  antrag?: AntragZeile; frist?: FristZeile; personen: PersonFrist[]; darfSchreiben: boolean; darfWissen: boolean;
   beiAntragFeld: (f: Record<string, unknown>) => Antwort; beiStatus: (nach: AntragStatus) => Antwort;
   beiFristFeld: (f: Record<string, unknown>) => Antwort; beiWeg: () => void;
 }) {
@@ -167,6 +167,8 @@ export function Panel({
         <textarea id="p-notizen" className="eing" style={{ height: 96, padding: 8, resize: "vertical" }} value={notizen} disabled={!darfSchreiben} maxLength={5000}
           onChange={(e) => setNotizen(e.target.value)} onBlur={() => { if (notizen !== antrag.notizen) void beiAntragFeld({ id: antrag.id, notizen }); }} />
       </div>
+
+      {darfWissen ? <p className="nb"><a href={`/wissen?q=${encodeURIComponent(antrag.programm)}`}>Wissen zu diesem Programm ansehen</a></p> : null}
 
       {darfSchreiben ? (
         <div>

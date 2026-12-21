@@ -113,7 +113,7 @@ export function Eingabe({
       ) : null}
       <div className="chat-eingabe-zeile">
         <button type="button" className="kn" aria-expanded={mentionOffen} onClick={() => setMentionOffen(!mentionOffen)} aria-label="Person erwähnen">@</button>
-        <input ref={datei} type="file" multiple className="nur-screenreader" id={`${id}-datei`} tabIndex={-1} onChange={(e) => void hochladen(e.target.files)} />
+        <input ref={datei} type="file" multiple className="nur-screenreader" id={`${id}-datei`} aria-label="Datei anhängen" tabIndex={-1} onChange={(e) => void hochladen(e.target.files)} />
         <button type="button" className="kn" onClick={() => datei.current?.click()} disabled={laeuft}>Datei anhängen</button>
         <span className="nb chat-eingabe-hinweis" style={{ flex: 1 }}>{laeuft ? "Einen Moment …" : "Enter sendet, Umschalt+Enter macht eine neue Zeile"}</span>
         <span style={{ flex: 1 }} />

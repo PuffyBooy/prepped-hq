@@ -1,0 +1,498 @@
+/* eslint-disable @next/next/no-img-element -- Vorschau eigener Dateien und eingebettete SVG-Logos, next/image bringt hier nichts */
+"use client";
+
+import { useRouter, usePathname } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { Dialog, Seitenpanel } from "@/components/dialog";
+import { useKopfplatz } from "@/components/kopfplatz";
+import { Fehlerzustand, Ladezustand, Leerzustand } from "@/components/leerzustand";
+import { Seitenkopf } from "@/components/seitenkopf";
+import { Status, type StatusArt } from "@/components/status";
+import { Tabelle } from "@/components/tabelle";
+import { Tabs } from "@/components/tabs";
+import { datumZeit } from "@/lib/datum";
+import { groesseText } from "@/lib/chat-regeln";
+import { addTage } from "@/lib/social-woche";
+import {
+  FORMAT_NAME, FORMATE, KANAELE, KANAL_NAME, kalenderwoche, montagVon, POST_STATUS_NAME, wochenTage, type Kanal, type PostFormat, type PostStatus,
+} from "@/lib/social-regeln";
+import type { PostDetail, PostZeile, SocialDaten } from "@/lib/social-typen";
+import {
+  aenderungAktion, anBufferAktion, aufgabeAktion, dateiLoeschenAktion, detailAktion, freigebenAktion, grafikAuftragAktion, ideeAnlegenAktion, ideeStimmeAktion,
+  ideeUmwandelnAktion, ideeVerwerfenAktion, kennzahlenAktion, kommentarAktion, postAendernAktion, postAnlegenAktion, postLoeschenAktion, zurFreigabeAktion, zurueckziehenAktion,
+} from "./aktionen";
+
+const WOCHENTAG = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
+const STATUS_ART: Record<PostStatus, StatusArt> = { entwurf: "neutral", zur_freigabe: "warnung", freigegeben: "aktiv", geplant: "ok", veroeffentlicht: "ok" };
+const zahl = (n: number) => n.toLocaleString("de-AT");
+const kurzTag = (t: string) => { const [, m, d] = t.split("-").map(Number); return `${d}.${m}.`; };
+
+type Antwort = { ok: boolean; fehler?: string };
+
+export function SocialSeite({ daten, anfangPost, anfangFormat }: { daten: SocialDaten; anfangPost: string | null; anfangFormat: string | null }) {
+  const router = useRouter();
+  const pfad = usePathname();
+  const kopfplatz = useKopfplatz();
+  const extern = daten.sicht === "extern";
+  const [tab, setTab] = useState("planer");
+  const [woche, setWoche] = useState(montagVon(daten.heute));
+  const [offen, setOffen] = useState<string | null>(anfangPost);
+  const [neu, setNeu] = useState(!!anfangFormat && daten.darfSchreiben);
+  const [meldung, setMeldung] = useState<string | null>(null);
+  const [idee, setIdee] = useState("");
+  const [zeitraum, setZeitraum] = useState<"7" | "30">("30");
+
+  const los = async (f: () => Promise<Antwort>, ok?: string): Promise<boolean> => {
+    const r = await f();
+    setMeldung(r.ok ? (ok ?? null) : (r.fehler ?? "Das hat nicht geklappt."));
+    if (r.ok) router.refresh();
+    return r.ok;
+  };
+
+  const tabs = extern ? [{ id: "planer", name: "Wochenplan" }, { id: "pipeline", name: "Pipeline" }] : [{ id: "planer", name: "Wochenplan" }, { id: "pipeline", name: "Pipeline" }, { id: "ideen", name: "Ideen" }, { id: "auswertung", name: "Auswertung" }];
+  const tage = wochenTage(woche);
+  const sichtbar = daten.posts;
+
+  return (
+    <>
+      {kopfplatz && daten.darfSchreiben ? createPortal(<button type="button" className="kn voll" onClick={() => setNeu(true)} aria-haspopup="dialog">+ Post</button>, kopfplatz) : null}
+      <Seitenkopf titel="Social Media" satz={daten.satz} />
+      {daten.darfSichtWechseln || extern ? (
+        <div className="ss-inhalt" style={{ paddingBottom: 0, paddingTop: 8 }}>
+          {daten.darfSichtWechseln ? (
+            <label className="nb" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              Ansehen als
+              <select className="eing" style={{ width: "auto", height: 30 }} value={daten.sicht} onChange={(e) => router.push(e.target.value === "owner" ? pfad : `${pfad}?als=${e.target.value}`)}>
+                <option value="owner">Alex (Owner)</option><option value="social">Social Media</option><option value="extern">Extern (Sarah)</option>
+              </select>
+              <span>nur zum Prüfen: ändert die Anzeige, nicht die Rechte</span>
+            </label>
+          ) : null}
+          {extern ? <p role="note" className="nb" style={{ margin: 0 }}><strong>Ansicht für externe Grafik:</strong> nur Posts mit deinem Auftrag. Du kannst Grafiken hochladen und kommentieren, freigeben kannst du nichts.</p> : null}
+        </div>
+      ) : null}
+      <Tabs tabs={tabs} aktiv={tab} beiWechsel={setTab} label="Ansicht" />
+      <div className="ss-inhalt" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+        {meldung ? <div role="status" className="meldung">{meldung}</div> : null}
+        {!daten.bufferVerbunden && !extern ? <p className="nb" style={{ margin: 0 }}>Buffer ist noch nicht verbunden. Freigegebene Posts bleiben „Freigegeben“, bis <code>BUFFER_TOKEN</code> gesetzt ist.</p> : null}
+
+        {tab === "planer" ? (
+          <>
+            <div className="ss-woche">
+              <button type="button" className="kn" onClick={() => setWoche(addTage(woche, -7))} aria-label="Vorige Woche">‹</button>
+              <button type="button" className="kn" onClick={() => setWoche(montagVon(daten.heute))}>Diese Woche</button>
+              <button type="button" className="kn" onClick={() => setWoche(addTage(woche, 7))} aria-label="Nächste Woche">›</button>
+              <strong>KW {kalenderwoche(woche)} · {kurzTag(tage[0] as string)}–{kurzTag(tage[6] as string)}</strong>
+            </div>
+            <section className="flaeche ss-planer" aria-label="Wochenplan je Kanal">
+              <div className="ss-raster" role="table" aria-label="Wochenplan">
+                <div role="row">
+                  <div className="ss-kopfzelle" role="columnheader">Kanal</div>
+                  {tage.map((t, i) => <div key={t} className="ss-kopfzelle" role="columnheader">{WOCHENTAG[i]} <span className={t === daten.heute ? "ss-heute" : undefined}>{Number(t.slice(8))}</span></div>)}
+                </div>
+                {KANAELE.map((k) => (
+                  <PlanerReihe key={k} kanal={k} tage={tage} posts={sichtbar} beiOeffnen={setOffen} />
+                ))}
+              </div>
+            </section>
+            {sichtbar.filter((p) => !p.tag).length > 0 ? (
+              <section className="flaeche" aria-labelledby="ss-ohne">
+                <div className="abschnitt-kopf"><h2 id="ss-ohne">Ohne Termin</h2></div>
+                <ul className="ss-liste" style={{ padding: 12 }}>{sichtbar.filter((p) => !p.tag).map((p) => <li key={p.id}><button type="button" className="kn" onClick={() => setOffen(p.id)}>{p.titel}</button></li>)}</ul>
+              </section>
+            ) : null}
+            {sichtbar.length === 0 ? <Leerzustand satz={extern ? "Dir ist gerade kein Post zugewiesen." : "Noch kein Post geplant."} aktion={daten.darfSchreiben ? <button type="button" className="kn" onClick={() => setNeu(true)}>Post anlegen</button> : undefined} /> : null}
+          </>
+        ) : null}
+
+        {tab === "pipeline" ? (
+          <div className="ss-spalten">
+            {([["entwurf", ["entwurf"]], ["zur_freigabe", ["zur_freigabe"]], ["freigegeben", ["freigegeben", "geplant"]], ["veroeffentlicht", ["veroeffentlicht"]]] as [PostStatus, PostStatus[]][]).map(([st, liste]) => {
+              const posts = sichtbar.filter((p) => liste.includes(p.status));
+              return (
+                <section key={st} className="flaeche" aria-label={st === "freigegeben" ? "Freigegeben und geplant" : POST_STATUS_NAME[st]}>
+                  <div className="abschnitt-kopf"><h2>{st === "freigegeben" ? "Freigegeben / geplant" : POST_STATUS_NAME[st]} <span className="nb">{posts.length}</span></h2></div>
+                  {posts.length === 0 ? <p className="nb" style={{ padding: "10px 12px", margin: 0 }}>Nichts hier.</p> : posts.map((p) => (
+                    <div key={p.id} className="ss-karte">
+                      <button type="button" className="ss-titel" onClick={() => setOffen(p.id)}>{p.titel}</button>
+                      <span className="nb">{FORMAT_NAME[p.format]} · {p.kanaele.map((k) => KANAL_NAME[k.kanal]).join(", ") || "kein Kanal"}{p.tag ? ` · ${kurzTag(p.tag)} ${p.uhr}` : ""}{p.zustName ? ` · ${p.zustName}` : ""}</span>
+                      {p.status === "zur_freigabe" && daten.darfFreigeben ? (
+                        <span className="ss-knoepfe">
+                          <button type="button" className="kn" onClick={() => void los(async () => { const r = await freigebenAktion({ id: p.id }); if (r.ok && r.hinweis) setMeldung(r.hinweis); return r; }, "Freigegeben und an Buffer übergeben.")}>Freigeben</button>
+                          <button type="button" className="kn" onClick={() => setOffen(p.id)}>Änderung anfordern</button>
+                        </span>
+                      ) : null}
+                      {p.status === "zur_freigabe" && !daten.darfFreigeben && !extern ? <span className="nb" style={{ color: "var(--warnung-text)" }}>Wartet auf Freigabe durch Alex</span> : null}
+                      {p.status === "entwurf" && daten.darfSchreiben ? <span className="ss-knoepfe"><button type="button" className="kn" onClick={() => void los(() => zurFreigabeAktion({ id: p.id }), "An Alex zur Freigabe geschickt.")}>Zur Freigabe schicken</button></span> : null}
+                      {p.aenderungText ? <span className="nb">Änderung gewünscht: {p.aenderungText}</span> : null}
+                    </div>
+                  ))}
+                </section>
+              );
+            })}
+          </div>
+        ) : null}
+
+        {tab === "ideen" && !extern ? (
+          <section className="flaeche" aria-labelledby="ss-ideen" style={{ maxWidth: 880 }}>
+            <div className="abschnitt-kopf"><h2 id="ss-ideen">Ideen ({daten.ideen.length})</h2><span className="nb">sortiert nach Stimmen</span></div>
+            {daten.ideen.length === 0 ? <Leerzustand satz="Noch keine Idee. Was sollen wir posten?" /> : daten.ideen.map((i) => (
+              <div key={i.id} className="zeile" style={{ minHeight: 60 }}>
+                <button type="button" className="ss-stimme" aria-pressed={i.gestimmt} disabled={!daten.darfSchreiben} aria-label={`${i.gestimmt ? "Stimme zurücknehmen" : "Dafür stimmen"}: ${i.titel}`} onClick={() => void los(() => ideeStimmeAktion({ id: i.id }))}><span aria-hidden="true">▲</span>{i.stimmen}</button>
+                <span style={{ flex: "1 1 260px", display: "flex", flexDirection: "column", gap: 2 }}><span style={{ fontWeight: 500 }}>{i.titel}</span><span className="nb">{[i.quelle, i.autor ? `von ${i.autor}` : ""].filter(Boolean).join(" · ")}</span></span>
+                {daten.darfSchreiben ? (
+                  <span className="ss-knoepfe">
+                    <button type="button" className="kn" onClick={() => void los(async () => { const r = await ideeUmwandelnAktion({ id: i.id }); if (r.ok) setOffen(r.postId); return r; }, "Als Entwurf angelegt.")}>In Entwurf umwandeln</button>
+                    <button type="button" className="kn" onClick={() => void los(() => ideeVerwerfenAktion({ id: i.id }))} aria-label={`Idee verwerfen: ${i.titel}`}>Verwerfen</button>
+                  </span>
+                ) : null}
+              </div>
+            ))}
+            {daten.darfSchreiben ? (
+              <form className="zeile" onSubmit={(e) => { e.preventDefault(); void los(() => ideeAnlegenAktion({ titel: idee }), "Idee hinzugefügt.").then((ok) => { if (ok) setIdee(""); }); }}>
+                <label className="nur-screenreader" htmlFor="ss-idee-neu">Neue Idee</label>
+                <input id="ss-idee-neu" className="eing" style={{ flex: "1 1 260px" }} value={idee} maxLength={300} onChange={(e) => setIdee(e.target.value)} placeholder="Neue Idee in einem Satz …" />
+                <button type="submit" className="kn">+ Idee</button>
+              </form>
+            ) : null}
+          </section>
+        ) : null}
+
+        {tab === "auswertung" && !extern ? <Auswertung posts={sichtbar} zeitraum={zeitraum} setZeitraum={setZeitraum} heute={daten.heute} beiOeffnen={setOffen} /> : null}
+      </div>
+
+      <Dialog offen={neu} beiSchliessen={() => setNeu(false)} titel="Neuer Post" fuss={<button type="submit" form="ss-neu" className="kn voll">Entwurf anlegen</button>}>
+        <NeuForm format={anfangFormat} personen={daten.personen} beiFertig={(id) => { setNeu(false); setOffen(id); setMeldung("Entwurf angelegt."); router.refresh(); }} />
+      </Dialog>
+      <Seitenpanel offen={offen !== null} beiSchliessen={() => setOffen(null)} titel="Post">
+        {offen ? <PostPanel key={offen} postId={offen} zeile={daten.posts.find((p) => p.id === offen) ?? null} daten={daten} beiAenderung={() => router.refresh()} /> : null}
+      </Seitenpanel>
+    </>
+  );
+}
+
+function PlanerReihe({ kanal, tage, posts, beiOeffnen }: { kanal: Kanal; tage: string[]; posts: PostZeile[]; beiOeffnen: (id: string) => void }) {
+  const eigene = posts.filter((p) => p.kanaele.some((k) => k.kanal === kanal));
+  return (
+    <div role="row">
+      <div role="rowheader"><strong>{KANAL_NAME[kanal]}</strong></div>
+      {tage.map((t) => (
+        <div key={t} className="ss-zelle" role="cell">
+          {eigene.filter((p) => p.tag === t).map((p) => (
+            <button key={p.id} type="button" className="ss-post" onClick={() => beiOeffnen(p.id)}>
+              <span className="nb"><Status art={STATUS_ART[p.status]}>{POST_STATUS_NAME[p.status]}</Status><span>{p.uhr}</span></span>
+              <span>{p.titel}</span>
+            </button>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Auswertung({ posts, zeitraum, setZeitraum, heute, beiOeffnen }: { posts: PostZeile[]; zeitraum: "7" | "30"; setZeitraum: (z: "7" | "30") => void; heute: string; beiOeffnen: (id: string) => void }) {
+  const grenze = addTage(heute, -Number(zeitraum));
+  const veroeffentlicht = posts.filter((p) => p.status === "veroeffentlicht" && p.tag && p.tag >= grenze).sort((a, b) => (b.tag ?? "").localeCompare(a.tag ?? ""));
+  const zeilen = veroeffentlicht.flatMap((p) => p.kanalKennzahlen.map((k) => ({ p, kanal: k.kanal, k: k.kennzahlen })));
+  const nachKanal = KANAELE.map((kanal) => {
+    const z = zeilen.filter((x) => x.kanal === kanal);
+    return { kanal, reich: z.reduce((s, x) => s + x.k.reichweite, 0), reg: z.reduce((s, x) => s + x.k.registrierungen, 0) };
+  });
+  const maxReich = Math.max(1, ...nachKanal.map((k) => k.reich));
+  const maxReg = Math.max(1, ...nachKanal.map((k) => k.reg));
+  return (
+    <>
+      <div className="zh-leiste">
+        <span className="zh-zeitraum" role="group" aria-label="Zeitraum">
+          {(["7", "30"] as const).map((z) => <button key={z} type="button" aria-pressed={zeitraum === z} onClick={() => setZeitraum(z)}>{z} Tage</button>)}
+        </span>
+        <span className="nb">{veroeffentlicht.length} veröffentlichte Posts</span>
+      </div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "flex-start" }}>
+        <section className="flaeche" aria-labelledby="ss-letzte" style={{ flex: "3 1 560px", minWidth: 0 }}>
+          <div className="abschnitt-kopf"><h2 id="ss-letzte">Letzte veröffentlichte Posts</h2></div>
+          <Tabelle titel="Veröffentlichte Posts" zeilen={zeilen} zeilenId={(x) => `${x.p.id}-${x.kanal}`} leerSatz="In diesem Zeitraum wurde noch nichts veröffentlicht."
+            spalten={[
+              { id: "p", titel: "Post", zelle: (x) => <button type="button" className="kn" style={{ border: 0, background: "transparent", padding: 0, height: "auto", fontWeight: 600, textAlign: "left" }} onClick={() => beiOeffnen(x.p.id)}>{x.p.titel}</button> },
+              { id: "k", titel: "Kanal", zelle: (x) => KANAL_NAME[x.kanal] },
+              { id: "d", titel: "Datum", zelle: (x) => kurzTag(x.p.tag ?? "") },
+              { id: "r", titel: "Reichweite", zelle: (x) => <span className="ss-zahl">{zahl(x.k.reichweite)}</span> },
+              { id: "s", titel: "Saves", zelle: (x) => <span className="ss-zahl">{zahl(x.k.saves)}</span> },
+              { id: "sh", titel: "Shares", zelle: (x) => <span className="ss-zahl">{zahl(x.k.shares)}</span> },
+              { id: "kl", titel: "Klicks", zelle: (x) => <span className="ss-zahl">{zahl(x.k.klicks)}</span> },
+              { id: "rg", titel: "Registr.", zelle: (x) => <strong className="ss-zahl">{zahl(x.k.registrierungen)}</strong> },
+            ]} />
+          <p className="nb" style={{ margin: 0, padding: "8px 14px" }}>Klicks und Registrierungen kommen über UTM-Links (utm_source = Kanal). Es gibt nur Summen, keine Daten über einzelne Nutzer:innen.</p>
+        </section>
+        <section className="flaeche" aria-labelledby="ss-kanal" style={{ flex: "1 1 260px", minWidth: 0, padding: 12, display: "flex", flexDirection: "column", gap: 12 }}>
+          <h2 id="ss-kanal" style={{ font: "700 14px 'Inter Tight', sans-serif", margin: 0 }}>Pro Kanal</h2>
+          {nachKanal.map((k) => (
+            <div key={k.kanal} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              <span style={{ display: "flex", fontSize: 12 }}><strong style={{ flex: 1 }}>{KANAL_NAME[k.kanal]}</strong><span className="nb">{zahl(k.reich)} · {zahl(k.reg)} Reg.</span></span>
+              <span className="ss-balken" aria-hidden="true"><span style={{ width: `${(k.reich / maxReich) * 100}%` }} /></span>
+              <span className="ss-balken reg" aria-hidden="true"><span style={{ width: `${(k.reg / maxReg) * 100}%` }} /></span>
+            </div>
+          ))}
+          <p className="nb" style={{ margin: 0 }}>Dunkler Balken: Reichweite · Limette: Registrierungen</p>
+        </section>
+      </div>
+    </>
+  );
+}
+
+function KanalWahl({ wert, setzen, gesperrt }: { wert: Kanal[]; setzen: (k: Kanal[]) => void; gesperrt?: boolean }) {
+  return (
+    <fieldset className="ss-kanaele" disabled={gesperrt}>
+      <legend className="nb">Kanäle</legend>
+      {KANAELE.map((k) => (
+        <label key={k}><input type="checkbox" checked={wert.includes(k)} onChange={(e) => setzen(e.target.checked ? [...wert, k] : wert.filter((x) => x !== k))} />{KANAL_NAME[k]}</label>
+      ))}
+    </fieldset>
+  );
+}
+
+function NeuForm({ format, personen, beiFertig }: { format: string | null; personen: { id: string; name: string }[]; beiFertig: (id: string) => void }) {
+  const [fehler, setFehler] = useState<string | null>(null);
+  const [kanaele, setKanaele] = useState<Kanal[]>([]);
+  async function senden(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const r = await postAnlegenAktion({ titel: String(f.get("titel") ?? ""), format: String(f.get("format") ?? "reel"), datum: String(f.get("datum") ?? "") || null, uhr: String(f.get("uhr") ?? "") || null, kanaele, zustId: String(f.get("zust") ?? "") || null });
+    if (r.ok) beiFertig(r.id); else setFehler(r.fehler);
+  }
+  return (
+    <form id="ss-neu" onSubmit={(e) => void senden(e)} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      {fehler ? <div role="alert" className="meldung fehler-meldung">{fehler}</div> : null}
+      <label className="ss-feld">Titel<input name="titel" className="eing" required maxLength={160} data-autofokus /></label>
+      <div className="ss-feldraster">
+        <label>Format<select name="format" className="eing" defaultValue={FORMATE.find((x) => x === format) ?? "reel"}>{FORMATE.map((f) => <option key={f} value={f}>{FORMAT_NAME[f]}</option>)}</select></label>
+        <label>Datum<input name="datum" type="date" className="eing" /></label>
+        <label>Uhrzeit<input name="uhr" type="time" className="eing" defaultValue="18:00" /></label>
+      </div>
+      <KanalWahl wert={kanaele} setzen={setKanaele} />
+      <label className="ss-feld">Zuständig<select name="zust" className="eing" defaultValue=""><option value="">Ich</option>{personen.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+    </form>
+  );
+}
+
+function PostPanel({ postId, zeile, daten, beiAenderung }: { postId: string; zeile: PostZeile | null; daten: SocialDaten; beiAenderung: () => void }) {
+  const [d, setD] = useState<PostDetail | null>(null);
+  const [fehler, setFehler] = useState<string | null>(null);
+  const [meldung, setMeldung] = useState<string | null>(null);
+  const laden = useCallback(async () => { const r = await detailAktion({ id: postId }); if (r.ok) setD(r.detail); else setFehler(r.fehler); }, [postId]);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- Daten laden beim Öffnen des Panels (wie in Schulen)
+  useEffect(() => { void laden(); }, [laden]);
+  if (!zeile) return <Fehlerzustand text="Diesen Post gibt es nicht mehr." />;
+  if (fehler) return <Fehlerzustand text={fehler} />;
+  if (!d) return <Ladezustand />;
+  return <PanelInhalt key={`${zeile.status}-${d.kommentare.length}-${d.dateien.length}`} z={zeile} d={d} daten={daten} neuLaden={async () => { await laden(); beiAenderung(); }} meldung={meldung} setMeldung={setMeldung} />;
+}
+
+function PanelInhalt({ z, d, daten, neuLaden, meldung, setMeldung }: { z: PostZeile; d: PostDetail; daten: SocialDaten; neuLaden: () => Promise<void>; meldung: string | null; setMeldung: (m: string | null) => void }) {
+  const extern = daten.sicht === "extern";
+  const kannBearbeiten = daten.darfSchreiben && z.status !== "veroeffentlicht" && z.status !== "geplant";
+  const [titel, setTitel] = useState(z.titel);
+  const [format, setFormat] = useState<PostFormat>(z.format);
+  const [datum, setDatum] = useState(z.tag ?? "");
+  const [uhr, setUhr] = useState(z.uhr ?? "18:00");
+  const [kanaele, setKanaele] = useState<Kanal[]>(z.kanaele.map((k) => k.kanal));
+  const [text, setText] = useState(d.text);
+  const [hashtags, setHashtags] = useState(d.hashtags);
+  const [zust, setZust] = useState(z.zustId ?? "");
+  const [kommentar, setKommentar] = useState("");
+  const [aenderung, setAenderung] = useState<string | null>(null);
+  const [laed, setLaed] = useState(false);
+  const [sicher, setSicher] = useState(false);
+  const limit = Math.min(...kanaele.map((k) => ({ instagram: 2200, tiktok: 4000, linkedin: 3000, youtube: 5000 })[k]), 5000);
+
+  async function los(f: () => Promise<Antwort>, ok?: string): Promise<boolean> {
+    const r = await f();
+    setMeldung(r.ok ? (ok ?? null) : (r.fehler ?? "Das hat nicht geklappt."));
+    if (r.ok) await neuLaden();
+    return r.ok;
+  }
+
+  async function hochladen(e: React.ChangeEvent<HTMLInputElement>) {
+    const datei = e.target.files?.[0];
+    e.target.value = "";
+    if (!datei) return;
+    setLaed(true);
+    const f = new FormData();
+    f.set("art", "social"); f.set("postId", z.id); f.set("datei", datei);
+    try {
+      const res = await fetch("/api/medien", { method: "POST", body: f });
+      const r = (await res.json()) as Antwort;
+      setMeldung(r.ok ? "Hochgeladen." : (r.fehler ?? "Das Hochladen hat nicht geklappt."));
+      if (r.ok) await neuLaden();
+    } catch {
+      setMeldung("Das Hochladen hat nicht geklappt.");
+    } finally {
+      setLaed(false);
+    }
+  }
+
+  const speichern = () => los(async () => {
+    const r = await postAendernAktion({ id: z.id, titel, format, datum: datum || null, uhr: datum ? uhr : null, kanaele, text, hashtags, zustId: zust || null });
+    if (r.ok && r.zurueckAnEntwurf) setMeldung("Gespeichert. Die Freigabe gilt nicht mehr, der Post ist wieder im Entwurf.");
+    return r;
+  }, "Gespeichert.");
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      {meldung ? <div role="status" className="meldung">{meldung}</div> : null}
+      <p style={{ margin: 0, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        <Status art={STATUS_ART[z.status]}>{POST_STATUS_NAME[z.status]}</Status><span className="nb">SM-{z.nummer}</span>
+        {z.status === "zur_freigabe" && !daten.darfFreigeben ? <span className="nb">Wartet auf Freigabe durch Alex.</span> : null}
+        {d.freigabeVon ? <span className="nb">Freigegeben von {d.freigabeVon}{d.freigabeAm ? `, ${datumZeit(d.freigabeAm)}` : ""}</span> : null}
+      </p>
+      {z.aenderungText ? <div role="note" className="meldung">Änderung gewünscht: {z.aenderungText}</div> : null}
+
+      {extern || !kannBearbeiten ? (
+        <dl className="nu-feldliste">
+          <dt>Titel</dt><dd>{z.titel}</dd>
+          <dt>Format</dt><dd>{FORMAT_NAME[z.format]}</dd>
+          <dt>Termin</dt><dd>{z.tag ? `${kurzTag(z.tag)} ${z.uhr}` : "ohne Termin"}</dd>
+          <dt>Kanäle</dt><dd>{z.kanaele.map((k) => KANAL_NAME[k.kanal]).join(", ") || "–"}</dd>
+          <dt>Caption</dt><dd style={{ whiteSpace: "pre-wrap" }}>{d.text || "–"}</dd>
+          <dt>Hashtags</dt><dd>{d.hashtags || "–"}</dd>
+        </dl>
+      ) : (
+        <form style={{ display: "flex", flexDirection: "column", gap: 10 }} onSubmit={(e) => { e.preventDefault(); void speichern(); }}>
+          {z.status === "zur_freigabe" || z.status === "freigegeben" ? <p className="nb" style={{ margin: 0 }}>Wenn du etwas änderst, gilt die Freigabe nicht mehr. Der Post geht zurück in den Entwurf.</p> : null}
+          <label className="ss-feld">Titel<input className="eing" value={titel} maxLength={160} required onChange={(e) => setTitel(e.target.value)} /></label>
+          <div className="ss-feldraster">
+            <label>Format<select className="eing" value={format} onChange={(e) => setFormat(e.target.value as PostFormat)}>{FORMATE.map((f) => <option key={f} value={f}>{FORMAT_NAME[f]}</option>)}</select></label>
+            <label>Datum<input type="date" className="eing" value={datum} onChange={(e) => setDatum(e.target.value)} /></label>
+            <label>Uhrzeit<input type="time" className="eing" value={uhr} onChange={(e) => setUhr(e.target.value)} /></label>
+          </div>
+          <KanalWahl wert={kanaele} setzen={setKanaele} />
+          <label className="ss-feld">Text / Caption <span>{text.length} / {limit}</span><textarea className="eing" rows={5} style={{ height: "auto", padding: 8 }} value={text} maxLength={5000} onChange={(e) => setText(e.target.value)} /></label>
+          <label className="ss-feld">Hashtags<input className="eing" value={hashtags} maxLength={300} onChange={(e) => setHashtags(e.target.value)} placeholder="#prepped #lernen" /></label>
+          <label className="ss-feld">Zuständig<select className="eing" value={zust} onChange={(e) => setZust(e.target.value)}><option value="">Niemand</option>{daten.personen.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+          <span className="ss-knoepfe"><button type="submit" className="kn">Speichern</button></span>
+        </form>
+      )}
+
+      {!extern && daten.darfSchreiben && z.status !== "veroeffentlicht" ? (
+        <label className="ss-feld">Grafik an (extern)
+          <select className="eing" value={z.grafikVon ?? ""} onChange={(e) => void los(() => grafikAuftragAktion({ id: z.id, kontoId: e.target.value || null }), "Grafik-Auftrag gespeichert.")}>
+            <option value="">Niemand</option>{daten.grafikPersonen.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+        </label>
+      ) : z.grafikName && !extern ? <p className="nb" style={{ margin: 0 }}>Grafik an {z.grafikName}</p> : null}
+
+      <section aria-labelledby="ss-p-medien">
+        <h3 id="ss-p-medien">Grafiken und Videos ({d.dateien.length})</h3>
+        {d.dateien.length === 0 ? <p className="nb">Noch nichts hochgeladen.</p> : (
+          <ul className="ss-liste">
+            {d.dateien.map((f) => (
+              <li key={f.id} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+                {f.bild ? <img className="ss-vorschau" style={{ maxHeight: 64 }} src={`/api/medien/social/${f.id}`} alt={f.name} /> : null}
+                <span><a href={`/api/medien/social/${f.id}?laden=1`}>{f.name}</a><br /><span className="nb">{groesseText(f.groesse)}{f.von ? ` · ${f.von}` : ""}</span></span>
+                {daten.darfSchreiben ? <button type="button" className="kn" onClick={() => void los(() => dateiLoeschenAktion({ id: f.id }))} aria-label={`${f.name} entfernen`}>Entfernen</button> : null}
+              </li>
+            ))}
+          </ul>
+        )}
+        {z.status !== "veroeffentlicht" ? (
+          <label className="kn" style={{ marginTop: 8, cursor: "pointer" }}>
+            {laed ? "Lädt hoch …" : "Grafik hochladen"}
+            <input type="file" accept="image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm" onChange={(e) => void hochladen(e)} style={{ position: "absolute", width: 1, height: 1, opacity: 0 }} disabled={laed} data-testid="social-datei" />
+          </label>
+        ) : null}
+        {!extern ? <p className="nb" style={{ marginTop: 6 }}>Buffer bekommt nur Text und Hashtags. Medien hängst du dort an den geplanten Beitrag.</p> : null}
+      </section>
+
+      {!extern ? (
+        <section aria-labelledby="ss-p-kanaele">
+          <h3 id="ss-p-kanaele">Kanäle und Links</h3>
+          {d.kanalDetails.length === 0 ? <p className="nb">Noch kein Kanal gewählt.</p> : (
+            <ul className="ss-liste">
+              {d.kanalDetails.map((k) => (
+                <li key={k.kanal}><strong>{KANAL_NAME[k.kanal]}</strong> <span className="nb">{k.status === "geplant" ? "in Buffer geplant" : k.status === "veroeffentlicht" ? "veröffentlicht" : k.status === "fehler" ? `Fehler: ${k.fehler ?? ""}` : "noch nicht übergeben"}</span><br /><code style={{ fontSize: 11, overflowWrap: "anywhere" }}>{k.utm}</code></li>
+              ))}
+            </ul>
+          )}
+          {z.status === "veroeffentlicht" && daten.darfSchreiben ? <KennzahlenForm z={z} d={d} los={los} /> : null}
+        </section>
+      ) : null}
+
+      {!extern && daten.darfSchreiben ? (
+        <section aria-labelledby="ss-p-aufgabe">
+          <h3 id="ss-p-aufgabe">Verknüpfte Aufgabe</h3>
+          {d.aufgabe ? <p style={{ margin: 0 }}><a href={`/aufgaben?aufgabe=${d.aufgabe.id}`}>PRE-{d.aufgabe.nummer}</a></p> : <button type="button" className="kn" onClick={() => void los(async () => { const r = await aufgabeAktion({ id: z.id }); return r; }, "Aufgabe angelegt.")}>Aufgabe anlegen</button>}
+        </section>
+      ) : null}
+
+      <section aria-labelledby="ss-p-kom">
+        <h3 id="ss-p-kom">Kommentare ({d.kommentare.filter((k) => !k.system).length})</h3>
+        <ul className="ss-liste">
+          {d.kommentare.map((k) => <li key={k.id} className="nb" style={k.system ? undefined : { color: "var(--tx)" }}><strong>{k.system ? "Verlauf" : (k.autor ?? "Jemand")}</strong> · {datumZeit(k.zeit)}<br />{k.text}</li>)}
+        </ul>
+        {daten.sicht !== "extern" && !daten.darfSchreiben ? null : (
+          <form style={{ display: "flex", gap: 8, marginTop: 8 }} onSubmit={(e) => { e.preventDefault(); void los(() => kommentarAktion({ id: z.id, text: kommentar })).then((ok) => { if (ok) setKommentar(""); }); }}>
+            <label className="nur-screenreader" htmlFor="ss-kom">Kommentar schreiben</label>
+            <input id="ss-kom" className="eing" value={kommentar} maxLength={2000} onChange={(e) => setKommentar(e.target.value)} placeholder="Kommentar schreiben …" />
+            <button type="submit" className="kn">Kommentieren</button>
+          </form>
+        )}
+      </section>
+
+      {!extern ? (
+        <section aria-labelledby="ss-p-akt" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <h3 id="ss-p-akt">Aktionen</h3>
+          {z.status === "entwurf" && daten.darfSchreiben ? (
+            <>
+              {d.luecken.length > 0 ? <p className="nb" style={{ margin: 0 }}>Zur Freigabe fehlt noch: {d.luecken.join(" ")}</p> : null}
+              <span className="ss-knoepfe"><button type="button" className="kn" onClick={() => void los(() => zurFreigabeAktion({ id: z.id }), "An Alex zur Freigabe geschickt.")}>Zur Freigabe schicken</button></span>
+            </>
+          ) : null}
+          {z.status === "zur_freigabe" && daten.darfFreigeben ? (
+            <>
+              <span className="ss-knoepfe">
+                <button type="button" className="kn voll" onClick={() => void los(async () => { const r = await freigebenAktion({ id: z.id }); if (r.ok) setMeldung(r.uebergeben ? "Freigegeben und an Buffer übergeben." : `Freigegeben. ${r.hinweis ?? ""}`); return r.ok ? { ok: true } : r; })}>Freigeben</button>
+                <button type="button" className="kn" onClick={() => setAenderung(aenderung === null ? "" : null)} aria-expanded={aenderung !== null}>Änderung anfordern</button>
+              </span>
+              {aenderung !== null ? (
+                <form style={{ display: "flex", flexDirection: "column", gap: 8 }} onSubmit={(e) => { e.preventDefault(); void los(() => aenderungAktion({ id: z.id, text: aenderung }), "Zurück an den Entwurf, die zuständige Person ist informiert.").then((ok) => { if (ok) setAenderung(null); }); }}>
+                  <label className="ss-feld">Was soll {z.zustName ?? "die zuständige Person"} ändern?<textarea className="eing" rows={3} style={{ height: "auto", padding: 8 }} value={aenderung} onChange={(e) => setAenderung(e.target.value)} maxLength={2000} required /></label>
+                  <span className="ss-knoepfe"><button type="submit" className="kn">Zurück an Entwurf</button><button type="button" className="kn" onClick={() => setAenderung(null)}>Abbrechen</button></span>
+                </form>
+              ) : null}
+            </>
+          ) : null}
+          {z.status === "freigegeben" && daten.darfSchreiben ? (
+            <span className="ss-knoepfe">
+              <button type="button" className="kn" onClick={() => void los(async () => { const r = await anBufferAktion({ id: z.id }); if (r.ok) setMeldung(r.uebergeben ? "An Buffer übergeben." : (r.hinweis ?? "")); return r.ok ? { ok: true } : r; })}>An Buffer übergeben</button>
+              <button type="button" className="kn" onClick={() => void los(() => zurueckziehenAktion({ id: z.id }), "Planung zurückgezogen.")}>Planung zurückziehen</button>
+            </span>
+          ) : null}
+          {z.status === "geplant" && daten.darfSchreiben ? <span className="ss-knoepfe"><button type="button" className="kn" onClick={() => void los(() => zurueckziehenAktion({ id: z.id }), "Planung zurückgezogen.")}>Planung zurückziehen</button></span> : null}
+          {daten.darfSchreiben && z.status !== "geplant" && z.status !== "freigegeben" ? (
+            sicher
+              ? <span className="ss-knoepfe"><button type="button" className="kn voll" onClick={() => void los(() => postLoeschenAktion({ id: z.id }), "Post gelöscht.")}>Wirklich löschen</button><button type="button" className="kn" onClick={() => setSicher(false)}>Abbrechen</button></span>
+              : <span className="ss-knoepfe"><button type="button" className="kn" onClick={() => setSicher(true)}>Post löschen</button></span>
+          ) : null}
+        </section>
+      ) : <p className="nb">Extern: Du kannst Grafiken hochladen und kommentieren. Freigeben kann nur Alex.</p>}
+    </div>
+  );
+}
+
+function KennzahlenForm({ z, d, los }: { z: PostZeile; d: PostDetail; los: (f: () => Promise<Antwort>, ok?: string) => Promise<boolean> }) {
+  const [kanal, setKanal] = useState<Kanal>(d.kanalDetails[0]?.kanal ?? "instagram");
+  const aktuell = d.kanalDetails.find((k) => k.kanal === kanal)?.kennzahlen;
+  const [w, setW] = useState({ reichweite: aktuell?.reichweite ?? 0, saves: aktuell?.saves ?? 0, shares: aktuell?.shares ?? 0, klicks: aktuell?.klicks ?? 0, registrierungen: aktuell?.registrierungen ?? 0 });
+  const feld = (name: keyof typeof w, titel: string) => (
+    <label key={name}>{titel}<input className="eing" type="number" min={0} step={1} value={w[name]} onChange={(e) => setW({ ...w, [name]: Math.max(0, Math.round(Number(e.target.value) || 0)) })} /></label>
+  );
+  return (
+    <form style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10 }} onSubmit={(e) => { e.preventDefault(); void los(() => kennzahlenAktion({ id: z.id, kanal, ...w }), "Kennzahlen gespeichert."); }}>
+      <h4 style={{ margin: 0 }}>Kennzahlen eintragen (nur Summen)</h4>
+      <label className="ss-feld">Kanal<select className="eing" value={kanal} onChange={(e) => { const k = e.target.value as Kanal; const a = d.kanalDetails.find((x) => x.kanal === k)?.kennzahlen; setKanal(k); setW({ reichweite: a?.reichweite ?? 0, saves: a?.saves ?? 0, shares: a?.shares ?? 0, klicks: a?.klicks ?? 0, registrierungen: a?.registrierungen ?? 0 }); }}>{d.kanalDetails.map((k) => <option key={k.kanal} value={k.kanal}>{KANAL_NAME[k.kanal]}</option>)}</select></label>
+      <div className="ss-feldraster">{feld("reichweite", "Reichweite")}{feld("saves", "Saves")}{feld("shares", "Shares")}{feld("klicks", "Klicks")}{feld("registrierungen", "Registrierungen")}</div>
+      <span className="ss-knoepfe"><button type="submit" className="kn">Speichern</button></span>
+    </form>
+  );
+}

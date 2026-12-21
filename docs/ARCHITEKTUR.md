@@ -141,9 +141,10 @@ Spalten sind die wichtigsten, nicht vollständig. Alle Tabellen haben `id` (uuid
 | Fristen | `foerderung` | Anträge (aws, FFG …) | stelle, programm, betrag, status, frist_id, unterlagen_json, notizen |
 | Roadmap | `roadmap_thema` | Themen nach Zeitraum | titel, zeitraum, status |
 | Roadmap | `wunsch` | Nutzerwünsche (anonym) | text, rolle, quelle, stimmen, status, thema_id, aufgabe_id, begruendung |
-| Releases | `release_notiz` | Notiz zu einem GitHub-Release | github_tag, pr_nummern, bereich, text_md, oeffentlich, gepostet_in |
-| Bericht | `wochenbericht` | Mo 7:30 | kw, jahr, inhalt_md, zahlen_json, kommentar, status (entwurf, geprüft, gesendet) |
-| KI | `ki_verbindung` | verbundene KIs je Person | konto_id, ki (claude, chatgpt, andere), client_id, zuletzt, gesperrt |
+| Releases | `release_notiz` | eine Zeile je Änderung aus GitHub (PR oder Tag), Stand Etappe 10 | quelle_id, nummer, titel, bereich, text_md, oeffentlich, gepostet_chat_am, social_post_id |
+| Bericht | `wochenbericht` | Mo 7:30 | kw, jahr, von, bis, inhalt_md, zahlen_json (nur Summen), kommentar, ausgeblendet_json, status (entwurf, geprueft, gesendet) |
+| KI | `ki_verbindung` | verbundene KIs je Person | konto_id, ki (claude, chatgpt, andere), client_id, name, zuletzt, gesperrt, getrennt_am |
+| KI | `ki_client`, `ki_code`, `ki_token`, `ki_person` | OAuth-Clients, einmalige Codes (Hash), Zugriffs- und Refresh-Tokens (Hash), je Person „Zugang entzogen“ und eigene Einschränkungen | siehe `lib/db/schema-ki.ts` |
 | KI | `ki_recht` | Rechte je Rolle für KIs | rolle_id, bereich, stufe (entwurf, lesen, keins) |
 | KI | `ki_aktion` | Protokoll + Bestätigungen | verbindung_id, was, ziel, braucht_bestaetigung, bestaetigt_von |
 | Technik | `job` | Hintergrund-Jobs | art, daten_json, status, versuche, laeuft_ab |
@@ -197,7 +198,9 @@ Alle Schlüssel nur in `.env` am Server. Fehlt ein Schlüssel, zeigt die Seite e
 ## KI verbinden (MCP)
 
 - Endpunkt `https://team.prepped.at/mcp` (Streamable HTTP) mit **OAuth 2.1**, angemeldet wird mit dem HQ-Konto.
-  Für den OAuth-Server das MCP-/OIDC-Plugin von better-auth prüfen.
+  Der OAuth-Server ist selbst gebaut (Dynamic Client Registration, Code + PKCE S256, Refresh mit Rotation, Widerruf), alle Tokens und
+  Codes liegen nur als Hash in der Datenbank (Stand Etappe 11, Begründung in `docs/PLAN.md`). Code in `lib/ki/`, Routen `app/mcp`,
+  `app/oauth/*`, `app/.well-known/*`.
 - Werkzeuge je Bereich (z. B. `aufgaben_suchen`, `aufgabe_entwerfen`, `chat_lesen`, `postfach_entwurf`, `zahlen_lesen`).
   Eine KI bekommt **nie mehr Rechte als die Rolle** ihrer Person, zusätzlich eingeschränkt durch `ki_recht`.
 - Stufe „Entwurf“: KI legt Entwürfe an, ein Mensch bestätigt. Senden nach außen (Mail, Post) immer mit Bestätigung,

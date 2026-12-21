@@ -86,7 +86,7 @@ test("Jonas liest sie in der Glocke und markiert alle als gelesen", async ({ bro
   const jonas = await alsJonas(browser);
   await jonas.goto("/", { waitUntil: "networkidle" });
   await expect(jonas.getByTestId("glocke-zahl")).toHaveText("1");
-  await jonas.getByRole("button", { name: /Benachrichtigungen, 1 ungelesen/ }).click();
+  await jonas.getByRole("button", { name: /Benachrichtigungen,? 1 ungelesen/ }).click();
   const panel = jonas.getByRole("dialog", { name: "Benachrichtigungen" });
   await expect(panel.getByText("Du hast Zugang zu Buffer (Lesen).")).toBeVisible();
   await expect(panel.getByText(/· neu/)).toBeVisible();

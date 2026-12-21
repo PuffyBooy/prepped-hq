@@ -38,12 +38,12 @@ export const MENUE: MenueGruppe[] = [
   {
     name: "Bereiche",
     punkte: [
-      p("social", "Social Media", 9),
-      p("marke", "Marken-Ordner", 9),
+      p("social", "Social Media", 9, true),
+      p("marke", "Marken-Ordner", 9, true),
       p("postfach", "Postfach", 7, true),
       p("meldungen", "Meldungen", 8, true),
       p("schulen", "Schulen", 8, true),
-      p("wissen", "Wissen", 9),
+      p("wissen", "Wissen", 9, true),
     ],
   },
   {
@@ -51,11 +51,11 @@ export const MENUE: MenueGruppe[] = [
     punkte: [
       p("zahlen", "Zahlen", 6, true),
       p("server", "Server & Status", 6, true),
-      p("ki", "KI verbinden", 11),
-      p("bericht", "Wochenbericht", 10),
+      p("ki", "KI verbinden", 11, true),
+      p("bericht", "Wochenbericht", 10, true),
       p("roadmap", "Roadmap & Wünsche", 8, true),
       p("umfragen", "Umfragen", 8, true),
-      p("releases", "Releases", 10),
+      p("releases", "Releases", 10, true),
       p("foerderungen", "Förderungen & Fristen", 5, true),
       p("nutzer", "Prepped-Nutzer", 6, true),
       p("team", "Team & Zugänge", 1, true),
