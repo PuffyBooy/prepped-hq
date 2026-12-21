@@ -40,6 +40,7 @@ export function SocialSeite({ daten, anfangPost, anfangFormat }: { daten: Social
   const [offen, setOffen] = useState<string | null>(anfangPost);
   const [neu, setNeu] = useState(!!anfangFormat && daten.darfSchreiben);
   const [meldung, setMeldung] = useState<string | null>(null);
+  const [ansage, setAnsage] = useState("");
   const [idee, setIdee] = useState("");
   const [zeitraum, setZeitraum] = useState<"7" | "30">("30");
 
@@ -91,13 +92,14 @@ export function SocialSeite({ daten, anfangPost, anfangFormat }: { daten: Social
               <button type="button" className="kn" onClick={() => setWoche(addTage(woche, 7))} aria-label="Nächste Woche">›</button>
               <strong>KW {kalenderwoche(woche)} · {kurzTag(tage[0] as string)}–{kurzTag(tage[6] as string)}</strong>
             </div>
+            <div className="nur-screenreader" role="status" aria-live="polite">{ansage}</div>
             <section className="flaeche ss-planer" aria-label="Wochenplan je Kanal">
               <div className="ss-raster" role="table" aria-label="Wochenplan">
                 <div role="row">
                   <div className="ss-kopfzelle" role="columnheader">Kanal</div>
                   {tage.map((t, i) => <div key={t} className="ss-kopfzelle" role="columnheader">{WOCHENTAG[i]} <span className={t === daten.heute ? "ss-heute" : undefined}>{Number(t.slice(8))}</span></div>)}
                 </div>
-                <Planer tage={tage} posts={sichtbar} darfVerschieben={daten.darfSchreiben && !extern} beiOeffnen={setOffen} beiVerschieben={verschieben} />
+                <Planer tage={tage} posts={sichtbar} darfVerschieben={daten.darfSchreiben && !extern} beiOeffnen={setOffen} beiVerschieben={verschieben} beiAnsage={setAnsage} />
               </div>
             </section>
             {sichtbar.filter((p) => !p.tag).length > 0 ? (
@@ -183,11 +185,11 @@ type Gegriffen = { id: string; von: Kanal; kanal: Kanal; tag: string };
  * Tastatur (Leertaste „greift“ den Post, Pfeiltasten wählen Tag und Kanal, Leertaste setzt ab, Escape bricht ab) und das Panel
  * (Datum und Kanäle). Nur wer Social Media ändern darf; „Geplant“ und „Veröffentlicht“ sind fest. Der Server prüft alles nochmal.
  */
-function Planer({ tage, posts, darfVerschieben, beiOeffnen, beiVerschieben }: { tage: string[]; posts: PostZeile[]; darfVerschieben: boolean; beiOeffnen: (id: string) => void; beiVerschieben: (id: string, von: Kanal, nach: Kanal, datum: string) => void }) {
+function Planer({ tage, posts, darfVerschieben, beiOeffnen, beiVerschieben, beiAnsage }: { beiAnsage: (t: string) => void; tage: string[]; posts: PostZeile[]; darfVerschieben: boolean; beiOeffnen: (id: string) => void; beiVerschieben: (id: string, von: Kanal, nach: Kanal, datum: string) => void }) {
   const [gegriffen, setGegriffen] = useState<Gegriffen | null>(null);
   const [zieht, setZieht] = useState<string | null>(null);
   const [ueber, setUeber] = useState<string | null>(null);
-  const [ansage, setAnsage] = useState("");
+  const setAnsage = beiAnsage;
   const beweglich = (p: PostZeile) => darfVerschieben && !!p.tag && p.status !== "geplant" && p.status !== "veroeffentlicht";
   const zielText = (g: Gegriffen) => `${KANAL_NAME[g.kanal]}, ${WOCHENTAG[tage.indexOf(g.tag)] ?? ""} ${kurzTag(g.tag)}`;
 
@@ -238,7 +240,6 @@ function Planer({ tage, posts, darfVerschieben, beiOeffnen, beiVerschieben }: { 
 
   return (
     <>
-      <div className="nur-screenreader" role="status" aria-live="polite">{ansage}</div>
       {KANAELE.map((k) => {
         const eigene = posts.filter((p) => p.kanaele.some((x) => x.kanal === k));
         return (
