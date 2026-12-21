@@ -18,6 +18,7 @@
     "worker": "tsx scripts/worker.ts",
     "owner:erstellen": "tsx scripts/owner-erstellen.ts",
     "wissen:import": "tsx --conditions=react-server scripts/wissen-import.ts",
+    "marke:import": "tsx --conditions=react-server scripts/marke-import.ts",
     "mail:einrichten": "tsx scripts/mail-einrichten.ts"
   },
   "dependencies": {
