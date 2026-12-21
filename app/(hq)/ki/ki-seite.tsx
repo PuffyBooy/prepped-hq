@@ -430,7 +430,7 @@ function AutomatikTab({ daten, beiMeldung, beiFehler }: { daten: KiSeitenDaten }
         {daten.pause ? <div role="status" className="meldung fehler-meldung">Alle KI-Aktionen sind pausiert. Lesen geht weiter, Änderungen und Entwürfe werden abgewiesen.</div> : null}
         <section className="flaeche" aria-labelledby="ki-schnell">
           <div className="abschnitt-kopf"><h2 id="ki-schnell" className="ki-h2">Wie selbstständig soll deine KI sein?</h2><span className="nb">{aktuell ? `Jetzt: ${VORGABEN.find((v) => v.id === aktuell)?.name}` : "Jetzt: eigene Auswahl"}</span></div>
-          <p className="nb ki-fuss" style={{ paddingTop: 0 }}>Such dir eine Stufe aus, das reicht. Wichtige Dinge wie Senden, Veröffentlichen und Löschen fragen in jeder Stufe vorher bei dir nach.</p>
+          <p className="nb ki-fuss" style={{ paddingTop: 0 }}>Such dir eine Stufe aus, das reicht. Sie ersetzt deine Einzel-Einstellungen. Wichtige Dinge wie Senden, Veröffentlichen und Löschen fragen in jeder Stufe vorher bei dir nach.</p>
           {VORGABEN.map((v) => (
             <div key={v.id} className="zeile ki-zeile">
               <span className="ki-text"><strong>{v.name}</strong><span className="nb ki-info">{v.info}</span></span>
