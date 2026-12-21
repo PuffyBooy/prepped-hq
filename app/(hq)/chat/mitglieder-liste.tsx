@@ -1,5 +1,6 @@
 "use client";
 
+import { ZweistufigKnopf } from "@/components/zweistufig";
 import { useState } from "react";
 import { Avatar } from "@/components/avatar";
 import type { KanalDetails } from "@/lib/chat-typen";
@@ -21,7 +22,7 @@ export function MitgliederListe({
           <Avatar name={m.name} farbe={m.farbe} groesse={24} />
           <span style={{ flex: 1 }}>{m.name} <span className="nb">· {m.rolle}</span></span>
           {verwalten && m.id !== ich ? (
-            <button type="button" className="kn" aria-label={`${m.name} entfernen`} onClick={() => void los(() => mitgliedEntfernenAktion({ kanalId, kontoId: m.id }))}>Entfernen</button>
+            <ZweistufigKnopf text="Entfernen" frage="Wirklich entfernen?" ariaLabel={`${m.name} entfernen`} ausfuehren={() => void los(() => mitgliedEntfernenAktion({ kanalId, kontoId: m.id }))} />
           ) : null}
         </div>
       ))}

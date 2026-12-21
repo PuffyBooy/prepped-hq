@@ -1,8 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useAktion } from "@/components/aktion";
 import { Avatar } from "@/components/avatar";
+import { Ladeknopf } from "@/components/ladeknopf";
 import { Status } from "@/components/status";
 import { Tabelle, type Spalte } from "@/components/tabelle";
 import { datumFuerFeld, datumKurz, datumZeit } from "@/lib/datum";
@@ -14,15 +14,7 @@ type Mitglied = TeamDaten["mitglieder"][number];
 
 /** Team: Person, Rolle (direkt änderbar, wirkt sofort), 2FA, zuletzt aktiv, Zugriff bis; offene Einladungen darunter */
 export function MitgliederTab({ daten, darfAendern }: { daten: TeamDaten; darfAendern: boolean }) {
-  const router = useRouter();
-  const [fehler, setFehler] = useState<string | null>(null);
-
-  async function tun(arbeit: () => Promise<{ ok: boolean; fehler?: string }>) {
-    setFehler(null);
-    const antwort = await arbeit();
-    if (!antwort.ok) setFehler(antwort.fehler ?? "Das hat nicht geklappt.");
-    router.refresh();
-  }
+  const { tun, laeuft } = useAktion();
 
   const aktiv = daten.mitglieder.filter((m) => m.status === "aktiv");
   const ohneZfa = aktiv.filter((m) => !m.zfa).length;
@@ -54,7 +46,8 @@ export function MitgliederTab({ daten, darfAendern }: { daten: TeamDaten; darfAe
             style={{ height: 30, minWidth: 128 }}
             aria-label={`Rolle von ${m.name}`}
             value={m.rolleId ?? ""}
-            onChange={(e) => tun(() => rolleAendernAktion({ kontoId: m.id, rolleId: e.target.value }))}
+            disabled={laeuft}
+            onChange={(e) => tun(() => rolleAendernAktion({ kontoId: m.id, rolleId: e.target.value }), { ok: `Rolle von ${m.name} geändert.` })}
           >
             {waehlbar.map((r) => (
               <option key={r.id} value={r.id}>
@@ -80,7 +73,7 @@ export function MitgliederTab({ daten, darfAendern }: { daten: TeamDaten; darfAe
             defaultValue={datumFuerFeld(m.bis)}
             onBlur={(e) => {
               if (e.target.value === datumFuerFeld(m.bis)) return;
-              void tun(() => zugriffBisAktion({ kontoId: m.id, datum: e.target.value || null }));
+              void tun(() => zugriffBisAktion({ kontoId: m.id, datum: e.target.value || null }), { ok: `Zugriff für ${m.name} gespeichert.` });
             }}
           />
         ) : (
@@ -94,13 +87,13 @@ export function MitgliederTab({ daten, darfAendern }: { daten: TeamDaten; darfAe
         if (!darfAendern || m.rolleSchluessel === "owner" || m.id === daten.ichId) return null;
         if (m.rolleSchluessel === "admin" && !daten.istOwner) return null;
         return m.status === "aktiv" ? (
-          <button type="button" className="kn" onClick={() => tun(() => zugangEntfernenAktion({ kontoId: m.id }))}>
+          <Ladeknopf laedt={laeuft} onClick={() => tun(() => zugangEntfernenAktion({ kontoId: m.id }), { ok: `Zugang von ${m.name} entfernt.`, rueckgaengig: () => zugangWiederherstellenAktion({ kontoId: m.id }) })}>
             Zugang entfernen
-          </button>
+          </Ladeknopf>
         ) : (
-          <button type="button" className="kn" onClick={() => tun(() => zugangWiederherstellenAktion({ kontoId: m.id }))}>
+          <Ladeknopf laedt={laeuft} onClick={() => tun(() => zugangWiederherstellenAktion({ kontoId: m.id }), { ok: `Zugang von ${m.name} wiederhergestellt.`, rueckgaengig: () => zugangEntfernenAktion({ kontoId: m.id }) })}>
             Wiederherstellen
-          </button>
+          </Ladeknopf>
         );
       },
     },
@@ -108,11 +101,6 @@ export function MitgliederTab({ daten, darfAendern }: { daten: TeamDaten; darfAe
 
   return (
     <>
-      {fehler ? (
-        <div role="alert" className="meldung fehler-meldung">
-          {fehler}
-        </div>
-      ) : null}
       {ohneZfa > 0 ? (
         <div className="meldung" role="status">
           {ohneZfa} {ohneZfa === 1 ? "Konto hat" : "Konten haben"} noch keine 2FA (freiwillig). Unter „Rechte“ kann der Owner sie für alle zur Pflicht machen.

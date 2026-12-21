@@ -1,5 +1,6 @@
 "use client";
 
+import { useMeldung } from "@/components/meldungen";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createPortal } from "react-dom";
@@ -23,7 +24,7 @@ export function RoadmapSeite({ daten, anfangTab }: { daten: Daten; anfangTab: st
   const router = useRouter();
   const kopfplatz = useKopfplatz();
   const [tab, setTab] = useState(anfangTab);
-  const [meldung, setMeldung] = useState<{ art: "ok" | "fehler"; text: string } | null>(null);
+  const toast = useMeldung();
   const [neuWunsch, setNeuWunsch] = useState(false);
   const [neuThema, setNeuThema] = useState(false);
   const [offenW, setOffenW] = useState<string | null>(null);
@@ -35,7 +36,7 @@ export function RoadmapSeite({ daten, anfangTab }: { daten: Daten; anfangTab: st
 
   async function los<T extends { ok: boolean }>(f: () => Promise<T & ({ ok: true; hinweis?: string } | { ok: false; fehler: string })>, ok?: string): Promise<boolean> {
     const r = await f();
-    setMeldung(r.ok ? (ok || ("hinweis" in r && r.hinweis) ? { art: "ok", text: ok ?? (r as { hinweis: string }).hinweis } : null) : { art: "fehler", text: r.fehler });
+    if (r.ok) toast({ text: ok ?? (("hinweis" in r && r.hinweis) ? (r as { hinweis: string }).hinweis : "Gespeichert.") }); else toast({ text: r.fehler, art: "fehler" });
     if (r.ok) router.refresh();
     return r.ok;
   }
@@ -53,7 +54,6 @@ export function RoadmapSeite({ daten, anfangTab }: { daten: Daten; anfangTab: st
       <Seitenkopf titel="Roadmap & Wünsche" satz={daten.satz} />
       <Tabs tabs={[{ id: "roadmap", name: "Roadmap" }, { id: "wuensche", name: daten.offen ? `Nutzerwünsche (${daten.offen})` : "Nutzerwünsche" }]} aktiv={tab} beiWechsel={setTab} label="Ansicht" />
       <div className="zh-inhalt" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-        {meldung ? <div role={meldung.art === "ok" ? "status" : "alert"} className={meldung.art === "ok" ? "meldung" : "meldung fehler-meldung"}>{meldung.text}</div> : null}
         {tab === "roadmap" ? (
           <>
             <div className="zh-leiste"><span className="grow" />{daten.darfSchreiben ? <button type="button" className="kn" onClick={() => setNeuThema(true)} aria-haspopup="dialog">+ Thema</button> : null}</div>

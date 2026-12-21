@@ -610,3 +610,10 @@ Vorbild ist das normale Prepped: nicht das Aussehen, sondern wie es sich anfühl
 - [~] Tastenkürzel: G + Buchstabe springt zur Seite, `/` öffnet die Suche, `?` zeigt die Hilfe (`components/kuerzel.tsx`).
 - [~] „Etappe“-Texte aus Neu-Dialog und Platzhalter entfernt.
 - Abweichung: Kein `loading.tsx` (Suspense würde bei „Kein Zugriff“ Status 200 statt 403 senden). Das Skeleton aus dem Ideen-Entwurf entfällt deshalb; der Balken übernimmt die Rückmeldung.
+
+### 17b – Jede Aktion antwortet
+- [~] `components/aktion.ts` (`useAktion`): Ladezustand, Erfolgsmeldung mit optionalem „Rückgängig“, konkreter Fehlertext, Netzfehler abgefangen. Eingebaut im Team-Bereich (Mitglieder, Zugänge, Einladungen, Sitzungen).
+- [~] „Zugang entfernen“ und „Wiederherstellen“ mit Rückgängig in der Meldung.
+- [~] `components/zweistufig.tsx`: Nachfrage („Wirklich …?“, Abbrechen, verfällt nach 5 s) für Heikles ohne Rückgängig: Zugang entziehen, Einladung zurückziehen, Passkey entfernen, Marken-Datei/Vorlage, Social-Datei, Kanal-Mitglied.
+- [~] Schulen, Roadmap und Marken-Ordner melden Erfolg und Fehler als Meldung statt als Text oben auf der Seite.
+- [ ] Offen für später: Chat-Senden, Postfach-Antwort (Sendestatus), Aufgaben-Felder („Gespeichert ✓“ am Feld) auf `useAktion` umstellen.

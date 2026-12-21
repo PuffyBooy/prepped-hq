@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- Vorschau eigener Dateien und eingebettete SVG-Logos, next/image bringt hier nichts */
 "use client";
 
+import { ZweistufigKnopf } from "@/components/zweistufig";
 import { useRouter, usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -524,7 +525,7 @@ function PanelInhalt({ z, d, daten, neuLaden, meldung, setMeldung }: { z: PostZe
               <li key={f.id} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
                 {f.bild ? <img className="ss-vorschau" style={{ maxHeight: 64 }} src={`/api/medien/social/${f.id}`} alt={f.name} /> : null}
                 <span><a href={`/api/medien/social/${f.id}?laden=1`}>{f.name}</a><br /><span className="nb">{groesseText(f.groesse)}{f.von ? ` · ${f.von}` : ""}</span></span>
-                {daten.darfSchreiben ? <button type="button" className="kn" onClick={() => void los(() => dateiLoeschenAktion({ id: f.id }))} aria-label={`${f.name} entfernen`}>Entfernen</button> : null}
+                {daten.darfSchreiben ? <ZweistufigKnopf text="Entfernen" frage="Wirklich entfernen?" ariaLabel={`${f.name} entfernen`} ausfuehren={() => void los(() => dateiLoeschenAktion({ id: f.id }))} /> : null}
               </li>
             ))}
           </ul>

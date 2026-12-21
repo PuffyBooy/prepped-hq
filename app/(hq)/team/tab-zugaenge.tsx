@@ -1,7 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
+import { useAktion } from "@/components/aktion";
+import { Ladeknopf } from "@/components/ladeknopf";
+import { ZweistufigKnopf } from "@/components/zweistufig";
 import { SucheFilter } from "@/components/suche-filter";
 import { Tabelle, type Spalte } from "@/components/tabelle";
 import { datumKurz } from "@/lib/datum";
@@ -16,20 +18,12 @@ type Zugang = TeamDaten["zugaenge"][number];
  * Keine Passwörter fremder Dienste: die gehören in den Passwort-Manager (CLAUDE.md).
  */
 export function ZugaengeTab({ daten, darfAendern }: { daten: TeamDaten; darfAendern: boolean }) {
-  const router = useRouter();
+  const { tun, laeuft } = useAktion();
   const id = useId();
   const [suche, setSuche] = useState("");
-  const [fehler, setFehler] = useState<string | null>(null);
   const [offen, setOffen] = useState(false);
 
   const treffer = daten.zugaenge.filter((z) => `${z.dienst} ${z.kontoName} ${z.beschreibung ?? ""}`.toLowerCase().includes(suche.trim().toLowerCase()));
-
-  async function tun(arbeit: () => Promise<{ ok: boolean; fehler?: string }>) {
-    setFehler(null);
-    const a = await arbeit();
-    if (!a.ok) setFehler(a.fehler ?? "Das hat nicht geklappt.");
-    router.refresh();
-  }
 
   const spalten: Spalte<Zugang>[] = [
     {
@@ -53,12 +47,10 @@ export function ZugaengeTab({ daten, darfAendern }: { daten: TeamDaten; darfAend
       zelle: (z) =>
         darfAendern ? (
           <span style={{ display: "inline-flex", gap: 6 }}>
-            <button type="button" className="kn" onClick={() => tun(() => zugangGeprueftAktion({ id: z.id }))} aria-label={`Zugang ${z.dienst} für ${z.kontoName} als geprüft markieren`}>
+            <Ladeknopf laedt={laeuft} onClick={() => tun(() => zugangGeprueftAktion({ id: z.id }), { ok: `${z.dienst} für ${z.kontoName} als geprüft markiert.` })} aria-label={`Zugang ${z.dienst} für ${z.kontoName} als geprüft markieren`}>
               Geprüft
-            </button>
-            <button type="button" className="kn" onClick={() => tun(() => zugangEntziehenAktion({ id: z.id }))} aria-label={`Zugang ${z.dienst} für ${z.kontoName} entziehen`}>
-              Entziehen
-            </button>
+            </Ladeknopf>
+            <ZweistufigKnopf text="Entziehen" frage="Wirklich entziehen?" laedt={laeuft} ariaLabel={`Zugang ${z.dienst} für ${z.kontoName} entziehen`} ausfuehren={() => void tun(() => zugangEntziehenAktion({ id: z.id }), { ok: `Zugang ${z.dienst} für ${z.kontoName} entzogen.` })} />
           </span>
         ) : null,
     },
@@ -75,11 +67,6 @@ export function ZugaengeTab({ daten, darfAendern }: { daten: TeamDaten; darfAend
       <div className="meldung">
         Passwörter gehören in einen Passwort-Manager, z. B. Bitwarden. Hier steht nur, wer Zugang hat. „Entziehen“ nimmt den Eintrag aus dieser Liste; im Dienst selbst muss man den Zugang ebenfalls entfernen.
       </div>
-      {fehler ? (
-        <div role="alert" className="meldung fehler-meldung">
-          {fehler}
-        </div>
-      ) : null}
       <section className="flaeche" aria-labelledby={`${id}-t`}>
         <div className="abschnitt-kopf">
           <h2 id={`${id}-t`}>Zugänge ({daten.zugaenge.length})</h2>
