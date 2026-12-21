@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
+import { Unterwegs } from "@/components/unterwegs";
 import { PwaRegistrierung } from "@/components/pwa-registrierung";
 import "./globals.css";
 
@@ -48,6 +49,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body>
         {children}
+        <Unterwegs />
         <PwaRegistrierung />
       </body>
     </html>

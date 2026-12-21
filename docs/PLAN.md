@@ -599,3 +599,14 @@ Fertige Videos lagern im Marken-Ordner (Tab „Videos“), mit Thema, Stil, Stim
 - [~] Connector `video_hochladelink` (Automatik-Aktion, Start „fragen“, muss für den Link auf „Automatisch“): einmaliger 30-Minuten-Link, `PUT /api/video-upload/<token>` ohne Cookie, Video wartet auf die Freigabe, Rechte der Person werden beim Hochladen neu geprüft, Datei wird als Strom auf die Platte geschrieben (Migration 0016, Tabelle `ki_upload`, nur Hash des Tokens). Geht nur mit KI-Umgebungen, die ausgehende HTTP-Anfragen dürfen (ChatGPT-Container nicht). Ein „HQ holt das Video von einer Adresse“ wurde bewusst nicht gebaut (SSRF-Risiko, löst ChatGPT nicht).
 - [ ] Offen (Ideen): Video direkt aus der Datenbank an einen Social-Post hängen (`social_entwerfen` mit `video_id`), Dauer und Vorschaubild automatisch, Aufbewahrungsdauer einstellbar, Warnung vor knappem Plattenplatz.
 
+
+## Etappe 17 – Reifer machen: Gefühl wie in Prepped (21.12.2026, Wunsch von Alex)
+
+Vorbild ist das normale Prepped: nicht das Aussehen, sondern wie es sich anfühlt. Drei Pakete, je ein PR. Nicht angefasst: KI verbinden, Automatik, Rechte.
+
+### 17a – Navigation und Fehler
+- [~] Seitenwechsel-Rückmeldung wie in Prepped (`components/unterwegs.tsx`): Balken oben, alte Seite wird blass, angetippter Link bleibt markiert.
+- [~] `app/(hq)/error.tsx` und `app/global-error.tsx`: ein Satz, „Noch einmal versuchen“, Nummer zum Nachschauen.
+- [~] Tastenkürzel: G + Buchstabe springt zur Seite, `/` öffnet die Suche, `?` zeigt die Hilfe (`components/kuerzel.tsx`).
+- [~] „Etappe“-Texte aus Neu-Dialog und Platzhalter entfernt.
+- Abweichung: Kein `loading.tsx` (Suspense würde bei „Kein Zugriff“ Status 200 statt 403 senden). Das Skeleton aus dem Ideen-Entwurf entfällt deshalb; der Balken übernimmt die Rückmeldung.

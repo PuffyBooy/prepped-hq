@@ -1,0 +1,65 @@
+/* Seitenwechsel-Rückmeldung (components/unterwegs.tsx): Balken oben, nur transform/opacity. */
+.unterwegs {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 400;
+  pointer-events: none;
+  background: var(--limette);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  opacity: 0;
+  animation: unterwegs-an 0.12s forwards, unterwegs-lauf 6s cubic-bezier(0.05, 0.9, 0.2, 1) forwards;
+}
+@keyframes unterwegs-an {
+  to { opacity: 1; }
+}
+@keyframes unterwegs-lauf {
+  from { transform: scaleX(0.15); }
+  to { transform: scaleX(0.94); }
+}
+html[data-unterwegs] main {
+  opacity: 0.55;
+  transition: opacity 0.15s 0.12s ease;
+}
+[data-unterwegs-ziel] {
+  opacity: 0.7;
+}
+@media (prefers-reduced-motion: reduce) {
+  .unterwegs { animation: unterwegs-an 0.12s forwards; transform: scaleX(1); }
+  html[data-unterwegs] main { transition: none; }
+}
+
+/* Tastenkürzel-Hilfe */
+.kuerzel-liste {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  margin: 0;
+  align-items: center;
+}
+.kuerzel-liste dt { display: flex; gap: 4px; }
+.kuerzel-liste dd { margin: 0; color: var(--mu); }
+kbd {
+  font: 600 11px/1 var(--schrift-text), sans-serif;
+  padding: 3px 6px;
+  border: 1px solid var(--ln);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--fl);
+}
+
+/* Fehlerseite (app/(hq)/error.tsx) */
+.fehlerseite {
+  max-width: 440px;
+  margin: 18vh auto 0;
+  padding: 0 20px;
+  text-align: center;
+}
+.fehlerseite h1 {
+  font: 700 20px var(--schrift-titel), "Inter Tight", sans-serif;
+  margin: 0 0 6px;
+}
+.fehlerseite p { margin: 0 0 12px; }

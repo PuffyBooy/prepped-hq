@@ -29,6 +29,14 @@ export function Palette({ klein }: { klein: boolean }) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setOffen(true);
+        return;
+      }
+      // „/“ öffnet die Suche, aber nicht beim Tippen in einem Feld und nicht über einem anderen Dialog
+      const el = document.activeElement as HTMLElement | null;
+      const tippt = !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+      if (e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey && !tippt && !document.querySelector("dialog[open]")) {
+        e.preventDefault();
+        setOffen(true);
       }
     }
     window.addEventListener("keydown", taste);
