@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Flaeche } from "@/components/diagramme";
 import { Linie } from "@/components/linie";
 import { Quellenhinweis, hatDaten } from "@/components/quellenhinweis";
 import { HEUTE_ZEITRAEUME, type HeuteKennzahlen } from "@/lib/heute-kennzahlen";
@@ -35,6 +36,12 @@ export function KennzahlenHeute({ daten, darfZahlen }: { daten: HeuteKennzahlen;
         {daten.offeneMails !== null ? kachel("Offene Mails", zahlText(daten.offeneMails), "im Postfach") : null}
         {hatDaten(sentry) ? kachel("Fehler (Sentry)", zahlText(sentry.daten.reduce((s, p) => s + p.anzahl, 0)), `${sentry.daten.length} häufigste in 7 Tagen`) : null}
       </div>
+      {hatDaten(k) && k.daten.aktiv.verlauf.length > 1 ? (
+        <>
+          <h3 className="dg-titel">Aktive Konten pro Tag</h3>
+          <Flaeche punkte={k.daten.aktiv.verlauf.map((p) => ({ name: p.tag.split("-").reverse().slice(0, 2).join(".") + ".", wert: p.n }))} format={zahlText} label="Aktive Konten pro Tag" />
+        </>
+      ) : null}
     </section>
   );
 }

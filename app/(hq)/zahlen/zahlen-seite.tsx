@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Leerzustand } from "@/components/leerzustand";
+import { Flaeche, Ring, Saeulen, Trichter } from "@/components/diagramme";
 import { Linie } from "@/components/linie";
 import { useKopfplatz } from "@/components/kopfplatz";
 import { Quellenhinweis, hatDaten } from "@/components/quellenhinweis";
@@ -24,6 +25,8 @@ const TABS = [
   { id: "technik", name: "Technik" },
   { id: "finanzen", name: "Finanzen" },
 ];
+
+const tagName = (t: string) => t.split("-").reverse().slice(0, 2).join(".") + ".";
 
 const kachel = (titel: string, wert: ReactNode, info?: ReactNode, linie?: ReactNode) => (
   <div className="zh-kachel" key={titel}>
@@ -140,7 +143,7 @@ function Ueberblick({ daten }: { daten: ZahlenDaten }) {
               <span className="zh-gross">{zahlText(q.daten.northStar.wert)}</span>
               {q.daten.northStar.vorwoche !== null ? <span className="nb">Vorwoche {zahlText(q.daten.northStar.vorwoche)}</span> : null}
             </span>
-            <Linie werte={q.daten.northStar.verlauf.map((p) => p.n)} label="Verlauf der North Star Metric nach Woche" hoehe={44} />
+            <Flaeche punkte={q.daten.northStar.verlauf.map((p) => ({ name: `Woche ab ${tagName(p.woche)}`, wert: p.n }))} format={zahlText} label="Verlauf der North Star Metric nach Woche" hoehe={90} />
             <p style={{ margin: 0, maxWidth: 640 }}>Zählt Personen, die in einer Woche mindestens eine Übung aus ihrem eigenen hochgeladenen Stoff beantwortet haben. Registrierungen allein sagen das nicht.</p>
           </div>
           <div className="zh-raster">
@@ -161,7 +164,6 @@ function Ueberblick({ daten }: { daten: ZahlenDaten }) {
 
 function Wachstum({ daten }: { daten: ZahlenDaten }) {
   const { posthog: p, kennzahlen: q } = daten;
-  const erster = hatDaten(p) ? Math.max(p.daten.trichter[0]?.personen ?? 0, 1) : 1;
   return (
     <>
       <Quellenhinweis name="PostHog" quelle={p} />
@@ -169,14 +171,7 @@ function Wachstum({ daten }: { daten: ZahlenDaten }) {
         <>
           <section className="flaeche" aria-labelledby="z-trichter">
             <div className="abschnitt-kopf"><h2 id="z-trichter">Onboarding-Trichter</h2><span className="nb">{daten.zeitraum} Tage, nur mit Zustimmung, nie unter 14</span></div>
-            {p.daten.trichter.map((s) => (
-              <div className="zeile" key={s.ereignis}>
-                <span style={{ flex: "0 0 220px" }}>{s.name}</span>
-                <div className="zh-trichter-balken" role="img" aria-label={`${s.name}: ${prozentText(s.personen / erster)} vom ersten Schritt`}><span style={{ width: `${Math.round((s.personen / erster) * 100)}%` }} /></div>
-                <strong style={{ width: 60, textAlign: "right" }}>{zahlText(s.personen)}</strong>
-                <span className="nb" style={{ width: 50, textAlign: "right" }}>{prozentText(s.personen / erster)}</span>
-              </div>
-            ))}
+            <Trichter schritte={p.daten.trichter.map((t) => ({ name: t.name, wert: t.personen }))} format={zahlText} />
           </section>
           <section className="flaeche" aria-labelledby="z-kohorten">
             <div className="abschnitt-kopf"><h2 id="z-kohorten">Kohorten nach Anmeldewoche</h2></div>
@@ -193,7 +188,7 @@ function Wachstum({ daten }: { daten: ZahlenDaten }) {
       {hatDaten(q) ? (
         <section className="flaeche" aria-labelledby="z-reg">
           <div className="abschnitt-kopf"><h2 id="z-reg">Neue Konten pro Tag</h2><strong>{zahlText(q.daten.konten.neu)}</strong></div>
-          <div style={{ padding: "8px 14px 14px" }}><Linie werte={q.daten.konten.verlauf.map((x) => x.n)} label="Neue Konten pro Tag" hoehe={60} /></div>
+          <Flaeche punkte={q.daten.konten.verlauf.map((x) => ({ name: tagName(x.tag), wert: x.n }))} format={zahlText} label="Neue Konten pro Tag" />
         </section>
       ) : <Quellenhinweis name="Prepped" quelle={q} />}
     </>
@@ -237,6 +232,14 @@ function KiKosten({ daten, darfSchreiben, beiBudget, beiLimit }: { daten: Zahlen
           <span className="nb">Bei Überschreitung benachrichtigt das HQ Owner und Admin. Prepped selbst wird nicht gedrosselt; „drosseln“ ist nur ein Vorschlag, den man im Prepped-Admin umsetzt.</span>
         </div>
       </section>
+      <section className="flaeche" aria-labelledby="z-tage">
+        <div className="abschnitt-kopf"><h2 id="z-tage">Kosten pro Tag</h2><span className="nb">{k.tage.length} Tage</span></div>
+        <Saeulen punkte={k.tage.map((t) => ({ name: tagName(t.tag), wert: t.summe }))} format={euro} label="KI-Kosten pro Tag" />
+      </section>
+      <section className="flaeche" aria-labelledby="z-ring">
+        <div className="abschnitt-kopf"><h2 id="z-ring">Wofür das Geld geht</h2><span className="nb">Anteil je Funktion im Zeitraum</span></div>
+        <Ring teile={ringTeile(k.funktionen)} format={euro} label="Kosten je Funktion" mitte={euro(k.funktionen.reduce((a, f) => a + f.summe, 0))} />
+      </section>
       <section className="flaeche" aria-labelledby="z-funktionen">
         <div className="abschnitt-kopf"><h2 id="z-funktionen">Kosten je Funktion</h2></div>
         <Tabelle titel="Kosten je Funktion" zeilen={k.funktionen} zeilenId={(f) => f.schluessel} leerSatz="Noch keine KI-Aufrufe."
@@ -260,6 +263,14 @@ function KiKosten({ daten, darfSchreiben, beiBudget, beiLimit }: { daten: Zahlen
       </section>
     </>
   );
+}
+
+/** Die drei teuersten Funktionen, der Rest als „Weitere“ (Ring bleibt lesbar) */
+function ringTeile(f: { name: string; summe: number }[]) {
+  const sortiert = [...f].filter((x) => x.summe > 0).sort((a, b) => b.summe - a.summe);
+  const oben = sortiert.slice(0, 3).map((x) => ({ name: x.name, wert: x.summe }));
+  const rest = sortiert.slice(3).reduce((a, x) => a + x.summe, 0);
+  return rest > 0 ? [...oben, { name: "Weitere", wert: rest }] : oben;
 }
 
 function LimitFeld({ funktion, aktuell, beiSpeichern }: { funktion: { schluessel: string; name: string }; aktuell?: number; beiSpeichern: (f: string, l: number | null) => void }) {
