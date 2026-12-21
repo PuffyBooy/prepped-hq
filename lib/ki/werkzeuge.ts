@@ -35,6 +35,8 @@ import { KeinZugriffFehler, pruefe, type Zugriff } from "@/lib/rechte";
 import { socialSeite } from "@/lib/social/lesen";
 import { videosSuchen } from "@/lib/marke/lesen";
 import { videoBeschreiben } from "@/lib/marke/schreiben";
+import { uploadLinkAusstellen } from "./upload";
+import { curlBeispiel, UPLOAD_MINUTEN } from "./upload-regeln";
 import { FORMATE, KANAELE, MAX_TEXT as MAX_POST_TEXT, MAX_TITEL as MAX_POST_TITEL, nummerText, VIDEO_STATUS } from "@/lib/social-regeln";
 import { vereinfachen } from "@/lib/suche-regeln";
 import { Eingabefehler } from "@/lib/team/fehler";
@@ -210,6 +212,22 @@ export const WERKZEUGE: Werkzeug[] = [
       const r = await videoBeschreiben(zl, a);
       const felder = Object.keys(a).filter((k) => k !== "id");
       return { daten: { ok: true, id: r.id, geaendert: felder }, was: `Video beschrieben (${felder.join(", ")})`, ziel: kurz(a.motiv ?? a.thema ?? r.vorher.motiv, 100), undo: { art: "video_felder", id: r.id, vorher: r.vorher } };
+    },
+  }),
+
+  definiere({
+    name: "video_hochladelink", titel: "Hochlade-Link für ein Video holen", bereich: "social", art: "schreiben",
+    beschreibung: `Gibt einen einmaligen Link, mit dem du ein fertiges Video selbst in die Videodatenbank hochladen kannst (HTTP PUT mit dem Video als Rumpf, MP4 oder WebM, höchstens 300 MB, kein Anmelden nötig). Der Link gilt ${UPLOAD_MINUTEN} Minuten und genau einmal; nach dem Hochladen wartet das Video auf die Freigabe durch den Owner. Du brauchst eine Umgebung, die Dateien per HTTP senden kann (zum Beispiel curl in einer Shell mit Internet). Kannst du das nicht, bitte die Person, das Video im HQ unter Marken-Ordner › Videos hochzuladen, und rate nie, dass es hochgeladen wäre. Trage Thema, Stil, Stimme und Skript nur ein, wenn du sie sicher kennst.`,
+    eingabe: z.object({
+      motiv: z.string().trim().min(3).max(160).describe("Kurze Beschreibung, was im Video zu sehen ist"),
+      thema: z.string().trim().max(120).optional(), stil: z.string().trim().max(120).optional(), stimme: z.string().trim().max(120).optional(), skript: z.string().max(4000).optional(),
+    }),
+    ausfuehren: async ({ z: zl, jetzt }, a) => {
+      const l = await uploadLinkAusstellen(zl, a, jetzt);
+      return {
+        daten: { ok: true, upload_url: l.url, methode: "PUT", gueltig_bis: l.bis.toISOString(), max_mb: 300, beispiel: curlBeispiel(l.url), hinweis: "Einmalig und kurz gültig. Schicke das Video als Rumpf der Anfrage. Danach wartet es im HQ auf die Freigabe; mit videos_suchen findest du es. Zeige den Link nicht weiter." },
+        was: `Hochlade-Link für ein Video ausgestellt: ${kurz(a.motiv, 80)}`, ziel: kurz(a.motiv, 100),
+      };
     },
   }),
 

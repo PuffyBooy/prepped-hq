@@ -35,9 +35,14 @@ export async function dateiHochladen(z: Zugriff, roh: unknown, datei: { name: st
     await medienLoeschen([g.pfad]);
     throw new Eingabefehler(e.art === "foto" ? `Das ist kein Foto. ${NUR_BILD_VIDEO}` : "Das ist kein Video (MP4 oder WebM).");
   }
+  return markeDateiEintragen(z, e, g, dateinameBereinigen(datei.name), datei.groesse);
+}
+
+/** Zeile im Marken-Ordner anlegen (wartet auf die Freigabe), protokollieren und den Owner benachrichtigen. Gemeinsam für Formular und KI-Upload-Link. */
+export async function markeDateiEintragen(z: Zugriff, e: { motiv: string; art: "foto" | "video"; kanal: string; lizenz: string; stil?: string; thema?: string; stimme?: string; skript?: string }, g: { pfad: string; mime: string }, name: string, groesse: number): Promise<{ id: string }> {
   const [neu] = await db().insert(markeDatei).values({
-    motiv: e.motiv, name: dateinameBereinigen(datei.name), art: e.art, kanal: e.kanal, lizenz: e.lizenz, freigabe: "wartet",
-    mime: g.mime, groesse: datei.groesse, pfad: g.pfad, hochgeladenVon: z.konto.id,
+    motiv: e.motiv, name, art: e.art, kanal: e.kanal, lizenz: e.lizenz, freigabe: "wartet",
+    mime: g.mime, groesse, pfad: g.pfad, hochgeladenVon: z.konto.id,
     ...(e.art === "video" ? { stil: e.stil ?? "", thema: e.thema ?? "", stimme: e.stimme ?? "", skript: e.skript ?? "" } : {}),
   }).returning({ id: markeDatei.id });
   if (!neu) throw new Error("Datei wurde nicht gespeichert.");
