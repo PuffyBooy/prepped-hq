@@ -121,7 +121,7 @@ function Blatt({ b, darfSchreiben, laeuft, los }: { b: BerichtDetail; darfSchrei
   const [lokalAus, setLokalAus] = useState<Record<string, boolean>>({});
   const [serverStand, setServerStand] = useState(b.ausgeblendet.join());
   if (serverStand !== b.ausgeblendet.join()) { setServerStand(b.ausgeblendet.join()); setLokalAus({}); }
-  const istAus = (id: string) => lokalAus[id] ?? b.ausgeblendet.includes(id);
+  const istAus = (id: string) => lokalAus[id] ?? (b.ausgeblendet as readonly string[]).includes(id);
   const umschalten = (id: AbschnittId, sichtbarJetzt: boolean) => {
     setLokalAus((l) => ({ ...l, [id]: !sichtbarJetzt }));
     void los(() => abschnittAktion({ id: b.id, abschnitt: id, sichtbar: sichtbarJetzt }), sichtbarJetzt ? "Abschnitt eingeblendet." : "Abschnitt ausgeblendet.")
