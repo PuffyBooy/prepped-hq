@@ -85,6 +85,20 @@ a:hover {
   color: var(--mu);
 }
 
+/* Klickbar sieht klickbar aus: echte Knöpfe und Eingabe-Schalter zeigen den Zeiger, Gesperrtes bleibt ruhig */
+button:not(:disabled),
+[role="button"],
+select,
+summary,
+input[type="checkbox"]:not(:disabled),
+input[type="radio"]:not(:disabled) {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
 /* Sichtbarer Tastaturfokus */
 :focus-visible {
   outline: 2px solid var(--tx);

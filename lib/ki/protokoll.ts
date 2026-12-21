@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
+import { melden } from "@/lib/echtzeit";
 import { kiAktion } from "@/lib/db/schema";
 import { protokolliere, type Akteur } from "@/lib/protokoll";
 import type { KiArt } from "./regeln";
@@ -37,5 +38,7 @@ export async function aktionSchreiben(e: AktionEingabe): Promise<string> {
     })
     .returning({ id: kiAktion.id });
   await protokolliere(e.akteur, `KI (${e.kiName}): ${e.was}`.slice(0, 300), (e.ziel ?? e.werkzeug).slice(0, 200), "ki");
+  // „KI verbinden“ lädt sich daraufhin selbst neu (nur ein Signal ohne Inhalt und ohne ID, nur an die Person, deren KI gehandelt hat)
+  await melden({ bereich: "ki", empfaenger: [e.kontoId] }).catch(() => {});
   return neu?.id ?? "";
 }

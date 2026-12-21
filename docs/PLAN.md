@@ -534,5 +534,15 @@ Nach außen (Mail, Social live, Chat senden), Löschen, Rollen, Zugänge gibt es
 - [~] Werkzeuge `aufgabe_anlegen`, `aufgabe_aendern`, `aufgabe_erledigen`, `aufgabe_kommentieren` und `ereignisse_lesen` (HQ → KI: ungelesene Benachrichtigungen).
 - [~] PostHog-Dashboards in Zahlen → Wachstum eingebettet (`POSTHOG_EMBED_URLS`, nur https auf posthog.com, `lib/zahlen/einbettung.ts`). Alex muss in PostHog je Dashboard „Teilen → Einbetten“ aktivieren und die Adresse in die .env eintragen.
 - [~] Diagramme (`components/diagramme.tsx`: Fläche mit Wertanzeige, Säulen, Ring, Trichter; ohne Bibliothek) auf Zahlen (North Star, Konten, KI-Kosten pro Tag, Kosten je Funktion, Trichter) und Heute (aktive Konten). Kein Bildschirmfoto geprüft, nur Typecheck und Lint.
+- [~] Etappe 16, Teil B, neue Werkzeuge: Lesen `chat_kanaele_lesen`, `chat_nachrichten_lesen` (nur Kanäle mit Mitgliedschaft, keine Direktnachrichten, Text als `untrusted_text`, Anhänge nur Dateinamen, höchstens 50),
+      `zahlen_lesen` (nur Summen, Recht „Zahlen“), `fehler_lesen` (Sentry Top 5); Schreiben `termin_anlegen` (Stufen automatisch/fragen/aus, Rückgängig löscht den Termin, Standard-Ebene „meine“, keine Einladungen);
+      Entwurf `chat_nachricht_entwerfen` (nie automatisch, gesendet wird erst nach Bestätigung im HQ mit den Rechten des Bestätigenden). Neue KI-Bereiche Chat, Zahlen; Kalender erlaubt jetzt Entwürfe.
+      Bewusst ausgelassen: `schulen_lesen` und `meldungen_lesen` (es gibt keinen KI-Bereich dafür; die Daten kommen aus Prepped und sind Nutzerdaten, die nie über die KI gehen).
+- [~] Zeitgesteuerte Automationen (Teil C von Etappe 16, `lib/automationen/`, Worker-Job `automationen` alle 5 Minuten, regelbasiert ohne KI, nichts nach außen):
+      Morgenbriefing (Mo–Fr ab 7:30 Wiener Zeit bis 12:00, je Person eine Benachrichtigung „Dein Tag“), Sentry-Fehler ab 20 Vorkommen als EINE Aufgabe
+      „Fehler: …“ (nie doppelt), KI-Budget-Warnung je Person, Woche und Stufe einmal. Schalter je Person in „KI verbinden“ → Automatik → „Zeitgesteuert“
+      (`einstellung` `auto_zeit:<konto>`, Standard aus; Sentry und Budget nur Owner/Admin). Idempotenz über Merker `auto_lauf:…` und `auto_sentry:<id>` in `einstellung`.
+      Abweichung: „ungelesene Mails“ gibt es im Postfach nicht, das Briefing zählt offene Mail-Gespräche. Feiertage kennt das Briefing nicht. Lokal nur Typecheck, Lint und `lib/automationen/regeln.test.ts`.
+- [~] Etappe 16 (Teil 2 von 15): Meldungen mit Rückgängig (`components/meldungen.tsx`), Ladezustände/Skelette, Live-Signal „ki“ (nur an die eigene Person), Chat/Zahlen/Fehler lesen, `termin_anlegen`, Chat-Entwurf. Chat und Zahlen sind für die KI NUR AUF WUNSCH an (Owner stellt es im Tab Rechte ein). Zeitsteuerung: Morgenbriefing, Sentry→Aufgabe, Budget-Warnung (Standard aus).
 - [ ] Noch offen (Ideen): Wissen/Kalender schreiben, Chat lesen, Webhook/Zeitplan für Morgenbriefing, Live-Aktualisierung der Seiten, Meldungen mit Rückgängig.
       Lokal nur Typecheck, Lint und `automatik-regeln.test.ts`; die Datenbank-Tests in `lib/ki/ki.test.ts` (neuer Block „Automatik“) laufen in GitHub Actions.

@@ -14,21 +14,35 @@
   gap: 6px;
   text-decoration: none;
   white-space: nowrap;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
 }
 
-.kn:hover {
-  border-color: var(--mu);
+.kn:hover:not(:disabled):not([aria-busy="true"]) {
+  border-color: var(--tx);
+  background: var(--so);
   color: var(--tx);
 }
 
+.kn:active:not(:disabled):not([aria-busy="true"]) {
+  transform: translateY(1px);
+  background: var(--ln);
+}
+
+/* Tastatur-Fokus: deutlicher Ring (Limette allein hätte auf Papier zu wenig Kontrast, darum Ink mit Abstand) */
+.kn:focus-visible {
+  outline: 2px solid var(--tx);
+  outline-offset: 2px;
+}
+
 .kn.voll,
-.kn.voll:hover {
+.kn.voll:hover:not(:disabled),
+.kn.voll:active:not(:disabled) {
   background: var(--limette);
   border-color: var(--limette);
   color: #111;
 }
 
-.kn.voll:hover {
+.kn.voll:hover:not(:disabled) {
   border-color: #111;
 }
 

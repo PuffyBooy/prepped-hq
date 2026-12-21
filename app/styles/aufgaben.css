@@ -110,10 +110,16 @@
   color: var(--tx);
   font: 400 13px var(--schrift-text), Inter, sans-serif;
   width: 100%;
+  transition: border-color 140ms ease, background-color 140ms ease, opacity 140ms ease;
 }
 
 .karte:hover {
-  border-color: var(--mu);
+  border-color: var(--tx);
+  background: var(--so);
+}
+
+.karte:active {
+  background: var(--ln);
 }
 
 .karte[data-gewaehlt="true"] {
@@ -201,6 +207,14 @@
   padding: 8px 14px;
   border-bottom: 1px solid var(--ln);
   min-height: 40px;
+}
+
+.liste-zeile {
+  transition: background-color 140ms ease;
+}
+
+.liste-zeile:hover {
+  background: var(--so);
 }
 
 .liste-zeile .titel {

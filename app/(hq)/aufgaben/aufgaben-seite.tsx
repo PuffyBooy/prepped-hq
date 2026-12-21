@@ -1,9 +1,11 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Dialog, Seitenpanel } from "@/components/dialog";
 import { useEchtzeitLaden } from "@/components/echtzeit-client";
+import { useMeldung } from "@/components/meldungen";
+import { Ladeknopf } from "@/components/ladeknopf";
 import { Leerzustand } from "@/components/leerzustand";
 import { useKopfplatz } from "@/components/kopfplatz";
 import { passtInBereich, passtZurSuche, type Bereich } from "@/lib/aufgaben-board";
@@ -17,13 +19,12 @@ import { DetailPanel } from "./detail-panel";
 import { NeuFuerDich } from "./neu-fuer-dich";
 import { SchnellEingabe } from "./schnell-eingabe";
 
-type Rueckgaengig = { id: string; nummer: number; von: Status; nach: Status } | null;
-
 /**
  * Die Aufgaben-Seite (docs/SEITEN.md, Entwurf C): links Projekte und Filter, in der Mitte „Neu für dich“, die Eingabezeile
  * und das Board (oder die Liste), das Detail im Seitenpanel. Die EINE Haupt-Aktion ist „+ Aufgabe“ in der Kopfzeile (sie
  * springt in die Eingabezeile). Änderungen von anderen kommen über die Echtzeit-Verbindung (Ereignis „aufgabe“).
- * Jede Statusänderung zeigt „Rückgängig“ (ein Klick, gilt auch nach dem Neuladen der Liste).
+ * Jede Statusänderung erscheint sofort (optimistisch) und zeigt in der Meldungs-Leiste „Rückgängig“; bei einem Fehler
+ * springt die Karte zurück und eine Fehlermeldung erklärt es.
  */
 export function AufgabenSeite({ start, extern, anfangAufgabe }: { start: ListeDaten; extern: boolean; anfangAufgabe: string | null }) {
   const kopfplatz = useKopfplatz();
@@ -32,10 +33,10 @@ export function AufgabenSeite({ start, extern, anfangAufgabe }: { start: ListeDa
   const [ansicht, setAnsicht] = useState<"board" | "liste">("board");
   const [suche, setSuche] = useState("");
   const [offen, setOffen] = useState<string | null>(anfangAufgabe);
-  const [rueck, setRueck] = useState<Rueckgaengig>(null);
-  const [meldung, setMeldung] = useState<string | null>(null);
+  const meldung = useMeldung();
   const [projektDialog, setProjektDialog] = useState(false);
   const [projektName, setProjektName] = useState("");
+  const [projektLaedt, setProjektLaedt] = useState(false);
   const [projektFehler, setProjektFehler] = useState<string | null>(null);
 
   const laden = useCallback(async () => {
@@ -43,8 +44,20 @@ export function AufgabenSeite({ start, extern, anfangAufgabe }: { start: ListeDa
     // Nur ersetzen, wenn sich wirklich etwas geändert hat: Ein gleicher Stand soll keine neue Zeichnung auslösen
     if (a.ok) setDaten((alt) => (JSON.stringify(alt) === JSON.stringify(a.liste) ? alt : a.liste));
   }, []);
-  useEchtzeitLaden("aufgabe", () => void laden());
+  // Viele Ereignisse hintereinander (z. B. mehrere Karten verschoben) holen die Liste nur einmal
+  const wartet = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const gedrosseltLaden = useCallback(() => {
+    if (wartet.current) return;
+    wartet.current = setTimeout(() => {
+      wartet.current = null;
+      void laden();
+    }, 400);
+  }, [laden]);
+  useEffect(() => () => { if (wartet.current) clearTimeout(wartet.current); }, []);
+  useEchtzeitLaden("aufgabe", gedrosseltLaden);
 
+  const neuster = useRef(daten.aufgaben);
+  useEffect(() => { neuster.current = daten.aufgaben; });
   const { aufgaben, heute, ich, projekte, personen, darfAendern, darfSchreiben } = daten;
   const zahlen = useMemo(() => {
     const zaehle = (b: Bereich) => aufgaben.filter((a) => a.status !== "erledigt" && passtInBereich(a, b, ich, heute)).length;
@@ -53,26 +66,43 @@ export function AufgabenSeite({ start, extern, anfangAufgabe }: { start: ListeDa
   const sicht = useMemo(() => aufgaben.filter((a) => passtInBereich(a, bereich, ich, heute) && passtZurSuche(a, suche)), [aufgaben, bereich, ich, heute, suche]);
   const neue = useMemo(() => aufgaben.filter((a) => a.neu), [aufgaben]);
 
-  async function verschieben(id: string, nach: Status, mitRueck = true) {
-    const a = aufgaben.find((x) => x.id === id);
-    const r = await statusAktion({ id, status: nach });
-    if (!r.ok) return setMeldung(r.fehler);
-    setMeldung(null);
-    if (a && mitRueck) setRueck({ id, nummer: a.nummer, von: r.von, nach });
-    await laden();
+  /** Setzt den Status sofort in der Anzeige; der Server bestätigt oder die Anzeige springt zurück */
+  function zeigeStatus(id: string, status: Status) {
+    setDaten((alt) => ({ ...alt, aufgaben: alt.aufgaben.map((x) => (x.id === id ? { ...x, status } : x)) }));
   }
 
-  async function rueckgaengig() {
-    if (!rueck) return;
-    const r = rueck;
-    setRueck(null);
-    await verschieben(r.id, r.von, false);
+  async function verschieben(id: string, nach: Status, mitRueck = true): Promise<{ ok: boolean; fehler?: string }> {
+    // Immer den neuesten Stand lesen (die Rückgängig-Funktion lebt länger als dieser Aufruf)
+    const a = neuster.current.find((x) => x.id === id);
+    if (a && a.status === nach) return { ok: true };
+    const vorher = a?.status;
+    zeigeStatus(id, nach);
+    const r = await statusAktion({ id, status: nach });
+    if (!r.ok) {
+      if (vorher) zeigeStatus(id, vorher);
+      meldung({ text: r.fehler, art: "fehler" });
+      void laden();
+      return { ok: false, fehler: r.fehler };
+    }
+    if (a && mitRueck) {
+      const nr = preNummer(a.nummer);
+      meldung({
+        text: nach === "erledigt" ? `${nr} erledigt` : `${nr} → ${STATUS_NAME[nach]}`,
+        // Rückgängig stellt den vorherigen Status über dieselbe Action her; die Rechte prüft weiter der Server
+        rueckgaengig: () => verschieben(id, r.von, false),
+      });
+    }
+    void laden();
+    return { ok: true };
   }
 
   async function projektAnlegen(e: React.FormEvent) {
     e.preventDefault();
+    setProjektLaedt(true);
     const a = await projektAnlegenAktion({ name: projektName });
+    setProjektLaedt(false);
     if (!a.ok) return setProjektFehler(a.fehler);
+    meldung({ text: `Projekt „${projektName.trim()}“ angelegt` });
     setProjektName("");
     setProjektFehler(null);
     setProjektDialog(false);
@@ -106,7 +136,6 @@ export function AufgabenSeite({ start, extern, anfangAufgabe }: { start: ListeDa
           </div>
 
           {darfAendern ? <SchnellEingabe projektId={projektId} beiAngelegt={(id) => { void laden(); setOffen(id); }} /> : null}
-          {meldung ? <div role="alert" className="meldung fehler-meldung">{meldung}</div> : null}
           {extern ? null : <NeuFuerDich aufgaben={neue} beiOeffnen={setOffen} beiAlleGelesen={() => void alleGesehenAktion().then(laden)} />}
 
           {sicht.length === 0 ? (
@@ -132,7 +161,7 @@ export function AufgabenSeite({ start, extern, anfangAufgabe }: { start: ListeDa
             personen={personen}
             projekte={projekte}
             beiGeaendert={() => void laden()}
-            beiStatus={(id, nach) => verschieben(id, nach)}
+            beiStatus={async (id, nach) => { await verschieben(id, nach); }}
             beiGeloescht={() => { setOffen(null); void laden(); }}
             beiOeffnen={setOffen}
           />
@@ -141,7 +170,7 @@ export function AufgabenSeite({ start, extern, anfangAufgabe }: { start: ListeDa
 
       <Dialog offen={projektDialog} beiSchliessen={() => setProjektDialog(false)} titel="Neues Projekt" fuss={<>
         <button type="button" className="kn" onClick={() => setProjektDialog(false)}>Abbrechen</button>
-        <button type="submit" form="projekt-form" className="kn voll">Projekt anlegen</button>
+        <Ladeknopf type="submit" form="projekt-form" className="kn voll" laedt={projektLaedt} ladetext="Legt an …">Projekt anlegen</Ladeknopf>
       </>}>
         <form id="projekt-form" onSubmit={projektAnlegen} noValidate className="feld">
           {projektFehler ? <div role="alert" className="meldung fehler-meldung">{projektFehler}</div> : null}
@@ -150,13 +179,6 @@ export function AufgabenSeite({ start, extern, anfangAufgabe }: { start: ListeDa
         </form>
       </Dialog>
 
-      {rueck ? (
-        <div className="rueckgaengig" role="status">
-          <span>{preNummer(rueck.nummer)} → {STATUS_NAME[rueck.nach]}</span>
-          <button type="button" className="kn" onClick={() => void rueckgaengig()}>Rückgängig</button>
-          <button type="button" className="kn" aria-label="Meldung schließen" onClick={() => setRueck(null)}>×</button>
-        </div>
-      ) : null}
     </>
   );
 }

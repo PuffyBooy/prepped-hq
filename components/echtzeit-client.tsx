@@ -74,6 +74,8 @@ export function EchtzeitAnbieter({ children }: { children: ReactNode }) {
     quelle.addEventListener("chat", (e) => weiter("chat", lesen(e as MessageEvent)));
     // Etappe 4: Eine Aufgabe hat sich geändert (nur die ID); jede Stelle holt sich den Stand mit ihren eigenen Rechten
     quelle.addEventListener("aufgabe", (e) => weiter("aufgabe", lesen(e as MessageEvent)));
+    // Etappe 16: Die KI hat etwas getan oder einen Entwurf angelegt (Signal ohne Inhalt, die Seite „KI verbinden“ lädt neu)
+    quelle.addEventListener("ki", (e) => weiter("ki", lesen(e as MessageEvent)));
     quelle.onerror = () => setVerbunden(false);
     return () => quelle.close();
   }, []);

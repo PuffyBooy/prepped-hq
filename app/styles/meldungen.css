@@ -1,0 +1,194 @@
+/* Meldungs-Leiste (Toast), Ladeknopf und Skelett. Nur die Variablen --bg --fl --tx --mu --ln --so. */
+
+.meldungen {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: calc(100vw - 32px);
+  pointer-events: none;
+}
+
+.meldung-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  max-width: 420px;
+  padding: 8px 8px 8px 12px;
+  border: 1px solid var(--ln);
+  border-radius: var(--radius);
+  background: var(--fl);
+  color: var(--tx);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+  animation: meldung-ein 160ms ease-out;
+}
+
+.meldung-toast[data-art="fehler"] {
+  border-color: var(--kritisch);
+}
+
+/* Status = Punkt + Wort: Der Punkt ist nur Beiwerk, der Text trägt die Bedeutung */
+.meldung-toast .punkt {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tx);
+}
+
+.meldung-toast[data-art="fehler"] .punkt {
+  background: var(--kritisch);
+}
+
+.meldung-toast .text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.meldung-toast button {
+  flex: 0 0 auto;
+  font: 600 13px var(--schrift-text), Inter, sans-serif;
+  color: var(--tx);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-klein);
+  min-height: 28px;
+  padding: 0 8px;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.meldung-toast .aktion {
+  border-color: var(--ln);
+  text-decoration: underline;
+}
+
+.meldung-toast button:hover:not(:disabled) {
+  background: var(--so);
+  border-color: var(--mu);
+}
+
+.meldung-toast button:active:not(:disabled) {
+  background: var(--ln);
+}
+
+.meldung-toast button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.meldung-toast .zu {
+  color: var(--mu);
+  font-weight: 500;
+  padding: 0 8px;
+}
+
+@keyframes meldung-ein {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 640px) {
+  .meldungen {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    align-items: stretch;
+  }
+
+  .meldung-toast {
+    max-width: none;
+  }
+}
+
+/* Ladeknopf: gesperrt, mit kleinem Drehzeichen */
+.kn[aria-busy="true"] {
+  cursor: progress;
+  opacity: 0.75;
+}
+
+.dreh {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--ln);
+  border-top-color: var(--tx);
+  border-radius: 50%;
+  display: inline-block;
+  animation: dreh 700ms linear infinite;
+}
+
+.kn.voll .dreh {
+  border-color: rgba(17, 17, 17, 0.25);
+  border-top-color: #111;
+}
+
+@keyframes dreh {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Skelett: graue Platzhalterzeilen, solange eine Seite lädt */
+.skelett {
+  display: block;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--so);
+  animation: skelett-puls 1200ms ease-in-out infinite;
+}
+
+.skelett-zeilen {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px;
+}
+
+.skelett-seite {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 24px;
+}
+
+.skelett-kopf {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+@keyframes skelett-puls {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* Sanft einblenden, wenn neue Daten in eine Liste kommen (kein Flackern) */
+.liste-sanft {
+  transition: opacity 140ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meldung-toast,
+  .skelett,
+  .dreh {
+    animation: none !important;
+  }
+}
