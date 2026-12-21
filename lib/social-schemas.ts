@@ -7,7 +7,7 @@ import {
 
 const id = z.string().uuid("Das ist keine gültige Angabe.");
 const text = (max: number) => z.string().trim().max(max, `Höchstens ${max} Zeichen.`);
-const tag = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Bitte ein Datum angeben.").refine((s) => new Date(`${s}T12:00:00Z`).toISOString().startsWith(s), "Dieses Datum gibt es nicht.");
+const tag = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Bitte ein Datum angeben.").refine((s) => { const d = new Date(`${s}T12:00:00Z`); return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(s); }, "Dieses Datum gibt es nicht.");
 const uhr = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Bitte eine Uhrzeit wie 18:00 angeben.");
 const kanaele = z.array(z.enum(KANAELE)).max(KANAELE.length);
 
@@ -35,6 +35,9 @@ export const postAendernEingabe = z.object({
   hashtags: text(MAX_HASHTAGS).optional(),
   zustId: id.nullable().optional(),
 });
+
+/** Wochenplan: einen Post auf einen anderen Tag und/oder Kanal ziehen (die Uhrzeit bleibt) */
+export const postVerschiebenEingabe = z.object({ id, von: z.enum(KANAELE), nach: z.enum(KANAELE), datum: tag });
 
 export const aenderungEingabe = z.object({ id, text: text(MAX_KOMMENTAR).min(5, "Schreib kurz, was geändert werden soll (mindestens 5 Zeichen).") });
 export const kommentarEingabe = z.object({ id, text: text(MAX_KOMMENTAR).min(1, "Der Kommentar ist leer.") });

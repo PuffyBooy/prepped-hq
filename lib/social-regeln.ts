@@ -193,3 +193,13 @@ export function vorlagenLinkOk(link: string): boolean {
     return false;
   }
 }
+
+/**
+ * Kanäle nach dem Verschieben im Wochenplan: Der Post wandert von Kanal `von` zu Kanal `nach`. Hat er `nach` schon, fällt `von`
+ * einfach weg (kein doppelter Kanal); ist `von` gar nicht gesetzt, ist es ein Fehler (null). Gleicher Kanal: nichts ändert sich.
+ */
+export function kanaeleNachVerschieben(alt: readonly Kanal[], von: Kanal, nach: Kanal): Kanal[] | null {
+  if (!alt.includes(von)) return null;
+  if (von === nach) return [...alt];
+  return KANAELE.filter((k) => (k === nach ? true : alt.includes(k) && k !== von));
+}

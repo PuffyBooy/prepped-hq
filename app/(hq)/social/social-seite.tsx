@@ -20,7 +20,7 @@ import {
 import type { PostDetail, PostZeile, SocialDaten } from "@/lib/social-typen";
 import {
   aenderungAktion, anBufferAktion, aufgabeAktion, dateiLoeschenAktion, detailAktion, freigebenAktion, grafikAuftragAktion, ideeAnlegenAktion, ideeStimmeAktion,
-  ideeUmwandelnAktion, ideeVerwerfenAktion, kennzahlenAktion, kommentarAktion, postAendernAktion, postAnlegenAktion, postLoeschenAktion, zurFreigabeAktion, zurueckziehenAktion,
+  ideeUmwandelnAktion, ideeVerwerfenAktion, kennzahlenAktion, kommentarAktion, postAendernAktion, postAnlegenAktion, postLoeschenAktion, postVerschiebenAktion, zurFreigabeAktion, zurueckziehenAktion,
 } from "./aktionen";
 
 const WOCHENTAG = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
@@ -48,6 +48,12 @@ export function SocialSeite({ daten, anfangPost, anfangFormat }: { daten: Social
     setMeldung(r.ok ? (ok ?? null) : (r.fehler ?? "Das hat nicht geklappt."));
     if (r.ok) router.refresh();
     return r.ok;
+  };
+
+  const verschieben = async (id: string, von: Kanal, nach: Kanal, datum: string) => {
+    const r = await postVerschiebenAktion({ id, von, nach, datum });
+    setMeldung(r.ok ? (r.zurueckAnEntwurf ? "Verschoben. Die Freigabe gilt nicht mehr, der Post ist wieder im Entwurf." : "Verschoben.") : (r.fehler ?? "Das hat nicht geklappt."));
+    if (r.ok) router.refresh();
   };
 
   const tabs = extern ? [{ id: "planer", name: "Wochenplan" }, { id: "pipeline", name: "Pipeline" }] : [{ id: "planer", name: "Wochenplan" }, { id: "pipeline", name: "Pipeline" }, { id: "ideen", name: "Ideen" }, { id: "auswertung", name: "Auswertung" }];
@@ -91,9 +97,7 @@ export function SocialSeite({ daten, anfangPost, anfangFormat }: { daten: Social
                   <div className="ss-kopfzelle" role="columnheader">Kanal</div>
                   {tage.map((t, i) => <div key={t} className="ss-kopfzelle" role="columnheader">{WOCHENTAG[i]} <span className={t === daten.heute ? "ss-heute" : undefined}>{Number(t.slice(8))}</span></div>)}
                 </div>
-                {KANAELE.map((k) => (
-                  <PlanerReihe key={k} kanal={k} tage={tage} posts={sichtbar} beiOeffnen={setOffen} />
-                ))}
+                <Planer tage={tage} posts={sichtbar} darfVerschieben={daten.darfSchreiben && !extern} beiOeffnen={setOffen} beiVerschieben={verschieben} />
               </div>
             </section>
             {sichtbar.filter((p) => !p.tag).length > 0 ? (
@@ -172,22 +176,122 @@ export function SocialSeite({ daten, anfangPost, anfangFormat }: { daten: Social
   );
 }
 
-function PlanerReihe({ kanal, tage, posts, beiOeffnen }: { kanal: Kanal; tage: string[]; posts: PostZeile[]; beiOeffnen: (id: string) => void }) {
-  const eigene = posts.filter((p) => p.kanaele.some((k) => k.kanal === kanal));
+type Gegriffen = { id: string; von: Kanal; kanal: Kanal; tag: string };
+
+/**
+ * Wochenplan mit Verschieben. Drei Wege mit gleicher Wirkung: Ziehen mit der Maus auf eine andere Zelle (Tag und Kanal),
+ * Tastatur (Leertaste „greift“ den Post, Pfeiltasten wählen Tag und Kanal, Leertaste setzt ab, Escape bricht ab) und das Panel
+ * (Datum und Kanäle). Nur wer Social Media ändern darf; „Geplant“ und „Veröffentlicht“ sind fest. Der Server prüft alles nochmal.
+ */
+function Planer({ tage, posts, darfVerschieben, beiOeffnen, beiVerschieben }: { tage: string[]; posts: PostZeile[]; darfVerschieben: boolean; beiOeffnen: (id: string) => void; beiVerschieben: (id: string, von: Kanal, nach: Kanal, datum: string) => void }) {
+  const [gegriffen, setGegriffen] = useState<Gegriffen | null>(null);
+  const [zieht, setZieht] = useState<string | null>(null);
+  const [ueber, setUeber] = useState<string | null>(null);
+  const [ansage, setAnsage] = useState("");
+  const beweglich = (p: PostZeile) => darfVerschieben && !!p.tag && p.status !== "geplant" && p.status !== "veroeffentlicht";
+  const zielText = (g: Gegriffen) => `${KANAL_NAME[g.kanal]}, ${WOCHENTAG[tage.indexOf(g.tag)] ?? ""} ${kurzTag(g.tag)}`;
+
+  function taste(p: PostZeile, kanal: Kanal, e: React.KeyboardEvent) {
+    if (!beweglich(p)) return;
+    if (e.key === " " || e.key === "Spacebar") {
+      e.preventDefault();
+      if (!gegriffen) {
+        setGegriffen({ id: p.id, von: kanal, kanal, tag: p.tag as string });
+        setAnsage(`${p.titel} gegriffen. Mit den Pfeiltasten Tag und Kanal wählen, Leertaste zum Absetzen, Escape zum Abbrechen.`);
+      } else if (gegriffen.id === p.id && gegriffen.von === kanal) {
+        if (gegriffen.kanal !== kanal || gegriffen.tag !== p.tag) {
+          beiVerschieben(p.id, gegriffen.von, gegriffen.kanal, gegriffen.tag);
+          setAnsage(`${p.titel} nach ${zielText(gegriffen)} verschoben.`);
+        }
+        setGegriffen(null);
+      }
+    } else if (gegriffen && gegriffen.id === p.id && gegriffen.von === kanal && e.key.startsWith("Arrow")) {
+      e.preventDefault();
+      const tagIdx = tage.indexOf(gegriffen.tag);
+      const kanalIdx = KANAELE.indexOf(gegriffen.kanal);
+      const dx = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      const dy = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+      const ziel: Gegriffen = {
+        ...gegriffen,
+        tag: tage[Math.min(tage.length - 1, Math.max(0, tagIdx + dx))] as string,
+        kanal: KANAELE[Math.min(KANAELE.length - 1, Math.max(0, kanalIdx + dy))] as Kanal,
+      };
+      setGegriffen(ziel);
+      setAnsage(`Ziel: ${zielText(ziel)}`);
+    } else if (gegriffen && gegriffen.id === p.id && e.key === "Escape") {
+      e.preventDefault();
+      setGegriffen(null);
+      setAnsage("Abgebrochen.");
+    }
+  }
+
+  function ablegen(e: React.DragEvent, kanal: Kanal, tag: string) {
+    e.preventDefault();
+    setUeber(null);
+    setZieht(null);
+    const [id, von] = e.dataTransfer.getData("text/plain").split("|");
+    const p = posts.find((x) => x.id === id);
+    if (!p || !beweglich(p) || !von || !(KANAELE as readonly string[]).includes(von)) return;
+    if (von === kanal && p.tag === tag) return;
+    beiVerschieben(p.id, von as Kanal, kanal, tag);
+  }
+
   return (
-    <div role="row">
-      <div role="rowheader"><strong>{KANAL_NAME[kanal]}</strong></div>
-      {tage.map((t) => (
-        <div key={t} className="ss-zelle" role="cell">
-          {eigene.filter((p) => p.tag === t).map((p) => (
-            <button key={p.id} type="button" className="ss-post" onClick={() => beiOeffnen(p.id)}>
-              <span className="nb"><Status art={STATUS_ART[p.status]}>{POST_STATUS_NAME[p.status]}</Status><span>{p.uhr}</span></span>
-              <span>{p.titel}</span>
-            </button>
-          ))}
-        </div>
-      ))}
-    </div>
+    <>
+      <div className="nur-screenreader" role="status" aria-live="polite">{ansage}</div>
+      {KANAELE.map((k) => {
+        const eigene = posts.filter((p) => p.kanaele.some((x) => x.kanal === k));
+        return (
+          <div key={k} role="row">
+            <div role="rowheader"><strong>{KANAL_NAME[k]}</strong></div>
+            {tage.map((t) => {
+              const zelle = `${k}|${t}`;
+              // Beim Greifen per Tastatur bleibt der Post an seinem Platz (der Fokus soll nicht springen); die Zielzelle wird hervorgehoben
+              const hier = eigene.filter((p) => p.tag === t);
+              return (
+                <div
+                  key={t}
+                  className="ss-zelle"
+                  role="cell"
+                  data-ziel={ueber === zelle || (gegriffen?.kanal === k && gegriffen?.tag === t)}
+                  onDragOver={darfVerschieben ? (e) => { e.preventDefault(); setUeber(zelle); } : undefined}
+                  onDragLeave={darfVerschieben ? () => setUeber((u) => (u === zelle ? null : u)) : undefined}
+                  onDrop={darfVerschieben ? (e) => ablegen(e, k, t) : undefined}
+                >
+                  {hier.map((p) => {
+                    const ist = gegriffen?.id === p.id && gegriffen.von === k;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        className="ss-post"
+                        draggable={beweglich(p)}
+                        data-gegriffen={ist}
+                        data-zieht={zieht === `${p.id}|${k}`}
+                        aria-pressed={beweglich(p) ? ist : undefined}
+                        aria-description={beweglich(p) ? (ist ? "gegriffen. Pfeiltasten wählen Tag und Kanal, Leertaste setzt ab, Escape bricht ab." : "Leertaste greift den Post zum Verschieben.") : undefined}
+                        onClick={() => beiOeffnen(p.id)}
+                        onKeyDown={(e) => taste(p, k, e)}
+                        onDragStart={(e) => {
+                          if (!beweglich(p)) return e.preventDefault();
+                          e.dataTransfer.setData("text/plain", `${p.id}|${k}`);
+                          e.dataTransfer.effectAllowed = "move";
+                          setZieht(`${p.id}|${k}`);
+                        }}
+                        onDragEnd={() => { setZieht(null); setUeber(null); }}
+                      >
+                        <span className="nb"><Status art={STATUS_ART[p.status]}>{POST_STATUS_NAME[p.status]}</Status><span>{p.uhr}</span></span>
+                        <span>{p.titel}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
+        );
+      })}
+    </>
   );
 }
 

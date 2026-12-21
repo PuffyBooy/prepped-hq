@@ -415,3 +415,18 @@
     padding: 12px 16px 24px;
   }
 }
+
+/* Wochenplan: Zielzelle beim Ziehen und beim Verschieben per Tastatur, gegriffener Post */
+.ss-zelle[data-ziel="true"] {
+  background: var(--fl);
+  outline: 2px dashed var(--mu);
+  outline-offset: -3px;
+}
+
+.ss-post[data-gegriffen="true"] {
+  outline: 2px solid var(--tx);
+}
+
+.ss-post[data-zieht="true"] {
+  opacity: 0.5;
+}

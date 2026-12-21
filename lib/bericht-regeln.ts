@@ -244,3 +244,10 @@ export function berichtSatz(status: "entwurf" | "geprueft" | "gesendet" | null, 
   if (status === "geprueft") return `${titel.split(" · ")[0]} ist geprüft und wartet aufs Senden.`;
   return `${titel.split(" · ")[0]} liegt als Entwurf bereit. Prüfe ihn, dann sendest du ihn ans Team.`;
 }
+
+/** Der eine Satz der Heute-Karte „Wochenbericht“; null (= Karte bleibt weg), wenn nichts ansteht */
+export function berichtHeuteSatz(status: "entwurf" | "geprueft" | "gesendet", kw: number): string | null {
+  if (status === "entwurf") return `Der Bericht für KW ${kw} liegt als Entwurf bereit.`;
+  if (status === "geprueft") return `Der Bericht für KW ${kw} ist geprüft und kann gesendet werden.`;
+  return null;
+}

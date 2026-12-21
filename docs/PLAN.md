@@ -339,7 +339,7 @@ angesehen. **Abweichungen und offene Punkte:**
 - Kennzahlen je Post: manuelle Eingabe plus Summen aus Buffer, nur fünf Felder, keine Personendaten.
 - Extern (Sarah) sieht nur Posts mit ihrem Grafik-Auftrag, lädt Dateien hoch und kommentiert, gibt nichts frei.
 - Marken-Ordner: Logo nur als SVG (hell) aus `lib/logo.ts`; PNG- und Dunkel-Varianten fehlen. Medien nur Bild/Video (kein SVG).
-- Wissen: ⌘K-Suche findet Wissen-Seiten noch nicht; die Wissen-Seite hat eine eigene Suche. Kein Drag-and-drop im Wochenplan.
+- Wissen: ⌘K-Suche findet Wissen-Seiten noch nicht; die Wissen-Seite hat eine eigene Suche. Kein Drag-and-drop im Wochenplan. (Beides in Etappe 13 nachgeholt.)
 - Kalender: Die Ebene „Social“ ist angebunden (geplante Posts, nur für Personen mit Social-Lesen, nicht Extern). Die Karte in
   Heute ist unverändert.
 
@@ -381,7 +381,7 @@ ausgeführt. Die Oberfläche wurde nicht im Browser angesehen. **Abweichungen un
 - Mail geht über die bestehende Funktion (`lib/mail.ts`, Brevo-Relay) als **eine Mail je Empfänger:in** an Teammitglieder mit
   Recht „Wochenbericht“; ohne Brevo kommt der Hinweis „Mail ist noch nicht verbunden“ und nichts wird gesendet. PDF: Druckansicht
   des Browsers („Als PDF / Drucken“), kein eigener PDF-Erzeuger.
-- Nicht gebaut (nicht im Plan): Heute-Karte für den Berichts-Entwurf, Releases im Kalender (Ebene „Releases“ bleibt leer),
+- Nicht gebaut (nicht im Plan; die Heute-Karte kam in Etappe 13): Heute-Karte für den Berichts-Entwurf, Releases im Kalender (Ebene „Releases“ bleibt leer),
   „Zuletzt live“ in Roadmap aus Releases, Bericht-Archiv-Suche. Bei Bedarf unter „Ideen für später“.
 
 **Fertig, wenn:** Montag 7:30 liegt ein Bericht-Entwurf bereit, der nur Summen und keine Namen von Schüler:innen
@@ -469,6 +469,28 @@ Abweichungen und Hinweise:
 - Lokal wurde PGlite (Postgres als WebAssembly) statt Docker benutzt; Browser-Tests liefen nur für den neuen Spec, nicht die ganze Suite.
 
 **Fertig, wenn:** Alex hat eine Woche nur mit dem HQ gearbeitet und die Liste „stört mich“ ist leer.
+
+## Etappe 13 – Kleinigkeiten (aus den offenen Punkten von Etappe 9 und 10)
+
+- [~] ⌘K-Palette findet Wissen-Seiten (Titel und Bereich) und Social-Posts (nur Titel).
+- [~] Social-Wochenplan: Posts per Ziehen (Maus) oder Tastatur auf einen anderen Tag und Kanal verschieben.
+- [~] Heute-Karte „Wochenbericht“ (nur Owner, nur wenn ein Entwurf wartet oder ein geprüfter Bericht gesendet werden kann).
+
+*Stand (Haken bewusst offen, bis CI und Browser-Test gelaufen sind):* Rechte und Logik sind mit Vitest gegen Postgres (PGlite) geprüft
+(`lib/kleinigkeiten.test.ts`); `e2e/a12-kleinigkeiten.spec.ts` läuft nur in GitHub Actions und wurde lokal nicht ausgeführt, die Oberfläche
+wurde nicht im Browser angesehen (Ziehen mit der Maus und die Tastatur-Bedienung sind also nur nach dem Vorbild des Aufgaben-Boards gebaut).
+**Abweichungen und Entscheidungen:**
+- Suche, Wissen: gesucht wird nur in Titel und Bereich, nie im Text; die Sichtbarkeit ist dieselbe Bedingung wie auf der Wissen-Seite
+  (`sichtbarFuer`), Extern findet nur „extern sichtbar“ und nur mit Wissen-Recht. Der Treffer öffnet `/wissen?seite=<Kurzname>`.
+- Suche, Social: nur Titel (nie Caption), nur mit Recht „Social Media“ (lesen) und **nicht für Externe**, auch nicht bei eigenem Grafik-Auftrag
+  (sie finden ihre Posts über den Wochenplan). Je Art höchstens 5 Treffer.
+- Wochenplan: Es gilt `postAendern` (Recht „Social Media“ voll, nicht extern). Die Uhrzeit bleibt, Kanal `von` wird durch `nach` ersetzt (hat der
+  Post `nach` schon, fällt `von` nur weg). „Zur Freigabe“ und „Freigegeben“ fallen auf „Entwurf“ zurück und die Freigabe-Prüfsumme wird gelöscht
+  (der Post braucht eine neue Freigabe); „Geplant“ (Buffer) und „Veröffentlicht“ lassen sich nicht verschieben. Beim Greifen per Tastatur bleibt der
+  Post an seinem Platz (Fokus), die Zielzelle wird hervorgehoben. Nur Posts mit Termin sind beweglich, „Ohne Termin“ nicht. Das Protokoll nennt
+  alten und neuen Platz („Social-Post im Wochenplan verschoben“).
+- Kleiner Fehler behoben: Ein ungültiges Datum (z. B. „morgen“) in den Social-Eingaben führte zu „Invalid time value“ statt zur Fehlermeldung.
+- Heute-Karte: nur der neueste echte Bericht zählt (Beispiel-Berichte nicht), Satz und Knopf „Zum Bericht“, keine Zahlen und Inhalte.
 
 ---
 

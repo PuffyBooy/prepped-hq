@@ -7,7 +7,9 @@ import { ALLE_PUNKTE } from "@/lib/menue";
 
 export type SeitenTreffer = { art: "seite"; name: string; href: string; wo: string };
 export type PersonenTreffer = { art: "person"; name: string; wo: string; href: string };
-export type Treffer = SeitenTreffer | PersonenTreffer;
+/** Inhalte: Wissen-Seiten (Titel + Bereich) und Social-Posts (nur Titel). Nie Text oder Caption. */
+export type InhaltsTreffer = { art: "wissen" | "post"; name: string; wo: string; href: string };
+export type Treffer = SeitenTreffer | PersonenTreffer | InhaltsTreffer;
 
 /** Vereinfacht für den Vergleich: klein, ohne Akzente, ä→ae ö→oe ü→ue ß→ss */
 export function vereinfachen(text: string): string {

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import type { SucheErgebnis } from "@/lib/suche";
 
-type Zeile = { name: string; wo: string; href: string; art: "seite" | "person" };
+type Zeile = { name: string; wo: string; href: string; art: "seite" | "person" | "wissen" | "post" };
 
 /**
  * ⌘K-Palette „Suchen & springen“ (docs/SEITEN.md): Seiten und Personen, Pfeiltasten + Enter, „Nichts gefunden“ mit Tipp.
@@ -56,7 +56,7 @@ export function Palette({ klein }: { klein: boolean }) {
         if (!antwort.ok) throw new Error(String(antwort.status));
         const daten = (await antwort.json()) as SucheErgebnis;
         if (!aktuell) return;
-        setZeilen([...daten.seiten, ...daten.personen]);
+        setZeilen([...daten.seiten, ...daten.personen, ...(daten.inhalte ?? [])]);
         setAuswahl(0);
         setFehler(false);
       } catch {
@@ -126,7 +126,7 @@ export function Palette({ klein }: { klein: boolean }) {
             aria-expanded="true"
             aria-controls={`${id}-liste`}
             aria-activedescendant={zeilen[auswahl] ? `${id}-z${auswahl}` : undefined}
-            placeholder="Seite oder Person suchen …"
+            placeholder="Seite, Person oder Wissen suchen …"
             value={eingabe}
             onChange={(e) => setEingabe(e.target.value)}
             onKeyDown={taste}
