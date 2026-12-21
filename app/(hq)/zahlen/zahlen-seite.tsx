@@ -167,6 +167,12 @@ function Wachstum({ daten }: { daten: ZahlenDaten }) {
   return (
     <>
       <Quellenhinweis name="PostHog" quelle={p} />
+      {daten.einbettungen.map((e) => (
+        <section className="flaeche" key={e.url} aria-label={`PostHog: ${e.titel}`}>
+          <div className="abschnitt-kopf"><h2>{e.titel}</h2><a className="kn" href={e.url} target="_blank" rel="noreferrer noopener">In PostHog öffnen</a></div>
+          <iframe className="zh-einbettung" src={e.url} title={`PostHog: ${e.titel}`} loading="lazy" referrerPolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups" />
+        </section>
+      ))}
       {hatDaten(p) ? (
         <>
           <section className="flaeche" aria-labelledby="z-trichter">

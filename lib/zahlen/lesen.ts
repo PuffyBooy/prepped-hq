@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { zahlenGrenze } from "@/lib/db/schema";
 import { kennzahlenLesen, kiKostenLesen, type Handelnder } from "@/lib/integrationen/prepped";
+import { einbettungenVon, type Einbettung } from "./einbettung";
 import { posthogLesen, type PosthogDaten } from "@/lib/integrationen/posthog";
 import { sentryTop5, type SentryProblem } from "@/lib/integrationen/sentry";
 import { kennzahlenSchema, kiKostenSchema, ZEITRAEUME, type Kennzahlen, type KiKosten, type Zeitraum } from "@/lib/prepped-vertrag";
@@ -31,6 +32,7 @@ export type ZahlenDaten = {
   ki: Quelle<KiKosten>;
   sentry: Quelle<SentryProblem[]>;
   posthog: Quelle<PosthogDaten>;
+  einbettungen: Einbettung[];
   grenzen: Grenzen;
 };
 
@@ -62,5 +64,5 @@ export async function zahlenDaten(z: Zugriff, tage: Zeitraum, erzwingen = false)
     mitSpeicher(`posthog:${tage}`, posthogSchema, () => posthogLesen(tage), { erzwingen, maxAlterMs: 15 * 60_000 }),
     grenzenLesen(),
   ]);
-  return { zeitraum: tage, darfSchreiben: darf(z, "zahlen", "schreiben"), darfAufgabe: darf(z, "aufgaben", "schreiben") && z.konto.rolleSchluessel !== "extern", kennzahlen, ki, sentry, posthog, grenzen };
+  return { zeitraum: tage, darfSchreiben: darf(z, "zahlen", "schreiben"), darfAufgabe: darf(z, "aufgaben", "schreiben") && z.konto.rolleSchluessel !== "extern", kennzahlen, ki, sentry, posthog, einbettungen: einbettungenVon(process.env.POSTHOG_EMBED_URLS, process.env.POSTHOG_URL), grenzen };
 }
