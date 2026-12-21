@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Seitenrahmen } from "@/components/seitenrahmen";
+import { SeitenHinweisServer } from "@/components/seiten-hinweis-server";
 import { datenLesen } from "@/lib/kalender/lesen";
 import { monatsRaster, tagVon, wochenTage } from "@/lib/kalender-regeln";
 import { seitenZugriff } from "@/lib/sitzung";
@@ -31,6 +32,7 @@ export default async function Kalender({ searchParams }: { searchParams: Promise
   const google = typeof sp.google === "string" ? sp.google : null;
   return (
     <Seitenrahmen seite="Kalender">
+      <SeitenHinweisServer seite="kalender" kontoId={person.konto.id} />
       <KalenderSeite
         key={`${ansicht}-${ankerFuerAnsicht}`}
         start={daten} startAnsicht={ansicht} startAnker={ankerFuerAnsicht}

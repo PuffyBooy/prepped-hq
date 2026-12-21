@@ -1,4 +1,5 @@
 import { Seitenrahmen } from "@/components/seitenrahmen";
+import { SeitenHinweisServer } from "@/components/seiten-hinweis-server";
 import { socialSeite } from "@/lib/social/lesen";
 import { seitenZugriff } from "@/lib/sitzung";
 import { SocialSeite } from "./social-seite";
@@ -20,6 +21,7 @@ export default async function Social({ searchParams }: { searchParams: Promise<R
   const post = erstes(sp.post);
   return (
     <Seitenrahmen seite="Social Media">
+      <SeitenHinweisServer seite="social" kontoId={z.konto.id} />
       <SocialSeite daten={daten} anfangPost={post && daten.posts.some((p) => p.id === post) ? post : null} anfangFormat={erstes(sp.neu) ?? null} />
     </Seitenrahmen>
   );
