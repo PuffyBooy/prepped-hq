@@ -62,7 +62,8 @@ export type VideoZeile = {
 
 /** Videodatenbank durchsuchen (für den Connector und die Videos-Seite). Sichtbar ist, was die Person im Marken-Ordner sehen darf. */
 export async function videosSuchen(z: Zugriff, f: VideoSuche = {}): Promise<VideoZeile[]> {
-  pruefe(z, "marke", "lesen");
+  // Die Videodatenbank gehört zum Social-Arbeitsablauf: Wer Social Media lesen darf, darf sie durchsuchen (die KI hat „Marken-Ordner“ als eigenen Bereich nicht)
+  if (!darf(z, "social", "lesen")) pruefe(z, "marke", "lesen");
   const zeilen = await db()
     .select({ d: markeDatei, von: konto.name })
     .from(markeDatei).leftJoin(konto, eq(konto.id, markeDatei.hochgeladenVon))

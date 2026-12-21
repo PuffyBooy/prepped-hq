@@ -251,7 +251,7 @@ describe.skipIf(!datenbankDa)("Etappe 11: KI verbinden (mit Datenbank)", () => {
       expect(mia).not.toContain("fristen_lesen");
       expect(mia).not.toContain("postfach_entwurf"); // Social Media hat im Postfach nur „lesen“
       await werSetzen(await zugriffVon(team.alex), { wer: "extern" });
-      expect(await namenVon(await sitzung(team.sarah))).toEqual(["ereignisse_lesen", "meine_rechte", "social_entwerfen", "social_lesen"]);
+      expect(await namenVon(await sitzung(team.sarah))).toEqual(["ereignisse_lesen", "meine_rechte", "social_entwerfen", "social_lesen", "video_beschreiben", "videos_suchen"]);
     });
 
     it("ein Werkzeug ohne Berechtigung wird beim Aufruf abgewiesen (auch wenn die KI es trotzdem aufruft) und steht im Protokoll", async () => {
