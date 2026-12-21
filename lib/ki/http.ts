@@ -13,9 +13,12 @@ export const optionen = (): Response => new Response(null, { status: 204, header
 /** Adresse der Metadaten für den Kopf `WWW-Authenticate` (RFC 9728) */
 export const metadatenAdresse = (): string => `${basisUrl()}/.well-known/oauth-protected-resource/mcp`;
 
-/** Erlaubte Herkunft (Origin) für /mcp: nur das HQ selbst und was `HQ_MCP_ORIGINS` (kommagetrennt) nennt. Ohne Origin-Kopf (KI-Dienste rufen vom Server aus) ist es erlaubt. */
+/** Die Dienste, die MCP-Aufrufe mit eigenem Origin-Kopf schicken (ChatGPT tut das). Ohne gültiges Bearer-Token geht trotzdem nichts. */
+export const KI_HERKUENFTE = ["https://chatgpt.com", "https://chat.openai.com", "https://claude.ai"] as const;
+
+/** Erlaubte Herkunft (Origin) für /mcp: das HQ selbst, die bekannten KI-Dienste und was `HQ_MCP_ORIGINS` (kommagetrennt) nennt. Ohne Origin-Kopf (KI-Dienste rufen vom Server aus) ist es erlaubt. */
 export function herkunftErlaubt(origin: string | null): boolean {
   if (!origin) return true;
-  const erlaubt = new Set([new URL(basisUrl()).origin, ...(process.env.HQ_MCP_ORIGINS ?? "").split(",").map((x) => x.trim()).filter(Boolean)]);
+  const erlaubt = new Set([new URL(basisUrl()).origin, ...KI_HERKUENFTE, ...(process.env.HQ_MCP_ORIGINS ?? "").split(",").map((x) => x.trim()).filter(Boolean)]);
   return erlaubt.has(origin);
 }
