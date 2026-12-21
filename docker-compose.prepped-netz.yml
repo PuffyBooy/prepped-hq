@@ -1,0 +1,19 @@
+# Zusatz, wenn das HQ das normale Prepped im Docker-Netz erreichen soll (Alex 21.12.2026: „Gemeinsames Docker-Netz“).
+# Wird NICHT von Hand benutzt: scripts/deploy.sh trägt sie als COMPOSE_FILE in die .env ein, sobald das Netz des
+# Prepped-Projekts existiert (Standard prepped_default, änderbar mit PREPPED_NETZ in der .env).
+# Im Netz heißt die Weiche von Prepped „weiche“ (Port 3000) und leitet an die App weiter.
+# Stalwart (mail/docker-compose.yml) tritt dem Netz des HQ bei, dann ist es hier als http://stalwart:8080 erreichbar.
+services:
+  hq-app:
+    networks: [default, prepped]
+    environment:
+      PREPPED_INTERN_URL: ${PREPPED_INTERN_URL_DOCKER:-http://weiche:3000}
+  hq-worker:
+    networks: [default, prepped]
+    environment:
+      PREPPED_INTERN_URL: ${PREPPED_INTERN_URL_DOCKER:-http://weiche:3000}
+
+networks:
+  prepped:
+    external: true
+    name: ${PREPPED_NETZ:-prepped_default}
