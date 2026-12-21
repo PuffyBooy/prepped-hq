@@ -640,6 +640,20 @@ describe.skipIf(!datenbankDa)("Etappe 11: KI verbinden (mit Datenbank)", () => {
       expect(await db().select().from(aufgabe)).toHaveLength(1);
     });
 
+    it("wissen_schreiben: Entwurf zuerst, automatisch legt die Seite an und Rückgängig löscht sie (Owner)", async () => {
+      const alex = await sitzung(team.alex);
+      expect(text(await aufruf(alex, "wissen_schreiben", { titel: "Test-Seite", inhalt: "Hallo" }))).toMatch(/Entwurf/);
+      await autoSetzen(await zugriffVon(team.alex), { werkzeug: "wissen_schreiben", stufe: "auto" });
+      const r = await aufruf(alex, "wissen_schreiben", { titel: "Test-Seite Zwei", inhalt: "Hallo", bereich: "technik" });
+      expect(r.result.isError).toBe(false);
+      const { wissenSeite } = await import("@/lib/db/schema");
+      const [seite] = await db().select().from(wissenSeite).where(eq(wissenSeite.titel, "Test-Seite Zwei"));
+      expect(seite).toMatchObject({ inhaltMd: "Hallo", bereich: "technik" });
+      const [akt] = await db().select().from(kiAktion).where(and(eq(kiAktion.werkzeug, "wissen_schreiben"), eq(kiAktion.status, "erledigt")));
+      await aktionRueckgaengig(await zugriffVon(team.alex), { id: akt!.id });
+      expect(await db().select().from(wissenSeite).where(eq(wissenSeite.titel, "Test-Seite Zwei"))).toHaveLength(0);
+    });
+
     it("ereignisse_lesen zeigt, was für die Person neu ist (HQ → KI)", async () => {
       await aufgabeAnlegen(await zugriffVon(team.alex), { titel: "Für Mia", zustaendigId: team.mia });
       const r = await aufruf(await sitzung(team.mia), "ereignisse_lesen", { als_gelesen: true });

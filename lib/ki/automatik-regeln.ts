@@ -20,6 +20,7 @@ export const AUTO_AKTIONEN: readonly AutoAktion[] = [
   { werkzeug: "aufgabe_aendern", name: "Aufgaben ändern", info: "Titel, Beschreibung, Frist, Priorität, Person. Rückgängig stellt die alten Werte her.", bereich: "aufgaben" },
   { werkzeug: "aufgabe_erledigen", name: "Aufgaben abhaken und verschieben", info: "Status setzen, zum Beispiel erledigt. Rückgängig stellt den alten Status her.", bereich: "aufgaben" },
   { werkzeug: "aufgabe_kommentieren", name: "Aufgaben kommentieren", info: "Kommentar im Verlauf. Lässt sich nicht automatisch zurücknehmen.", bereich: "aufgaben" },
+  { werkzeug: "wissen_schreiben", name: "Wissen-Seiten schreiben", info: "Seite anlegen oder ergänzen. Rückgängig löscht neue Seiten (Owner/Admin) oder stellt den alten Text her.", bereich: "wissen" },
 ];
 export const autoAktion = (werkzeug: string): AutoAktion | undefined => AUTO_AKTIONEN.find((a) => a.werkzeug === werkzeug);
 
@@ -45,4 +46,6 @@ export function entscheide(e: { stufe: AutoStufe; pausiert: boolean; anzahlLetzt
 export type Rueckgaengig =
   | { art: "aufgabe_anlegen"; id: string }
   | { art: "aufgabe_felder"; id: string; vorher: { titel?: string; beschreibung?: string; zustaendigId?: string | null; frist?: string | null; prio?: "hoch" | "mittel" | "niedrig" } }
+  | { art: "wissen_angelegt"; id: string }
+  | { art: "wissen_inhalt"; id: string; titel: string; inhalt: string }
   | { art: "aufgabe_status"; id: string; von: "eingang" | "geplant" | "in_arbeit" | "review" | "erledigt" };

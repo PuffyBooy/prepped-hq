@@ -5,6 +5,9 @@ import { tageDazu } from "@/lib/aufgaben-regeln";
 import { feldAendern } from "@/lib/aufgaben/aendern";
 import { anlegen as aufgabeAnlegen, kommentieren as aufgabeKommentieren, statusSetzen, verlaufSchreiben } from "@/lib/aufgaben/schreiben";
 import { aufgabeZugang } from "@/lib/aufgaben/zugriff";
+import { seiteAnlegen, seiteSpeichern } from "@/lib/wissen/schreiben";
+import { sichtbarFuer as wissenSichtbar } from "@/lib/wissen/zugriff";
+import { bereichIds } from "@/lib/wissen-regeln";
 import { alsGelesen, benachrichtigungenLesen } from "@/lib/benachrichtigungen";
 import type { Rueckgaengig } from "./automatik-regeln";
 import { MAX_BESCHREIBUNG, MAX_TITEL as MAX_AUFGABE_TITEL, PRIO, STATUS } from "@/lib/aufgaben-regeln";
@@ -12,7 +15,7 @@ import { detailLesen, listeLesen } from "@/lib/aufgaben/lesen";
 import { personenMitAufgaben, sichtbar as aufgabeSichtbar } from "@/lib/aufgaben/zugriff";
 import { wienerTag } from "@/lib/datum";
 import { db } from "@/lib/db";
-import { aufgabe } from "@/lib/db/schema";
+import { aufgabe, wissenSeite } from "@/lib/db/schema";
 import { datenLesen as fristenLesen } from "@/lib/fristen/lesen";
 import { eintraegeLesen } from "@/lib/kalender/lesen";
 import { gespraecheLesen, adressenKuerzen } from "@/lib/postfach/lesen";
@@ -330,6 +333,26 @@ export const SCHREIB_WERKZEUGE: Werkzeug[] = [
       const id = await aufgabeIdVon(zl, a.nummer);
       await aufgabeKommentieren(zl, id, `${a.text}\n\n(von der KI geschrieben)`);
       return { daten: { ok: true, nummer: `PRE-${a.nummer}` }, was: `Aufgabe PRE-${a.nummer} kommentiert`, ziel: `PRE-${a.nummer}` };
+    },
+  }),
+
+  definiere({
+    name: "wissen_schreiben", titel: "Wissen-Seite schreiben", bereich: "wissen", art: "schreiben",
+    beschreibung: "Legt eine Wissen-Seite an oder ersetzt den Inhalt einer vorhandenen (dann „pfad“ aus wissen_suchen angeben). Inhalt als Markdown, Verknüpfungen mit [[Titel]]. Alte Fassungen bleiben im Verlauf. Nie Passwörter, Schlüssel oder private Angaben über Personen hineinschreiben.",
+    eingabe: z.object({
+      titel: z.string().trim().min(1).max(120), inhalt: z.string().max(100_000), bereich: z.enum(bereichIds).optional(),
+      pfad: z.string().trim().max(200).optional().describe("Pfad einer vorhandenen Seite, die ersetzt werden soll"),
+    }),
+    ausfuehren: async ({ z: zl }, a) => {
+      if (a.pfad) {
+        const [s] = await db().select().from(wissenSeite).where(sql`${wissenSeite.pfad} = ${a.pfad} and ${wissenSichtbar(zl)}`);
+        if (!s) throw new Eingabefehler("Diese Seite gibt es nicht, oder die Person hat keinen Zugriff darauf.");
+        await seiteSpeichern(zl, { id: s.id, titel: a.titel, inhalt: a.inhalt, bereich: a.bereich });
+        return { daten: { ok: true, pfad: s.pfad }, was: `Wissen-Seite geändert: ${kurz(a.titel, 80)}`, ziel: s.pfad, undo: { art: "wissen_inhalt", id: s.id, titel: s.titel, inhalt: s.inhaltMd } };
+      }
+      const neu = await seiteAnlegen(zl, { titel: a.titel, bereich: a.bereich ?? "firma" });
+      await seiteSpeichern(zl, { id: neu.id, inhalt: a.inhalt });
+      return { daten: { ok: true, pfad: neu.pfad }, was: `Wissen-Seite angelegt: ${kurz(a.titel, 80)}`, ziel: neu.pfad, undo: { art: "wissen_angelegt", id: neu.id } };
     },
   }),
 

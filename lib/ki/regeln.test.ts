@@ -20,8 +20,8 @@ describe("KI-Rechte: Rolle ∩ ki_recht ∩ eigene Einschränkung", () => {
     expect(kiStufeFuer({ ...basis, rolleStufe: "lesen", kiRecht: "entwurf" })).toBe("lesen");
     expect(kiStufeFuer({ ...basis, rolleStufe: "keins", kiRecht: "entwurf" })).toBe("keins");
   });
-  it("Bereiche ohne Entwurf (Kalender, Wissen, Fristen) bleiben bei „lesen“, auch wenn ki_recht mehr sagt", () => {
-    for (const b of ["kalender", "wissen", "foerderungen"]) expect(kiStufeFuer({ ...basis, bereich: b, kiRecht: "entwurf" })).toBe("lesen");
+  it("Bereiche ohne Entwurf (Kalender, Fristen) bleiben bei „lesen“, auch wenn ki_recht mehr sagt", () => {
+    for (const b of ["kalender", "foerderungen"]) expect(kiStufeFuer({ ...basis, bereich: b, kiRecht: "entwurf" })).toBe("lesen");
   });
   it("Bereiche, die es für die KI nicht gibt (Chat, Zahlen, Nutzer, Team), sind immer „keins“", () => {
     for (const b of ["chat", "zahlen", "nutzer", "team", "server", "meldungen", "schulen", "ki", "heute"]) expect(kiStufeFuer({ ...basis, bereich: b, kiRecht: "entwurf" })).toBe("keins");
