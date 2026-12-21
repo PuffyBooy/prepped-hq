@@ -106,6 +106,13 @@
       "when": 1797882485600,
       "tag": "0014_videodatenbank",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797882874484,
+      "tag": "0015_video_datei_geloescht",
+      "breakpoints": true
     }
   ]
 }

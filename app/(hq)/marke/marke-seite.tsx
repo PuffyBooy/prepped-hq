@@ -222,7 +222,7 @@ function HochladenForm({ beiFertig, startArt = "foto" }: { beiFertig: () => void
   return (
     <form id="mk-hoch" onSubmit={(e) => void senden(e)} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       {fehler ? <div role="alert" className="meldung fehler-meldung">{fehler}</div> : null}
-      <label className="ss-feld">Datei (Bild oder Video, höchstens 50 MB)<input name="datei" type="file" className="eing" accept="image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm" required data-autofokus /></label>
+      <label className="ss-feld">Datei (Bilder bis 50 MB, Videos bis 300 MB)<input name="datei" type="file" className="eing" accept="image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm" required data-autofokus /></label>
       <label className="ss-feld">Motiv / Beschreibung<input name="motiv" className="eing" required minLength={3} maxLength={160} /></label>
       <div className="ss-feldraster">
         <label>Art<select name="bildart" className="eing" value={art} onChange={(e) => setArt(e.target.value)}>{MARKE_ARTEN.map((a) => <option key={a} value={a}>{a === "foto" ? "Foto" : "Video"}</option>)}</select></label>
@@ -278,7 +278,7 @@ function VideosTab({ daten, suche, setSuche, stand, setStand, bearbeiten, los, h
   return (
     <>
       <p className="nb" style={{ margin: 0 }}>
-        Videodatenbank: Hier liegen alle fertigen Videos. Lade ein Video hoch, trag Thema und Stil ein (oder sag deiner KI, dass es in der Videodatenbank ist), dann findet es die Tagesmappe.
+        Videodatenbank: Hier liegen alle fertigen Videos (bis 300 MB). 14 Tage nach „Schon gepostet“ wird die Datei gelöscht, die Angaben bleiben. Lade ein Video hoch, trag Thema und Stil ein (oder sag deiner KI, dass es in der Videodatenbank ist), dann findet es die Tagesmappe.
         {offen > 0 ? ` ${offen} ${offen === 1 ? "Video hat" : "Videos haben"} noch kein Thema oder keinen Stil.` : ""}
       </p>
       <div className="zh-leiste">
@@ -294,7 +294,7 @@ function VideosTab({ daten, suche, setSuche, stand, setStand, bearbeiten, los, h
           <div className="mk-raster">
             {liste.map((v) => (
               <article key={v.id} className="mk-karte" aria-label={`${v.motiv}, ${VIDEO_STATUS_NAME[v.videoStatus]}`}>
-                <div className="mk-bild"><video src={`/api/medien/marke/${v.id}`} controls preload="none" aria-label={v.motiv} /></div>
+                <div className="mk-bild">{v.dateiGeloescht ? <p className="nb" style={{ margin: 0, padding: 16 }}>Die Datei ist nach dem Posten gelöscht. Thema, Stil und Skript bleiben.</p> : <video src={`/api/medien/marke/${v.id}`} controls preload="none" aria-label={v.motiv} />}</div>
                 <div className="mk-text">
                   <strong>{v.thema || v.motiv}</strong>
                   <span className="nb">{[v.stil || "Stil fehlt", v.stimme, v.von ?? "?", datumKurz(v.erstelltAm), groesseText(v.groesse)].filter(Boolean).join(" · ")}</span>
@@ -305,7 +305,7 @@ function VideosTab({ daten, suche, setSuche, stand, setStand, bearbeiten, los, h
                     {videoUnbeschrieben(v) ? <Status art="warnung">Noch beschreiben</Status> : null}
                   </span>
                   <span className="ss-knoepfe">
-                    <a className="kn" href={`/api/medien/marke/${v.id}?laden=1`} aria-label={`${v.motiv} herunterladen`}>Herunterladen</a>
+                    {v.dateiGeloescht ? null : <a className="kn" href={`/api/medien/marke/${v.id}?laden=1`} aria-label={`${v.motiv} herunterladen`}>Herunterladen</a>}
                     {darfBearb(v) ? <button type="button" className="kn" onClick={() => bearbeiten(v)} aria-label={`${v.motiv} beschreiben`}>Beschreiben</button> : null}
                     {daten.darfSchreiben && v.videoStatus === "bereit" ? <button type="button" className="kn" onClick={() => void los(() => videoBeschreibenAktion({ id: v.id, status: "verwendet" }), "Als gepostet markiert.")} aria-label={`${v.motiv} als gepostet markieren`}>Als gepostet markieren</button> : null}
                     {daten.darfFreigeben && v.freigabe === "wartet" ? <button type="button" className="kn" onClick={() => void los(() => freigebenAktion({ id: v.id }), `„${v.motiv}“ ist freigegeben.`)}>Freigeben</button> : null}

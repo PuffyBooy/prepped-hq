@@ -1,4 +1,4 @@
-import { MAX_DATEI_BYTES } from "@/lib/chat-regeln";
+import { MAX_VIDEO_BYTES } from "@/lib/social-regeln";
 import { dateiHochladen as markeHochladen } from "@/lib/marke/schreiben";
 import { hatZweitenFaktor, KeinZugriffFehler, zfaPflichtAn } from "@/lib/rechte";
 import { dateiHochladen as socialHochladen } from "@/lib/social/schreiben";
@@ -12,6 +12,7 @@ const antwort = (daten: object, status: number) => Response.json(daten, { status
 
 /**
  * Datei hochladen: POST /api/medien (multipart).
+ * Größe: Videos im Marken-Ordner bis 300 MB, alles andere bis 50 MB (geprüft in lib/dateien-speicher.ts und lib/social/schreiben.ts).
  *  - art=social: zu einem Post (Felder postId, datei). Team (Recht „Social Media“ voll) und die externe Person mit Grafik-Auftrag.
  *  - art=marke: in den Marken-Ordner (Felder motiv, bildart, kanal, lizenz, datei). Die Datei wartet auf die Freigabe durch Alex.
  * Die Rechte prüft lib/social/schreiben.ts bzw. lib/marke/schreiben.ts, nicht diese Route.
@@ -21,7 +22,7 @@ export async function POST(anfrage: Request) {
   if (!person) return antwort({ ok: false, fehler: "Nicht angemeldet." }, 401);
   if ((await zfaPflichtAn()) && !hatZweitenFaktor(person)) return antwort({ ok: false, fehler: "Richte zuerst 2FA ein." }, 403);
   const laenge = Number(anfrage.headers.get("content-length") ?? 0);
-  if (laenge > MAX_DATEI_BYTES + 1024 * 1024) return antwort({ ok: false, fehler: "Die Datei ist größer als 50 MB." }, 413);
+  if (laenge > MAX_VIDEO_BYTES + 1024 * 1024) return antwort({ ok: false, fehler: "Die Datei ist größer als 300 MB." }, 413);
   let form: FormData;
   try {
     form = await anfrage.formData();

@@ -595,5 +595,6 @@ Fertige Videos lagern im Marken-Ordner (Tab „Videos“), mit Thema, Stil, Stim
 - [~] Migration 0014: Spalten an `marke_datei` (stil, thema, stimme, skript, video_status, verwendet_am), kein neuer Bereich im Rechte-Modell.
 - [~] Tab „Videos“ im Marken-Ordner (Suche, Stand, Beschreiben, „Als gepostet markieren“); Upload-Formular mit Video-Feldern.
 - [~] Connector: `videos_suchen` (lesen) und `video_beschreiben` (schreiben, Automatik, Rückgängig), beide im KI-Bereich „Social Media“, damit bestehende Verbindungen sofort funktionieren. Die KI sieht das Video nicht und trägt nur ein, was die Person sagt.
-- [ ] Offen (Ideen): Video direkt aus der Datenbank an einen Social-Post hängen (`social_entwerfen` mit `video_id`), Dauer und Vorschaubild automatisch, Videos größer als 50 MB.
+- [~] Videos im Marken-Ordner bis 300 MB (Bilder und Social-Anhänge bleiben bei 50 MB), Auslieferung in Stücken (Range). Der Worker löscht die Videodatei 14 Tage nach „Schon gepostet“ (`gepostetVideosLoeschen`, Migration 0015), die Angaben bleiben.
+- [ ] Offen (Ideen): Video direkt aus der Datenbank an einen Social-Post hängen (`social_entwerfen` mit `video_id`), Dauer und Vorschaubild automatisch, Aufbewahrungsdauer einstellbar, Warnung vor knappem Plattenplatz.
 

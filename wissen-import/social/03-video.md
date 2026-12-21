@@ -55,7 +55,7 @@ Echte App-Bilder höchstens 1- bis 2-mal pro Woche. Neue Stile sind willkommen, 
 
 ## Prüfliste vor dem Hochladen
 
-- [ ] 1080 × 1920, MP4, 30 bis 40 Sekunden, unter 50 MB
+- [ ] 1080 × 1920, MP4, 30 bis 40 Sekunden, unter 300 MB
 - [ ] Einstieg in den ersten 2 Sekunden stark, kein Logo am Anfang
 - [ ] Figur ohne Gesicht, Logo aus den Originaldateien
 - [ ] Untertitel passen zur Stimme, Zahlen stimmen

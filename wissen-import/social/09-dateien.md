@@ -25,7 +25,7 @@ Für Leute, die Bilder oder Videos selbst bauen: Es gibt Skripte für Bilder (Pl
 
 ## Dateiregeln
 
-- Bilder PNG, Videos MP4, höchstens 50 MB je Datei.
+- Bilder PNG bis 50 MB, Videos MP4 bis 300 MB. Gepostete Videos löscht das HQ nach 14 Tagen von selbst.
 - Motiv-Namen: kurz und eindeutig („Karussell Mischen beim Üben 22.12.“).
 - Lizenz angeben: eigenes Material, frei (CC) oder nur intern. Fremde Fotos nur, wenn die Lizenz es erlaubt, und mit Quelle.
 - Kanal angeben (Instagram, TikTok, LinkedIn, YouTube, Schulen).

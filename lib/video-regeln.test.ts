@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { VIDEO_STATUS, istVideoStatus, videoUnbeschrieben } from "./social-regeln";
+import { MAX_DATEI_BYTES, MAX_VIDEO_BYTES, VIDEO_AUFBEWAHRUNG_TAGE, VIDEO_STATUS, istVideoStatus, videoDateiFaellig, videoUnbeschrieben } from "./social-regeln";
 import { videoBeschreibenEingabe, markeHochladenEingabe } from "./social-schemas";
 import { AUTO_AKTIONEN } from "./ki/automatik-regeln";
 
@@ -25,5 +25,17 @@ describe("Videodatenbank: Regeln", () => {
   it("die KI darf Videos beschreiben (Automatik-Aktion), aber nichts posten oder freigeben", () => {
     expect(AUTO_AKTIONEN.map((a) => a.werkzeug)).toContain("video_beschreiben");
     expect(AUTO_AKTIONEN.some((a) => /posten|freigeben|veroeffentlichen/.test(a.werkzeug))).toBe(false);
+  });
+  it("Videos dürfen größer sein als Bilder", () => {
+    expect(MAX_VIDEO_BYTES).toBeGreaterThan(MAX_DATEI_BYTES);
+  });
+  it("die Videodatei wird erst nach der Frist und nur bei „Schon gepostet“ gelöscht", () => {
+    const tag = 24 * 60 * 60 * 1000, gepostet = new Date("2026-12-21T12:00:00Z");
+    const v = { videoStatus: "verwendet", verwendetAm: gepostet, dateiGeloeschtAm: null };
+    expect(videoDateiFaellig(v, new Date(gepostet.getTime() + (VIDEO_AUFBEWAHRUNG_TAGE - 1) * tag))).toBe(false);
+    expect(videoDateiFaellig(v, new Date(gepostet.getTime() + VIDEO_AUFBEWAHRUNG_TAGE * tag))).toBe(true);
+    expect(videoDateiFaellig({ ...v, videoStatus: "bereit" }, new Date(gepostet.getTime() + 99 * tag))).toBe(false);
+    expect(videoDateiFaellig({ ...v, videoStatus: "archiv" }, new Date(gepostet.getTime() + 99 * tag))).toBe(false);
+    expect(videoDateiFaellig({ ...v, dateiGeloeschtAm: new Date() }, new Date(gepostet.getTime() + 99 * tag))).toBe(false);
   });
 });

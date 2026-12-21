@@ -10,7 +10,7 @@ Alle fertigen Videos liegen im HQ unter **Marken-Ordner → Videos**. Wer ein Vi
 ## Video hochladen (z. B. Diego)
 
 1. HQ → Marken-Ordner → Tab **Videos** → „+ Hochladen“ (Art steht schon auf Video).
-2. Datei wählen (MP4, höchstens 50 MB) und ein kurzes Motiv schreiben.
+2. Datei wählen (MP4 oder WebM, bis 300 MB) und ein kurzes Motiv schreiben.
 3. Wenn möglich gleich ausfüllen: **Thema** (z. B. „Mischen beim Üben“), **Stil** (z. B. Retro-Arcade), **Stimme** (z. B. Alex), **Skript oder Notiz**.
 4. Alex gibt das Video frei. Bis dahin sehen es andere Externe nicht.
 
@@ -38,6 +38,10 @@ Wer seine KI mit dem HQ verbunden hat (KI verbinden), sagt nach dem Hochladen zu
 | Bereit | fertig, noch nicht gepostet |
 | Schon gepostet | wurde gepostet (Datum wird gemerkt) |
 | Archiv | nicht mehr verwenden (veraltet, Fehler, neuere Fassung) |
+
+## Aufräumen: gepostete Videos verschwinden
+
+14 Tage nachdem ein Video auf **Schon gepostet** gesetzt wurde, löscht das HQ die Videodatei automatisch (das spart Platz). Thema, Stil, Stimme, Skript und Stand bleiben, damit man sieht, was schon war. Wer das Video noch braucht, lädt es vorher herunter. Ein Video mit Stand **Bereit** oder **Archiv** bleibt liegen.
 
 ## Regeln
 

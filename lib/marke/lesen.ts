@@ -29,7 +29,7 @@ export async function markeSeite(z: Zugriff): Promise<MarkeDaten> {
     id: d.id, motiv: d.motiv, name: d.name, art: d.art === "video" ? "video" : "foto", kanal: d.kanal, lizenz: d.lizenz as Lizenz,
     freigabe: d.freigabe === "freigegeben" ? "freigegeben" : "wartet", von, vonMir: d.hochgeladenVon === z.konto.id,
     erstelltAm: d.erstelltAm.toISOString(), mime: d.mime, groesse: d.groesse,
-    stil: d.stil, thema: d.thema, stimme: d.stimme, skript: d.skript, videoStatus: istVideoStatus(d.videoStatus) ? d.videoStatus : "bereit", verwendetAm: d.verwendetAm ? d.verwendetAm.toISOString() : null,
+    stil: d.stil, thema: d.thema, stimme: d.stimme, skript: d.skript, videoStatus: istVideoStatus(d.videoStatus) ? d.videoStatus : "bereit", verwendetAm: d.verwendetAm ? d.verwendetAm.toISOString() : null, dateiGeloescht: d.dateiGeloeschtAm !== null,
   }));
   const vorlagen: VorlageZeile[] = (await db().select().from(markeVorlage).orderBy(asc(markeVorlage.reihenfolge), asc(markeVorlage.name))).map((v) => ({
     id: v.id, name: v.name, format: v.format, hinweis: v.hinweis, link: v.link, postFormat: v.postFormat as PostFormat,
@@ -49,15 +49,15 @@ export async function markeSeite(z: Zugriff): Promise<MarkeDaten> {
 /** Datei zum Ausliefern: nur, wer sie sehen darf */
 export async function markeDateiLesen(z: Zugriff, id: string): Promise<{ name: string; mime: string; pfad: string }> {
   pruefe(z, "marke", "lesen");
-  const [d] = await db().select({ name: markeDatei.name, mime: markeDatei.mime, pfad: markeDatei.pfad }).from(markeDatei).where(and(eq(markeDatei.id, id), sichtbar(z)));
-  if (!d) throw new KeinZugriffFehler(KEINE_DATEI);
-  return d;
+  const [d] = await db().select({ name: markeDatei.name, mime: markeDatei.mime, pfad: markeDatei.pfad, weg: markeDatei.dateiGeloeschtAm }).from(markeDatei).where(and(eq(markeDatei.id, id), sichtbar(z)));
+  if (!d || d.weg) throw new KeinZugriffFehler(KEINE_DATEI);
+  return { name: d.name, mime: d.mime, pfad: d.pfad };
 }
 
 export type VideoSuche = { suche?: string; status?: "bereit" | "verwendet" | "archiv"; nurUnbeschrieben?: boolean; stil?: string; limit?: number };
 export type VideoZeile = {
   id: string; motiv: string; thema: string; stil: string; stimme: string; skript: string; status: string; freigabe: string;
-  hochgeladenVon: string | null; erstelltAm: string; verwendetAm: string | null; groesseMb: number; unbeschrieben: boolean; pfad: string;
+  hochgeladenVon: string | null; erstelltAm: string; verwendetAm: string | null; groesseMb: number; unbeschrieben: boolean; pfad: string; dateiNochDa: boolean;
 };
 
 /** Videodatenbank durchsuchen (für den Connector und die Videos-Seite). Sichtbar ist, was die Person im Marken-Ordner sehen darf. */
@@ -78,7 +78,7 @@ export async function videosSuchen(z: Zugriff, f: VideoSuche = {}): Promise<Vide
     l.push({
       id: d.id, motiv: d.motiv, thema: d.thema, stil: d.stil, stimme: d.stimme, skript: d.skript, status: d.videoStatus, freigabe: d.freigabe,
       hochgeladenVon: von, erstelltAm: d.erstelltAm.toISOString(), verwendetAm: d.verwendetAm ? d.verwendetAm.toISOString() : null,
-      groesseMb: Math.round((d.groesse / 1024 / 1024) * 10) / 10, unbeschrieben, pfad: `/api/medien/marke/${d.id}`,
+      groesseMb: Math.round((d.groesse / 1024 / 1024) * 10) / 10, unbeschrieben, pfad: `/api/medien/marke/${d.id}`, dateiNochDa: d.dateiGeloeschtAm === null,
     });
     if (l.length >= (f.limit ?? 50)) break;
   }
