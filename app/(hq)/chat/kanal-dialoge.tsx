@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { Dialog } from "@/components/dialog";
+import { Ladeknopf } from "@/components/ladeknopf";
 import { kanalAnlegenAktion } from "./aktionen";
 
 /** „+ Kanal“: Name und Sichtbarkeit (Öffentlich = alle außer Externe können beitreten; Privat = nur Eingeladene) */
@@ -11,11 +12,14 @@ export function KanalAnlegenDialog({ offen, beiSchliessen, beiAngelegt }: { offe
   const [beschreibung, setBeschreibung] = useState("");
   const [privat, setPrivat] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
+  const [laedt, setLaedt] = useState(false);
 
   async function anlegen(e: React.FormEvent) {
     e.preventDefault();
+    if (laedt) return;
     setFehler(null);
-    const a = await kanalAnlegenAktion({ name, beschreibung, privat });
+    setLaedt(true);
+    const a = await kanalAnlegenAktion({ name, beschreibung, privat }).finally(() => setLaedt(false));
     if (!a.ok) return setFehler(a.fehler);
     setName("");
     setBeschreibung("");
@@ -27,7 +31,7 @@ export function KanalAnlegenDialog({ offen, beiSchliessen, beiAngelegt }: { offe
   return (
     <Dialog offen={offen} beiSchliessen={beiSchliessen} titel="Neuer Kanal" fuss={<>
       <button type="button" className="kn" onClick={beiSchliessen}>Abbrechen</button>
-      <button type="submit" form={`${id}-form`} className="kn voll">Kanal anlegen</button>
+      <Ladeknopf type="submit" form={`${id}-form`} className="kn voll" laedt={laedt} ladetext="Legt an …">Kanal anlegen</Ladeknopf>
     </>}>
       <form id={`${id}-form`} onSubmit={anlegen} noValidate style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         {fehler ? <div role="alert" className="meldung fehler-meldung">{fehler}</div> : null}

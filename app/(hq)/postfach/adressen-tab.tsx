@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Dialog, Seitenpanel } from "@/components/dialog";
+import { Ladeknopf } from "@/components/ladeknopf";
 import { Leerzustand } from "@/components/leerzustand";
 import { Status } from "@/components/status";
 import { ADRESS_ART_NAME } from "@/lib/postfach-regeln";
@@ -78,6 +79,7 @@ export function AdressenTab({ daten, neuLaden, neuAnzahl }: { daten: SeitenDaten
 
 function AdressePanel({ a, daten, neuLaden }: { a: AdresseZeile; daten: SeitenDaten; neuLaden: () => Promise<void> }) {
   const [meldung, setMeldung] = useState<string | null>(null);
+  const [lauf, setLauf] = useState<string | null>(null);
   const [vorschau, setVorschau] = useState<{ html: string; code: string } | null>(null);
   const [spark, setSpark] = useState<string | null>(null);
   const [link, setLink] = useState<string | null>(null);
@@ -93,6 +95,16 @@ function AdressePanel({ a, daten, neuLaden }: { a: AdresseZeile; daten: SeitenDa
     void signaturHolenAktion({ id: a.id, variante: "gross" }).then((r) => { if (!weg && r.ok) setVorschau({ html: r.html, code: r.code }); });
     return () => { weg = true; };
   }, [a.id, a.mitSignatur, a.signatur]);
+
+  /** Merkt sich, welcher Knopf gerade läuft, damit er den Ladezustand zeigt und nichts doppelt ausgelöst wird */
+  async function mit(name: string, f: () => Promise<void>) {
+    setLauf(name);
+    try {
+      await f();
+    } finally {
+      setLauf(null);
+    }
+  }
 
   async function kopieren(variante: "gross" | "kompakt") {
     const r = await signaturHolenAktion({ id: a.id, variante });
@@ -137,7 +149,7 @@ function AdressePanel({ a, daten, neuLaden }: { a: AdresseZeile; daten: SeitenDa
             {daten.verwaltungPersonen.map((p) => (
               <label key={p.id} className="pf-haken"><input type="checkbox" checked={zugriff.has(p.id)} onChange={(e) => setZugriff((alt) => { const n = new Set(alt); if (e.target.checked) n.add(p.id); else n.delete(p.id); return n; })} />{p.name}</label>
             ))}
-            <button type="button" className="kn" onClick={() => void speichernZugriff()}>Zugriff speichern</button>
+            <Ladeknopf laedt={lauf === "zugriff"} disabled={lauf !== null} ladetext="Speichert …" onClick={() => void mit("zugriff", speichernZugriff)}>Zugriff speichern</Ladeknopf>
           </fieldset>
 
           <fieldset className="pf-gruppe">
@@ -147,9 +159,9 @@ function AdressePanel({ a, daten, neuLaden }: { a: AdresseZeile; daten: SeitenDa
             <label className="pf-lb">{team ? "Zeile unter dem Namen" : "Rolle"}<input className="eing" value={rolle} maxLength={80} onChange={(e) => setRolle(e.target.value)} /></label>
             {team ? null : <label className="pf-lb">Telefon (optional)<input className="eing" value={telefon} maxLength={30} onChange={(e) => setTelefon(e.target.value)} /></label>}
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <button type="button" className="kn" onClick={() => void neuErzeugen()}>Signatur neu erzeugen</button>
-              <button type="button" className="kn" onClick={() => void kopieren("gross")}>Signatur kopieren ({team ? "H1" : "A1"})</button>
-              <button type="button" className="kn" onClick={() => void kopieren("kompakt")}>Kompakt kopieren ({team ? "H2" : "C2"})</button>
+              <Ladeknopf laedt={lauf === "neu"} disabled={lauf !== null} ladetext="Erzeugt …" onClick={() => void mit("neu", neuErzeugen)}>Signatur neu erzeugen</Ladeknopf>
+              <Ladeknopf laedt={lauf === "gross"} disabled={lauf !== null} onClick={() => void mit("gross", () => kopieren("gross"))}>Signatur kopieren ({team ? "H1" : "A1"})</Ladeknopf>
+              <Ladeknopf laedt={lauf === "kompakt"} disabled={lauf !== null} onClick={() => void mit("kompakt", () => kopieren("kompakt"))}>Kompakt kopieren ({team ? "H2" : "C2"})</Ladeknopf>
             </div>
             <p className="nb">Spark und Apple Mail speichern Signaturen selbst: einmal kopieren und dort einfügen. Beim Senden aus dem HQ kommt die Signatur automatisch.</p>
           </fieldset>
@@ -158,8 +170,8 @@ function AdressePanel({ a, daten, neuLaden }: { a: AdresseZeile; daten: SeitenDa
             <legend className="zt">Einrichtung</legend>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <a className="kn" href={`/api/postfach/profil/${a.id}`} download>Apple-Mail-Profil laden</a>
-              <button type="button" className="kn" onClick={() => void anleitung()}>Spark-Anleitung zeigen</button>
-              <button type="button" className="kn" onClick={() => void erneut()}>Einrichtungs-Mail erneut senden</button>
+              <Ladeknopf laedt={lauf === "spark"} disabled={lauf !== null} onClick={() => void mit("spark", anleitung)}>Spark-Anleitung zeigen</Ladeknopf>
+              <Ladeknopf laedt={lauf === "mail"} disabled={lauf !== null} ladetext="Sendet …" onClick={() => void mit("mail", erneut)}>Einrichtungs-Mail erneut senden</Ladeknopf>
             </div>
             <p className="nb">Das Profil enthält kein Passwort; Apple Mail fragt beim Installieren danach.</p>
             {link ? <p className="nb">Link zum Weitergeben (gilt 7 Tage, einmal): <code className="pf-code">{link}</code></p> : null}

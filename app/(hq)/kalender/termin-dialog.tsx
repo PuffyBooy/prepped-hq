@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Ladeknopf } from "@/components/ladeknopf";
 import { Dialog } from "@/components/dialog";
 import {
   ERINNERUNG_NAME, ERINNERUNGEN, EBENE_NAME, SCHULE_BIS, TERMIN_EBENEN, WIEDERHOLUNG, WIEDERHOLUNG_NAME, ueberschneidetSchule, wienerZeit,
@@ -147,7 +148,7 @@ function Inhalt({
       <textarea id="kt-notiz" value={f.notiz} onChange={(e) => setze("notiz", e.target.value)} rows={3} maxLength={5000} placeholder="Ort, Link, Agenda" />
       <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 4 }}>
         <button type="button" className="kn" onClick={beiSchliessen}>Abbrechen</button>
-        <button type="submit" className="kn voll" disabled={laeuft}>{aendern ? "Änderungen speichern" : "Termin speichern"}</button>
+        <Ladeknopf type="submit" className="kn voll" laedt={laeuft} ladetext="Speichert …">{aendern ? "Änderungen speichern" : "Termin speichern"}</Ladeknopf>
       </div>
     </form>
   );

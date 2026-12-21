@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Dialog } from "@/components/dialog";
+import { Ladeknopf } from "@/components/ladeknopf";
 import { ANTRAG_ART, ANTRAG_ART_NAME, type AntragArt } from "@/lib/fristen-regeln";
 import type { PersonFrist } from "@/lib/fristen-typen";
 import { antragAnlegenAktion, fristAnlegenAktion } from "./aktionen";
@@ -43,7 +44,7 @@ export function NeuDialog({
   return (
     <Dialog offen={offen} beiSchliessen={beiSchliessen} titel="Neu eintragen" fuss={<>
       <button type="button" className="kn" onClick={beiSchliessen}>Abbrechen</button>
-      <button type="submit" form="fr-neu-form" className="kn voll" disabled={laeuft}>{art === "frist" ? "Frist anlegen" : art === "antrag" ? "Antrag anlegen" : "Idee anlegen"}</button>
+      <Ladeknopf type="submit" form="fr-neu-form" className="kn voll" laedt={laeuft} ladetext="Legt an …">{art === "frist" ? "Frist anlegen" : art === "antrag" ? "Antrag anlegen" : "Idee anlegen"}</Ladeknopf>
     </>}>
       <form id="fr-neu-form" onSubmit={anlegen} noValidate className="feld">
         {fehler ? <div role="alert" className="meldung fehler-meldung">{fehler}</div> : null}

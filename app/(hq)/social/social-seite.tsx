@@ -6,6 +6,8 @@ import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Dialog, Seitenpanel } from "@/components/dialog";
 import { useKopfplatz } from "@/components/kopfplatz";
+import { Ladeknopf } from "@/components/ladeknopf";
+import { useMeldung } from "@/components/meldungen";
 import { Fehlerzustand, Ladezustand, Leerzustand } from "@/components/leerzustand";
 import { Seitenkopf } from "@/components/seitenkopf";
 import { Status, type StatusArt } from "@/components/status";
@@ -39,22 +41,42 @@ export function SocialSeite({ daten, anfangPost, anfangFormat }: { daten: Social
   const [woche, setWoche] = useState(montagVon(daten.heute));
   const [offen, setOffen] = useState<string | null>(anfangPost);
   const [neu, setNeu] = useState(!!anfangFormat && daten.darfSchreiben);
-  const [meldung, setMeldung] = useState<string | null>(null);
+  const meldung = useMeldung();
+  const [laeuft, setLaeuft] = useState<string | null>(null);
+  const [neuLaedt, setNeuLaedt] = useState(false);
   const [ansage, setAnsage] = useState("");
   const [idee, setIdee] = useState("");
   const [zeitraum, setZeitraum] = useState<"7" | "30">("30");
 
-  const los = async (f: () => Promise<Antwort>, ok?: string): Promise<boolean> => {
-    const r = await f();
-    setMeldung(r.ok ? (ok ?? null) : (r.fehler ?? "Das hat nicht geklappt."));
-    if (r.ok) router.refresh();
+  /** Führt eine Aktion aus; `ok` ist der Erfolgstext (oder eine Funktion daraus), `key` markiert den laufenden Knopf */
+  const los = async <T extends Antwort>(f: () => Promise<T>, ok?: string | ((r: T) => string), key?: string): Promise<boolean> => {
+    setLaeuft(key ?? "…");
+    let r: T;
+    try {
+      r = await f();
+    } finally {
+      setLaeuft(null);
+    }
+    if (r.ok) {
+      const text = typeof ok === "function" ? ok(r) : ok;
+      if (text) meldung({ text });
+      router.refresh();
+    } else meldung({ text: r.fehler ?? "Das hat nicht geklappt.", art: "fehler" });
     return r.ok;
   };
 
   const verschieben = async (id: string, von: Kanal, nach: Kanal, datum: string) => {
+    const alt = daten.posts.find((p) => p.id === id)?.tag ?? null;
     const r = await postVerschiebenAktion({ id, von, nach, datum });
-    setMeldung(r.ok ? (r.zurueckAnEntwurf ? "Verschoben. Die Freigabe gilt nicht mehr, der Post ist wieder im Entwurf." : "Verschoben.") : (r.fehler ?? "Das hat nicht geklappt."));
-    if (r.ok) router.refresh();
+    if (!r.ok) return meldung({ text: r.fehler ?? "Das hat nicht geklappt.", art: "fehler" });
+    // Rückgängig nur, wenn dabei keine Freigabe verloren ging (die käme beim Zurückschieben nicht wieder)
+    meldung({
+      text: r.zurueckAnEntwurf ? "Verschoben. Die Freigabe gilt nicht mehr, der Post ist wieder im Entwurf." : "Verschoben.",
+      rueckgaengig: !r.zurueckAnEntwurf && alt
+        ? async () => { const z = await postVerschiebenAktion({ id, von: nach, nach: von, datum: alt }); if (z.ok) router.refresh(); return z; }
+        : undefined,
+    });
+    router.refresh();
   };
 
   const tabs = extern ? [{ id: "planer", name: "Wochenplan" }, { id: "pipeline", name: "Pipeline" }] : [{ id: "planer", name: "Wochenplan" }, { id: "pipeline", name: "Pipeline" }, { id: "ideen", name: "Ideen" }, { id: "auswertung", name: "Auswertung" }];
@@ -81,7 +103,6 @@ export function SocialSeite({ daten, anfangPost, anfangFormat }: { daten: Social
       ) : null}
       <Tabs tabs={tabs} aktiv={tab} beiWechsel={setTab} label="Ansicht" />
       <div className="ss-inhalt" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-        {meldung ? <div role="status" className="meldung">{meldung}</div> : null}
         {!daten.bufferVerbunden && !extern ? <p className="nb" style={{ margin: 0 }}>Buffer ist noch nicht verbunden. Freigegebene Posts bleiben „Freigegeben“, bis <code>BUFFER_TOKEN</code> gesetzt ist.</p> : null}
 
         {tab === "planer" ? (
@@ -125,12 +146,12 @@ export function SocialSeite({ daten, anfangPost, anfangFormat }: { daten: Social
                       <span className="nb">{FORMAT_NAME[p.format]} · {p.kanaele.map((k) => KANAL_NAME[k.kanal]).join(", ") || "kein Kanal"}{p.tag ? ` · ${kurzTag(p.tag)} ${p.uhr}` : ""}{p.zustName ? ` · ${p.zustName}` : ""}</span>
                       {p.status === "zur_freigabe" && daten.darfFreigeben ? (
                         <span className="ss-knoepfe">
-                          <button type="button" className="kn" onClick={() => void los(async () => { const r = await freigebenAktion({ id: p.id }); if (r.ok && r.hinweis) setMeldung(r.hinweis); return r; }, "Freigegeben und an Buffer übergeben.")}>Freigeben</button>
+                          <Ladeknopf laedt={laeuft === `freigeben-${p.id}`} disabled={laeuft !== null} onClick={() => void los(() => freigebenAktion({ id: p.id }), (r) => (r.ok && r.uebergeben ? "Freigegeben und an Buffer übergeben." : `Freigegeben. ${r.ok ? (r.hinweis ?? "") : ""}`.trim()), `freigeben-${p.id}`)}>Freigeben</Ladeknopf>
                           <button type="button" className="kn" onClick={() => setOffen(p.id)}>Änderung anfordern</button>
                         </span>
                       ) : null}
                       {p.status === "zur_freigabe" && !daten.darfFreigeben && !extern ? <span className="nb" style={{ color: "var(--warnung-text)" }}>Wartet auf Freigabe durch Alex</span> : null}
-                      {p.status === "entwurf" && daten.darfSchreiben ? <span className="ss-knoepfe"><button type="button" className="kn" onClick={() => void los(() => zurFreigabeAktion({ id: p.id }), "An Alex zur Freigabe geschickt.")}>Zur Freigabe schicken</button></span> : null}
+                      {p.status === "entwurf" && daten.darfSchreiben ? <span className="ss-knoepfe"><Ladeknopf laedt={laeuft === `freigabe-${p.id}`} disabled={laeuft !== null} onClick={() => void los(() => zurFreigabeAktion({ id: p.id }), "An Alex zur Freigabe geschickt.", `freigabe-${p.id}`)}>Zur Freigabe schicken</Ladeknopf></span> : null}
                       {p.aenderungText ? <span className="nb">Änderung gewünscht: {p.aenderungText}</span> : null}
                     </div>
                   ))}
@@ -149,17 +170,17 @@ export function SocialSeite({ daten, anfangPost, anfangFormat }: { daten: Social
                 <span style={{ flex: "1 1 260px", display: "flex", flexDirection: "column", gap: 2 }}><span style={{ fontWeight: 500 }}>{i.titel}</span><span className="nb">{[i.quelle, i.autor ? `von ${i.autor}` : ""].filter(Boolean).join(" · ")}</span></span>
                 {daten.darfSchreiben ? (
                   <span className="ss-knoepfe">
-                    <button type="button" className="kn" onClick={() => void los(async () => { const r = await ideeUmwandelnAktion({ id: i.id }); if (r.ok) setOffen(r.postId); return r; }, "Als Entwurf angelegt.")}>In Entwurf umwandeln</button>
-                    <button type="button" className="kn" onClick={() => void los(() => ideeVerwerfenAktion({ id: i.id }))} aria-label={`Idee verwerfen: ${i.titel}`}>Verwerfen</button>
+                    <Ladeknopf laedt={laeuft === `umwandeln-${i.id}`} disabled={laeuft !== null} onClick={() => void los(async () => { const r = await ideeUmwandelnAktion({ id: i.id }); if (r.ok) setOffen(r.postId); return r; }, "Als Entwurf angelegt.", `umwandeln-${i.id}`)}>In Entwurf umwandeln</Ladeknopf>
+                    <Ladeknopf laedt={laeuft === `verwerfen-${i.id}`} disabled={laeuft !== null} onClick={() => void los(() => ideeVerwerfenAktion({ id: i.id }), "Idee verworfen.", `verwerfen-${i.id}`)} aria-label={`Idee verwerfen: ${i.titel}`}>Verwerfen</Ladeknopf>
                   </span>
                 ) : null}
               </div>
             ))}
             {daten.darfSchreiben ? (
-              <form className="zeile" onSubmit={(e) => { e.preventDefault(); void los(() => ideeAnlegenAktion({ titel: idee }), "Idee hinzugefügt.").then((ok) => { if (ok) setIdee(""); }); }}>
+              <form className="zeile" onSubmit={(e) => { e.preventDefault(); void los(() => ideeAnlegenAktion({ titel: idee }), "Idee hinzugefügt.", "idee").then((ok) => { if (ok) setIdee(""); }); }}>
                 <label className="nur-screenreader" htmlFor="ss-idee-neu">Neue Idee</label>
                 <input id="ss-idee-neu" className="eing" style={{ flex: "1 1 260px" }} value={idee} maxLength={300} onChange={(e) => setIdee(e.target.value)} placeholder="Neue Idee in einem Satz …" />
-                <button type="submit" className="kn">+ Idee</button>
+                <Ladeknopf type="submit" laedt={laeuft === "idee"} disabled={laeuft !== null} ladetext="Fügt hinzu …">+ Idee</Ladeknopf>
               </form>
             ) : null}
           </section>
@@ -168,8 +189,8 @@ export function SocialSeite({ daten, anfangPost, anfangFormat }: { daten: Social
         {tab === "auswertung" && !extern ? <Auswertung posts={sichtbar} zeitraum={zeitraum} setZeitraum={setZeitraum} heute={daten.heute} beiOeffnen={setOffen} /> : null}
       </div>
 
-      <Dialog offen={neu} beiSchliessen={() => setNeu(false)} titel="Neuer Post" fuss={<button type="submit" form="ss-neu" className="kn voll">Entwurf anlegen</button>}>
-        <NeuForm format={anfangFormat} personen={daten.personen} beiFertig={(id) => { setNeu(false); setOffen(id); setMeldung("Entwurf angelegt."); router.refresh(); }} />
+      <Dialog offen={neu} beiSchliessen={() => setNeu(false)} titel="Neuer Post" fuss={<Ladeknopf type="submit" form="ss-neu" className="kn voll" laedt={neuLaedt} ladetext="Legt an …">Entwurf anlegen</Ladeknopf>}>
+        <NeuForm format={anfangFormat} personen={daten.personen} beiLaedt={setNeuLaedt} beiFertig={(id) => { setNeu(false); setOffen(id); meldung({ text: "Entwurf angelegt." }); router.refresh(); }} />
       </Dialog>
       <Seitenpanel offen={offen !== null} beiSchliessen={() => setOffen(null)} titel="Post">
         {offen ? <PostPanel key={offen} postId={offen} zeile={daten.posts.find((p) => p.id === offen) ?? null} daten={daten} beiAenderung={() => router.refresh()} /> : null}
@@ -357,13 +378,14 @@ function KanalWahl({ wert, setzen, gesperrt }: { wert: Kanal[]; setzen: (k: Kana
   );
 }
 
-function NeuForm({ format, personen, beiFertig }: { format: string | null; personen: { id: string; name: string }[]; beiFertig: (id: string) => void }) {
+function NeuForm({ format, personen, beiFertig, beiLaedt }: { format: string | null; personen: { id: string; name: string }[]; beiFertig: (id: string) => void; beiLaedt: (laedt: boolean) => void }) {
   const [fehler, setFehler] = useState<string | null>(null);
   const [kanaele, setKanaele] = useState<Kanal[]>([]);
   async function senden(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const r = await postAnlegenAktion({ titel: String(f.get("titel") ?? ""), format: String(f.get("format") ?? "reel"), datum: String(f.get("datum") ?? "") || null, uhr: String(f.get("uhr") ?? "") || null, kanaele, zustId: String(f.get("zust") ?? "") || null });
+    beiLaedt(true);
+    const r = await postAnlegenAktion({ titel: String(f.get("titel") ?? ""), format: String(f.get("format") ?? "reel"), datum: String(f.get("datum") ?? "") || null, uhr: String(f.get("uhr") ?? "") || null, kanaele, zustId: String(f.get("zust") ?? "") || null }).finally(() => beiLaedt(false));
     if (r.ok) beiFertig(r.id); else setFehler(r.fehler);
   }
   return (
@@ -409,10 +431,17 @@ function PanelInhalt({ z, d, daten, neuLaden, meldung, setMeldung }: { z: PostZe
   const [aenderung, setAenderung] = useState<string | null>(null);
   const [laed, setLaed] = useState(false);
   const [sicher, setSicher] = useState(false);
+  const [lauf, setLauf] = useState<string | null>(null);
   const limit = Math.min(...kanaele.map((k) => ({ instagram: 2200, tiktok: 4000, linkedin: 3000, youtube: 5000 })[k]), 5000);
 
-  async function los(f: () => Promise<Antwort>, ok?: string): Promise<boolean> {
-    const r = await f();
+  async function los(f: () => Promise<Antwort>, ok?: string, key?: string): Promise<boolean> {
+    setLauf(key ?? "…");
+    let r: Antwort;
+    try {
+      r = await f();
+    } finally {
+      setLauf(null);
+    }
     setMeldung(r.ok ? (ok ?? null) : (r.fehler ?? "Das hat nicht geklappt."));
     if (r.ok) await neuLaden();
     return r.ok;
@@ -441,7 +470,7 @@ function PanelInhalt({ z, d, daten, neuLaden, meldung, setMeldung }: { z: PostZe
     const r = await postAendernAktion({ id: z.id, titel, format, datum: datum || null, uhr: datum ? uhr : null, kanaele, text, hashtags, zustId: zust || null });
     if (r.ok && r.zurueckAnEntwurf) setMeldung("Gespeichert. Die Freigabe gilt nicht mehr, der Post ist wieder im Entwurf.");
     return r;
-  }, "Gespeichert.");
+  }, "Gespeichert.", "speichern");
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -475,7 +504,7 @@ function PanelInhalt({ z, d, daten, neuLaden, meldung, setMeldung }: { z: PostZe
           <label className="ss-feld">Text / Caption <span>{text.length} / {limit}</span><textarea className="eing" rows={5} style={{ height: "auto", padding: 8 }} value={text} maxLength={5000} onChange={(e) => setText(e.target.value)} /></label>
           <label className="ss-feld">Hashtags<input className="eing" value={hashtags} maxLength={300} onChange={(e) => setHashtags(e.target.value)} placeholder="#prepped #lernen" /></label>
           <label className="ss-feld">Zuständig<select className="eing" value={zust} onChange={(e) => setZust(e.target.value)}><option value="">Niemand</option>{daten.personen.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-          <span className="ss-knoepfe"><button type="submit" className="kn">Speichern</button></span>
+          <span className="ss-knoepfe"><Ladeknopf type="submit" laedt={lauf === "speichern"} disabled={lauf !== null} ladetext="Speichert …">Speichern</Ladeknopf></span>
         </form>
       )}
 
@@ -526,7 +555,7 @@ function PanelInhalt({ z, d, daten, neuLaden, meldung, setMeldung }: { z: PostZe
       {!extern && daten.darfSchreiben ? (
         <section aria-labelledby="ss-p-aufgabe">
           <h3 id="ss-p-aufgabe">Verknüpfte Aufgabe</h3>
-          {d.aufgabe ? <p style={{ margin: 0 }}><a href={`/aufgaben?aufgabe=${d.aufgabe.id}`}>PRE-{d.aufgabe.nummer}</a></p> : <button type="button" className="kn" onClick={() => void los(async () => { const r = await aufgabeAktion({ id: z.id }); return r; }, "Aufgabe angelegt.")}>Aufgabe anlegen</button>}
+          {d.aufgabe ? <p style={{ margin: 0 }}><a href={`/aufgaben?aufgabe=${d.aufgabe.id}`}>PRE-{d.aufgabe.nummer}</a></p> : <Ladeknopf laedt={lauf === "aufgabe"} disabled={lauf !== null} ladetext="Legt an …" onClick={() => void los(async () => { const r = await aufgabeAktion({ id: z.id }); return r; }, "Aufgabe angelegt.", "aufgabe")}>Aufgabe anlegen</Ladeknopf>}
         </section>
       ) : null}
 
@@ -536,10 +565,10 @@ function PanelInhalt({ z, d, daten, neuLaden, meldung, setMeldung }: { z: PostZe
           {d.kommentare.map((k) => <li key={k.id} className="nb" style={k.system ? undefined : { color: "var(--tx)" }}><strong>{k.system ? "Verlauf" : (k.autor ?? "Jemand")}</strong> · {datumZeit(k.zeit)}<br />{k.text}</li>)}
         </ul>
         {daten.sicht !== "extern" && !daten.darfSchreiben ? null : (
-          <form style={{ display: "flex", gap: 8, marginTop: 8 }} onSubmit={(e) => { e.preventDefault(); void los(() => kommentarAktion({ id: z.id, text: kommentar })).then((ok) => { if (ok) setKommentar(""); }); }}>
+          <form style={{ display: "flex", gap: 8, marginTop: 8 }} onSubmit={(e) => { e.preventDefault(); void los(() => kommentarAktion({ id: z.id, text: kommentar }), undefined, "kommentar").then((ok) => { if (ok) setKommentar(""); }); }}>
             <label className="nur-screenreader" htmlFor="ss-kom">Kommentar schreiben</label>
             <input id="ss-kom" className="eing" value={kommentar} maxLength={2000} onChange={(e) => setKommentar(e.target.value)} placeholder="Kommentar schreiben …" />
-            <button type="submit" className="kn">Kommentieren</button>
+            <Ladeknopf type="submit" laedt={lauf === "kommentar"} disabled={lauf !== null} ladetext="Sendet …">Kommentieren</Ladeknopf>
           </form>
         )}
       </section>
@@ -550,33 +579,33 @@ function PanelInhalt({ z, d, daten, neuLaden, meldung, setMeldung }: { z: PostZe
           {z.status === "entwurf" && daten.darfSchreiben ? (
             <>
               {d.luecken.length > 0 ? <p className="nb" style={{ margin: 0 }}>Zur Freigabe fehlt noch: {d.luecken.join(" ")}</p> : null}
-              <span className="ss-knoepfe"><button type="button" className="kn" onClick={() => void los(() => zurFreigabeAktion({ id: z.id }), "An Alex zur Freigabe geschickt.")}>Zur Freigabe schicken</button></span>
+              <span className="ss-knoepfe"><Ladeknopf laedt={lauf === "freigabe"} disabled={lauf !== null} onClick={() => void los(() => zurFreigabeAktion({ id: z.id }), "An Alex zur Freigabe geschickt.", "freigabe")}>Zur Freigabe schicken</Ladeknopf></span>
             </>
           ) : null}
           {z.status === "zur_freigabe" && daten.darfFreigeben ? (
             <>
               <span className="ss-knoepfe">
-                <button type="button" className="kn voll" onClick={() => void los(async () => { const r = await freigebenAktion({ id: z.id }); if (r.ok) setMeldung(r.uebergeben ? "Freigegeben und an Buffer übergeben." : `Freigegeben. ${r.hinweis ?? ""}`); return r.ok ? { ok: true } : r; })}>Freigeben</button>
+                <Ladeknopf className="kn voll" laedt={lauf === "freigeben"} disabled={lauf !== null} onClick={() => void los(async () => { const r = await freigebenAktion({ id: z.id }); if (r.ok) setMeldung(r.uebergeben ? "Freigegeben und an Buffer übergeben." : `Freigegeben. ${r.hinweis ?? ""}`); return r.ok ? { ok: true } : r; }, undefined, "freigeben")}>Freigeben</Ladeknopf>
                 <button type="button" className="kn" onClick={() => setAenderung(aenderung === null ? "" : null)} aria-expanded={aenderung !== null}>Änderung anfordern</button>
               </span>
               {aenderung !== null ? (
-                <form style={{ display: "flex", flexDirection: "column", gap: 8 }} onSubmit={(e) => { e.preventDefault(); void los(() => aenderungAktion({ id: z.id, text: aenderung }), "Zurück an den Entwurf, die zuständige Person ist informiert.").then((ok) => { if (ok) setAenderung(null); }); }}>
+                <form style={{ display: "flex", flexDirection: "column", gap: 8 }} onSubmit={(e) => { e.preventDefault(); void los(() => aenderungAktion({ id: z.id, text: aenderung }), "Zurück an den Entwurf, die zuständige Person ist informiert.", "aenderung").then((ok) => { if (ok) setAenderung(null); }); }}>
                   <label className="ss-feld">Was soll {z.zustName ?? "die zuständige Person"} ändern?<textarea className="eing" rows={3} style={{ height: "auto", padding: 8 }} value={aenderung} onChange={(e) => setAenderung(e.target.value)} maxLength={2000} required /></label>
-                  <span className="ss-knoepfe"><button type="submit" className="kn">Zurück an Entwurf</button><button type="button" className="kn" onClick={() => setAenderung(null)}>Abbrechen</button></span>
+                  <span className="ss-knoepfe"><Ladeknopf type="submit" laedt={lauf === "aenderung"} disabled={lauf !== null} ladetext="Sendet …">Zurück an Entwurf</Ladeknopf><button type="button" className="kn" onClick={() => setAenderung(null)}>Abbrechen</button></span>
                 </form>
               ) : null}
             </>
           ) : null}
           {z.status === "freigegeben" && daten.darfSchreiben ? (
             <span className="ss-knoepfe">
-              <button type="button" className="kn" onClick={() => void los(async () => { const r = await anBufferAktion({ id: z.id }); if (r.ok) setMeldung(r.uebergeben ? "An Buffer übergeben." : (r.hinweis ?? "")); return r.ok ? { ok: true } : r; })}>An Buffer übergeben</button>
-              <button type="button" className="kn" onClick={() => void los(() => zurueckziehenAktion({ id: z.id }), "Planung zurückgezogen.")}>Planung zurückziehen</button>
+              <Ladeknopf laedt={lauf === "buffer"} disabled={lauf !== null} onClick={() => void los(async () => { const r = await anBufferAktion({ id: z.id }); if (r.ok) setMeldung(r.uebergeben ? "An Buffer übergeben." : (r.hinweis ?? "")); return r.ok ? { ok: true } : r; }, undefined, "buffer")}>An Buffer übergeben</Ladeknopf>
+              <Ladeknopf laedt={lauf === "zurueck"} disabled={lauf !== null} onClick={() => void los(() => zurueckziehenAktion({ id: z.id }), "Planung zurückgezogen.", "zurueck")}>Planung zurückziehen</Ladeknopf>
             </span>
           ) : null}
-          {z.status === "geplant" && daten.darfSchreiben ? <span className="ss-knoepfe"><button type="button" className="kn" onClick={() => void los(() => zurueckziehenAktion({ id: z.id }), "Planung zurückgezogen.")}>Planung zurückziehen</button></span> : null}
+          {z.status === "geplant" && daten.darfSchreiben ? <span className="ss-knoepfe"><Ladeknopf laedt={lauf === "zurueck"} disabled={lauf !== null} onClick={() => void los(() => zurueckziehenAktion({ id: z.id }), "Planung zurückgezogen.", "zurueck")}>Planung zurückziehen</Ladeknopf></span> : null}
           {daten.darfSchreiben && z.status !== "geplant" && z.status !== "freigegeben" ? (
             sicher
-              ? <span className="ss-knoepfe"><button type="button" className="kn voll" onClick={() => void los(() => postLoeschenAktion({ id: z.id }), "Post gelöscht.")}>Wirklich löschen</button><button type="button" className="kn" onClick={() => setSicher(false)}>Abbrechen</button></span>
+              ? <span className="ss-knoepfe"><Ladeknopf className="kn voll" laedt={lauf === "loeschen"} disabled={lauf !== null} ladetext="Löscht …" onClick={() => void los(() => postLoeschenAktion({ id: z.id }), "Post gelöscht.", "loeschen")}>Wirklich löschen</Ladeknopf><button type="button" className="kn" onClick={() => setSicher(false)}>Abbrechen</button></span>
               : <span className="ss-knoepfe"><button type="button" className="kn" onClick={() => setSicher(true)}>Post löschen</button></span>
           ) : null}
         </section>

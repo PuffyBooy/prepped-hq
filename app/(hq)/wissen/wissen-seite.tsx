@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Dialog } from "@/components/dialog";
 import { useKopfplatz } from "@/components/kopfplatz";
+import { Ladeknopf } from "@/components/ladeknopf";
+import { useMeldung } from "@/components/meldungen";
 import { Leerzustand } from "@/components/leerzustand";
 import { Seitenkopf } from "@/components/seitenkopf";
 import { Status } from "@/components/status";
@@ -17,21 +19,50 @@ import type { SeitenDetail, SeitenEintrag, WissenDaten } from "@/lib/wissen-type
 import { favoritAktion, kommentarAktion, loeschenAktion, seiteAnlegenAktion, sichtbarkeitAktion, speichernAktion, versionAktion, wiederherstellenAktion } from "./aktionen";
 
 type Antwort = { ok: boolean; fehler?: string };
+/** Erfolgstext, optional mit „Rückgängig“ (nur über bestehende Server-Actions) */
+type Erfolg = string | { text: string; rueckgaengig?: () => Promise<Antwort> };
+type Los = (f: () => Promise<Antwort>, ok?: Erfolg, key?: string) => Promise<boolean>;
 const href = (pfad: string) => `/wissen?seite=${encodeURIComponent(pfad)}`;
 
 export function WissenSeite({ daten, nichtGefunden }: { daten: WissenDaten; nichtGefunden: boolean }) {
   const router = useRouter();
   const kopfplatz = useKopfplatz();
   const [neu, setNeu] = useState(false);
-  const [meldung, setMeldung] = useState<string | null>(nichtGefunden ? "Diese Seite gibt es nicht, oder du hast keinen Zugriff darauf." : null);
+  const meldung = useMeldung();
+  const [laeuft, setLaeuft] = useState<string | null>(null);
+  const [neuLaedt, setNeuLaedt] = useState(false);
   const [zu, setZu] = useState<Record<string, boolean>>({});
   const aktiv = daten.aktiv;
 
-  const los = async (f: () => Promise<Antwort>, ok?: string): Promise<boolean> => {
-    const r = await f();
-    setMeldung(r.ok ? (ok ?? null) : (r.fehler ?? "Das hat nicht geklappt."));
-    if (r.ok) router.refresh();
-    return r.ok;
+  // „Seite nicht gefunden“ einmal in der Meldungsleiste sagen
+  const hinweisGezeigt = useRef(false);
+  useEffect(() => {
+    if (!nichtGefunden || hinweisGezeigt.current) return;
+    hinweisGezeigt.current = true;
+    meldung({ text: "Diese Seite gibt es nicht, oder du hast keinen Zugriff darauf.", art: "fehler" });
+  }, [nichtGefunden, meldung]);
+
+  const los: Los = async (f, ok, key) => {
+    setLaeuft(key ?? "…");
+    let r: Antwort;
+    try {
+      r = await f();
+    } finally {
+      setLaeuft(null);
+    }
+    if (!r.ok) {
+      meldung({ text: r.fehler ?? "Das hat nicht geklappt.", art: "fehler" });
+      return false;
+    }
+    if (ok) {
+      const rueck = typeof ok === "string" ? undefined : ok.rueckgaengig;
+      meldung({
+        text: typeof ok === "string" ? ok : ok.text,
+        rueckgaengig: rueck ? async () => { const z = await rueck(); if (z.ok) router.refresh(); return z; } : undefined,
+      });
+    }
+    router.refresh();
+    return true;
   };
 
   const favoriten = daten.seiten.filter((s) => s.favorit);
@@ -40,7 +71,6 @@ export function WissenSeite({ daten, nichtGefunden }: { daten: WissenDaten; nich
       {kopfplatz && daten.darfSchreiben ? createPortal(<button type="button" className="kn voll" onClick={() => setNeu(true)} aria-haspopup="dialog">+ Seite</button>, kopfplatz) : null}
       <Seitenkopf titel="Wissen" satz={daten.satz} />
       <div className="ss-inhalt">
-        {meldung ? <div role="status" className="meldung">{meldung}</div> : null}
         <div className="ws-aufbau">
           <nav className="flaeche ws-baum" aria-label="Wissen: Bereiche und Seiten">
             <form method="get" action="/wissen" role="search" style={{ padding: 10 }}>
@@ -78,15 +108,15 @@ export function WissenSeite({ daten, nichtGefunden }: { daten: WissenDaten; nich
           </nav>
 
           <div className="ws-seitenflaeche">
-            {aktiv ? <SeitenAnsicht key={aktiv.id} s={aktiv} los={los} beiGeloescht={() => { setMeldung("Seite gelöscht."); router.push("/wissen"); }} /> : (
+            {aktiv ? <SeitenAnsicht key={aktiv.id} s={aktiv} los={los} laeuft={laeuft} beiGeloescht={() => { meldung({ text: "Seite gelöscht." }); router.push("/wissen"); }} /> : (
               <section className="flaeche"><Leerzustand satz={daten.seiten.length === 0 ? "Noch keine Seite. Lege die erste an." : "Wähle links eine Seite."} aktion={daten.darfSchreiben ? <button type="button" className="kn" onClick={() => setNeu(true)}>Seite anlegen</button> : undefined} /></section>
             )}
           </div>
         </div>
       </div>
 
-      <Dialog offen={neu} beiSchliessen={() => setNeu(false)} titel="Neue Seite" fuss={<button type="submit" form="ws-neu" className="kn voll">Seite anlegen und bearbeiten</button>}>
-        <NeuForm beiFertig={(pfad) => { setNeu(false); router.push(href(pfad)); }} />
+      <Dialog offen={neu} beiSchliessen={() => setNeu(false)} titel="Neue Seite" fuss={<Ladeknopf type="submit" form="ws-neu" className="kn voll" laedt={neuLaedt} ladetext="Legt an …">Seite anlegen und bearbeiten</Ladeknopf>}>
+        <NeuForm beiLaedt={setNeuLaedt} beiFertig={(pfad) => { setNeu(false); router.push(href(pfad)); }} />
       </Dialog>
     </>
   );
@@ -138,7 +168,8 @@ function Bloecke({ bloecke, s }: { bloecke: Block[]; s: SeitenDetail }) {
   );
 }
 
-function SeitenAnsicht({ s, los, beiGeloescht }: { s: SeitenDetail; los: (f: () => Promise<Antwort>, ok?: string) => Promise<boolean>; beiGeloescht: () => void }) {
+function SeitenAnsicht({ s, los, laeuft, beiGeloescht }: { s: SeitenDetail; los: Los; laeuft: string | null; beiGeloescht: () => void }) {
+  const meldung = useMeldung();
   const [bearbeiten, setBearbeiten] = useState(false);
   const [titel, setTitel] = useState(s.titel);
   const [bereich, setBereich] = useState(s.bereich);
@@ -147,8 +178,7 @@ function SeitenAnsicht({ s, los, beiGeloescht }: { s: SeitenDetail; los: (f: () 
   const [alt, setAlt] = useState<{ nr: number; titel: string; bloecke: Block[] } | null>(null);
   const [kommentar, setKommentar] = useState("");
   const [loeschen, setLoeschen] = useState(false);
-  const [hinweis, setHinweis] = useState<string | null>(null);
-  const fehler = (r: { ok: false; fehler: string }) => setHinweis(r.fehler);
+  const fehler = (r: { ok: false; fehler: string }) => meldung({ text: r.fehler, art: "fehler" });
 
   async function altAnsehen(nr: number) {
     const r = await versionAktion({ id: s.id, nr });
@@ -167,16 +197,15 @@ function SeitenAnsicht({ s, los, beiGeloescht }: { s: SeitenDetail; los: (f: () 
         <button type="button" className="kn" aria-expanded={verlauf} onClick={() => setVerlauf(!verlauf)}>Verlauf ({s.versionen.length})</button>
         {s.darfSichtbarkeit ? (
           <label className="nb" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>Sichtbar für
-            <select className="eing" style={{ width: "auto", height: 30 }} value={s.sicht} onChange={(e) => void los(() => sichtbarkeitAktion({ id: s.id, sicht: e.target.value }), "Sichtbarkeit geändert.")}>
+            <select className="eing" style={{ width: "auto", height: 30 }} value={s.sicht} onChange={(e) => void los(() => sichtbarkeitAktion({ id: s.id, sicht: e.target.value }), { text: "Sichtbarkeit geändert.", rueckgaengig: () => sichtbarkeitAktion({ id: s.id, sicht: s.sicht }) })}>
               {SICHTBARKEITEN.map((x) => <option key={x} value={x}>{SICHTBAR_NAME[x as Sichtbarkeit]}</option>)}
             </select>
           </label>
         ) : <Status art={s.sicht === "alle" ? "neutral" : "aktiv"}>{SICHTBAR_NAME[s.sicht]}</Status>}
         {s.darfSichtbarkeit ? (loeschen
-          ? <><button type="button" className="kn voll" onClick={() => void los(() => loeschenAktion({ id: s.id })).then((ok) => { if (ok) beiGeloescht(); })}>Wirklich löschen</button><button type="button" className="kn" onClick={() => setLoeschen(false)}>Abbrechen</button></>
+          ? <><Ladeknopf className="kn voll" laedt={laeuft === "loeschen"} disabled={laeuft !== null} ladetext="Löscht …" onClick={() => void los(() => loeschenAktion({ id: s.id }), undefined, "loeschen").then((ok) => { if (ok) beiGeloescht(); })}>Wirklich löschen</Ladeknopf><button type="button" className="kn" onClick={() => setLoeschen(false)}>Abbrechen</button></>
           : <button type="button" className="kn" onClick={() => setLoeschen(true)}>Löschen</button>) : null}
       </div>
-      {hinweis ? <div role="alert" className="meldung fehler-meldung" style={{ margin: 12 }}>{hinweis}</div> : null}
 
       {verlauf ? (
         <section aria-labelledby="ws-verlauf" style={{ padding: "0 14px 10px" }}>
@@ -186,7 +215,7 @@ function SeitenAnsicht({ s, los, beiGeloescht }: { s: SeitenDetail; los: (f: () 
               <li key={v.nr} style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
                 <span><strong>Fassung {v.nr}</strong>{i === 0 ? " (aktuell)" : ""} <span className="nb">{datumZeit(v.zeit)}{v.autor ? ` · ${v.autor}` : ""}{v.hinweis ? ` · ${v.hinweis}` : ""}</span></span>
                 {i > 0 ? <button type="button" className="kn" onClick={() => void altAnsehen(v.nr)}>Ansehen</button> : null}
-                {i > 0 && s.darfBearbeiten ? <button type="button" className="kn" onClick={() => void los(() => wiederherstellenAktion({ id: s.id, nr: v.nr }), `Auf Fassung ${v.nr} zurückgesetzt.`)}>Wiederherstellen</button> : null}
+                {i > 0 && s.darfBearbeiten ? <Ladeknopf laedt={laeuft === `wieder-${v.nr}`} disabled={laeuft !== null} onClick={() => void los(() => wiederherstellenAktion({ id: s.id, nr: v.nr }), `Auf Fassung ${v.nr} zurückgesetzt.`, `wieder-${v.nr}`)}>Wiederherstellen</Ladeknopf> : null}
               </li>
             ))}
           </ul>
@@ -194,7 +223,7 @@ function SeitenAnsicht({ s, los, beiGeloescht }: { s: SeitenDetail; los: (f: () 
       ) : null}
 
       {bearbeiten ? (
-        <form style={{ padding: 14, display: "flex", flexDirection: "column", gap: 10 }} onSubmit={(e) => { e.preventDefault(); void los(() => speichernAktion({ id: s.id, titel, bereich, inhalt }), "Gespeichert.").then((ok) => { if (ok) setBearbeiten(false); }); }}>
+        <form style={{ padding: 14, display: "flex", flexDirection: "column", gap: 10 }} onSubmit={(e) => { e.preventDefault(); void los(() => speichernAktion({ id: s.id, titel, bereich, inhalt }), "Gespeichert.", "speichern").then((ok) => { if (ok) setBearbeiten(false); }); }}>
           <div className="ss-feldraster">
             <label>Titel<input className="eing" value={titel} maxLength={120} required onChange={(e) => setTitel(e.target.value)} /></label>
             <label>Bereich<select className="eing" value={bereich} onChange={(e) => setBereich(e.target.value)}>{WISSEN_BEREICHE.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
@@ -202,11 +231,11 @@ function SeitenAnsicht({ s, los, beiGeloescht }: { s: SeitenDetail; los: (f: () 
           <label className="ss-feld">Inhalt (Markdown: ## Überschrift, - Liste, - [ ] Checkliste, &gt; Hinweis, | Tabelle |, [[Seitentitel]])
             <textarea className="eing ws-editor" value={inhalt} maxLength={100000} onChange={(e) => setInhalt(e.target.value)} />
           </label>
-          <span className="ss-knoepfe"><button type="submit" className="kn voll">Speichern</button><button type="button" className="kn" onClick={() => setBearbeiten(false)}>Abbrechen</button></span>
+          <span className="ss-knoepfe"><Ladeknopf type="submit" className="kn voll" laedt={laeuft === "speichern"} disabled={laeuft !== null} ladetext="Speichert …">Speichern</Ladeknopf><button type="button" className="kn" onClick={() => setBearbeiten(false)}>Abbrechen</button></span>
         </form>
       ) : alt ? (
         <>
-          <div className="meldung" style={{ margin: 12 }}>Du siehst Fassung {alt.nr} („{alt.titel}“). <button type="button" className="kn" onClick={() => setAlt(null)}>Zurück zur aktuellen Fassung</button>{s.darfBearbeiten ? <> <button type="button" className="kn" onClick={() => void los(() => wiederherstellenAktion({ id: s.id, nr: alt.nr }), `Auf Fassung ${alt.nr} zurückgesetzt.`).then((ok) => { if (ok) setAlt(null); })}>Auf diese Fassung zurücksetzen</button></> : null}</div>
+          <div className="meldung" style={{ margin: 12 }}>Du siehst Fassung {alt.nr} („{alt.titel}“). <button type="button" className="kn" onClick={() => setAlt(null)}>Zurück zur aktuellen Fassung</button>{s.darfBearbeiten ? <> <Ladeknopf laedt={laeuft === "wieder-alt"} disabled={laeuft !== null} onClick={() => void los(() => wiederherstellenAktion({ id: s.id, nr: alt.nr }), `Auf Fassung ${alt.nr} zurückgesetzt.`, "wieder-alt").then((ok) => { if (ok) setAlt(null); })}>Auf diese Fassung zurücksetzen</Ladeknopf></> : null}</div>
           <Bloecke bloecke={alt.bloecke} s={s} />
         </>
       ) : s.bloecke.length === 0 ? <Leerzustand satz="Diese Seite ist noch leer." aktion={s.darfBearbeiten ? <button type="button" className="kn" onClick={() => setBearbeiten(true)}>Bearbeiten</button> : undefined} /> : <Bloecke bloecke={s.bloecke} s={s} />}
@@ -217,10 +246,10 @@ function SeitenAnsicht({ s, los, beiGeloescht }: { s: SeitenDetail; los: (f: () 
         <h3 id="ws-kom" style={{ margin: "0 0 8px" }}>Kommentare ({s.kommentare.length})</h3>
         {s.kommentare.length === 0 ? <p className="nb" style={{ margin: 0 }}>Noch kein Kommentar.</p> : <ul className="ss-liste">{s.kommentare.map((k) => <li key={k.id}><strong>{k.autor ?? "Jemand"}</strong> <span className="nb">{datumZeit(k.zeit)}</span><br />{k.text}</li>)}</ul>}
         {s.darfKommentieren ? (
-          <form style={{ display: "flex", gap: 8, marginTop: 8 }} onSubmit={(e) => { e.preventDefault(); void los(() => kommentarAktion({ id: s.id, text: kommentar })).then((ok) => { if (ok) setKommentar(""); }); }}>
+          <form style={{ display: "flex", gap: 8, marginTop: 8 }} onSubmit={(e) => { e.preventDefault(); void los(() => kommentarAktion({ id: s.id, text: kommentar }), undefined, "kommentar").then((ok) => { if (ok) setKommentar(""); }); }}>
             <label className="nur-screenreader" htmlFor="ws-kom-neu">Neuer Kommentar</label>
             <input id="ws-kom-neu" className="eing" value={kommentar} maxLength={2000} onChange={(e) => setKommentar(e.target.value)} placeholder="Neuer Kommentar …" />
-            <button type="submit" className="kn">Kommentieren</button>
+            <Ladeknopf type="submit" laedt={laeuft === "kommentar"} disabled={laeuft !== null} ladetext="Sendet …">Kommentieren</Ladeknopf>
           </form>
         ) : null}
       </section>
@@ -228,7 +257,7 @@ function SeitenAnsicht({ s, los, beiGeloescht }: { s: SeitenDetail; los: (f: () 
   );
 }
 
-function NeuForm({ beiFertig }: { beiFertig: (pfad: string) => void }) {
+function NeuForm({ beiFertig, beiLaedt }: { beiFertig: (pfad: string) => void; beiLaedt: (laedt: boolean) => void }) {
   const [fehler, setFehler] = useState<string | null>(null);
   const [vorlage, setVorlage] = useState("leer");
   const [titel, setTitel] = useState("");
@@ -240,7 +269,8 @@ function NeuForm({ beiFertig }: { beiFertig: (pfad: string) => void }) {
   }
   async function senden(e: React.FormEvent) {
     e.preventDefault();
-    const r = await seiteAnlegenAktion({ titel, bereich, vorlage });
+    beiLaedt(true);
+    const r = await seiteAnlegenAktion({ titel, bereich, vorlage }).finally(() => beiLaedt(false));
     if (r.ok) beiFertig(r.pfad); else setFehler(r.fehler);
   }
   return (

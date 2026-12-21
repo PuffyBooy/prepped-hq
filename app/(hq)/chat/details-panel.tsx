@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useEchtzeit } from "@/components/echtzeit-client";
+import { Ladeknopf } from "@/components/ladeknopf";
 import { Ladezustand } from "@/components/leerzustand";
 import { groesseText, type Meldungen } from "@/lib/chat-regeln";
 import type { KanalDetails, KanalZeile } from "@/lib/chat-typen";
@@ -27,6 +28,7 @@ export function DetailsPanel({
   const { hoeren, verbunden } = useEchtzeit();
   const [d, setD] = useState<KanalDetails | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
+  const [laeuft, setLaeuft] = useState<string | null>(null);
 
   const laden = useCallback(async () => {
     const a = await detailsLadenAktion({ kanalId: kanal.id });
@@ -52,6 +54,15 @@ export function DetailsPanel({
     if (!a.ok) return setFehler(a.fehler ?? "Das hat nicht geklappt.");
     await laden();
     beiGeaendert();
+  }
+
+  async function mitLadezustand(name: string, f: () => Promise<void>) {
+    setLaeuft(name);
+    try {
+      await f();
+    } finally {
+      setLaeuft(null);
+    }
   }
 
   if (!d) return fehler ? <div role="alert" className="fehler">{fehler}</div> : <Ladezustand />;
@@ -94,11 +105,11 @@ export function DetailsPanel({
 
       {kanal.art === "dm" ? null : (
         <section style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-          <button type="button" className="kn" onClick={() => void los(() => verlassenAktion({ kanalId: kanal.id }))}>Kanal verlassen</button>
+          <Ladeknopf laedt={laeuft === "verlassen"} disabled={laeuft !== null} onClick={() => void mitLadezustand("verlassen", () => los(() => verlassenAktion({ kanalId: kanal.id })))}>Kanal verlassen</Ladeknopf>
           {kanal.verwalten ? (
-            <button type="button" className="kn" onClick={() => void los(() => archivAktion({ kanalId: kanal.id, archiviert: !kanal.archiviert }))}>
+            <Ladeknopf laedt={laeuft === "archiv"} disabled={laeuft !== null} onClick={() => void mitLadezustand("archiv", () => los(() => archivAktion({ kanalId: kanal.id, archiviert: !kanal.archiviert })))}>
               {kanal.archiviert ? "Wiederherstellen" : "Archivieren"}
-            </button>
+            </Ladeknopf>
           ) : null}
         </section>
       )}

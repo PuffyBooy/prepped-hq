@@ -3,10 +3,11 @@
 import { useCallback, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Seitenpanel } from "@/components/dialog";
+import { useMeldung } from "@/components/meldungen";
 import { Seitenkopf } from "@/components/seitenkopf";
 import { Tabs } from "@/components/tabs";
 import { useKopfplatz } from "@/components/kopfplatz";
-import { LEISTE_TAGE, NAHE_TAGE, seitenSatz, tageBis, type AntragStatus } from "@/lib/fristen-regeln";
+import { ANTRAG_STATUS_NAME, LEISTE_TAGE, NAHE_TAGE, seitenSatz, tageBis, type AntragStatus } from "@/lib/fristen-regeln";
 import type { SeitenDaten } from "@/lib/fristen-typen";
 import { antragAendernAktion, antragStatusAktion, datenLadenAktion, ideeVerwerfenAktion, fristAendernAktion } from "./aktionen";
 import { AntraegeTab } from "./antraege-tab";
@@ -33,7 +34,8 @@ export function FoerderungenSeite({ start, anfangAntrag, darfWissen }: { start: 
   const [tab, setTab] = useState<Tab>(anfangAntrag ? "antraege" : "fristen");
   const [offen, setOffen] = useState<{ art: "antrag" | "frist"; id: string } | null>(anfangAntrag ? { art: "antrag", id: anfangAntrag } : null);
   const [neu, setNeu] = useState(false);
-  const [meldung, setMeldung] = useState<string | null>(null);
+  const meldung = useMeldung();
+  const [laeuft, setLaeuft] = useState<string | null>(null);
 
   const laden = useCallback(async () => {
     const a = await datenLadenAktion();
@@ -50,12 +52,35 @@ export function FoerderungenSeite({ start, anfangAntrag, darfWissen }: { start: 
     [fristen, antraege, heute],
   );
 
-  async function los(f: () => Promise<{ ok: boolean; fehler?: string }>) {
-    const a = await f();
-    setMeldung(a.ok ? null : (a.fehler ?? "Das hat nicht geklappt."));
+  type Ok = { text: string; rueckgaengig?: () => Promise<{ ok: boolean; fehler?: string }> };
+  /** Führt eine Aktion aus. Fehler und (optional) Erfolg mit „Rückgängig“ kommen in die Meldungsleiste; `key` markiert den laufenden Knopf. */
+  async function los(f: () => Promise<{ ok: boolean; fehler?: string }>, ok?: Ok, key?: string) {
+    if (key) setLaeuft(key);
+    let a: { ok: boolean; fehler?: string };
+    try {
+      a = await f();
+    } finally {
+      setLaeuft(null);
+    }
+    if (!a.ok) meldung({ text: a.fehler ?? "Das hat nicht geklappt.", art: "fehler" });
+    else if (ok) {
+      const rueck = ok.rueckgaengig;
+      meldung({ text: ok.text, rueckgaengig: rueck ? async () => { const z = await rueck(); await laden(); return z; } : undefined });
+    }
     await laden();
   }
-  const status = (id: string, nach: AntragStatus) => los(() => antragStatusAktion({ id, status: nach }));
+  async function status(id: string, nach: AntragStatus) {
+    const a = await antragStatusAktion({ id, status: nach });
+    if (!a.ok) meldung({ text: a.fehler ?? "Das hat nicht geklappt.", art: "fehler" });
+    else {
+      const von = a.von;
+      meldung({
+        text: `Status: ${ANTRAG_STATUS_NAME[nach]}.`,
+        rueckgaengig: async () => { const z = await antragStatusAktion({ id, status: von }); await laden(); return z; },
+      });
+    }
+    await laden();
+  }
   const erinnern = (id: string, tage: number[]) => los(() => fristAendernAktion({ id, erinnernTage: tage }));
 
   const antrag = offen?.art === "antrag" ? antraege.find((a) => a.id === offen.id) : undefined;
@@ -68,7 +93,6 @@ export function FoerderungenSeite({ start, anfangAntrag, darfWissen }: { start: 
         : null}
       <Seitenkopf titel="Förderungen & Fristen" satz={satz} />
       <Tabs tabs={TABS} aktiv={tab} beiWechsel={(id) => setTab(id as Tab)} label="Ansicht" />
-      {meldung ? <div role="alert" className="meldung fehler-meldung" style={{ margin: "12px 24px 0" }}>{meldung}</div> : null}
 
       <div role="tabpanel" aria-labelledby={`tab-${tab}`}>
         {tab === "fristen" ? (
@@ -86,8 +110,9 @@ export function FoerderungenSeite({ start, anfangAntrag, darfWissen }: { start: 
           <IdeenTab
             ideen={antraege.filter((a) => a.status === "idee")} darfSchreiben={darfSchreiben}
             beiOeffnen={(id) => setOffen({ art: "antrag", id })}
-            beiStarten={(id) => void status(id, "in_arbeit")}
-            beiVerwerfen={(id) => void los(() => ideeVerwerfenAktion({ id }))}
+            beiStarten={(id) => void los(async () => { await status(id, "in_arbeit"); return { ok: true }; }, undefined, `starten-${id}`)}
+            beiVerwerfen={(id) => void los(() => ideeVerwerfenAktion({ id }), { text: "Idee verworfen." }, `verwerfen-${id}`)}
+            laeuft={laeuft}
             beiNeu={() => setNeu(true)}
           />
         ) : null}
@@ -108,13 +133,15 @@ export function FoerderungenSeite({ start, anfangAntrag, darfWissen }: { start: 
             darfWissen={darfWissen}
             beiAntragFeld={(f) => los(() => antragAendernAktion(f))}
             beiStatus={(nach) => (antrag ? status(antrag.id, nach) : Promise.resolve())}
-            beiFristFeld={(f) => los(() => fristAendernAktion(f))}
-            beiWeg={() => { setOffen(null); void laden(); }}
+            beiFristFeld={(f) => los(() => fristAendernAktion(f), f.erledigt === true && typeof f.id === "string"
+              ? { text: "Frist als erledigt markiert.", rueckgaengig: () => fristAendernAktion({ id: f.id, erledigt: false }) }
+              : undefined)}
+            beiWeg={(text) => { setOffen(null); if (text) meldung({ text }); void laden(); }}
           />
         ) : offen ? <p className="nb">Diesen Eintrag gibt es nicht mehr oder er steht nicht in der Liste.</p> : null}
       </Seitenpanel>
 
-      <NeuDialog offen={neu} beiSchliessen={() => setNeu(false)} personen={personen} ich={daten.ich} beiAngelegt={(zeigeTab) => { setNeu(false); if (zeigeTab) setTab(zeigeTab); void laden(); }} />
+      <NeuDialog offen={neu} beiSchliessen={() => setNeu(false)} personen={personen} ich={daten.ich} beiAngelegt={(zeigeTab) => { setNeu(false); if (zeigeTab) setTab(zeigeTab); meldung({ text: zeigeTab === "fristen" ? "Frist angelegt." : zeigeTab === "antraege" ? "Antrag angelegt." : "Idee angelegt." }); void laden(); }} />
     </>
   );
 }

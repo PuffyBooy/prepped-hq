@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Seitenpanel } from "@/components/dialog";
 import { useEchtzeitLaden } from "@/components/echtzeit-client";
 import { useKopfplatz } from "@/components/kopfplatz";
+import { useMeldung } from "@/components/meldungen";
 import { createPortal } from "react-dom";
 import { vornameVon } from "@/lib/chat-regeln";
 import type { KanalDetails, KanalZeile, NachrichtDaten } from "@/lib/chat-typen";
@@ -44,8 +44,7 @@ export function ChatSeite({
   const [threadId, setThreadId] = useState<string | null>(anfang.thread);
   const [markiert, setMarkiert] = useState<string | null>(anfang.nachricht);
   const [version, setVersion] = useState(0);
-  const [meldung, setMeldung] = useState<string | null>(null);
-  const [hinweis, setHinweis] = useState<string | null>(null);
+  const meldung = useMeldung();
   const [dialog, setDialog] = useState<"neu" | "alle" | "direkt" | null>(null);
   const [mitglieder, setMitglieder] = useState<KanalDetails["mitglieder"]>([]);
 
@@ -81,8 +80,7 @@ export function ChatSeite({
   }
   const neuLaden = useCallback(() => void listeLaden(), [listeLaden]);
   const nachAktion = (a: { ok: boolean; fehler?: string }) => {
-    if (!a.ok) setMeldung(a.fehler ?? "Das hat nicht geklappt.");
-    else setMeldung(null);
+    if (!a.ok) meldung({ text: a.fehler ?? "Das hat nicht geklappt.", art: "fehler" });
     setVersion((v) => v + 1);
   };
 
@@ -104,9 +102,8 @@ export function ChatSeite({
     // „Als Aufgabe“: ein Klick, dann steht „PRE-xxx“ an der Nachricht (Link zur Aufgabe, Herkunft führt zurück)
     alsAufgabe: darfAufgabeAnlegen
       ? (n) => void ausNachrichtAktion({ id: n.id }).then((a) => {
-          if (!a.ok) return setMeldung(a.fehler);
-          setMeldung(null);
-          setHinweis(a.schonDa ? `Dazu gibt es schon PRE-${a.nummer}.` : `PRE-${a.nummer} angelegt (Aufgaben › Eingang).`);
+          if (!a.ok) return meldung({ text: a.fehler, art: "fehler" });
+          meldung({ text: a.schonDa ? `Dazu gibt es schon PRE-${a.nummer}.` : `PRE-${a.nummer} angelegt (Aufgaben › Eingang).` });
           setVersion((v) => v + 1);
         })
       : undefined,
@@ -146,14 +143,6 @@ export function ChatSeite({
                 <button type="button" className="kn" onClick={() => setPanel("suche")}>Suche</button>
                 <button type="button" className="kn" onClick={() => setPanel("details")}>Details</button>
               </div>
-              {meldung ? <div role="alert" className="meldung fehler-meldung" style={{ margin: "8px 14px 0" }}>{meldung}</div> : null}
-              {hinweis ? (
-                <div role="status" className="zeile" style={{ margin: "8px 14px 0", border: "1px solid var(--ln)", borderRadius: "var(--radius-klein)", background: "var(--so)" }}>
-                  <span style={{ flex: 1 }}>{hinweis}</span>
-                  <Link className="kn" href="/aufgaben">Zu den Aufgaben</Link>
-                  <button type="button" className="kn" aria-label="Meldung schließen" onClick={() => setHinweis(null)}>×</button>
-                </div>
-              ) : null}
               <VerlaufAnsicht
                 key={`verlauf-${kanal.id}`}
                 kanalId={kanal.id}
