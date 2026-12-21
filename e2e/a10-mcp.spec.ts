@@ -38,7 +38,10 @@ async function weiterleitungAbfangen(seite: Page): Promise<() => Promise<URL>> {
   });
   return async () => {
     await expect.poll(() => url !== null).toBe(true);
-    return url as unknown as URL;
+    // Jede Weiterleitung wird nur einmal abgeholt: sonst läge beim zweiten Aufruf noch die alte Adresse (mit dem schon eingelösten Code) vor
+    const gefunden = url as unknown as URL;
+    url = null;
+    return gefunden;
   };
 }
 

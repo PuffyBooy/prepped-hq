@@ -71,7 +71,8 @@ test("Wissen: Seite auf eine alte Fassung zurücksetzen", async ({ browser }) =>
   await alex.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(alex.getByText("Zweite Fassung E2E")).toBeVisible();
   await alex.getByRole("button", { name: /^Verlauf/ }).click();
-  await alex.getByRole("button", { name: "Wiederherstellen" }).last().click();
+  // Fassung 1 ist die leere Anlage, Fassung 2 die „Erste Fassung E2E“ (Liste: neueste zuerst).
+  await alex.getByRole("listitem").filter({ hasText: "Fassung 2" }).getByRole("button", { name: "Wiederherstellen" }).click();
   await expect(alex.getByText(/zurückgesetzt/)).toBeVisible();
   await expect(alex.getByText("Erste Fassung E2E")).toBeVisible();
   await alex.context().close();

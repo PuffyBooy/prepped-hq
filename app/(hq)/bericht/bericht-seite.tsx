@@ -116,7 +116,18 @@ function Blatt({ b, darfSchreiben, laeuft, los }: { b: BerichtDetail; darfSchrei
     b.mailAm ? `per Mail an ${b.mailAnzahl} gesendet ${datumZeit(b.mailAm)}` : null,
     b.chatAm ? `in #general gepostet ${datumZeit(b.chatAm)}` : null,
   ].filter(Boolean).join(" · ");
-  const sichtbar = b.abschnitte.filter((a) => !b.ausgeblendet.includes(a.id));
+  // Das Häkchen ist kontrolliert: ohne sofortigen lokalen Zustand bliebe es bis zum Neu-Rendern nach der
+  // Server-Action „an“ (Klick ohne sichtbare Wirkung). Daher gilt die Auswahl sofort und wird bei Fehler zurückgenommen.
+  const [lokalAus, setLokalAus] = useState<Record<string, boolean>>({});
+  const [serverStand, setServerStand] = useState(b.ausgeblendet.join());
+  if (serverStand !== b.ausgeblendet.join()) { setServerStand(b.ausgeblendet.join()); setLokalAus({}); }
+  const istAus = (id: string) => lokalAus[id] ?? (b.ausgeblendet as readonly string[]).includes(id);
+  const umschalten = (id: AbschnittId, sichtbarJetzt: boolean) => {
+    setLokalAus((l) => ({ ...l, [id]: !sichtbarJetzt }));
+    void los(() => abschnittAktion({ id: b.id, abschnitt: id, sichtbar: sichtbarJetzt }), sichtbarJetzt ? "Abschnitt eingeblendet." : "Abschnitt ausgeblendet.")
+      .then((ok) => { if (!ok) setLokalAus((l) => { const n = { ...l }; delete n[id]; return n; }); });
+  };
+  const sichtbar = b.abschnitte.filter((a) => !istAus(a.id));
   return (
     <article className="flaeche rb-blatt" aria-labelledby="rb-titel">
       <p className="zt" style={{ margin: 0 }}>Prepped · Wochenbericht</p>
@@ -142,13 +153,13 @@ function Blatt({ b, darfSchreiben, laeuft, los }: { b: BerichtDetail; darfSchrei
       </section>
 
       {b.abschnitte.map((a) => {
-        const aus = b.ausgeblendet.includes(a.id);
+        const aus = istAus(a.id);
         return (
           <section key={a.id} className={`rb-abschnitt${aus ? " rb-aus" : ""}`} aria-labelledby={`rb-${a.id}`}>
             <div className="rb-abschnitt-kopf">
               <h3 id={`rb-${a.id}`} className="rb-h3">{a.titel}</h3>
               {aenderbar ? (
-                <label className="rb-haken rb-nicht-drucken"><input type="checkbox" checked={!aus} disabled={laeuft} onChange={(e) => void los(() => abschnittAktion({ id: b.id, abschnitt: a.id, sichtbar: e.target.checked }), e.target.checked ? "Abschnitt eingeblendet." : "Abschnitt ausgeblendet.")} />im Bericht</label>
+                <label className="rb-haken rb-nicht-drucken"><input type="checkbox" checked={!aus} disabled={laeuft} onChange={(e) => umschalten(a.id as AbschnittId, e.target.checked)} />im Bericht</label>
               ) : null}
             </div>
             {aus ? <p className="nb rb-nicht-drucken" style={{ margin: 0 }}>Ausgeblendet. Er steht nicht im Bericht, auch nicht in Mail und Druck.</p> : (
