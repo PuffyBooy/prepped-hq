@@ -1,10 +1,13 @@
 import "server-only";
 import { and, asc, eq, ilike, or } from "drizzle-orm";
+import { istExtern } from "@/lib/chat/zugriff";
 import { db } from "@/lib/db";
-import { konto, rolle } from "@/lib/db/schema";
+import { konto, rolle, socialPost, wissenSeite } from "@/lib/db/schema";
 import { darf, type Zugriff } from "@/lib/rechte";
+import { nummerText } from "@/lib/social-regeln";
+import { sichtbarFuer } from "@/lib/wissen/zugriff";
 import { sichtbareBereiche } from "@/lib/rechte-regeln";
-import { likeMuster, seitenSuchen, type PersonenTreffer, type SeitenTreffer } from "@/lib/suche-regeln";
+import { likeMuster, seitenSuchen, type InhaltsTreffer, type PersonenTreffer, type SeitenTreffer } from "@/lib/suche-regeln";
 
 /**
  * ⌘K-Suche am Server. Rechte: Seiten nur, wenn die Person den Bereich sehen darf. Personen nur, wer „Heute“ sehen darf
@@ -16,12 +19,43 @@ import { likeMuster, seitenSuchen, type PersonenTreffer, type SeitenTreffer } fr
  * Der Volltext kommt mit den Inhalten (Aufgaben, Chat, Wissen) in ihren Etappen.
  */
 
-export type SucheErgebnis = { seiten: SeitenTreffer[]; personen: PersonenTreffer[] };
+export type SucheErgebnis = { seiten: SeitenTreffer[]; personen: PersonenTreffer[]; inhalte: InhaltsTreffer[] };
+
+/**
+ * Inhalte für die Palette. Wissen: nur Seiten, die die Person nach der Sichtbarkeit sehen darf (dieselbe Bedingung wie die
+ * Wissen-Seite; Extern nur „extern sichtbar“), gesucht in Titel und Bereich, nie im Text. Social-Posts: nur der Titel, nur mit
+ * Recht „Social Media“ (lesen) und nicht für Externe (die sehen Posts nur über ihren Auftrag in Social Media).
+ */
+export async function inhalteSuchen(z: Zugriff, q: string): Promise<InhaltsTreffer[]> {
+  if (q.length === 0) return [];
+  const muster = likeMuster(q);
+  const r: InhaltsTreffer[] = [];
+  if (darf(z, "wissen", "lesen")) {
+    const zeilen = await db()
+      .select({ titel: wissenSeite.titel, pfad: wissenSeite.pfad, bereich: wissenSeite.bereich })
+      .from(wissenSeite)
+      .where(and(sichtbarFuer(z), or(ilike(wissenSeite.titel, muster), ilike(wissenSeite.bereich, muster))))
+      .orderBy(asc(wissenSeite.titel))
+      .limit(5);
+    for (const s of zeilen) r.push({ art: "wissen", name: s.titel, wo: `Wissen · ${s.bereich}`, href: `/wissen?seite=${encodeURIComponent(s.pfad)}` });
+  }
+  if (darf(z, "social", "lesen") && !istExtern(z)) {
+    const zeilen = await db()
+      .select({ id: socialPost.id, nummer: socialPost.nummer, titel: socialPost.titel })
+      .from(socialPost)
+      .where(ilike(socialPost.titel, muster))
+      .orderBy(asc(socialPost.titel))
+      .limit(5);
+    for (const p of zeilen) r.push({ art: "post", name: p.titel, wo: `Social-Post · ${nummerText(p.nummer)}`, href: `/social?post=${p.id}` });
+  }
+  return r;
+}
 
 export async function suchen(z: Zugriff, eingabe: string): Promise<SucheErgebnis> {
   const q = eingabe.trim().slice(0, 80);
   const seiten = seitenSuchen(q, sichtbareBereiche(z.lage));
-  if (q.length === 0 || !darf(z, "heute", "lesen")) return { seiten, personen: [] };
+  const inhalte = await inhalteSuchen(z, q);
+  if (q.length === 0 || !darf(z, "heute", "lesen")) return { seiten, personen: [], inhalte };
 
   const muster = likeMuster(q);
   const zeilen = await db()
@@ -39,5 +73,5 @@ export async function suchen(z: Zugriff, eingabe: string): Promise<SucheErgebnis
     .filter((k) => !k.bis || k.bis.getTime() >= jetzt)
     .slice(0, 6)
     .map((k) => ({ art: "person" as const, name: k.name, wo: `Person · ${k.rolle ?? "ohne Rolle"}`, href: ziel }));
-  return { seiten, personen };
+  return { seiten, personen, inhalte };
 }

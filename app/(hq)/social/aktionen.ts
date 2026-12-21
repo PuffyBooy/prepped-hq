@@ -4,7 +4,7 @@ import { sicher, type Ergebnis } from "@/lib/aktion";
 import { postDetail, socialSeite } from "@/lib/social/lesen";
 import {
   aenderungAnfordern, anBufferUebergeben, aufgabeAnlegen, dateiLoeschen, freigeben, grafikAuftrag, ideeAnlegen, ideeInEntwurf, ideeStimme, ideeVerwerfen, kennzahlenEintragen,
-  kommentieren, planungZurueckziehen, postAendern, postAnlegen, postLoeschen, zurFreigabe, type FreigabeErgebnis,
+  kommentieren, planungZurueckziehen, postAendern, postAnlegen, postLoeschen, postVerschieben, zurFreigabe, type FreigabeErgebnis,
 } from "@/lib/social/schreiben";
 import { aktionsZugriff } from "@/lib/sitzung";
 import type { PostDetail, SocialDaten } from "@/lib/social-typen";
@@ -24,6 +24,7 @@ export async function detailAktion(roh: unknown): Promise<Ergebnis<{ detail: Pos
 }
 export async function postAnlegenAktion(roh: unknown): Promise<Ergebnis<{ id: string; nummer: number }>> { return sicher(async () => postAnlegen(await aktionsZugriff(), roh)); }
 export async function postAendernAktion(roh: unknown): Promise<Ergebnis<{ zurueckAnEntwurf: boolean }>> { return sicher(async () => postAendern(await aktionsZugriff(), roh)); }
+export async function postVerschiebenAktion(roh: unknown): Promise<Ergebnis<{ zurueckAnEntwurf: boolean }>> { return sicher(async () => postVerschieben(await aktionsZugriff(), roh)); }
 export async function zurFreigabeAktion(roh: unknown): Promise<Ergebnis> { return sicher(async () => zurFreigabe(await aktionsZugriff(), roh)); }
 export async function freigebenAktion(roh: unknown): Promise<Ergebnis<FreigabeErgebnis>> { return sicher(async () => freigeben(await aktionsZugriff(), roh)); }
 export async function anBufferAktion(roh: unknown): Promise<Ergebnis<FreigabeErgebnis>> { return sicher(async () => anBufferUebergeben(await aktionsZugriff(), roh)); }

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Seitenrahmen } from "@/components/seitenrahmen";
+import { berichtHeute } from "@/lib/bericht/heute";
 import { meineAufgabenHeute } from "@/lib/aufgaben/heute";
 import { wienerTag } from "@/lib/datum";
 import { meineFristenHeute } from "@/lib/fristen/heute";
@@ -10,6 +11,7 @@ import { heuteKennzahlen, heuteZeitraumVon } from "@/lib/heute-kennzahlen";
 import { begruessung, heuteSatz, vorname } from "@/lib/heute-regeln";
 import { darf, hatZweitenFaktor } from "@/lib/rechte";
 import { ersteErlaubteSeite, seitenZugriff, zugriffOderAnmelden } from "@/lib/sitzung";
+import { BerichtHeute } from "./bericht-heute";
 import { BrauchtDich } from "./braucht-dich";
 import { FristenHeute } from "./fristen-heute";
 import { KennzahlenHeute } from "./kennzahlen-heute";
@@ -34,7 +36,7 @@ export default async function Heute({ searchParams }: { searchParams: Promise<Re
 
   const jetzt = new Date();
   const sp = await searchParams;
-  const [braucht, team, ereignisse, aufgabenHeute, fristenHeute, termine, kennzahlen] = await Promise.all([brauchtDich(z, jetzt), teamFuerHeute(z, jetzt), verlauf(z), meineAufgabenHeute(z, jetzt), meineFristenHeute(z, jetzt), termineHeute(z, jetzt), heuteKennzahlen(z, heuteZeitraumVon(Array.isArray(sp.zeitraum) ? sp.zeitraum[0] : sp.zeitraum))]);
+  const [braucht, team, ereignisse, aufgabenHeute, fristenHeute, termine, kennzahlen, bericht] = await Promise.all([brauchtDich(z, jetzt), teamFuerHeute(z, jetzt), verlauf(z), meineAufgabenHeute(z, jetzt), meineFristenHeute(z, jetzt), termineHeute(z, jetzt), heuteKennzahlen(z, heuteZeitraumVon(Array.isArray(sp.zeitraum) ? sp.zeitraum[0] : sp.zeitraum)), berichtHeute(z)]);
 
   return (
     <Seitenrahmen seite="Heute">
@@ -68,6 +70,7 @@ export default async function Heute({ searchParams }: { searchParams: Promise<Re
             <BrauchtDich items={braucht} darfTeam={darf(z, "team", "lesen")} />
             <MeineAufgabenHeute daten={aufgabenHeute} heute={wienerTag(jetzt)} darfAufgaben={darf(z, "aufgaben", "lesen")} />
             <FristenHeute daten={fristenHeute} heute={wienerTag(jetzt)} />
+            <BerichtHeute daten={bericht} />
           </div>
           <div className="heute-rechts">
             <TermineHeute daten={termine} heute={wienerTag(jetzt)} />

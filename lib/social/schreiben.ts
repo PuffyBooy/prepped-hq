@@ -8,14 +8,14 @@ import { anlegen as aufgabeNeu } from "@/lib/aufgaben/schreiben";
 import { benachrichtige } from "@/lib/benachrichtigungen";
 import { dateinameBereinigen } from "@/lib/chat-regeln";
 import { bufferClient, BufferFehler } from "@/lib/integrationen/buffer";
-import { wienerZeit } from "@/lib/kalender-regeln";
+import { tagVon, uhrVon, wienerZeit } from "@/lib/kalender-regeln";
 import { protokolliere } from "@/lib/protokoll";
 import { KeinZugriffFehler, zugriffFuerKonto, darf, type Zugriff } from "@/lib/rechte";
 import {
-  aenderungEingabe, aufgabeEingabe, grafikAuftragEingabe, idEingabe, ideeNeuEingabe, kennzahlenEingabe, kommentarEingabe, postAendernEingabe, postNeuEingabe,
+  aenderungEingabe, aufgabeEingabe, grafikAuftragEingabe, idEingabe, ideeNeuEingabe, kennzahlenEingabe, kommentarEingabe, postAendernEingabe, postNeuEingabe, postVerschiebenEingabe,
 } from "@/lib/social-schemas";
 import {
-  freigabeLuecken, hashtagsBereinigen, istPostStatus, kennzahlenLesen, nummerText, uebergangErlaubt, KANAL_NAME, MAX_DATEI_BYTES,
+  freigabeLuecken, hashtagsBereinigen, istPostStatus, kanaeleNachVerschieben, kennzahlenLesen, nummerText, uebergangErlaubt, KANAL_NAME, MAX_DATEI_BYTES,
   type Kanal, type PostStatus,
 } from "@/lib/social-regeln";
 import { freigabePruefsumme } from "@/lib/social-pruefsumme";
@@ -126,6 +126,27 @@ export async function postAendern(z: Zugriff, roh: unknown): Promise<{ zurueckAn
     await protokolliere(z.akteur, "Social-Post nach Freigabe geändert, Freigabe aufgehoben", `${nummerText(p.nummer)} ${p.titel}`, "social");
   }
   return { zurueckAnEntwurf: zurueck };
+}
+
+/**
+ * Wochenplan: Post auf einen anderen Tag und/oder Kanal ziehen (Maus oder Tastatur). Die Uhrzeit bleibt. Es gelten genau die
+ * Regeln von `postAendern` (Recht „Social Media“ voll, nicht extern; „geplant“ und „veröffentlicht“ lassen sich nicht verschieben;
+ * ein Post in „Zur Freigabe“ oder „Freigegeben“ fällt auf „Entwurf“ zurück, weil Zeit und Kanäle in der Freigabe-Prüfsumme stecken).
+ * Ins Protokoll kommt das Verschieben mit altem und neuem Platz.
+ */
+export async function postVerschieben(z: Zugriff, roh: unknown): Promise<{ zurueckAnEntwurf: boolean }> {
+  schreibenPruefen(z);
+  const e = lesen(postVerschiebenEingabe, roh);
+  const p = await postHolen(z, e.id);
+  const alt = await kanaeleDesPosts(p.id);
+  const neu = kanaeleNachVerschieben(alt, e.von, e.nach);
+  if (!neu) throw new Eingabefehler("Der Post läuft in diesem Kanal nicht.");
+  const altTag = p.geplantFuer ? tagVon(p.geplantFuer) : null;
+  const uhr = p.geplantFuer ? uhrVon(p.geplantFuer) : "18:00";
+  if (altTag === e.datum && e.von === e.nach) return { zurueckAnEntwurf: false };
+  const r = await postAendern(z, { id: p.id, datum: e.datum, uhr, kanaele: neu });
+  await protokolliere(z.akteur, "Social-Post im Wochenplan verschoben", `${nummerText(p.nummer)} ${p.titel}: ${KANAL_NAME[e.von]} ${altTag ?? "ohne Termin"} → ${KANAL_NAME[e.nach]} ${e.datum}`, "social");
+  return r;
 }
 
 async function ownerIds(): Promise<string[]> {
