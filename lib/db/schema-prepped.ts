@@ -39,9 +39,11 @@ export const preppedAlarm = pgTable(
     schluessel: text("schluessel").notNull(),
     /** Wiener Tag (oder Datum der Frist), für den gemeldet wurde */
     zeitraum: text("zeitraum").notNull(),
+    /** Etappe 15: aus welcher Prepped-Installation (Kennung, Standard „prepped“) */
+    installation: text("installation").notNull().default("prepped"),
     gesendetAm: zeit("gesendet_am").notNull().defaultNow(),
   },
-  (t) => [uniqueIndex("prepped_alarm_eindeutig").on(t.schluessel, t.zeitraum)],
+  (t) => [uniqueIndex("prepped_alarm_eindeutig").on(t.installation, t.schluessel, t.zeitraum)],
 );
 
 export const notfallEinsicht = pgTable(
@@ -49,6 +51,8 @@ export const notfallEinsicht = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     preppedKontoRef: text("prepped_konto_ref").notNull(),
+    /** Etappe 15: aus welcher Prepped-Installation (Kennung, Standard „prepped“) */
+    installation: text("installation").notNull().default("prepped"),
     /** nur die öffentliche Nummer (#2481), zur Anzeige im Protokoll */
     kontoNummer: text("konto_nummer").notNull().default(""),
     grund: text("grund").notNull(),
@@ -60,16 +64,19 @@ export const notfallEinsicht = pgTable(
     preppedEinsichtId: text("prepped_einsicht_id"),
     adminPfad: text("admin_pfad"),
   },
-  (t) => [index("notfall_einsicht_konto_idx").on(t.preppedKontoRef), index("notfall_einsicht_zeit_idx").on(t.gestartetAm)],
+  (t) => [index("notfall_einsicht_konto_idx").on(t.installation, t.preppedKontoRef), index("notfall_einsicht_zeit_idx").on(t.gestartetAm)],
 );
 
 export const dsgvoFrist = pgTable("dsgvo_frist", {
   id: uuid("id").primaryKey().defaultRandom(),
-  anfrageRef: text("anfrage_ref").notNull().unique(),
+  anfrageRef: text("anfrage_ref").notNull(),
+  /** Etappe 15: aus welcher Prepped-Installation (Kennung, Standard „prepped“) */
+  installation: text("installation").notNull().default("prepped"),
+
   art: text("art").notNull(),
   eingangAm: zeit("eingang_am").notNull(),
   /** Wiener Kalendertag: Eingang + 30 Tage */
   fristAm: date("frist_am", { mode: "string" }).notNull(),
   erledigtAm: zeit("erledigt_am"),
   aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
-});
+}, (t) => [uniqueIndex("dsgvo_frist_eindeutig").on(t.installation, t.anfrageRef)]);

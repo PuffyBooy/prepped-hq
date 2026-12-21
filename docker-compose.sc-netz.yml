@@ -1,0 +1,20 @@
+# Zusatz (Etappe 15): Das HQ erreicht auch die Installation Sacré Coeur im Docker-Netz. Wird NICHT von Hand benutzt:
+# scripts/deploy.sh hängt diese Datei an COMPOSE_FILE in der .env, sobald das Netz des SC-Projekts existiert
+# (Standard sacrelernen_default, änderbar mit SC_NETZ in der .env).
+# Achtung: Die Weiche heißt in BEIDEN Projekten „weiche“. Sind beide Netze verbunden, wäre der Name nicht eindeutig. Darum nimmt das HQ
+# den Containernamen der Weiche (z. B. sacrelernen-weiche-1); scripts/deploy.sh findet ihn und trägt ihn als SC_INTERN_URL_DOCKER
+# in die .env ein (und, sobald beide Netze verbunden sind, ebenso PREPPED_INTERN_URL_DOCKER für prepped.at).
+services:
+  hq-app:
+    networks: [default, sacre-coeur]
+    environment:
+      SC_INTERN_URL: ${SC_INTERN_URL_DOCKER:-http://sacrelernen-weiche-1:3000}
+  hq-worker:
+    networks: [default, sacre-coeur]
+    environment:
+      SC_INTERN_URL: ${SC_INTERN_URL_DOCKER:-http://sacrelernen-weiche-1:3000}
+
+networks:
+  sacre-coeur:
+    external: true
+    name: ${SC_NETZ:-sacrelernen_default}

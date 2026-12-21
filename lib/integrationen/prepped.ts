@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import { aktiveInstallation, installationFinden, installationSchluessel } from "@/lib/integrationen/installationen";
 import {
   aktionAntwortV2Schema, meldungenSchema, meldungEntscheidenEingabeSchema, PFADE_V2, schulAnfragenSchema, schulZugaengeSchema, schulZugangVerlaengernEingabeSchema, umfrageEingabeSchema,
   umfragenSchema, umfrageStatusEingabeSchema, wuenscheSchema, wunschLiveEingabeSchema,
@@ -34,9 +35,16 @@ export function preppedHttpSetzen(f?: PreppedHttp): void {
 /** Zeitlimit je Aufruf. Eine Seite darf nie an Prepped hängen bleiben. */
 export const ZEITLIMIT_MS = 8_000;
 
-export const preppedEingerichtet = (env: NodeJS.ProcessEnv = process.env): boolean => Boolean(env.PREPPED_HQ_SCHLUESSEL?.trim());
-export const preppedFehlt = (env: NodeJS.ProcessEnv = process.env): string | null =>
-  preppedEingerichtet(env) ? null : "PREPPED_HQ_SCHLUESSEL fehlt in der .env am Server (Schlüssel unter Prepped-Admin → Sicherheit ausstellen).";
+/** Beide beziehen sich auf die AKTIVE Installation (Kontext `installationKontext`, Standard „prepped“, siehe installationen.ts) */
+export const preppedEingerichtet = (env: NodeJS.ProcessEnv = process.env): boolean => Boolean(installationSchluessel(aktiveInstallation(), env));
+export const preppedFehlt = (env: NodeJS.ProcessEnv = process.env): string | null => {
+  if (preppedEingerichtet(env)) return null;
+  const i = installationFinden(aktiveInstallation(), env);
+  if (!i) return "Diese Installation gibt es im HQ nicht.";
+  return i.kennung === "prepped"
+    ? "PREPPED_HQ_SCHLUESSEL fehlt in der .env am Server (Schlüssel unter Prepped-Admin → Sicherheit ausstellen)."
+    : `Für ${i.name} fehlt der HQ-Schlüssel in der .env am Server (Schlüssel im Admin der Installation unter Sicherheit ausstellen).`;
+};
 
 export type PreppedAntwort<T> =
   | { zustand: "ok"; daten: T; stand: string }
@@ -45,7 +53,7 @@ export type PreppedAntwort<T> =
 
 export type Handelnder = { id: string; rolle?: string | null };
 
-const basis = (env: NodeJS.ProcessEnv) => (env.PREPPED_INTERN_URL?.trim() || "http://127.0.0.1:3020").replace(/\/$/, "");
+const basis = (env: NodeJS.ProcessEnv) => installationFinden(aktiveInstallation(), env)?.url ?? "";
 
 type Optionen = { query?: Record<string, string | number | undefined>; body?: unknown; akteur?: Handelnder; env?: NodeJS.ProcessEnv; zeitlimitMs?: number };
 
@@ -61,7 +69,7 @@ export async function preppedAufruf<S extends z.ZodType>(methode: "GET" | "POST"
   if (q.size > 0) url += `?${q.toString()}`;
 
   const kopf: Record<string, string> = {
-    [KOPF.autorisierung]: `Bearer ${env.PREPPED_HQ_SCHLUESSEL?.trim()}`,
+    [KOPF.autorisierung]: `Bearer ${installationSchluessel(aktiveInstallation(), env)}`,
     [KOPF.anfrage]: randomUUID(),
     [KOPF.vertrag]: String(VERTRAG_VERSION),
     accept: "application/json",

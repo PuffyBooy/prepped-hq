@@ -35,6 +35,33 @@ if docker network inspect "$PREPPED_NETZ" >/dev/null 2>&1; then
 else
   echo "(Netz $PREPPED_NETZ gibt es nicht – das HQ läuft ohne Anbindung an Prepped im Docker-Netz.)"
 fi
+# Zweite Installation (Etappe 15, Sacré Coeur): eigenes Compose-Projekt, eigenes Netz. Nur einschalten, wenn das Netz da ist.
+# Die Weiche heißt in beiden Projekten „weiche“; bei zwei Netzen wäre der Name nicht eindeutig, darum trägt das Skript den
+# Containernamen der Weiche in die .env ein (SC_INTERN_URL_DOCKER, bei beiden Netzen auch PREPPED_INTERN_URL_DOCKER).
+env_setzen() { # NAME WERT: nur setzen, wenn die .env den Namen noch nicht hat (von Hand Gesetztes bleibt)
+  grep -q "^$1=" .env || printf '%s=%s\n' "$1" "$2" >>.env
+}
+weiche_name() { # NETZ: Name des Containers „weiche“ in diesem Netz (leer, wenn keiner läuft)
+  docker ps --filter "network=$1" --filter "name=weiche" --format '{{.Names}}' 2>/dev/null | head -n 1
+}
+SC_NETZ="$(sed -n 's/^SC_NETZ=//p' .env | tail -n 1 | tr -d "\"'")"
+SC_NETZ="${SC_NETZ:-sacrelernen_default}"
+if docker network inspect "$SC_NETZ" >/dev/null 2>&1; then
+  if grep -q '^COMPOSE_FILE=' .env; then
+    grep '^COMPOSE_FILE=' .env | grep -q 'docker-compose.sc-netz.yml' || sed -i 's|^\(COMPOSE_FILE=.*\)$|\1:docker-compose.sc-netz.yml|' .env
+  else
+    printf '\nCOMPOSE_FILE=docker-compose.yml:docker-compose.sc-netz.yml\n' >>.env
+  fi
+  echo "Netz $SC_NETZ gefunden: HQ wird damit verbunden (Sacré Coeur)."
+  SC_WEICHE="$(weiche_name "$SC_NETZ")"
+  if [[ -n "$SC_WEICHE" ]]; then env_setzen SC_INTERN_URL_DOCKER "http://$SC_WEICHE:3000"; fi
+  if docker network inspect "$PREPPED_NETZ" >/dev/null 2>&1; then
+    P_WEICHE="$(weiche_name "$PREPPED_NETZ")"
+    if [[ -n "$P_WEICHE" ]]; then env_setzen PREPPED_INTERN_URL_DOCKER "http://$P_WEICHE:3000"; fi
+  fi
+else
+  echo "(Netz $SC_NETZ gibt es nicht – Sacré Coeur ist im HQ nur über SC_INTERN_URL erreichbar, falls SC_HQ_SCHLUESSEL gesetzt ist.)"
+fi
 APP_PORT="$(sed -n 's/^APP_PORT=//p' .env | tail -n 1 | tr -d "\"'")"
 APP_PORT="${APP_PORT:-3040}"
 mkdir -p backups

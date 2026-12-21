@@ -22,7 +22,9 @@ export const meldungBearbeitung = pgTable(
   "meldung_bearbeitung",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    preppedMeldungRef: text("prepped_meldung_ref").notNull().unique(),
+    preppedMeldungRef: text("prepped_meldung_ref").notNull(),
+    /** Etappe 15: aus welcher Prepped-Installation (Kennung, Standard „prepped“) */
+    installation: text("installation").notNull().default("prepped"),
     nummer: text("nummer").notNull().default(""),
     gemeldetAm: zeit("gemeldet_am").notNull(),
     zustId: uuid("zust_id").references(() => konto.id, { onDelete: "set null" }),
@@ -34,7 +36,7 @@ export const meldungBearbeitung = pgTable(
     grund: text("grund"),
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
   },
-  (t) => [index("meldung_bearbeitung_zust_idx").on(t.zustId)],
+  (t) => [index("meldung_bearbeitung_zust_idx").on(t.zustId), uniqueIndex("meldung_bearbeitung_ref_idx").on(t.installation, t.preppedMeldungRef)],
 );
 
 export const schuleKontakt = pgTable(
@@ -43,6 +45,8 @@ export const schuleKontakt = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     /** Verweis auf die Schule in Prepped (nur die ID) */
     preppedSchuleId: text("prepped_schule_id"),
+    /** Etappe 15: aus welcher Prepped-Installation (Kennung, Standard „prepped“) */
+    installation: text("installation").notNull().default("prepped"),
     schulAnfrageId: text("schul_anfrage_id"),
     name: text("name").notNull(),
     ort: text("ort").notNull().default(""),
@@ -67,8 +71,8 @@ export const schuleKontakt = pgTable(
   },
   (t) => [
     index("schule_kontakt_status_idx").on(t.status),
-    uniqueIndex("schule_kontakt_anfrage_idx").on(t.schulAnfrageId).where(sql`${t.schulAnfrageId} is not null`),
-    uniqueIndex("schule_kontakt_prepped_idx").on(t.preppedSchuleId).where(sql`${t.preppedSchuleId} is not null`),
+    uniqueIndex("schule_kontakt_anfrage_idx").on(t.installation, t.schulAnfrageId).where(sql`${t.schulAnfrageId} is not null`),
+    uniqueIndex("schule_kontakt_prepped_idx").on(t.installation, t.preppedSchuleId).where(sql`${t.preppedSchuleId} is not null`),
   ],
 );
 
@@ -86,17 +90,22 @@ export const schuleVerlauf = pgTable(
   (t) => [index("schule_verlauf_schule_idx").on(t.schuleKontaktId, t.zeit)],
 );
 
-export const schuleAnfrageEntscheidung = pgTable("schule_anfrage_entscheidung", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  anfrageRef: text("anfrage_ref").notNull().unique(),
-  /** offen (nur zugewiesen) | uebernommen | abgelehnt */
-  entscheidung: text("entscheidung").notNull().default("offen"),
-  zustId: uuid("zust_id").references(() => konto.id, { onDelete: "set null" }),
-  schuleKontaktId: uuid("schule_kontakt_id").references(() => schuleKontakt.id, { onDelete: "set null" }),
-  grund: text("grund"),
-  vonId: uuid("von_id").references(() => konto.id, { onDelete: "set null" }),
-  am: zeit("am").notNull().defaultNow(),
-});
+export const schuleAnfrageEntscheidung = pgTable(
+  "schule_anfrage_entscheidung",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    anfrageRef: text("anfrage_ref").notNull(),
+    installation: text("installation").notNull().default("prepped"),
+    /** offen (nur zugewiesen) | uebernommen | abgelehnt */
+    entscheidung: text("entscheidung").notNull().default("offen"),
+    zustId: uuid("zust_id").references(() => konto.id, { onDelete: "set null" }),
+    schuleKontaktId: uuid("schule_kontakt_id").references(() => schuleKontakt.id, { onDelete: "set null" }),
+    grund: text("grund"),
+    vonId: uuid("von_id").references(() => konto.id, { onDelete: "set null" }),
+    am: zeit("am").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("schule_anfrage_entscheidung_ref_idx").on(t.installation, t.anfrageRef)],
+);
 
 export const roadmapThema = pgTable("roadmap_thema", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -138,6 +147,8 @@ export const wunsch = pgTable(
     begruendung: text("begruendung"),
     /** Prepped-ID des Wunsches (nur Quelle feedback): so wird nichts doppelt übernommen und Prepped weiß, wen es benachrichtigt */
     externId: text("extern_id"),
+    /** Etappe 15: aus welcher Prepped-Installation (Kennung, Standard „prepped“) */
+    installation: text("installation").notNull().default("prepped"),
     erfasstVon: uuid("erfasst_von").references(() => konto.id, { onDelete: "set null" }),
     liveAm: zeit("live_am"),
     liveGemeldetAm: zeit("live_gemeldet_am"),
@@ -146,6 +157,6 @@ export const wunsch = pgTable(
   },
   (t) => [
     index("wunsch_status_idx").on(t.status, t.stimmen),
-    uniqueIndex("wunsch_extern_idx").on(t.externId).where(sql`${t.externId} is not null`),
+    uniqueIndex("wunsch_extern_idx").on(t.installation, t.externId).where(sql`${t.externId} is not null`),
   ],
 );

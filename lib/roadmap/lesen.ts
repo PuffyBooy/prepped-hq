@@ -3,6 +3,7 @@ import { desc, eq, inArray } from "drizzle-orm";
 import { wienerTag } from "@/lib/datum";
 import { db } from "@/lib/db";
 import { aufgabe, konto, roadmapThema, roadmapThemaAufgabe, wunsch } from "@/lib/db/schema";
+import { aktiveInstallation } from "@/lib/integrationen/installationen";
 import { preppedEingerichtet } from "@/lib/integrationen/prepped";
 import { personenMitRecht } from "@/lib/personen";
 import type { PersonAuswahl } from "@/lib/postfach-typen";
@@ -47,7 +48,7 @@ export async function roadmapSeite(z: Zugriff, jetzt: Date = new Date()): Promis
     };
   });
   const roh = await db().select({ w: wunsch, thema: roadmapThema.titel, aufgabeNummer: aufgabe.nummer }).from(wunsch)
-    .leftJoin(roadmapThema, eq(roadmapThema.id, wunsch.themaId)).leftJoin(aufgabe, eq(aufgabe.id, wunsch.aufgabeId)).orderBy(desc(wunsch.stimmen), desc(wunsch.erstelltAm));
+    .leftJoin(roadmapThema, eq(roadmapThema.id, wunsch.themaId)).leftJoin(aufgabe, eq(aufgabe.id, wunsch.aufgabeId)).where(eq(wunsch.installation, aktiveInstallation())).orderBy(desc(wunsch.stimmen), desc(wunsch.erstelltAm));
   const wuensche: WunschZeile[] = roh.map(({ w, thema, aufgabeNummer }) => ({
     id: w.id, text: w.text, rolle: w.rolle, quelle: w.quelle, stimmen: w.stimmen, status: w.status, themaId: w.themaId, themaTitel: thema ?? null,
     aufgabeId: darfAufgaben ? w.aufgabeId : null, aufgabeNummer: darfAufgaben ? (aufgabeNummer ?? null) : null, begruendung: w.begruendung,

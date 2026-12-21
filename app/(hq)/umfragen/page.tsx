@@ -1,4 +1,6 @@
+import { InstallationsWahl } from "@/components/installations-wahl";
 import { Seitenrahmen } from "@/components/seitenrahmen";
+import { mitGewaehlterInstallation } from "@/lib/installation-wahl";
 import { seitenZugriff } from "@/lib/sitzung";
 import { umfragenSeite } from "@/lib/umfragen/lesen";
 import { UmfragenSeite } from "./umfragen-seite";
@@ -11,11 +13,14 @@ export const dynamic = "force-dynamic";
  * Das steht im Vertrag mit Prepped, in lib/umfragen/schreiben.ts und im Formular, nicht nur in einem Hinweis. Freitext sieht nur, wer „Umfragen“ voll hat.
  */
 export default async function Umfragen() {
-  const z = await seitenZugriff("umfragen");
-  const daten = await umfragenSeite(z);
-  return (
-    <Seitenrahmen seite="Umfragen">
-      <UmfragenSeite daten={daten} />
-    </Seitenrahmen>
-  );
+  return mitGewaehlterInstallation(async () => {
+    const z = await seitenZugriff("umfragen");
+    const daten = await umfragenSeite(z);
+    return (
+      <Seitenrahmen seite="Umfragen">
+        <InstallationsWahl />
+        <UmfragenSeite daten={daten} />
+      </Seitenrahmen>
+    );
+  });
 }

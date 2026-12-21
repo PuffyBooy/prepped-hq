@@ -2,6 +2,7 @@ import "server-only";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { notfallEinsicht } from "@/lib/db/schema";
+import { aktiveInstallation, mitInstallation } from "@/lib/integrationen/installationen";
 import { kontoLesen, preppedAktion, preppedEingerichtet, type Handelnder } from "@/lib/integrationen/prepped";
 import { einsichtBeendenEingabe, einsichtStartenEingabe } from "@/lib/nutzer-schemas";
 import { protokolliere } from "@/lib/protokoll";
@@ -31,7 +32,7 @@ export async function einsichtStarten(z: Zugriff, roh: unknown, jetzt: Date = ne
   const nummer = konto.daten.nummer;
 
   const [laeuft] = await db().select({ id: notfallEinsicht.id }).from(notfallEinsicht)
-    .where(and(eq(notfallEinsicht.preppedKontoRef, e.kontoId), isNull(notfallEinsicht.beendetAm), gt(notfallEinsicht.bis, jetzt)));
+    .where(and(eq(notfallEinsicht.installation, aktiveInstallation()), eq(notfallEinsicht.preppedKontoRef, e.kontoId), isNull(notfallEinsicht.beendetAm), gt(notfallEinsicht.bis, jetzt)));
   if (laeuft) throw new Eingabefehler("Für dieses Konto läuft schon eine Einsicht.");
 
   const r = await preppedAktion("notfall-einsicht-start", { kontoId: e.kontoId, grund: e.grund, dauerMin: e.dauerMin }, wer);
@@ -44,7 +45,7 @@ export async function einsichtStarten(z: Zugriff, roh: unknown, jetzt: Date = ne
   const bisPrepped = r.daten.bis ? Date.parse(r.daten.bis) : hoechstens;
   const bis = new Date(Math.min(bisPrepped, hoechstens));
   const [neu] = await db().insert(notfallEinsicht).values({
-    preppedKontoRef: e.kontoId, kontoNummer: nummer, grund: e.grund, vonId: z.konto.id, vonName: z.konto.name, gestartetAm: jetzt, bis,
+    installation: aktiveInstallation(), preppedKontoRef: e.kontoId, kontoNummer: nummer, grund: e.grund, vonId: z.konto.id, vonName: z.konto.name, gestartetAm: jetzt, bis,
     preppedEinsichtId: r.daten.einsichtId ?? null, adminPfad: r.daten.adminPfad ?? null,
   }).returning({ id: notfallEinsicht.id });
   if (!neu) throw new Error("Einsicht wurde nicht gespeichert.");
@@ -59,6 +60,11 @@ export async function einsichtBeenden(z: Zugriff, roh: unknown, jetzt: Date = ne
   pruefe(z, "nutzer", "schreiben");
   const [e] = await db().select().from(notfallEinsicht).where(eq(notfallEinsicht.id, p.data.id));
   if (!e) throw new Eingabefehler("Diese Einsicht gibt es nicht.");
+  // Die Einsicht wird in der Installation beendet, in der sie geöffnet wurde (nie in einer anderen)
+  return mitInstallation(e.installation, () => einsichtBeendenIn(z, e, jetzt));
+}
+
+async function einsichtBeendenIn(z: Zugriff, e: typeof notfallEinsicht.$inferSelect, jetzt: Date): Promise<void> {
   if (e.beendetAm || e.bis.getTime() <= jetzt.getTime()) return; // schon vorbei
   const r = await preppedAktion("notfall-einsicht-ende", { kontoId: e.preppedKontoRef }, { id: z.konto.id, rolle: z.konto.rolleName });
   if (r.zustand !== "ok") {

@@ -459,3 +459,48 @@ dialog.dialog[open] {
   padding: 12px 14px;
   border-top: 1px solid var(--ln);
 }
+
+/* ---------- Umschalter „Installation“ (Etappe 15): nur Text, aktive Installation fett mit Linie, kein Chip ---------- */
+.inst-wahl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 24px 0;
+  font-size: 12px;
+}
+
+.inst-label {
+  color: var(--mu);
+}
+
+.inst-knopf {
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  padding: 2px 0;
+  font: inherit;
+  color: var(--mu);
+  cursor: pointer;
+}
+
+.inst-knopf:hover {
+  color: var(--tx);
+}
+
+.inst-knopf[aria-pressed="true"] {
+  color: var(--tx);
+  font-weight: 600;
+  border-bottom-color: var(--limette);
+}
+
+.inst-knopf:disabled {
+  cursor: default;
+}
+
+@media (max-width: 760px) {
+  .inst-wahl {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}

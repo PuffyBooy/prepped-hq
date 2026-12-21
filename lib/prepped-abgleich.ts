@@ -4,6 +4,7 @@ import { benachrichtige } from "@/lib/benachrichtigungen";
 import { wienerTag } from "@/lib/datum";
 import { db } from "@/lib/db";
 import { konto, preppedAlarm } from "@/lib/db/schema";
+import { aktiveInstallation, installationFinden } from "@/lib/integrationen/installationen";
 import { datenschutzLesen, kennzahlenLesen, kiKostenLesen, preppedEingerichtet, serverLesen, type Handelnder } from "@/lib/integrationen/prepped";
 import { dsgvoAbgleichen } from "@/lib/nutzer/datenschutz";
 import { kennzahlenSchema, kiKostenSchema, serverSchema } from "@/lib/prepped-vertrag";
@@ -13,7 +14,7 @@ import { grenzenLesen } from "@/lib/zahlen/lesen";
 import { mitSpeicher } from "@/lib/zahlen/speicher";
 
 /**
- * Worker-Job „prepped-abgleich“ (alle 5 Minuten, nur wenn der Schlüssel gesetzt ist): holt Kennzahlen, KI-Kosten und Server-Status
+ * Worker-Job „prepped-abgleich“ (alle 5 Minuten, für JEDE Installation mit Schlüssel, siehe lib/installationen-abgleich.ts): holt Kennzahlen, KI-Kosten und Server-Status
  * von Prepped in den Zwischenspeicher, gleicht die Datenschutz-Anfragen ab und löst Alarme aus:
  *   - KI-Wochenbudget (Warnschwelle, überschritten) und Tageslimit je Funktion → Owner/Admin (Recht „Zahlen“ voll)
  *   - Server: Installation kritisch oder Auslastung ab 80 % → alle mit Recht „Server“
@@ -36,13 +37,16 @@ export async function kontenMitRecht(bereich: string, aktion: "lesen" | "schreib
 
 /** Meldet einmal je (Schlüssel, Zeitraum). Gibt zurück, ob gemeldet wurde. */
 export async function einmalMelden(schluessel: string, zeitraum: string, empfaenger: string[], text: string, link: string | null): Promise<boolean> {
-  const neu = await db().insert(preppedAlarm).values({ schluessel, zeitraum }).onConflictDoNothing().returning({ id: preppedAlarm.id });
+  // Je Installation getrennt gemerkt; bei einer anderen Installation als prepped.at nennt der Text sie (Etappe 15)
+  const installation = aktiveInstallation();
+  if (installation !== "prepped") text = `${installationFinden(installation)?.name ?? installation}: ${text}`;
+  const neu = await db().insert(preppedAlarm).values({ installation, schluessel, zeitraum }).onConflictDoNothing().returning({ id: preppedAlarm.id });
   if (neu.length === 0) return false;
   try {
     for (const id of empfaenger) await benachrichtige(id, { art: "alarm", text, link });
   } catch (fehler) {
     // nicht als gemeldet merken, der nächste Lauf versucht es erneut
-    await db().delete(preppedAlarm).where(and(eq(preppedAlarm.schluessel, schluessel), eq(preppedAlarm.zeitraum, zeitraum)));
+    await db().delete(preppedAlarm).where(and(eq(preppedAlarm.installation, installation), eq(preppedAlarm.schluessel, schluessel), eq(preppedAlarm.zeitraum, zeitraum)));
     throw fehler;
   }
   return true;

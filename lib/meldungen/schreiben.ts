@@ -3,9 +3,11 @@ import { and, eq } from "drizzle-orm";
 import { benachrichtige } from "@/lib/benachrichtigungen";
 import { db } from "@/lib/db";
 import { kennzahlSpeicher, konto, meldungBearbeitung, rolle } from "@/lib/db/schema";
+import { aktiveInstallation } from "@/lib/integrationen/installationen";
 import { meldungenLesen, preppedAktionV2, preppedEingerichtet } from "@/lib/integrationen/prepped";
 import { inhaltAnsehenEingabe, meldungEntscheidenEingabe, meldungIdEingabe, meldungZustaendigEingabe } from "@/lib/bereiche-schemas";
 import { ENTSCHEIDUNG_NAME, fristStand, meldungenSortieren } from "@/lib/meldungen-regeln";
+import { speicherSchluessel } from "@/lib/zahlen/speicher";
 import { personenMitRecht } from "@/lib/personen";
 import { protokolliere } from "@/lib/protokoll";
 import type { Meldung } from "@/lib/prepped-vertrag";
@@ -20,6 +22,9 @@ import { meldungAusSpeicher, MELDUNGEN_SCHLUESSEL, wer } from "./lesen";
  * Das HQ zeigt nie einen Inhalt. „Inhalt ansehen“ öffnet nur den Verweis in den Prepped-Admin, mit Grund im HQ-Protokoll.
  */
 
+/** Eine Zeile `meldung_bearbeitung` der AKTIVEN Installation (Prepped-IDs aus zwei Installationen können gleich sein) */
+const bearbeitungVon = (ref: string) => and(eq(meldungBearbeitung.installation, aktiveInstallation()), eq(meldungBearbeitung.preppedMeldungRef, ref));
+
 const keinPrepped = () => { if (!preppedEingerichtet()) throw new Eingabefehler("Prepped ist nicht verbunden. Hier ist nichts ausgeführt worden."); };
 
 async function frisch(z: Zugriff, ref: string): Promise<Meldung> {
@@ -32,11 +37,11 @@ async function frisch(z: Zugriff, ref: string): Promise<Meldung> {
 
 async function speicherLeeren(): Promise<void> {
   // nur echte Stände löschen (Beispieldaten bleiben), die nächste Ansicht holt neu
-  await db().delete(kennzahlSpeicher).where(and(eq(kennzahlSpeicher.schluessel, MELDUNGEN_SCHLUESSEL), eq(kennzahlSpeicher.beispiel, false)));
+  await db().delete(kennzahlSpeicher).where(and(eq(kennzahlSpeicher.schluessel, speicherSchluessel(MELDUNGEN_SCHLUESSEL)), eq(kennzahlSpeicher.beispiel, false)));
 }
 
 export async function zeileSicherstellen(m: Pick<Meldung, "id" | "nummer" | "gemeldetAm">): Promise<void> {
-  await db().insert(meldungBearbeitung).values({ preppedMeldungRef: m.id, nummer: m.nummer, gemeldetAm: new Date(m.gemeldetAm) }).onConflictDoNothing({ target: meldungBearbeitung.preppedMeldungRef });
+  await db().insert(meldungBearbeitung).values({ installation: aktiveInstallation(), preppedMeldungRef: m.id, nummer: m.nummer, gemeldetAm: new Date(m.gemeldetAm) }).onConflictDoNothing({ target: [meldungBearbeitung.installation, meldungBearbeitung.preppedMeldungRef] });
 }
 
 export async function uebernehmen(z: Zugriff, roh: unknown, jetzt: Date = new Date()): Promise<{ nummer: string }> {
@@ -47,13 +52,13 @@ export async function uebernehmen(z: Zugriff, roh: unknown, jetzt: Date = new Da
   const m = (await meldungAusSpeicher(p.data.meldungId)) ?? (await frisch(z, p.data.meldungId));
   if (m.status === "entschieden") throw new Eingabefehler("Diese Meldung ist schon entschieden.");
   await zeileSicherstellen(m);
-  const [b] = await db().select().from(meldungBearbeitung).where(eq(meldungBearbeitung.preppedMeldungRef, m.id));
+  const [b] = await db().select().from(meldungBearbeitung).where(bearbeitungVon(m.id));
   if (b?.entscheidung) throw new Eingabefehler("Diese Meldung ist schon entschieden.");
   if (b?.zustId && b.zustId !== z.konto.id) {
     const [k] = await db().select({ name: konto.name }).from(konto).where(eq(konto.id, b.zustId));
     throw new Eingabefehler(`${k?.name ?? "Jemand anderes"} hat diese Meldung schon übernommen.`);
   }
-  await db().update(meldungBearbeitung).set({ zustId: z.konto.id, uebernommenAm: jetzt }).where(eq(meldungBearbeitung.preppedMeldungRef, m.id));
+  await db().update(meldungBearbeitung).set({ zustId: z.konto.id, uebernommenAm: jetzt }).where(bearbeitungVon(m.id));
   await protokolliere(z.akteur, "Meldung übernommen", m.nummer, "meldung");
   return { nummer: m.nummer };
 }
@@ -64,7 +69,7 @@ export async function naechsteUebernehmen(z: Zugriff): Promise<{ meldungId: stri
   keinPrepped();
   const a = await meldungenLesen(wer(z));
   if (a.zustand !== "ok") throw new Eingabefehler("Die Meldungen konnten nicht geladen werden.");
-  const bearb = await db().select().from(meldungBearbeitung);
+  const bearb = await db().select().from(meldungBearbeitung).where(eq(meldungBearbeitung.installation, aktiveInstallation()));
   const vergeben = new Set(bearb.filter((b) => b.zustId || b.entscheidung).map((b) => b.preppedMeldungRef));
   const m = meldungenSortieren(a.daten.meldungen).find((x) => x.status !== "entschieden" && !vergeben.has(x.id));
   if (!m) return null;
@@ -80,7 +85,7 @@ export async function zustaendigSetzen(z: Zugriff, roh: unknown): Promise<void> 
   if (p.data.zustId && !(await personenMitRecht("meldungen", "schreiben")).some((x) => x.id === p.data.zustId)) throw new Eingabefehler("Diese Person darf Meldungen nicht bearbeiten.");
   const m = (await meldungAusSpeicher(p.data.meldungId)) ?? (await frisch(z, p.data.meldungId));
   await zeileSicherstellen(m);
-  await db().update(meldungBearbeitung).set({ zustId: p.data.zustId, uebernommenAm: p.data.zustId ? new Date() : null }).where(eq(meldungBearbeitung.preppedMeldungRef, m.id));
+  await db().update(meldungBearbeitung).set({ zustId: p.data.zustId, uebernommenAm: p.data.zustId ? new Date() : null }).where(bearbeitungVon(m.id));
   await protokolliere(z.akteur, p.data.zustId ? "Meldung zugewiesen" : "Zuweisung einer Meldung entfernt", m.nummer, "meldung");
 }
 
@@ -114,7 +119,7 @@ export async function entscheiden(z: Zugriff, roh: unknown, jetzt: Date = new Da
     throw new Eingabefehler(r.zustand === "fehler" ? `Prepped hat die Entscheidung nicht ausgeführt: ${r.grund}` : "Prepped ist nicht verbunden.");
   }
   await db().update(meldungBearbeitung).set({ entscheidung: e.entscheidung, entschiedenAm: jetzt, entschiedenVon: z.konto.id, grund: e.grund ?? null, zustId: z.konto.id })
-    .where(eq(meldungBearbeitung.preppedMeldungRef, m.id));
+    .where(bearbeitungVon(m.id));
   const frist = fristStand(m.gemeldetAm, false, jetzt);
   await protokolliere(z.akteur, `Meldung entschieden: ${ENTSCHEIDUNG_NAME[e.entscheidung]}`, e.grund ? `${ziel}: ${e.grund}${frist.stufe === "ueberfaellig" ? " (nach Fristende)" : ""}` : ziel, "meldung");
   await speicherLeeren();

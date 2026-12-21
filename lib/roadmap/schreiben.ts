@@ -1,8 +1,9 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { anlegen as aufgabeAnlegen } from "@/lib/aufgaben/schreiben";
 import { db } from "@/lib/db";
 import { aufgabe, roadmapThema, roadmapThemaAufgabe, wunsch } from "@/lib/db/schema";
+import { aktiveInstallation } from "@/lib/integrationen/installationen";
 import { preppedAktionV2, preppedEingerichtet, type Handelnder } from "@/lib/integrationen/prepped";
 import { themaAufgabeEingabe, themaIdEingabe, themaNeuEingabe, themaStatusEingabe, wunschIdEingabe, wunschNeuEingabe, wunschStatusEingabe, wunschThemaEingabe } from "@/lib/bereiche-schemas";
 import { personenMitRecht } from "@/lib/personen";
@@ -17,7 +18,7 @@ const wer = (z: Zugriff): Handelnder => ({ id: z.konto.id, rolle: z.konto.rolleN
 const fehlerAus = (p: { error: { issues: { message: string }[] } }) => new Eingabefehler(p.error.issues[0]?.message ?? "Die Eingabe stimmt nicht.");
 
 async function wunschHolen(id: string) {
-  const [w] = await db().select().from(wunsch).where(eq(wunsch.id, id));
+  const [w] = await db().select().from(wunsch).where(and(eq(wunsch.id, id), eq(wunsch.installation, aktiveInstallation())));
   if (!w) throw new Eingabefehler("Diesen Wunsch gibt es nicht mehr.");
   return w;
 }
@@ -28,7 +29,7 @@ export async function wunschErfassen(z: Zugriff, roh: unknown): Promise<{ id: st
   const p = wunschNeuEingabe.safeParse(roh);
   if (!p.success) throw fehlerAus(p);
   pruefe(z, "roadmap", "schreiben");
-  const [w] = await db().insert(wunsch).values({ text: p.data.text, rolle: "team", quelle: p.data.quelle, erfasstVon: z.konto.id }).returning({ id: wunsch.id });
+  const [w] = await db().insert(wunsch).values({ installation: aktiveInstallation(), text: p.data.text, rolle: "team", quelle: p.data.quelle, erfasstVon: z.konto.id }).returning({ id: wunsch.id });
   if (!w) throw new Error("Wunsch wurde nicht gespeichert.");
   await protokolliere(z.akteur, "Wunsch erfasst", kurz(p.data.text), "roadmap");
   return { id: w.id };
@@ -39,7 +40,7 @@ export async function wunschAusUmfrage(z: Zugriff, text: string): Promise<{ id: 
   pruefe(z, "umfragen", "schreiben");
   const p = wunschNeuEingabe.safeParse({ text, quelle: "team" });
   if (!p.success) throw fehlerAus(p);
-  const [w] = await db().insert(wunsch).values({ text: p.data.text, rolle: "unbekannt", quelle: "umfrage", erfasstVon: z.konto.id }).returning({ id: wunsch.id });
+  const [w] = await db().insert(wunsch).values({ installation: aktiveInstallation(), text: p.data.text, rolle: "unbekannt", quelle: "umfrage", erfasstVon: z.konto.id }).returning({ id: wunsch.id });
   if (!w) throw new Error("Wunsch wurde nicht gespeichert.");
   await protokolliere(z.akteur, "Wunsch aus Umfrage erfasst", kurz(p.data.text), "umfrage");
   return { id: w.id };
