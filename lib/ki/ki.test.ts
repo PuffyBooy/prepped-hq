@@ -256,7 +256,7 @@ describe.skipIf(!datenbankDa)("Etappe 11: KI verbinden (mit Datenbank)", () => {
       expect(mia).not.toContain("fristen_lesen");
       expect(mia).not.toContain("postfach_entwurf"); // Social Media hat im Postfach nur „lesen“
       await werSetzen(await zugriffVon(team.alex), { wer: "extern" });
-      expect(await namenVon(await sitzung(team.sarah))).toEqual(["ereignisse_lesen", "meine_rechte", "social_entwerfen", "social_lesen", "social_post_anlegen_aendern", "social_post_loeschen", "social_veroeffentlichen", "social_zur_freigabe", "video_beschreiben", "videos_suchen"]);
+      expect(await namenVon(await sitzung(team.sarah))).toEqual(["ereignisse_lesen", "meine_rechte", "social_entwerfen", "social_lesen", "social_post_anlegen_aendern", "social_post_loeschen", "social_veroeffentlichen", "social_zur_freigabe", "video_beschreiben", "video_hochladelink", "videos_suchen"]);
       // Team-Werkzeuge sieht nur der Owner, auch wenn der Owner die Rolle „Team“ für alle erlaubt hat
       expect(mia.filter((n) => n.startsWith("team_") || n === "rolle_recht_aendern")).toEqual([]);
     });
@@ -690,6 +690,49 @@ describe.skipIf(!datenbankDa)("Etappe 11: KI verbinden (mit Datenbank)", () => {
       await aktionRueckgaengig(await zugriffVon(team.alex), { id: akt!.id });
       const [zurueck] = await db().select().from(markeDatei).where(eq(markeDatei.id, v!.id));
       expect(zurueck).toMatchObject({ thema: "", stil: "", stimme: "" });
+    });
+
+    it("Videodatenbank: video_hochladelink gibt einen einmaligen Link, das Video landet wartend im Marken-Ordner, ein zweites Mal geht nicht", async () => {
+      const { markeDatei, kiUpload } = await import("@/lib/db/schema");
+      const { uploadEinloesen } = await import("./upload");
+      const { mkdtempSync } = await import("node:fs");
+      const { tmpdir } = await import("node:os");
+      const { join } = await import("node:path");
+      process.env.HQ_DATEIEN = mkdtempSync(join(tmpdir(), "hq-upload-"));
+      const alex = await sitzung(team.alex);
+      expect(text(await aufruf(alex, "video_hochladelink", { motiv: "Schlaf-Video" }))).toMatch(/Entwurf/);
+      await autoSetzen(await zugriffVon(team.alex), { werkzeug: "video_hochladelink", stufe: "auto" });
+      const r = JSON.parse(text(await aufruf(alex, "video_hochladelink", { motiv: "Schlaf-Video", thema: "Schlaf", stil: "Handy-POV" })));
+      expect(r.upload_url).toMatch(/\/api\/video-upload\/hqu_/);
+      const [zeile] = await db().select().from(kiUpload);
+      expect(zeile!.tokenHash).not.toContain("hqu_"); // nur der Hash liegt in der Datenbank
+      const token = String(r.upload_url).split("/").pop()!;
+      const mp4 = new Uint8Array(64); mp4.set([0x66, 0x74, 0x79, 0x70], 4);
+      const strom = (b: Uint8Array) => new ReadableStream<Uint8Array>({ start(c) { c.enqueue(b.slice(0, 20)); c.enqueue(b.slice(20)); c.close(); } });
+      await expect(uploadEinloesen("hqu_falsch_falsch_falsch_falsch", strom(mp4))).rejects.toThrow(/ungültig/);
+      const { id } = await uploadEinloesen(token, strom(mp4));
+      const [datei] = await db().select().from(markeDatei).where(eq(markeDatei.id, id));
+      expect(datei).toMatchObject({ motiv: "Schlaf-Video", art: "video", freigabe: "wartet", thema: "Schlaf", stil: "Handy-POV", groesse: 64, hochgeladenVon: team.alex });
+      await expect(uploadEinloesen(token, strom(mp4))).rejects.toThrow(/ungültig|benutzt/);
+    });
+
+    it("Videodatenbank: ein Hochlade-Link nimmt nur Videos und keine abgelaufenen oder pausierten Anfragen an", async () => {
+      const { kiUpload } = await import("@/lib/db/schema");
+      const { uploadEinloesen, uploadLinkAusstellen } = await import("./upload");
+      const { mkdtempSync } = await import("node:fs");
+      const { tmpdir } = await import("node:os");
+      const { join } = await import("node:path");
+      process.env.HQ_DATEIEN = mkdtempSync(join(tmpdir(), "hq-upload-"));
+      const strom = (b: Uint8Array) => new ReadableStream<Uint8Array>({ start(c) { c.enqueue(b); c.close(); } });
+      const alex = await zugriffVon(team.alex);
+      const neu = async () => (await uploadLinkAusstellen(alex, { motiv: "Test-Video" }, new Date())).url.split("/").pop()!;
+      await expect(uploadEinloesen(await neu(), strom(new TextEncoder().encode("das ist kein video, nur Text, lang genug")))).rejects.toThrow(/kein Video/);
+      const alt = await neu();
+      await db().update(kiUpload).set({ bis: new Date(Date.now() - 1000) });
+      await expect(uploadEinloesen(alt, strom(new Uint8Array(64)))).rejects.toThrow(/abgelaufen|ungültig/);
+      await pauseSetzen(alex, { an: true });
+      const mp4 = new Uint8Array(64); mp4.set([0x66, 0x74, 0x79, 0x70], 4);
+      await expect(uploadEinloesen(await neu(), strom(mp4))).rejects.toThrow(/pausiert/);
     });
 
     it("ereignisse_lesen zeigt, was für die Person neu ist (HQ → KI)", async () => {

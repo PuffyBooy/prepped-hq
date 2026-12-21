@@ -124,3 +124,21 @@ export const kiAktion = pgTable(
   },
   (t) => [index("ki_aktion_konto_idx").on(t.kontoId, t.erstelltAm), index("ki_aktion_status_idx").on(t.status)],
 );
+
+/**
+ * Einmalige Hochlade-Links der KI für die Videodatenbank (Werkzeug `video_hochladelink`). Nur der Hash des Tokens liegt hier. Der Link gilt
+ * kurz (`bis`) und genau einmal (`benutzt_am`). Das Video landet wie jeder Upload im Marken-Ordner und wartet auf die Freigabe.
+ */
+export const kiUpload = pgTable("ki_upload", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tokenHash: text("token_hash").notNull().unique(),
+  kontoId: uuid("konto_id").notNull().references(() => konto.id, { onDelete: "cascade" }),
+  motiv: text("motiv").notNull(),
+  thema: text("thema").notNull().default(""),
+  stil: text("stil").notNull().default(""),
+  stimme: text("stimme").notNull().default(""),
+  skript: text("skript").notNull().default(""),
+  bis: zeit("bis").notNull(),
+  benutztAm: zeit("benutzt_am"),
+  erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+});

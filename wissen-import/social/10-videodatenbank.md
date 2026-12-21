@@ -23,6 +23,24 @@ Wer seine KI mit dem HQ verbunden hat (KI verbinden), sagt nach dem Hochladen zu
 - Je nach Einstellung unter KI verbinden → Automatik passiert das sofort (mit „Rückgängig“) oder als Entwurf, den du bestätigst.
 - Posten, freigeben oder löschen kann die KI nie.
 
+## Die KI lädt das Video selbst hoch (Hochlade-Link)
+
+Wenn deine KI ein Video selbst erzeugt hat (zum Beispiel Claude mit Shell und Internet), kann sie es ohne dich ins HQ schicken:
+
+1. Sie ruft `video_hochladelink` auf (mit Motiv, wenn bekannt auch Thema, Stil, Stimme, Skript) und bekommt einen **einmaligen Link**, der 30 Minuten gilt.
+2. Sie schickt das Video per **PUT** an diesen Link, zum Beispiel mit `curl -X PUT --data-binary @video.mp4 "<Link>"` (MP4 oder WebM, bis 300 MB).
+3. Das Video liegt danach in der Videodatenbank und **wartet auf die Freigabe** durch Alex. Die KI findet es mit `videos_suchen`.
+
+Einmalig heißt: Der Link wird beim ersten Versuch verbraucht, auch wenn der Upload scheitert. Dann holt die KI einen neuen. Pro Person sind höchstens 5 offene Links möglich.
+
+**Wichtig für Alex:** Unter KI verbinden → Automatik muss „Video selbst hochladen (Hochlade-Link)“ auf **Automatisch** stehen, sonst bekommt die KI nur einen Entwurf und keinen Link.
+
+**Was nicht geht:** ChatGPT kann das meistens nicht. Der Code-Container von ChatGPT darf keine eigenen Anfragen ins Internet schicken (nur Paket-Installationen), also kann er auch keinen PUT an das HQ senden. Dort bleibt der Weg: Video herunterladen und im HQ unter Marken-Ordner › Videos hochladen. Claude mit Shell und freiem Internet (zum Beispiel Claude Code am Mac) kann es. Claude im Browser-Chat und ChatGPT ohne Shell nicht.
+
+### Anweisung an die KI (zum Kopieren)
+
+> Du hast Zugriff auf das Prepped HQ. Wenn du ein fertiges Video (MP4 oder WebM, höchstens 300 MB) erzeugt hast und es in die Videodatenbank soll: Rufe `video_hochladelink` mit einem kurzen Motiv auf (Thema, Stil, Stimme und Skript nur, wenn du sie sicher kennst). Schicke die Datei dann mit `curl --fail -X PUT --data-binary @VIDEO.mp4 "<upload_url>"` an den Link. Der Link gilt 30 Minuten und nur einmal. Prüfe mit `videos_suchen`, dass das Video da ist. Wenn du keine Shell mit Internet hast, sag das ehrlich und bitte mich, das Video im HQ unter Marken-Ordner › Videos hochzuladen. Behaupte nie, ein Video sei hochgeladen, wenn du es nicht geprüft hast. Posten oder freigeben kannst du nichts, das macht ein Mensch.
+
 ## Ein Video für die Tagesmappe wählen
 
 - Suchen nach Thema, Stil oder Stimme, Stand **Bereit** (noch nicht gepostet).
