@@ -17,7 +17,7 @@
     "seed": "tsx scripts/seed.ts",
     "worker": "tsx scripts/worker.ts",
     "owner:erstellen": "tsx scripts/owner-erstellen.ts",
-    "wissen:import": "tsx scripts/wissen-import.ts",
+    "wissen:import": "tsx --conditions=react-server scripts/wissen-import.ts",
     "mail:einrichten": "tsx scripts/mail-einrichten.ts"
   },
   "dependencies": {

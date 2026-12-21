@@ -1,6 +1,6 @@
 /**
- * Wissen-Seiten aus Markdown-Dateien einspielen: `npx tsx scripts/wissen-import.ts [ordner]` (Standard: wissen-import/).
- * Im Docker-Betrieb: docker compose run --rm hq-app node_modules/.bin/tsx scripts/wissen-import.ts
+ * Wissen-Seiten aus Markdown-Dateien einspielen: `npx tsx --conditions=react-server scripts/wissen-import.ts [ordner]` (Standard: wissen-import/).
+ * Im Docker-Betrieb: docker compose run --rm hq-app node_modules/.bin/tsx --conditions=react-server scripts/wissen-import.ts
  * Jede Datei ist eine Seite mit Kopf zwischen `---`: titel, bereich (firma|produkt|technik|marketing|support|team|besprechungen|berichte).
  * Gibt es zum Titel schon eine Seite, wird ihr Inhalt als neue Fassung ersetzt (nichts geht verloren), sonst wird sie angelegt.
  * Läuft als Owner (erstes Owner-Konto). Zweimal ausführen ist unschädlich. Keine Geheimnisse und keine privaten Angaben in die Dateien.
