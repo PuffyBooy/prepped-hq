@@ -45,7 +45,7 @@ export function Karte({
       data-gegriffen={gegriffen}
       data-zieht={zieht}
       aria-pressed={gegriffen}
-      aria-label={`${preNummer(a.nummer)}, ${a.titel}, ${STATUS_NAME[a.status]}${a.neu ? ", neu für dich" : ""}${gegriffen ? ", gegriffen. Pfeil links oder rechts verschiebt, Leertaste setzt ab, Escape bricht ab." : ""}`}
+      aria-description={`${preNummer(a.nummer)}, ${a.titel}, ${STATUS_NAME[a.status]}${a.neu ? ", neu für dich" : ""}${gegriffen ? ", gegriffen. Pfeil links oder rechts verschiebt, Leertaste setzt ab, Escape bricht ab." : ""}`}
       onClick={beiOeffnen}
       onKeyDown={beiTaste}
       onDragStart={beiZiehStart}

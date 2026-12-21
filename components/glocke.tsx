@@ -43,13 +43,13 @@ export function Glocke({ klein }: { klein: boolean }) {
 
   return (
     <>
-      <button type="button" className="menue-knopf" onClick={() => setOffen(true)} aria-haspopup="dialog" aria-label={stand.ungelesen > 0 ? `Benachrichtigungen, ${stand.ungelesen} ungelesen` : "Benachrichtigungen"}>
+      <button type="button" className="menue-knopf" onClick={() => setOffen(true)} aria-haspopup="dialog" aria-label={klein ? (stand.ungelesen > 0 ? `Benachrichtigungen, ${stand.ungelesen} ungelesen` : "Benachrichtigungen") : undefined}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
           <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
           <path d="M10.3 21a1.9 1.9 0 0 0 3.4 0" />
         </svg>
         {klein ? null : <span style={{ flex: 1 }}>Benachrichtigungen</span>}
-        {stand.ungelesen > 0 ? <span className="abzeichen" data-testid="glocke-zahl">{stand.ungelesen}</span> : null}
+        {stand.ungelesen > 0 ? <><span className="abzeichen" data-testid="glocke-zahl">{stand.ungelesen}</span><span className="nur-screenreader"> ungelesen</span></> : null}
       </button>
       <Seitenpanel offen={offen} beiSchliessen={() => setOffen(false)} titel="Benachrichtigungen">
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }} aria-labelledby={id}>

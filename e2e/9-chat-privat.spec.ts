@@ -92,7 +92,7 @@ test("Alex fügt Jonas hinzu: jetzt sieht Jonas den Kanal, die Nachricht und bek
   await expect(jonas.locator(".nachricht-text", { hasText: "Finanzplan für Jänner" })).toBeVisible();
   expect((await jonas.request.get(`/api/dateien/${dateiId}`)).status()).toBe(200);
   // und er bekam eine Benachrichtigung
-  await jonas.getByRole("button", { name: /Benachrichtigungen, \d+ ungelesen/ }).click();
+  await jonas.getByRole("button", { name: /Benachrichtigungen,? \d+ ungelesen/ }).click();
   await expect(jonas.getByRole("dialog", { name: "Benachrichtigungen" }).getByText(/hat dich zu #founders hinzugefügt/)).toBeVisible();
   await schreiben(jonas, "#founders", "Danke, ich bin dabei.");
   await alex.context().close();
