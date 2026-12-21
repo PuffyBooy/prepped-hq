@@ -83,7 +83,7 @@ function MeldungZeile({ e, beiEnde, meldung }: { e: Eintrag; beiEnde: (id: numbe
     <div
       className="meldung-toast"
       data-art={e.art}
-      role={e.art === "fehler" ? "alert" : undefined}
+      role={e.art === "fehler" ? "alert" : "status"}
       onMouseEnter={() => setPausiert(true)}
       onMouseLeave={() => setPausiert(false)}
       onFocus={() => setPausiert(true)}
