@@ -1,0 +1,32 @@
+/* Diagramme (components/diagramme.tsx): ruhig, Ink-Linie, Limette nur als Füllung, Werte immer auch als Zahl */
+.dg-flaeche { display: flex; flex-direction: column; gap: 6px; padding: 8px 14px 12px; }
+.dg-lese { min-height: 20px; display: flex; gap: 8px; align-items: baseline; }
+.dg-leer { padding: 12px 14px; margin: 0; }
+.dg-feld { position: relative; border-radius: var(--radius-klein); cursor: crosshair; outline: none; }
+.dg-feld:focus-visible, .dg-saeule:focus-visible { outline: 2px solid var(--tx); outline-offset: 2px; }
+.dg-achse { stroke: var(--ln); stroke-width: 1; }
+.dg-fuell { fill: var(--limette); opacity: 0.35; }
+.dg-linie { stroke: var(--tx); stroke-width: 1.6; stroke-linejoin: round; }
+.dg-senkrecht { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--mu); pointer-events: none; }
+.dg-punkt { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--limette); border: 2px solid var(--tx); pointer-events: none; }
+.dg-fuss { display: flex; justify-content: space-between; }
+.dg-saeulen { list-style: none; margin: 0; padding: 0; display: flex; align-items: flex-end; gap: 2px; border-bottom: 1px solid var(--ln); }
+.dg-saeule { flex: 1 1 0; min-width: 2px; height: 100%; display: flex; align-items: flex-end; cursor: pointer; outline: none; border-radius: 2px 2px 0 0; }
+.dg-saeule:hover, .dg-saeule[data-aktiv] { background: var(--so); }
+.dg-balken { display: block; width: 100%; background: var(--tx); border-radius: 2px 2px 0 0; transition: height 0.3s ease; }
+.dg-saeule[data-aktiv] .dg-balken { background: var(--limette); box-shadow: inset 0 0 0 1px var(--tx); }
+.dg-ring { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 12px 14px; }
+.dg-ring circle { transition: stroke-dasharray 0.4s ease; }
+.dg-mitte { font: 700 6px "Inter Tight", Inter, sans-serif; fill: var(--tx); }
+.dg-legende { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; flex: 1 1 200px; }
+.dg-legende li { display: flex; align-items: center; gap: 8px; }
+.dg-legende li > span:nth-child(2) { flex: 1; }
+.dg-marke { width: 10px; height: 10px; border-radius: 2px; border: 1px solid var(--tx); flex: none; }
+.dg-trichter { list-style: none; margin: 0; padding: 0; }
+.dg-trichter li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 14px; border-top: 1px solid var(--ln); }
+.dg-trichter-name { flex: 0 0 200px; }
+.dg-trichter-bahn { flex: 1 1 120px; height: 10px; border-radius: 3px; background: var(--so); min-width: 80px; }
+.dg-trichter-bahn > span { display: block; height: 10px; border-radius: 3px; background: var(--tx); transition: width 0.4s ease; }
+.dg-trichter strong { min-width: 50px; text-align: right; }
+@media (prefers-reduced-motion: reduce) { .dg-balken, .dg-trichter-bahn > span, .dg-ring circle { transition: none; } }
+.dg-titel { margin: 4px 14px 0; font: 600 13px Inter, sans-serif; }
