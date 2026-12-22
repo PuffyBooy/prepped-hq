@@ -149,19 +149,30 @@ export async function passwortSetzen(kontoId: string, passwort: string, env?: No
   setPruefen(a![1], kontoId);
 }
 
-/** Relay für ausgehende Mails (Brevo): Route anlegen und als Weg für fremde Domains eintragen. Läuft einmal beim Einrichten (scripts/mail-einrichten.ts). */
+/** Name der Relay-Route in Stalwart: Routen werden in der Strategie über ihren Namen angesprochen, nicht über die Id */
+export const RELAY_NAME = "brevo";
+
+/**
+ * Relay für ausgehende Mails (Brevo): Route anlegen und als Weg für fremde Domains eintragen. Läuft einmal beim Einrichten
+ * (scripts/mail-einrichten.ts) und darf beliebig oft laufen: Gibt es die Route `brevo` schon (z. B. von Hand angelegt), wird
+ * sie nicht noch einmal angelegt, nur die Strategie wird gesetzt. Stalwart verlangt beim Anlegen einen `name` (sonst `validationFailed`).
+ */
 export async function relayEinrichten(p: { host: string; port: number; benutzer: string; passwort: string }, env?: NodeJS.ProcessEnv): Promise<void> {
-  const [r] = await jmap(
-    [["x:MtaRoute/set", { create: { brevo: { "@type": "Relay", host: p.host, port: p.port, protocol: "smtp", implicitTls: false, allowInvalidCerts: false, auth: { "@type": "Basic", username: p.benutzer, secret: { "@type": "Value", secret: p.passwort } } } } }, "r"]],
-    [CORE, STALWART],
-    env,
-  );
-  setPruefen(r![1], "brevo");
-  const routeId = (r![1].created as Record<string, { id: string }> | undefined)?.brevo?.id;
-  if (!routeId) throw new StalwartFehler("Stalwart hat das Relay nicht angelegt.");
-  // Annahme: Routen werden in der Strategie über ihren Namen angesprochen (docs „MtaOutboundStrategy“, Feld route)
+  const [liste] = await jmap([["x:MtaRoute/get", { ids: null }, "l"]], [CORE, STALWART], env);
+  const vorhanden = ((liste?.[1].list as { name?: string }[] | undefined) ?? []).some((r) => r.name === RELAY_NAME);
+  if (!vorhanden) {
+    const [r] = await jmap(
+      [["x:MtaRoute/set", { create: { neu: { "@type": "Relay", name: RELAY_NAME, host: p.host, port: p.port, protocol: "smtp", implicitTls: false, allowInvalidCerts: false, auth: { "@type": "Basic", username: p.benutzer, secret: { "@type": "Value", secret: p.passwort } } } } }, "r"]],
+      [CORE, STALWART],
+      env,
+    );
+    setPruefen(r![1], "neu");
+    const routeId = (r![1].created as Record<string, { id: string }> | undefined)?.neu?.id;
+    if (!routeId) throw new StalwartFehler("Stalwart hat das Relay nicht angelegt.");
+  }
+  // Die Route wird in der Strategie über ihren Namen angesprochen (docs „MtaOutboundStrategy“, Feld route)
   const [s] = await jmap(
-    [["x:MtaOutboundStrategy/set", { update: { singleton: { route: { match: { "0": { if: "is_local_domain(rcpt_domain)", then: "'local'" } }, else: `'${routeId}'` } } } }, "s"]],
+    [["x:MtaOutboundStrategy/set", { update: { singleton: { route: { match: { "0": { if: "is_local_domain(rcpt_domain)", then: "'local'" } }, else: `'${RELAY_NAME}'` } } } }, "s"]],
     [CORE, STALWART],
     env,
   );
