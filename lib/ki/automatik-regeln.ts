@@ -40,6 +40,7 @@ export const AUTO_AKTIONEN: readonly AutoAktion[] = [
   { werkzeug: "wissen_kommentieren", name: "Wissen-Seiten kommentieren", info: "Kommentar unter einer Wissen-Seite. Lässt sich nicht automatisch zurücknehmen.", bereich: "wissen" },
   // Immer mit Bestätigung: nie „automatisch“
   { werkzeug: "postfach_antwort_senden", name: "Mail-Antwort senden", info: `Sendet die Antwort an die Person im Gespräch. ${NF}`, bereich: "postfach", nurFragen: true },
+  { werkzeug: "postfach_mail_senden", name: "Neue Mail senden", info: `Sendet eine neue Mail an eine Adresse, von einem Postfach, das du sehen darfst. ${NF}`, bereich: "postfach", nurFragen: true },
   { werkzeug: "social_veroeffentlichen", name: "Social-Post veröffentlichen", info: `Gibt den Post frei und übergibt ihn an Buffer (nur der Owner kann bestätigen). ${NF}`, bereich: "social", nurFragen: true },
   { werkzeug: "social_post_loeschen", name: "Social-Post löschen", info: `Löscht einen Post samt Dateien. ${NF}`, bereich: "social", nurFragen: true },
   { werkzeug: "chat_nachricht_senden", name: "Chat-Nachricht senden", info: `Schreibt in einen Kanal, in dem du Mitglied bist. ${NF}`, bereich: "chat", nurFragen: true },
@@ -53,6 +54,10 @@ export const AUTO_AKTIONEN: readonly AutoAktion[] = [
   { werkzeug: "team_einladung_zurueckziehen", name: "Einladung zurückziehen", info: `Macht eine offene Einladung ungültig (nur Owner). ${NF}`, bereich: "team", nurFragen: true },
   { werkzeug: "team_zugang_geben", name: "Zugang in der Liste eintragen", info: `Trägt ein, dass jemand Zugang zu einem Dienst hat (keine Passwörter; nur Owner). ${NF}`, bereich: "team", nurFragen: true },
   { werkzeug: "team_zugang_entziehen", name: "Zugang aus der Liste entfernen", info: `Entfernt einen Eintrag der Zugänge-Liste (nur Owner). ${NF}`, bereich: "team", nurFragen: true },
+  { werkzeug: "team_person_sperren", name: "Person sperren", info: `Sperrt das HQ-Konto einer Person, alle Sitzungen enden sofort (nur Owner, nie der Owner selbst). ${NF}`, bereich: "team", nurFragen: true },
+  { werkzeug: "team_person_entsperren", name: "Person wieder freigeben", info: `Stellt ein gesperrtes HQ-Konto wieder her (nur Owner). ${NF}`, bereich: "team", nurFragen: true },
+  { werkzeug: "team_person_rolle_aendern", name: "Rolle einer Person ändern", info: `Gibt einer Person eine andere Rolle, nie Owner (nur Owner). ${NF}`, bereich: "team", nurFragen: true },
+  { werkzeug: "team_person_zugriff_bis", name: "„Zugriff bis“ einer Person ändern", info: `Setzt oder entfernt das Ablaufdatum des Zugangs (nur Owner). ${NF}`, bereich: "team", nurFragen: true },
   { werkzeug: "rolle_recht_aendern", name: "Rechte einer Rolle ändern", info: `Ändert eine Zelle der Rechte-Matrix, nie die des Owners (nur Owner). ${NF}`, bereich: "team", nurFragen: true },
 ];
 /** Voreinstellungen: Aus drei Stufen wird für alle Aktionen auf einmal gesetzt, was die Person versteht, ohne jede einzeln zu kennen */
