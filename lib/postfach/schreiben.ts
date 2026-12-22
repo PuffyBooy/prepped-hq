@@ -110,17 +110,23 @@ const MAIL_AN = /^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]{2,}$/;
  * Neue Mail an eine Adresse ohne bestehendes Gespräch. Nur ein Mensch löst das aus (bei der KI: erst nach Bestätigung). Absender ist
  * eine Postfach-Adresse, die die Person sehen darf; die Signatur hängt das HQ an. Danach gibt es ein Gespräch mit Status „Wartet auf Antwort“.
  */
-export async function neueMailSenden(z: Zugriff, e: { adresse: string; an: string; betreff: string; text: string }): Promise<{ gespraechId: string }> {
+/** Prüft Absender (sichtbar, mit Postfach), Empfänger, Betreff, Text und Mail-Server, ohne zu senden (auch für die Vorschau bei der KI) */
+export async function neueMailPruefen(z: Zugriff, e: { adresse: string; an: string; betreff: string; text: string }) {
   schreibenPruefen(z);
   const an = e.an.trim().toLowerCase(), t = e.text.trim(), betreff = e.betreff.trim();
   if (!MAIL_AN.test(an) || an.length > 200) throw new Eingabefehler("Das ist keine gültige Empfänger-Adresse.");
   if (!t) throw new Eingabefehler("Die Mail darf nicht leer sein.");
   if (t.length > MAX_TEXT) throw new Eingabefehler(`Höchstens ${MAX_TEXT} Zeichen.`);
-  if (!betreff || betreff.length > 200) throw new Eingabefehler("Bitte einen Betreff bis 200 Zeichen angeben.");
+  if (!betreff || betreff.length > 200 || /[\r\n]/.test(betreff)) throw new Eingabefehler("Bitte einen einzeiligen Betreff bis 200 Zeichen angeben.");
   const [adr] = await db().select().from(postfachAdresse).where(eq(postfachAdresse.adresse, e.adresse.trim().toLowerCase()));
   if (!adr || !(await sichtbareAdressIds(z)).includes(adr.id)) throw new Eingabefehler("Diese Absender-Adresse gibt es nicht, oder du hast darauf keinen Zugriff.");
   if (adr.art === "alias" || !adr.stalwartId) throw new Eingabefehler("Diese Adresse hat kein eigenes Postfach, von ihr kann nicht gesendet werden.");
   if (!stalwartEingerichtet()) throw new Eingabefehler("Der Mail-Server ist noch nicht verbunden (STALWART_URL und STALWART_ADMIN_TOKEN fehlen). Es wurde nichts gesendet.");
+  return { adr: { ...adr, stalwartId: adr.stalwartId }, an, t, betreff };
+}
+
+export async function neueMailSenden(z: Zugriff, e: { adresse: string; an: string; betreff: string; text: string }): Promise<{ gespraechId: string }> {
+  const { adr, an, t, betreff } = await neueMailPruefen(z, e);
   const [sig] = await db().select().from(postfachSignatur).where(eq(postfachSignatur.adresseId, adr.id));
   const textMitSignatur = sig ? `${t}\n\n${signaturText({ vorlage: sig.vorlage === "team" ? "team" : "persoenlich", name: sig.name, rolle: sig.rolle, telefon: sig.telefon, mail: adr.adresse })}` : t;
   const html = sig ? `${zuHtml(t)}<br>${sig.kompaktHtml}` : zuHtml(t);

@@ -1012,10 +1012,27 @@ describe.skipIf(!datenbankDa)("Etappe 11: KI verbinden (mit Datenbank)", () => {
       // Mias KI sieht diese Werkzeuge nie
       const mia = await sitzung(team.mia);
       expect(((await rpc(mia, "tools/list")).result.tools as { name: string }[]).map((x) => x.name).filter((n) => n.startsWith("team_person_"))).toEqual([]);
-      // neue Mail: ohne Mail-Server scheitert die Bestätigung mit klarer Meldung, nichts wird gespeichert
-      expect((await aufruf(alex, "postfach_mail_senden", { absender: "support@prepped.at", an: "jemand@example.at", betreff: "Hallo", text: "Kurze Frage an dich." })).result.isError).toBe(false);
-      const [ml] = await db().select().from(kiAktion).where(and(eq(kiAktion.werkzeug, "postfach_mail_senden"), eq(kiAktion.status, "offen")));
-      expect((await kiSeite(alexZ)).offen.find((o) => o.id === ml!.id)!.inhalt).toMatch(/An: jemand@example.at/);
+      // neue Mail: Zeilenumbruch im Betreff wird abgewiesen; gesendet wird erst nach der Bestätigung
+      const alt = { ...process.env };
+      const mock = neuerStalwartMock();
+      stalwartHttpSetzen(mock.handler);
+      Object.assign(process.env, { STALWART_URL: "http://127.0.0.1:8080", STALWART_ADMIN_TOKEN: "API_x", HQ_VERSCHLUESSELUNG_SCHLUESSEL: "" });
+      try {
+        await postfachSeed(db() as never);
+        await db().update(postfachAdresse).set({ stalwartId: "acc1" }).where(eq(postfachAdresse.adresse, "support@prepped.at"));
+        const lena = await sitzung(team.lena);
+        const mail = { absender: "support@prepped.at", an: "jemand@example.at", betreff: "Hallo", text: "Kurze Frage an dich." };
+        expect((await aufruf(lena, "postfach_mail_senden", { ...mail, betreff: "Hallo\nAn: boss@example.at" })).result.isError).toBe(true);
+        expect((await aufruf(lena, "postfach_mail_senden", mail)).result.isError).toBe(false);
+        expect(mock.gesendet).toHaveLength(0);
+        const [ml] = await db().select().from(kiAktion).where(and(eq(kiAktion.werkzeug, "postfach_mail_senden"), eq(kiAktion.status, "offen")));
+        expect((await kiSeite(await zugriffVon(team.lena))).offen.find((o) => o.id === ml!.id)!.inhalt).toMatch(/An: jemand@example.at/);
+        await entwurfBestaetigen(await zugriffVon(team.lena), { id: ml!.id });
+        expect(mock.gesendet).toHaveLength(1);
+      } finally {
+        stalwartHttpSetzen();
+        process.env = { ...alt };
+      }
     });
 
     it("Aktionen mit Bestätigungspflicht lassen sich nie auf „automatisch“ stellen; „aus“ und „fragen“ gehen, „aus“ und die Pause weisen ab; Automatik-Tab zeigt sie getrennt", async () => {
