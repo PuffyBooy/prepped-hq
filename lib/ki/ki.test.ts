@@ -279,7 +279,7 @@ describe.skipIf(!datenbankDa)("Etappe 11: KI verbinden (mit Datenbank)", () => {
       expect(mia).not.toContain("fristen_lesen");
       expect(mia).not.toContain("postfach_entwurf"); // Social Media hat im Postfach nur „lesen“
       await werSetzen(await zugriffVon(team.alex), { wer: "extern" });
-      expect(await namenVon(await sitzung(team.sarah))).toEqual(["ereignisse_lesen", "meine_rechte", "social_entwerfen", "social_lesen", "social_post_anlegen_aendern", "social_post_loeschen", "social_veroeffentlichen", "social_zur_freigabe", "video_beschreiben", "video_hochladelink", "videos_suchen"]);
+      expect(await namenVon(await sitzung(team.sarah))).toEqual(["ereignisse_lesen", "meine_rechte", "social_entwerfen", "social_lesen", "social_post_anlegen_aendern", "social_post_loeschen", "social_veroeffentlichen", "social_zur_freigabe", "video_abholen", "video_beschreiben", "video_hochladelink", "videos_suchen"]);
       // Team-Werkzeuge sieht nur der Owner, auch wenn der Owner die Rolle „Team“ für alle erlaubt hat
       expect(mia.filter((n) => n.startsWith("team_") || n === "rolle_recht_aendern")).toEqual([]);
     });
@@ -739,6 +739,32 @@ describe.skipIf(!datenbankDa)("Etappe 11: KI verbinden (mit Datenbank)", () => {
       const [datei] = await db().select().from(markeDatei).where(eq(markeDatei.id, id));
       expect(datei).toMatchObject({ motiv: "Schlaf-Video", art: "video", freigabe: "wartet", thema: "Schlaf", stil: "Handy-POV", groesse: 64, hochgeladenVon: team.alex });
       await expect(uploadEinloesen(token, strom(mp4))).rejects.toThrow(/ungültig|benutzt/);
+    });
+
+    it("Videodatenbank: video_abholen gibt einen mehrfach nutzbaren, kurzen Link nur für dieses Video; Rechte und Pause gelten bei jedem Abruf", async () => {
+      const { markeDatei, kiDownload } = await import("@/lib/db/schema");
+      const { abholEinloesen } = await import("./abholen");
+      const { medienVideoStromSpeichern } = await import("@/lib/dateien-speicher");
+      const { mkdtempSync } = await import("node:fs");
+      const { tmpdir } = await import("node:os");
+      const { join } = await import("node:path");
+      process.env.HQ_DATEIEN = mkdtempSync(join(tmpdir(), "hq-abholen-"));
+      const mp4 = new Uint8Array(64); mp4.set([0x66, 0x74, 0x79, 0x70], 4);
+      const g = await medienVideoStromSpeichern(new ReadableStream<Uint8Array>({ start(c) { c.enqueue(mp4); c.close(); } }), 1000);
+      const [v] = await db().insert(markeDatei).values({ motiv: "Physik im Bus", name: "bus.mp4", art: "video", kanal: "tiktok", lizenz: "eigen", freigabe: "freigegeben", mime: g.mime, groesse: g.groesse, pfad: g.pfad, hochgeladenVon: team.alex }).returning();
+      const alex = await sitzung(team.alex);
+      expect(text(await aufruf(alex, "video_abholen", { id: "00000000-0000-4000-8000-000000000000" }))).toMatch(/keinen Zugriff/);
+      const r = JSON.parse(text(await aufruf(alex, "video_abholen", { id: v!.id })));
+      expect(r.download_url).toMatch(/\/api\/video-abholen\/hqd_/);
+      const [zeile] = await db().select().from(kiDownload);
+      expect(zeile!.tokenHash).not.toContain("hqd_");
+      const token = String(r.download_url).split("/").pop()!;
+      expect(await abholEinloesen(token)).toMatchObject({ name: "bus.mp4", mime: "video/mp4" });
+      expect(await abholEinloesen(token)).toMatchObject({ name: "bus.mp4" }); // mehrfach
+      await expect(abholEinloesen("hqd_falsch_falsch_falsch_falsch")).rejects.toThrow(/ungültig/);
+      await expect(abholEinloesen(token, new Date(Date.now() + 61 * 60_000))).rejects.toThrow(/abgelaufen/);
+      await db().update(markeDatei).set({ dateiGeloeschtAm: new Date() }).where(eq(markeDatei.id, v!.id));
+      await expect(abholEinloesen(token)).rejects.toThrow(/ungültig/);
     });
 
     it("Videodatenbank: ein Hochlade-Link nimmt nur Videos und keine abgelaufenen oder pausierten Anfragen an", async () => {

@@ -1,5 +1,6 @@
 import { boolean, index, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { konto, rolle, zeit } from "./schema-konto";
+import { markeDatei } from "./schema-social";
 
 /**
  * Etappe 11: KI verbinden (MCP) (docs/ARCHITEKTUR.md, Bereich „KI“).
@@ -140,5 +141,18 @@ export const kiUpload = pgTable("ki_upload", {
   skript: text("skript").notNull().default(""),
   bis: zeit("bis").notNull(),
   benutztAm: zeit("benutzt_am"),
+  erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+});
+
+/**
+ * Abhol-Links für Videos (Werkzeug `video_abholen`): Gegenstück zu `ki_upload`. Der Link gilt für genau EIN Video und mehrfach (Buffer holt die
+ * Datei oft zweimal: erst Kopf, dann Inhalt), aber nur kurz (`bis`); die Rechte der Person werden bei jedem Abruf neu geprüft. Nur der Hash des Tokens liegt hier.
+ */
+export const kiDownload = pgTable("ki_download", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tokenHash: text("token_hash").notNull().unique(),
+  kontoId: uuid("konto_id").notNull().references(() => konto.id, { onDelete: "cascade" }),
+  dateiId: uuid("datei_id").notNull().references(() => markeDatei.id, { onDelete: "cascade" }),
+  bis: zeit("bis").notNull(),
   erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
 });

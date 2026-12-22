@@ -41,6 +41,10 @@ Einmalig heißt: Der Link wird beim ersten Versuch verbraucht, auch wenn der Upl
 
 > Du hast Zugriff auf das Prepped HQ. Wenn du ein fertiges Video (MP4 oder WebM, höchstens 300 MB) erzeugt hast und es in die Videodatenbank soll: Rufe `video_hochladelink` mit einem kurzen Motiv auf (Thema, Stil, Stimme und Skript nur, wenn du sie sicher kennst). Schicke die Datei dann mit `curl --fail -X PUT --data-binary @VIDEO.mp4 "<upload_url>"` an den Link. Der Link gilt 30 Minuten und nur einmal. Prüfe mit `videos_suchen`, dass das Video da ist. Wenn du keine Shell mit Internet hast, sag das ehrlich und bitte mich, das Video im HQ unter Marken-Ordner › Videos hochzuladen. Behaupte nie, ein Video sei hochgeladen, wenn du es nicht geprüft hast. Posten oder freigeben kannst du nichts, das macht ein Mensch.
 
+## Ein Video abholen (ansehen und einplanen)
+
+Mit `video_abholen` (id aus `videos_suchen`) bekommt die KI einen Link, unter dem sie das Video herunterladen kann (zum Beispiel `curl -o video.mp4 "<download_url>"`). Der Link gilt 60 Minuten, nur für dieses eine Video, ohne Anmelden und mehrfach. So kann die KI das Video ansehen (Bilder daraus ziehen) und es Buffer als öffentliche Adresse geben. Posten oder freigeben kann sie nichts; geplant wird erst, wenn das Video freigegeben ist. Den Link nie weitergeben.
+
 ## Ein Video für die Tagesmappe wählen
 
 - Suchen nach Thema, Stil oder Stimme, Stand **Bereit** (noch nicht gepostet).
