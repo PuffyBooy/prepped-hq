@@ -304,6 +304,7 @@ export async function dateiHochladen(z: Zugriff, postId: string, datei: { name: 
   else if (!darf(z, "social", "lesen")) throw new KeinZugriffFehler();
   const p = await postHolen(z, postId);
   if (p.status === "veroeffentlicht") throw new Eingabefehler("Der Post ist schon veröffentlicht.");
+  if (p.status === "freigegeben" || p.status === "geplant") throw new Eingabefehler("Der Post ist freigegeben. Zieh die Freigabe zurück, bevor du Dateien änderst.");
   const [n] = await db().select({ n: count() }).from(socialDatei).where(eq(socialDatei.postId, postId));
   if ((n?.n ?? 0) >= 20) throw new Eingabefehler("Zu einem Post passen höchstens 20 Dateien.");
   if (datei.groesse > MAX_DATEI_BYTES) throw new Eingabefehler("Die Datei ist größer als 50 MB.");
@@ -322,7 +323,8 @@ export async function dateiLoeschen(z: Zugriff, roh: unknown): Promise<void> {
   const { id } = lesen(idEingabe, roh);
   const [d] = await db().select().from(socialDatei).where(eq(socialDatei.id, id));
   if (!d) throw new Eingabefehler("Diese Datei gibt es nicht mehr.");
-  await postHolen(z, d.postId);
+  const p = await postHolen(z, d.postId);
+  if (p.status === "freigegeben" || p.status === "geplant") throw new Eingabefehler("Der Post ist freigegeben. Zieh die Freigabe zurück, bevor du Dateien änderst.");
   await db().delete(socialDatei).where(eq(socialDatei.id, id));
   await medienLoeschen([d.pfad]);
 }

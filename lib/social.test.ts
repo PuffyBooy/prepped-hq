@@ -13,7 +13,7 @@ import { socialAbgleichen } from "@/lib/social/abgleich";
 import { freigegebenerPost } from "@/lib/social/freigabe";
 import { postDetail, socialDateiLesen, socialSeite } from "@/lib/social/lesen";
 import {
-  aenderungAnfordern, anBufferUebergeben, dateiHochladen, freigeben, grafikAuftrag, ideeAnlegen, ideeInEntwurf, ideeStimme, kennzahlenEintragen, kommentieren,
+  aenderungAnfordern, anBufferUebergeben, dateiHochladen, dateiLoeschen, freigeben, grafikAuftrag, ideeAnlegen, ideeInEntwurf, ideeStimme, kennzahlenEintragen, kommentieren,
   planungZurueckziehen, postAendern, postAnlegen, postLoeschen, zurFreigabe,
 } from "@/lib/social/schreiben";
 import { versionLesen, wissenSeiteLesen } from "@/lib/wissen/lesen";
@@ -142,6 +142,22 @@ describe.skipIf(!datenbankDa)("Etappe 9: Social, Marken-Ordner, Wissen (mit Date
         "Mia Berger | Social-Post angelegt | SM-200 Reel „Vergessenskurve“", "Mia Berger | Social-Post zur Freigabe geschickt | SM-200 Reel „Vergessenskurve“",
         "Alex Hoebe | Social-Post freigegeben | SM-200 Reel „Vergessenskurve“", "Alex Hoebe | Social-Post an Buffer übergeben | SM-200 Reel „Vergessenskurve“",
       ]));
+    });
+
+    it("Bilder und Videos gehen mit kurzlebigen Links an Buffer, in Reihenfolge; nach der Freigabe sind Dateien gesperrt", async () => {
+      process.env.BETTER_AUTH_SECRET = "test-geheimnis";
+      process.env.HQ_URL = "https://team.example.test";
+      const id = await postMit({ kanaele: ["instagram"] });
+      const eins = await dateiHochladen(await mia(), id, datei("eins.png"));
+      await dateiHochladen(await mia(), id, datei("zwei.png"));
+      await zurFreigabe(await mia(), { id });
+      await freigeben(await alex(), { id });
+      const p = buffer.geplant[0];
+      expect(p?.medien.map((m) => m.name)).toEqual(["eins.png", "zwei.png"]);
+      expect(p?.medien[0]).toMatchObject({ art: "foto", mime: "image/png" });
+      expect(p?.medien[0]?.url).toMatch(/^https:\/\/team\.example\.test\/api\/social-medien\//);
+      await expect(dateiHochladen(await mia(), id, datei("drei.png"))).rejects.toThrow(/Freigabe zurück/);
+      await expect(dateiLoeschen(await mia(), { id: eins.id })).rejects.toThrow(/Freigabe zurück/);
     });
 
     it("Ohne Buffer-Zugang bleibt der Post „Freigegeben“ (ruhiger Hinweis), nichts geht raus", async () => {
