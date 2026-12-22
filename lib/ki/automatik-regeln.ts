@@ -39,6 +39,7 @@ export const AUTO_AKTIONEN: readonly AutoAktion[] = [
   { werkzeug: "postfach_gespraech_aendern", name: "Postfach-Gespräche ordnen", info: "Status, Priorität, Kategorie, Person, interne Notiz. Sendet nichts. Rückgängig stellt die Felder her (eine Notiz bleibt).", bereich: "postfach" },
   { werkzeug: "wissen_kommentieren", name: "Wissen-Seiten kommentieren", info: "Kommentar unter einer Wissen-Seite. Lässt sich nicht automatisch zurücknehmen.", bereich: "wissen" },
   // Immer mit Bestätigung: nie „automatisch“
+  { werkzeug: "postfach_gespraech_loeschen", name: "Postfach-Gespräch löschen", info: `Löscht ein Gespräch samt allen Mails, auch auf dem Mail-Server. ${NF}`, bereich: "postfach", nurFragen: true },
   { werkzeug: "postfach_antwort_senden", name: "Mail-Antwort senden", info: `Sendet die Antwort an die Person im Gespräch. ${NF}`, bereich: "postfach", nurFragen: true },
   { werkzeug: "postfach_mail_senden", name: "Neue Mail senden", info: `Sendet eine neue Mail an eine Adresse, von einem Postfach, das du sehen darfst. ${NF}`, bereich: "postfach", nurFragen: true },
   { werkzeug: "social_veroeffentlichen", name: "Social-Post veröffentlichen", info: `Gibt den Post frei und übergibt ihn an Buffer (nur der Owner kann bestätigen). ${NF}`, bereich: "social", nurFragen: true },

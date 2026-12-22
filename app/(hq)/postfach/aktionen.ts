@@ -8,7 +8,7 @@ import {
 import type { GespraechDetail, SeitenDaten } from "@/lib/postfach-typen";
 import { adresseAnlegen, einrichtungErneut, geraeteHilfe, signaturHolen, signaturNeu, zugriffSetzen, type AnlegenErgebnis } from "@/lib/postfach/adressen";
 import { datenLesen, gespraechDetail } from "@/lib/postfach/lesen";
-import { alsAufgabe, antworten, eskalieren, gespraechAendern, notizSchreiben, sammelAendern } from "@/lib/postfach/schreiben";
+import { alsAufgabe, antworten, eskalieren, gespraechAendern, gespraechLoeschen, nachrichtLoeschen, notizSchreiben, sammelAendern } from "@/lib/postfach/schreiben";
 import { vorlageAendern, vorlageAnlegen, vorlageLoeschen } from "@/lib/postfach/vorlagen";
 import { aktionsZugriff } from "@/lib/sitzung";
 import { Eingabefehler } from "@/lib/team/fehler";
@@ -46,6 +46,14 @@ export async function sammelAendernAktion(roh: unknown): Promise<Ergebnis<{ geae
     const { ids, ...felder } = lesen(sammelEingabe, roh);
     return sammelAendern(await aktionsZugriff(), ids, felder);
   });
+}
+
+export async function gespraechLoeschenAktion(roh: unknown): Promise<Ergebnis> {
+  return sicher(async () => gespraechLoeschen(await aktionsZugriff(), lesen(idEingabe, roh).id));
+}
+
+export async function nachrichtLoeschenAktion(roh: unknown): Promise<Ergebnis<{ gespraechGeloescht: boolean }>> {
+  return sicher(async () => nachrichtLoeschen(await aktionsZugriff(), lesen(idEingabe, roh).id));
 }
 
 export async function notizAktion(roh: unknown): Promise<Ergebnis> {
