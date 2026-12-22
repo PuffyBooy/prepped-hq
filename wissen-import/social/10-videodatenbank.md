@@ -33,7 +33,7 @@ Wenn deine KI ein Video selbst erzeugt hat (zum Beispiel Claude mit Shell und In
 
 Einmalig heißt: Der Link wird beim ersten Versuch verbraucht, auch wenn der Upload scheitert. Dann holt die KI einen neuen. Pro Person sind höchstens 5 offene Links möglich.
 
-**Wichtig für Alex:** Unter KI verbinden → Automatik muss „Video selbst hochladen (Hochlade-Link)“ auf **Automatisch** stehen, sonst bekommt die KI nur einen Entwurf und keinen Link.
+**Wichtig:** „Video selbst hochladen (Hochlade-Link)“ steht von Anfang an auf **Automatisch** (die Voreinstellungen lassen es auch so). Bei „Fragen“ bekäme nur die Person den Link im HQ, nie die KI; bei „Aus“ gibt es keinen Link. Das Video wartet danach in jedem Fall auf die Freigabe.
 
 **Was nicht geht:** ChatGPT kann das meistens nicht. Der Code-Container von ChatGPT darf keine eigenen Anfragen ins Internet schicken (nur Paket-Installationen), also kann er auch keinen PUT an das HQ senden. Dort bleibt der Weg: Video herunterladen und im HQ unter Marken-Ordner › Videos hochladen. Claude mit Shell und freiem Internet (zum Beispiel Claude Code am Mac) kann es. Claude im Browser-Chat und ChatGPT ohne Shell nicht.
 

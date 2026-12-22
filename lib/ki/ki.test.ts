@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, like } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { POST as mcpPost, GET as mcpGet } from "@/app/mcp/route";
 import { POST as registrierenPost } from "@/app/oauth/registrieren/route";
@@ -693,15 +693,17 @@ describe.skipIf(!datenbankDa)("Etappe 11: KI verbinden (mit Datenbank)", () => {
     });
 
     it("Videodatenbank: video_hochladelink gibt einen einmaligen Link, das Video landet wartend im Marken-Ordner, ein zweites Mal geht nicht", async () => {
-      const { markeDatei, kiUpload } = await import("@/lib/db/schema");
+      const { markeDatei, kiUpload, einstellung } = await import("@/lib/db/schema");
       const { uploadEinloesen } = await import("./upload");
       const { mkdtempSync } = await import("node:fs");
       const { tmpdir } = await import("node:os");
       const { join } = await import("node:path");
       process.env.HQ_DATEIEN = mkdtempSync(join(tmpdir(), "hq-upload-"));
       const alex = await sitzung(team.alex);
-      expect(text(await aufruf(alex, "video_hochladelink", { motiv: "Schlaf-Video" }))).toMatch(/Entwurf/);
-      await autoSetzen(await zugriffVon(team.alex), { werkzeug: "video_hochladelink", stufe: "auto" });
+      // Standard ist „automatisch“: Der Link geht nur an die KI, bei „fragen“ bekäme sie ihn nie
+      await autoSetzen(await zugriffVon(team.alex), { werkzeug: "video_hochladelink", stufe: "aus" });
+      expect(text(await aufruf(alex, "video_hochladelink", { motiv: "Schlaf-Video" }))).toMatch(/ausgeschaltet/);
+      await db().delete(einstellung).where(like(einstellung.schluessel, "ki_auto:%"));
       const r = JSON.parse(text(await aufruf(alex, "video_hochladelink", { motiv: "Schlaf-Video", thema: "Schlaf", stil: "Handy-POV" })));
       expect(r.upload_url).toMatch(/\/api\/video-upload\/hqu_/);
       const [zeile] = await db().select().from(kiUpload);
