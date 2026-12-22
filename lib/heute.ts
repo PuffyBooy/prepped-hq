@@ -4,6 +4,8 @@ import { job, kiAktion, konto, markeDatei, protokoll, rolle, socialPost } from "
 import { benachrichtigungenLesen } from "@/lib/benachrichtigungen";
 import { protokolliere } from "@/lib/protokoll";
 import { darf, pruefe, type Zugriff } from "@/lib/rechte";
+import { istExtern } from "@/lib/chat/zugriff";
+import { wartendePrs } from "@/lib/releases/lesen";
 
 /**
  * Daten für die Seite „Heute“. Es gibt nur, was nach Etappe 2 existiert (Benachrichtigungen, Job-Alarme, Team);
@@ -21,6 +23,19 @@ export type BrauchtItem = {
   /** Beschriftung des Direkt-Knopfs (docs/SEITEN.md: „Erledigt“, „Gesehen“). Ohne Direkt-Aktion (Freigaben, Entwürfe) null: dort entscheidet die Person auf der Seite dahinter */
   aktion: string | null;
 };
+
+/** Offene PRs kurz merken (60 Sekunden), damit Heute nicht bei jedem Aufruf GitHub fragt; Fehler machen die Seite nicht kaputt */
+let prCache: { bis: number; liste: Awaited<ReturnType<typeof wartendePrs>>["wartend"] } | null = null;
+async function prsGemerkt() {
+  if (prCache && prCache.bis > Date.now()) return prCache.liste;
+  try {
+    const { wartend } = await wartendePrs();
+    prCache = { bis: Date.now() + 60_000, liste: wartend };
+    return wartend;
+  } catch {
+    return [];
+  }
+}
 
 const SIEBEN_TAGE = 7 * 24 * 60 * 60 * 1000;
 
@@ -55,6 +70,10 @@ export async function brauchtDich(z: Zugriff, jetzt: Date = new Date()): Promise
       const [n] = await db().select({ n: sql<number>`count(*)::int` }).from(markeDatei).where(eq(markeDatei.freigabe, "wartet"));
       items.push({ id: "m:alle", tag: "Freigabe", titel: `${n?.n ?? 1} Datei${(n?.n ?? 1) === 1 ? "" : "en"} im Marken-Ordner`, info: "warten auf deine Freigabe", href: "/marke", aktion: null });
     }
+  }
+  // Offene Pull Requests aus GitHub (derselbe Abgleich wie „Wartet auf deine Freigabe“ unter Releases). Nur der Owner, der sie merged.
+  if (z.istOwner && darf(z, "releases", "lesen") && !istExtern(z)) {
+    for (const p of (await prsGemerkt()).slice(0, 5)) items.push({ id: `p:${p.repo}#${p.nummer}`, tag: "Freigabe", titel: `Pull Request: ${p.titel}`, info: `${p.repo.split("/")[1]} #${p.nummer} · von ${p.autor}`, href: "/releases", aktion: null });
   }
   if (darf(z, "ki", "lesen")) {
     const entwuerfe = await db()
