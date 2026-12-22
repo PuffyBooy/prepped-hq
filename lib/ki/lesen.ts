@@ -7,7 +7,7 @@ import type { AktionZeile, EntwurfZeile, KiSeitenDaten, OwnerDaten, RechteZeile,
 import { pruefe, type Zugriff } from "@/lib/rechte";
 import { erlaubteKisLesen, kiRechteFuerRollen, personLesen, werDarfLesen } from "./einstellungen";
 import { verbindenVerboten } from "./oauth";
-import { darfVerbinden, istKi, istKiStufe, KI_BEREICHE, KI_NAME, kiStufeFuer, kleinere, standardKiStufe, type KiArt, type KiStufe } from "./regeln";
+import { darfVerbinden, istKi, istKiStufe, KI_BEREICHE, KI_NAME, kiBereich, kiStufeFuer, kleinere, standardKiStufe, type KiArt, type KiStufe } from "./regeln";
 import { nutzlastLesen } from "./schreiben";
 import { autoStufeVon, autoStufenLesen, pauseLesen } from "./automatik";
 import { AUTO_AKTIONEN } from "./automatik-regeln";
@@ -23,7 +23,7 @@ function inhaltVon(json: string | null): string {
   if (!n) return "";
   if (n.art === "aufgabe") return [n.titel, n.beschreibung && `Beschreibung: ${n.beschreibung}`, n.zustaendigName && `Zuständig: ${n.zustaendigName}`, n.frist && `Frist: ${n.frist}`, `Priorität: ${n.prio}`].filter(Boolean).join("\n");
   if (n.art === "social") return [n.titel, `Format: ${n.format}`, n.kanaele.length ? `Kanäle: ${n.kanaele.join(", ")}` : "", n.text].filter(Boolean).join("\n");
-  if (n.art === "werkzeug") return `${n.name}\n${JSON.stringify(n.args, null, 1).slice(0, 1500)}`;
+  if (n.art === "werkzeug") return n.anzeige ?? `${n.name}\n${JSON.stringify(n.args, null, 1).slice(0, 1500)}`;
   if (n.art === "chat") return `Nachricht an #${n.kanalName}:\n${n.text}`;
   return `Antwort zu „${n.betreff}“:\n${n.text}`;
 }
@@ -72,9 +72,12 @@ export async function kiSeite(z: Zugriff, jetzt: Date = new Date()): Promise<KiS
   const meinProtokoll = eigene.map((a) => aktionZeile(a, z.konto.name));
 
   const stufen = await autoStufenLesen(z.konto.id);
-  const auto = AUTO_AKTIONEN.map((a) => {
+  const auto = AUTO_AKTIONEN.filter((a) => !(kiBereich(a.bereich)?.nurOwner && !z.istOwner)).map((a) => {
     const ohne = kiStufeFuer({ bereich: a.bereich, rolleSchluessel: z.konto.rolleSchluessel, rolleStufe: wirksameStufe(z.lage, a.bereich), kiRecht: kiRolle[a.bereich], aus: person.aus });
-    return { werkzeug: a.werkzeug, name: a.name, info: a.info, stufe: autoStufeVon(stufen, a.werkzeug), moeglich: ohne === "entwurf" };
+    const nurFragen = a.nurFragen === true;
+    // Bestätigungspflichtige Aktionen zeigen nie „automatisch“, auch wenn es irgendwann so gespeichert wurde
+    const gespeichert = autoStufeVon(stufen, a.werkzeug);
+    return { werkzeug: a.werkzeug, name: a.name, info: a.info, stufe: nurFragen && gespeichert === "auto" ? "fragen" as const : gespeichert, moeglich: ohne === "entwurf", nurFragen };
   });
   const verboten = await verbindenVerboten(z, "claude").catch(() => null);
   return {
@@ -126,7 +129,7 @@ async function ownerDaten(z: Zugriff, jetzt: Date, offeneInsgesamt: number): Pro
     for (const b of KI_BEREICHE) {
       const rolleStufe: Stufe = r.schluessel === "owner" ? "voll" : rolleStufen.get(r.id)?.[b.bereich] ?? "keins";
       const stufe = kiStufeFuer({ bereich: b.bereich, rolleSchluessel: r.schluessel, rolleStufe, kiRecht: kiRechte.get(r.id)?.[b.bereich], aus: [] });
-      const max = kleinere(standardKiStufe(null, rolleStufe, b.bereich), b.entwurf ? "entwurf" : "lesen");
+      const max = b.nurOwner && r.schluessel !== "owner" ? "keins" : kleinere(standardKiStufe(null, rolleStufe, b.bereich), b.entwurf ? "entwurf" : "lesen");
       zellen[b.bereich] = { stufe: istKiStufe(stufe) ? stufe : "keins", max };
     }
     return { id: r.id, name: r.name, zellen };

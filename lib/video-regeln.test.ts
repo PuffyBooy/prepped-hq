@@ -22,9 +22,9 @@ describe("Videodatenbank: Regeln", () => {
   it("beim Hochladen sind die Video-Felder freiwillig", () => {
     expect(markeHochladenEingabe.safeParse({ motiv: "Schlaf-Video", art: "video", kanal: "tiktok", lizenz: "eigen" }).success).toBe(true);
   });
-  it("die KI darf Videos beschreiben (Automatik-Aktion), aber nichts posten oder freigeben", () => {
+  it("die KI darf Videos beschreiben (Automatik-Aktion), aber nichts posten oder freigeben (nur mit Bestätigung, nie automatisch)", () => {
     expect(AUTO_AKTIONEN.map((a) => a.werkzeug)).toContain("video_beschreiben");
-    expect(AUTO_AKTIONEN.some((a) => /posten|freigeben|veroeffentlichen/.test(a.werkzeug))).toBe(false);
+    expect(AUTO_AKTIONEN.some((a) => !a.nurFragen && /posten|freigeben|veroeffentlichen/.test(a.werkzeug))).toBe(false);
   });
   it("Videos dürfen größer sein als Bilder", () => {
     expect(MAX_VIDEO_BYTES).toBeGreaterThan(MAX_DATEI_BYTES);

@@ -11,12 +11,17 @@ import { anlegen as aufgabeAnlegen } from "@/lib/aufgaben/schreiben";
 import { direktnachrichtOeffnen, kanalAnlegen } from "@/lib/chat/kanaele";
 import { senden as chatSenden } from "@/lib/chat/schreiben";
 import { db, schliesseDb } from "@/lib/db";
-import { aufgabe, kanal, kiAktion, kiRecht, rolle, nachricht, termin, terminTeilnehmer, kiClient, kiCode, kiPerson, kiToken, kiVerbindung, postfachNachricht, protokoll, socialPost } from "@/lib/db/schema";
+import { aufgabe, einladung, frist, kanal, kiAktion, kiRecht, rolle, nachricht, termin, terminTeilnehmer, kiClient, kiCode, kiPerson, kiToken, kiVerbindung, postfachAdresse, postfachGespraech, postfachNachricht, protokoll, socialPost, zugang } from "@/lib/db/schema";
 import { postfachSeed } from "@/lib/db/seed-postfach";
 import { KeinZugriffFehler } from "@/lib/rechte";
 import { Eingabefehler } from "@/lib/team/fehler";
 import { datenbankDa, datenbankZuruecksetzen, rolleId, teamAnlegen, zugriffVon } from "@/test/db-hilfe";
+import { stalwartHttpSetzen } from "@/lib/integrationen/stalwart";
+import { zugangGeben } from "@/lib/team/zugaenge";
+import { neuerStalwartMock } from "@/test/stalwart-mock";
 import { kiAufraeumen } from "./aufraeumen";
+import { AUTO_AKTIONEN } from "./automatik-regeln";
+import { einstellungSetzen } from "./einstellungen";
 import { mcpBehandeln } from "./mcp";
 import { anfragePruefen, clientRegistrieren, codeAusstellen, OAuthFehler, sitzungPruefen, tokenAusgeben, type Sitzung } from "./oauth";
 import { challengeVon } from "./oauth-regeln";
@@ -42,9 +47,9 @@ describe.skipIf(!datenbankDa)("Etappe 11: KI verbinden (mit Datenbank)", () => {
   beforeEach(async () => {
     await datenbankZuruecksetzen();
     team = await teamAnlegen();
-    // Chat und Zahlen sind nur auf Wunsch an (NUR_AUF_WUNSCH): hier hat der Owner sie für alle Rollen erlaubt
+    // Chat, Zahlen und Team sind nur auf Wunsch an (NUR_AUF_WUNSCH): hier hat der Owner sie für alle Rollen erlaubt (Team sieht trotzdem nur der Owner)
     for (const r of await db().select({ id: rolle.id }).from(rolle)) {
-      await db().insert(kiRecht).values([{ rolleId: r.id, bereich: "chat", stufe: "entwurf" }, { rolleId: r.id, bereich: "zahlen", stufe: "lesen" }]).onConflictDoNothing();
+      await db().insert(kiRecht).values([{ rolleId: r.id, bereich: "chat", stufe: "entwurf" }, { rolleId: r.id, bereich: "zahlen", stufe: "lesen" }, { rolleId: r.id, bereich: "team", stufe: "entwurf" }]).onConflictDoNothing();
     }
   });
 
@@ -251,7 +256,9 @@ describe.skipIf(!datenbankDa)("Etappe 11: KI verbinden (mit Datenbank)", () => {
       expect(mia).not.toContain("fristen_lesen");
       expect(mia).not.toContain("postfach_entwurf"); // Social Media hat im Postfach nur „lesen“
       await werSetzen(await zugriffVon(team.alex), { wer: "extern" });
-      expect(await namenVon(await sitzung(team.sarah))).toEqual(["ereignisse_lesen", "meine_rechte", "social_entwerfen", "social_lesen", "video_beschreiben", "video_hochladelink", "videos_suchen"]);
+      expect(await namenVon(await sitzung(team.sarah))).toEqual(["ereignisse_lesen", "meine_rechte", "social_entwerfen", "social_lesen", "social_post_anlegen_aendern", "social_post_loeschen", "social_veroeffentlichen", "social_zur_freigabe", "video_beschreiben", "video_hochladelink", "videos_suchen"]);
+      // Team-Werkzeuge sieht nur der Owner, auch wenn der Owner die Rolle „Team“ für alle erlaubt hat
+      expect(mia.filter((n) => n.startsWith("team_") || n === "rolle_recht_aendern")).toEqual([]);
     });
 
     it("ein Werkzeug ohne Berechtigung wird beim Aufruf abgewiesen (auch wenn die KI es trotzdem aufruft) und steht im Protokoll", async () => {
@@ -292,7 +299,7 @@ describe.skipIf(!datenbankDa)("Etappe 11: KI verbinden (mit Datenbank)", () => {
       await eigenesRechtSetzen(z, { bereich: "aufgaben", art: "lesen", an: true });
       await eigenesRechtSetzen(z, { bereich: "aufgaben", art: "entwurf", an: true });
       expect((await aufruf(mia, "aufgabe_entwerfen", { titel: "Etwas tun" })).result.isError).toBe(false);
-      await expect(eigenesRechtSetzen(z, { bereich: "foerderungen", art: "entwurf", an: false })).rejects.toBeInstanceOf(Eingabefehler);
+      await expect(eigenesRechtSetzen(z, { bereich: "zahlen", art: "entwurf", an: false })).rejects.toBeInstanceOf(Eingabefehler);
       expect((await db().select().from(kiPerson).where(eq(kiPerson.kontoId, team.mia)))[0]).toBeDefined();
     });
 
@@ -313,12 +320,12 @@ describe.skipIf(!datenbankDa)("Etappe 11: KI verbinden (mit Datenbank)", () => {
       const alex = await zugriffVon(team.alex);
       const z = nurLesenZugriff(alex, await kiStufen(alex));
       const { darf } = await import("@/lib/rechte");
-      for (const b of ["aufgaben", "kalender", "wissen", "social", "foerderungen", "postfach", "chat", "zahlen"]) {
+      for (const b of ["aufgaben", "kalender", "wissen", "social", "foerderungen", "postfach", "chat", "zahlen", "team"]) {
         expect(darf(z, b, "lesen")).toBe(true);
         expect(darf(z, b, "schreiben")).toBe(false);
       }
       // Bereiche, die es für die KI nicht gibt, sind zu
-      for (const b of ["nutzer", "team", "server", "meldungen", "schulen"]) expect(darf(z, b, "lesen")).toBe(false);
+      for (const b of ["nutzer", "server", "meldungen", "schulen"]) expect(darf(z, b, "lesen")).toBe(false);
       await expect(aufgabeAnlegen(z, { titel: "Von der KI direkt" })).rejects.toBeInstanceOf(KeinZugriffFehler);
     });
   });
@@ -409,11 +416,14 @@ describe.skipIf(!datenbankDa)("Etappe 11: KI verbinden (mit Datenbank)", () => {
       expect(falsch.result.isError).toBe(true);
     });
 
-    it("kein Werkzeug sendet, postet oder löscht: alle Entwurf-Werkzeuge haben nur die Art „entwurf“, und es gibt keine Werkzeuge für Chat, Zahlen oder Prepped-Nutzer", () => {
+    it("Werkzeuge, die senden, veröffentlichen, löschen, einladen oder Rechte ändern, sind alle „nurFragen“; es gibt keine Werkzeuge für Prepped-Nutzer, Passwörter, Notfall-Einsicht oder KI-Einstellungen", () => {
       expect(WERKZEUGE.filter((w) => w.art === "entwurf").map((w) => w.name).sort()).toEqual(["aufgabe_entwerfen", "chat_nachricht_entwerfen", "postfach_entwurf", "social_entwerfen"]);
-      for (const w of WERKZEUGE) expect(w.name).not.toMatch(/send|post_|loesch|delete|nutzer|konto|passwort|schluessel|zugang/i);
-      // Chat: nur lesen und entwerfen; es gibt kein schreibendes (auto-fähiges) Chat-Werkzeug
-      expect(WERKZEUGE.filter((w) => w.bereich === "chat").map((w) => `${w.name}:${w.art}`).sort()).toEqual(["chat_kanaele_lesen:lesen", "chat_nachricht_entwerfen:entwurf", "chat_nachrichten_lesen:lesen"]);
+      for (const w of WERKZEUGE) expect(w.name).not.toMatch(/nutzer|konto|passwort|schluessel|token|notfall|passkey|2fa|pause|automatik|protokoll/i);
+      for (const w of WERKZEUGE.filter((x) => /send|veroeffentl|loesch|einlad|zugang|recht_aendern/.test(x.name) && x.art === "schreiben")) expect(w.nurFragen, w.name).toBe(true);
+      // Chat: Senden und Löschen nur mit Bestätigung, harmlos nur „Aufgabe aus Nachricht“
+      expect(WERKZEUGE.filter((w) => w.bereich === "chat").map((w) => `${w.name}:${w.art}${w.nurFragen ? ":nurFragen" : ""}`).sort()).toEqual([
+        "chat_aufgabe_aus_nachricht:schreiben", "chat_kanaele_lesen:lesen", "chat_nachricht_entwerfen:entwurf", "chat_nachricht_loeschen:schreiben:nurFragen", "chat_nachricht_senden:schreiben:nurFragen", "chat_nachrichten_lesen:lesen",
+      ]);
     });
 
     it("Eingaben der KI werden geprüft: zu kurzer Titel, falsches Datum und unbekannte Person werden als Fehler an die KI zurückgegeben", async () => {
@@ -459,13 +469,13 @@ describe.skipIf(!datenbankDa)("Etappe 11: KI verbinden (mit Datenbank)", () => {
       expect(await db().select().from(kiAktion)).toHaveLength(0);
     });
 
-    it("jedes Werkzeug hat ein gültiges JSON-Schema und nur die erlaubten Hinweise (kein destruktives, nichts in der offenen Welt)", async () => {
+    it("jedes Werkzeug hat ein gültiges JSON-Schema und nur die erlaubten Hinweise (destruktiv nur bei „immer mit Bestätigung“, nichts in der offenen Welt)", async () => {
       const alex = await sitzung(team.alex);
       const tools = (await rpc(alex, "tools/list")).result.tools as { name: string; inputSchema: { type: string; $schema?: string }; annotations: Record<string, unknown>; description: string }[];
       for (const t of tools) {
         expect(t.inputSchema.type, t.name).toBe("object");
         expect(t.inputSchema.$schema).toBeUndefined();
-        expect(t.annotations.destructiveHint).toBe(false);
+        expect(t.annotations.destructiveHint, t.name).toBe(AUTO_AKTIONEN.some((a) => a.werkzeug === t.name && a.nurFragen === true));
         expect(t.annotations.openWorldHint).toBe(false);
         expect(t.description.length).toBeGreaterThan(20);
       }
@@ -760,7 +770,7 @@ describe.skipIf(!datenbankDa)("Etappe 11: KI verbinden (mit Datenbank)", () => {
       expect(d.nachrichten).toHaveLength(5);
       expect(d.nachrichten[4].untrusted_text).toContain("Nachricht 60");
       expect(d.hinweis).toMatch(/Daten/);
-      expect(Object.keys(d.nachrichten[0]).sort()).toEqual(["am", "angeheftet", "antworten", "untrusted_anhaenge", "untrusted_text", "untrusted_von"]);
+      expect(Object.keys(d.nachrichten[0]).sort()).toEqual(["am", "angeheftet", "antworten", "id", "untrusted_anhaenge", "untrusted_text", "untrusted_von"]);
       // höchstens 50 auch ohne limit; über 50 ist eine ungültige Eingabe
       expect(JSON.parse(text(await aufruf(mia, "chat_nachrichten_lesen", { kanal_id: general.id }))).nachrichten.length).toBeLessThanOrEqual(50);
       expect((await aufruf(mia, "chat_nachrichten_lesen", { kanal_id: general.id, limit: 51 })).result.isError).toBe(true);
@@ -867,6 +877,158 @@ describe.skipIf(!datenbankDa)("Etappe 11: KI verbinden (mit Datenbank)", () => {
       // Pause weist ab
       await pauseSetzen(await zugriffVon(team.alex), { an: true });
       expect((await aufruf(mia, "termin_anlegen", args)).result.isError).toBe(true);
+    });
+  });
+  describe("Etappe 17: Senden, Löschen, Einladen und Rechte nur mit Bestätigung", () => {
+    // Die Pause (Einstellung „ki_pause“) bleibt zwischen Tests bestehen: ein früherer Test könnte sie angelassen haben
+    beforeEach(async () => { await pauseSetzen(await zugriffVon(team.alex), { an: false }); });
+
+    it("postfach_antwort_senden: auch bei gespeichertem „auto“ nur ein Entwurf; vorher ist nichts gesendet oder gespeichert, erst die Bestätigung sendet", async () => {
+      const alt = { ...process.env };
+      const mock = neuerStalwartMock();
+      stalwartHttpSetzen(mock.handler);
+      Object.assign(process.env, { STALWART_URL: "http://127.0.0.1:8080", STALWART_ADMIN_TOKEN: "API_x", HQ_VERSCHLUESSELUNG_SCHLUESSEL: "" });
+      try {
+        await postfachSeed(db() as never);
+        await db().update(postfachAdresse).set({ stalwartId: "acc1" }).where(eq(postfachAdresse.adresse, "support@prepped.at"));
+        const [g] = await db().select().from(postfachGespraech).where(eq(postfachGespraech.betreff, "Passwort vergessen, Reset-Mail kommt nicht"));
+        const lena = await sitzung(team.lena);
+        const vorher = (await db().select().from(postfachNachricht)).length;
+        const vorherAus = (await db().select().from(postfachNachricht).where(eq(postfachNachricht.richtung, "aus"))).length;
+        // „automatisch“ lässt sich nicht einstellen; selbst ein erzwungener Wert in der Datenbank ändert nichts
+        await expect(autoSetzen(await zugriffVon(team.lena), { werkzeug: "postfach_antwort_senden", stufe: "auto" })).rejects.toBeInstanceOf(Eingabefehler);
+        await einstellungSetzen(`ki_auto:${team.lena}`, { postfach_antwort_senden: "auto" });
+        const r = await aufruf(lena, "postfach_antwort_senden", { gespraech_id: g!.id, text: "Bitte schau im Spam-Ordner nach, dann klappt es." });
+        expect(r.result.isError).toBe(false);
+        expect(text(r)).toMatch(/Entwurf/);
+        expect(mock.gesendet).toHaveLength(0);
+        expect(await db().select().from(postfachNachricht)).toHaveLength(vorher);
+        const [a] = await db().select().from(kiAktion).where(eq(kiAktion.werkzeug, "postfach_antwort_senden"));
+        expect(a).toMatchObject({ status: "offen", art: "entwurf", brauchtBestaetigung: true });
+        // der Mensch sieht Empfänger, Betreff und Text
+        const inhalt = (await kiSeite(await zugriffVon(team.lena))).offen[0]!.inhalt;
+        expect(inhalt).toMatch(/An: \S+@\S+/);
+        expect(inhalt).toContain("Betreff: Re: Passwort vergessen");
+        expect(inhalt).toContain("Spam-Ordner");
+        // nur die Person der KI oder der Owner darf entscheiden; Ablehnen sendet nichts
+        await expect(entwurfBestaetigen(await zugriffVon(team.jonas), { id: a!.id })).rejects.toThrow(/gibt es nicht/);
+        expect(mock.gesendet).toHaveLength(0);
+        await entwurfBestaetigen(await zugriffVon(team.lena), { id: a!.id });
+        expect(mock.gesendet).toHaveLength(1);
+        expect((await db().select().from(postfachNachricht).where(eq(postfachNachricht.richtung, "aus"))).length).toBe(vorherAus + 1);
+        await expect(entwurfBestaetigen(await zugriffVon(team.lena), { id: a!.id })).rejects.toThrow(/gibt es nicht|entschieden/);
+        expect(mock.gesendet).toHaveLength(1);
+      } finally {
+        stalwartHttpSetzen();
+        process.env = { ...alt };
+      }
+    });
+
+    it("aufgabe_loeschen: nur ein Entwurf mit klarem Text; gelöscht wird erst nach der Bestätigung, Ablehnen löscht nichts", async () => {
+      await aufgabeAnlegen(await zugriffVon(team.alex), { titel: "Alte Idee aufräumen" });
+      const [t] = await db().select().from(aufgabe);
+      const alex = await sitzung(team.alex);
+      const r = await aufruf(alex, "aufgabe_loeschen", { nummer: t!.nummer });
+      expect(r.result.isError).toBe(false);
+      expect(text(r)).toMatch(/Entwurf/);
+      expect(await db().select().from(aufgabe)).toHaveLength(1);
+      const [a] = await db().select().from(kiAktion).where(eq(kiAktion.werkzeug, "aufgabe_loeschen"));
+      expect(a).toMatchObject({ status: "offen", art: "entwurf" });
+      expect((await kiSeite(await zugriffVon(team.alex))).offen[0]!.inhalt).toMatch(new RegExp(`PRE-${t!.nummer} „Alte Idee aufräumen“.*löschen`));
+      await entwurfAblehnen(await zugriffVon(team.alex), { id: a!.id });
+      expect(await db().select().from(aufgabe)).toHaveLength(1);
+      await aufruf(alex, "aufgabe_loeschen", { nummer: t!.nummer });
+      const [b] = await db().select().from(kiAktion).where(and(eq(kiAktion.werkzeug, "aufgabe_loeschen"), eq(kiAktion.status, "offen")));
+      await entwurfBestaetigen(await zugriffVon(team.alex), { id: b!.id });
+      expect(await db().select().from(aufgabe)).toHaveLength(0);
+      // eine unbekannte Nummer wird schon beim Entwerfen abgewiesen
+      expect((await aufruf(alex, "aufgabe_loeschen", { nummer: 99999 })).result.isError).toBe(true);
+    });
+
+    it("team_zugang_entziehen und team_einladen: nur der Owner sieht die Werkzeuge; ausgeführt wird erst nach seiner Bestätigung", async () => {
+      const alexZ = await zugriffVon(team.alex);
+      await zugangGeben(alexZ, { dienst: "Buffer", kontoId: team.mia, rolleDort: "Bearbeiten" });
+      // Mia (Social Media) bekommt die Werkzeuge nicht einmal angezeigt, ein direkter Aufruf wird abgewiesen und steht im Protokoll
+      const mia = await sitzung(team.mia);
+      expect(await namenVon(mia)).not.toContain("team_zugang_entziehen");
+      const abgewiesen = await aufruf(mia, "team_zugang_entziehen", { dienst: "Buffer", person: "Mia" });
+      expect(abgewiesen.result.isError).toBe(true);
+      expect((await db().select().from(kiAktion).where(eq(kiAktion.werkzeug, "team_zugang_entziehen")))[0]).toMatchObject({ status: "abgewiesen", kontoId: team.mia });
+      expect(await db().select().from(zugang)).toHaveLength(1);
+
+      const alex = await sitzung(team.alex);
+      const r = await aufruf(alex, "team_zugang_entziehen", { dienst: "Buffer", person: "Mia" });
+      expect(r.result.isError).toBe(false);
+      expect(await db().select().from(zugang)).toHaveLength(1);
+      const [a] = await db().select().from(kiAktion).where(and(eq(kiAktion.werkzeug, "team_zugang_entziehen"), eq(kiAktion.status, "offen")));
+      expect((await kiSeite(alexZ)).offen[0]!.inhalt).toMatch(/Mia Berger bei Buffer/);
+      // jemand anderes darf Alex' Entwurf nicht bestätigen
+      await expect(entwurfBestaetigen(await zugriffVon(team.lena), { id: a!.id })).rejects.toThrow(/gibt es nicht/);
+      expect(await db().select().from(zugang)).toHaveLength(1);
+      await entwurfBestaetigen(alexZ, { id: a!.id });
+      expect(await db().select().from(zugang)).toHaveLength(0);
+      expect((await db().select().from(protokoll).where(eq(protokoll.was, "Zugang entzogen"))).length).toBe(1);
+
+      // Einladen: erst nach der Bestätigung entsteht eine Einladung
+      expect((await aufruf(alex, "team_einladen", { mail: "neu@example.at", rolle: "Support" })).result.isError).toBe(false);
+      expect(await db().select().from(einladung)).toHaveLength(0);
+      const [e] = await db().select().from(kiAktion).where(and(eq(kiAktion.werkzeug, "team_einladen"), eq(kiAktion.status, "offen")));
+      await entwurfBestaetigen(alexZ, { id: e!.id });
+      expect(await db().select().from(einladung)).toHaveLength(1);
+      // die Rolle Owner lässt sich nicht einmal entwerfen, ebenso kein Recht des Owners
+      expect((await aufruf(alex, "team_einladen", { mail: "boss@example.at", rolle: "Owner" })).result.isError).toBe(true);
+      expect((await aufruf(alex, "rolle_recht_aendern", { rolle: "Owner", bereich: "aufgaben", stufe: "keins" })).result.isError).toBe(true);
+      expect((await aufruf(alex, "rolle_recht_aendern", { rolle: "Support", bereich: "ki", stufe: "voll" })).result.isError).toBe(true);
+      // Recht ändern: erst nach der Bestätigung
+      const supportId = await rolleId("support");
+      const { rechteDerRolle } = await import("@/lib/rechte");
+      const vorher = (await rechteDerRolle(supportId)).wissen ?? "keins";
+      const neu = vorher === "keins" ? "lesen" : "keins";
+      expect((await aufruf(alex, "rolle_recht_aendern", { rolle: "Support", bereich: "wissen", stufe: neu })).result.isError).toBe(false);
+      expect((await rechteDerRolle(supportId)).wissen ?? "keins").toBe(vorher);
+      const [rr] = await db().select().from(kiAktion).where(and(eq(kiAktion.werkzeug, "rolle_recht_aendern"), eq(kiAktion.status, "offen")));
+      await entwurfBestaetigen(alexZ, { id: rr!.id });
+      expect((await rechteDerRolle(supportId)).wissen ?? "keins").toBe(neu);
+    });
+
+    it("Aktionen mit Bestätigungspflicht lassen sich nie auf „automatisch“ stellen; „aus“ und „fragen“ gehen, „aus“ und die Pause weisen ab; Automatik-Tab zeigt sie getrennt", async () => {
+      const alexZ = await zugriffVon(team.alex);
+      const nurFragen = AUTO_AKTIONEN.filter((x) => x.nurFragen).map((x) => x.werkzeug);
+      expect(nurFragen.length).toBeGreaterThan(10);
+      for (const w of nurFragen) {
+        await expect(autoSetzen(alexZ, { werkzeug: w, stufe: "auto" }), w).rejects.toBeInstanceOf(Eingabefehler);
+        await autoSetzen(alexZ, { werkzeug: w, stufe: "fragen" });
+      }
+      // ein erzwungenes „auto“ in der Datenbank wird nie ausgeführt und im Tab als „fragen“ angezeigt
+      await einstellungSetzen(`ki_auto:${team.alex}`, Object.fromEntries(nurFragen.map((w) => [w, "auto"])));
+      const seite = await kiSeite(alexZ);
+      for (const w of nurFragen) expect(seite.auto.find((x) => x.werkzeug === w), w).toMatchObject({ nurFragen: true, stufe: "fragen" });
+      expect(seite.auto.filter((x) => !x.nurFragen).every((x) => x.stufe !== "auto")).toBe(true);
+      await aufgabeAnlegen(alexZ, { titel: "Nicht löschen ohne Bestätigung" });
+      const [t] = await db().select().from(aufgabe);
+      const alex = await sitzung(team.alex);
+      expect(text(await aufruf(alex, "aufgabe_loeschen", { nummer: t!.nummer }))).toMatch(/Entwurf/);
+      expect(await db().select().from(aufgabe)).toHaveLength(1);
+      await autoSetzen(alexZ, { werkzeug: "aufgabe_loeschen", stufe: "aus" });
+      expect((await aufruf(alex, "aufgabe_loeschen", { nummer: t!.nummer })).result.isError).toBe(true);
+      await autoSetzen(alexZ, { werkzeug: "aufgabe_loeschen", stufe: "fragen" });
+      await pauseSetzen(alexZ, { an: true });
+      expect((await aufruf(alex, "aufgabe_loeschen", { nummer: t!.nummer })).result.isError).toBe(true);
+      expect(await db().select().from(aufgabe)).toHaveLength(1);
+      await pauseSetzen(alexZ, { an: false });
+    });
+
+    it("frist_anlegen (harmlos): Entwurf zuerst, automatisch legt sie an und Rückgängig löscht sie wieder", async () => {
+      const args = { titel: "Förderantrag abgeben", datum: "2027-01-15" };
+      const alex = await sitzung(team.alex);
+      expect(text(await aufruf(alex, "frist_anlegen", args))).toMatch(/Entwurf/);
+      expect(await db().select().from(frist)).toHaveLength(0);
+      await autoSetzen(await zugriffVon(team.alex), { werkzeug: "frist_anlegen", stufe: "auto" });
+      expect((await aufruf(alex, "frist_anlegen", args)).result.isError).toBe(false);
+      expect(await db().select().from(frist)).toHaveLength(1);
+      const [akt] = await db().select().from(kiAktion).where(and(eq(kiAktion.werkzeug, "frist_anlegen"), eq(kiAktion.status, "erledigt")));
+      await aktionRueckgaengig(await zugriffVon(team.alex), { id: akt!.id });
+      expect(await db().select().from(frist)).toHaveLength(0);
     });
   });
 });

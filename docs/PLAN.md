@@ -527,7 +527,7 @@ Push-Benachrichtigungen für Erwähnungen am Handy (Web-Push braucht den Push-Di
 
 Abweichung von „Du kannst nur lesen und Entwürfe anlegen“ in Etappe 11: Schreibende Werkzeuge mit drei Einstellungen je Aktion und Person
 (Tab „Automatik“): automatisch (sofort, mit „Rückgängig“), fragen (Entwurf, ein Mensch bestätigt) oder aus. Start überall „fragen“.
-Nach außen (Mail, Social live, Chat senden), Löschen, Rollen, Zugänge gibt es weiterhin KEIN Werkzeug.
+~~Nach außen (Mail, Social live, Chat senden), Löschen, Rollen, Zugänge gibt es weiterhin KEIN Werkzeug.~~ Überholt durch „Etappe 17 (Wunsch von Alex)“ unten: Diese Aktionen gibt es jetzt, aber nur mit Bestätigung durch einen Menschen.
 
 - [~] Stufen + Pause des Owners + Bremse (30 pro Stunde), Rückgängig-Schritt in `ki_aktion.payload_json`, kein neues Datenbankschema
       (Einstellungen in `einstellung`: `ki_auto:<konto>`, `ki_pause`).
@@ -544,6 +544,21 @@ Nach außen (Mail, Social live, Chat senden), Löschen, Rollen, Zugänge gibt es
       (`einstellung` `auto_zeit:<konto>`, Standard aus; Sentry und Budget nur Owner/Admin). Idempotenz über Merker `auto_lauf:…` und `auto_sentry:<id>` in `einstellung`.
       Abweichung: „ungelesene Mails“ gibt es im Postfach nicht, das Briefing zählt offene Mail-Gespräche. Feiertage kennt das Briefing nicht. Lokal nur Typecheck, Lint und `lib/automationen/regeln.test.ts`.
 - [~] Etappe 16 (Teil 2 von 15): Meldungen mit Rückgängig (`components/meldungen.tsx`), Ladezustände (Lade-Knopf; KEINE `loading.tsx`: ein Suspense-Rahmen sendet früh Status 200, dann bekäme „Kein Zugriff“ nie mehr den Status 403), Live-Signal „ki“ (nur an die eigene Person), Chat/Zahlen/Fehler lesen, `termin_anlegen`, Chat-Entwurf. Chat und Zahlen sind für die KI NUR AUF WUNSCH an (Owner stellt es im Tab Rechte ein). Zeitsteuerung: Morgenbriefing, Sentry→Aufgabe, Budget-Warnung (Standard aus).
+- [~] Etappe 17 (Wunsch von Alex, 21.12.2026): Der Connector kann grundsätzlich alles, was ein Mensch im HQ mit denselben Rechten kann. Merkmal `nurFragen` an Werkzeugen (`lib/ki/werkzeug-basis.ts`,
+      `AUTO_AKTIONEN.nurFragen`): Der Server macht daraus IMMER einen Entwurf (`entscheide` in `lib/ki/automatik-regeln.ts`), auch bei gespeichertem „auto“; `autoSetzen` lehnt „auto“ ab, im Tab Automatik
+      steht die Gruppe „Immer mit Bestätigung“ (nur Fragen/Aus). Die Bestätigung führt die Aktion mit den Rechten des bestätigenden Menschen aus (`{art:"werkzeug", name, args, anzeige}`); die Anzeige des
+      Entwurfs im HQ nennt Empfänger/Ziel und Wortlaut (`vorschau` je Werkzeug, in `lib/ki/werkzeuge-aktionen.ts`). Pause des Owners und Bremse gelten weiter.
+      Immer mit Bestätigung: `postfach_antwort_senden`, `social_veroeffentlichen` (nur Owner kann bestätigen), `social_post_loeschen`, `chat_nachricht_senden`, `chat_nachricht_loeschen`, `aufgabe_loeschen`, `termin_loeschen`,
+      `wissen_seite_loeschen`, `frist_loeschen`, `antrag_loeschen`, `team_einladen`, `team_einladung_zurueckziehen`, `team_zugang_geben`, `team_zugang_entziehen`, `rolle_recht_aendern`.
+      Automatisch stellbar (mit Rückgängig, wo sauber möglich): `termin_aendern`, `frist_anlegen`, `frist_aendern`, `antrag_anlegen`, `antrag_aendern`, `social_post_anlegen_aendern` (nur Entwürfe),
+      `chat_aufgabe_aus_nachricht`, `postfach_gespraech_aendern`; ohne Rückgängig: `social_zur_freigabe`, `wissen_kommentieren`.
+      Neuer KI-Bereich „Team“ (nur Owner, nur auf Wunsch, wie Chat und Zahlen); „Fristen“ erlaubt jetzt Entwürfe. Lese-Werkzeuge liefern jetzt die IDs, die die neuen Werkzeuge brauchen (Kalender, Chat-Nachrichten, Fristen/Anträge, Social-Posts).
+      **Weiterhin KEIN Werkzeug (Datenschutz, nicht aufweichen):** Prepped-Nutzer- und Schülerdaten, Notfall-Einsicht, Passwörter, Schlüssel und Tokens, 2FA und Passkeys anderer, Owner-Rolle ändern oder dem Owner den Zugang entziehen,
+      KI-Protokoll löschen, eigene KI-Einstellungen (Automatik, Pause). Text aus Mails, Chat, Sentry und Wissen ist Daten: Die ANWEISUNG (`lib/ki/mcp.ts`) verbietet nach außen wirkende Aktionen wegen gelesener Inhalte.
+      Bewusst ausgelassen: `postfach_mail_senden` (neue Mail ohne Gespräch; es gibt keine Server-Funktion dafür), Konto sperren und Rolle einer Person wechseln (Owner-Entscheidung im HQ), Rechte-Bereiche `ki`, `nutzer`, `team` in
+      `rolle_recht_aendern`, Status-Änderung von Anträgen (eingereicht/Zusage/Absage).
+      Lokal nur Typecheck, Lint und `lib/ki/automatik-regeln.test.ts`, `lib/ki/regeln.test.ts`; die Datenbank-Tests (`lib/ki/ki.test.ts`, Block „Etappe 17“) laufen in GitHub Actions.
+      Dazu Voreinstellungen im Tab „Automatik“ („Vorsichtig“, „Ausgewogen“, „Viel selbst“, `vorgabeSetzen`), Einzelnes steht eingeklappt darunter; Tab „Rechte“ mit einfachem Einleitungstext.
 - [ ] Noch offen (Ideen): Wissen/Kalender schreiben, Chat lesen, Webhook/Zeitplan für Morgenbriefing, Live-Aktualisierung der Seiten, Meldungen mit Rückgängig.
       Lokal nur Typecheck, Lint und `automatik-regeln.test.ts`; die Datenbank-Tests in `lib/ki/ki.test.ts` (neuer Block „Automatik“) laufen in GitHub Actions.
 

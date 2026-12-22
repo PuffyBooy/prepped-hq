@@ -15,8 +15,8 @@ import { Eingabefehler } from "@/lib/team/fehler";
 import { verbindungBeenden } from "./oauth";
 import { istKi, istKiStufe, istWerDarf, kiBereich, KI_NAME, KIS, type KiArt } from "./regeln";
 import { einstellungSetzen, erlaubteKisLesen, personLesen } from "./einstellungen";
-import { autoStufeSpeichern, pauseSpeichern } from "./automatik";
-import { autoAktion, istAutoStufe } from "./automatik-regeln";
+import { autoStufeSpeichern, autoStufenSpeichern, pauseSpeichern } from "./automatik";
+import { AUTO_AKTIONEN, VORGABEN, autoAktion, istAutoStufe, istVorgabe, vorgabeStufe, type AutoStufe, type Vorgabe } from "./automatik-regeln";
 import { werkzeugVon } from "./werkzeuge";
 
 /**
@@ -114,7 +114,7 @@ export async function zugangSetzen(z: Zugriff, roh: unknown): Promise<void> {
 const nutzlast = zod.discriminatedUnion("art", [
   zod.object({ art: zod.literal("aufgabe"), titel: zod.string().min(1).max(400), beschreibung: zod.string().max(10_000), zustaendigId: zod.string().uuid().nullable(), zustaendigName: zod.string().nullable(), frist: zod.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(), prio: zod.enum(["hoch", "mittel", "niedrig"]) }),
   zod.object({ art: zod.literal("social"), titel: zod.string().min(1).max(400), text: zod.string().max(10_000), format: zod.enum(FORMATE), kanaele: zod.array(zod.enum(KANAELE)).max(4) }),
-  zod.object({ art: zod.literal("werkzeug"), name: zod.string().max(60), args: zod.record(zod.string(), zod.unknown()) }),
+  zod.object({ art: zod.literal("werkzeug"), name: zod.string().max(60), args: zod.record(zod.string(), zod.unknown()), anzeige: zod.string().max(3000).optional() }),
   zod.object({ art: zod.literal("chat"), kanalId: zod.string().uuid(), kanalName: zod.string().max(200), text: zod.string().trim().min(1).max(MAX_CHAT_TEXT) }),
   zod.object({ art: zod.literal("postfach"), gespraechId: zod.string().uuid(), betreff: zod.string().max(400), text: zod.string().min(1).max(20_000) }),
 ]);
@@ -137,8 +137,9 @@ async function offeneAktion(z: Zugriff, aktionId: string) {
 
 /**
  * „Bestätigen“: Erst jetzt entsteht etwas, und zwar mit den Rechten des bestätigenden MENSCHEN (fehlt ihm ein Recht, scheitert es).
- * Aufgabe → Aufgabe im Eingang; Social → Post-Entwurf (Freigabe und Planung bleiben Menschen vorbehalten); Postfach → interne Notiz
- * im Gespräch (gesendet wird nur mit dem Knopf „Senden“ im Postfach). Chat → Nachricht im Kanal (intern, mit dem Namen des Bestätigenden). Nach außen (Mail, Social live) geht nie etwas.
+ * Aufgabe → Aufgabe im Eingang; Social → Post-Entwurf; Postfach → interne Notiz im Gespräch; Chat → Nachricht im Kanal (mit dem Namen des
+ * Bestätigenden). Werkzeug-Entwürfe (art „werkzeug“) führen die Aktion mit den Rechten des Bestätigenden aus, auch Senden, Veröffentlichen,
+ * Löschen, Einladen und Rechte (Werkzeuge mit `nurFragen`): Das ist der einzige Weg dafür, die KI selbst führt sie nie aus.
  */
 export async function entwurfBestaetigen(z: Zugriff, roh: unknown): Promise<{ ergebnis: string }> {
   const e = lesen(zod.object({ id }), roh);
@@ -201,8 +202,20 @@ export async function autoSetzen(z: Zugriff, roh: unknown): Promise<void> {
   const e = lesen(zod.object({ werkzeug: zod.string().max(60), stufe: zod.string().refine(istAutoStufe, "Diese Einstellung gibt es nicht.") }), roh);
   const a = autoAktion(e.werkzeug);
   if (!a) throw new Eingabefehler("Diese Aktion gibt es nicht.");
+  // Senden, Veröffentlichen, Löschen, Einladen, Rechte: nie „automatisch“ (gilt am Server, nicht nur im Knopf)
+  if (a.nurFragen && e.stufe === "auto") throw new Eingabefehler("Diese Aktion geht immer nur nach deiner Bestätigung. „Automatisch“ gibt es dafür nicht.");
   await autoStufeSpeichern(z.konto.id, a.werkzeug, e.stufe as "auto" | "fragen" | "aus");
   await protokolliere(z.akteur, `KI-Automatik geändert: ${a.name}`, e.stufe === "auto" ? "automatisch" : e.stufe === "fragen" ? "fragen" : "aus", "ki");
+}
+
+/** Voreinstellung („Vorsichtig“, „Ausgewogen“, „Viel selbst“): setzt die Stufe aller Aktionen der Person auf einmal. Riskantes bleibt immer „fragen“. */
+export async function vorgabeSetzen(z: Zugriff, roh: unknown): Promise<void> {
+  const e = lesen(zod.object({ vorgabe: zod.string().refine(istVorgabe, "Diese Voreinstellung gibt es nicht.") }), roh);
+  const v = e.vorgabe as Vorgabe;
+  const neu: Record<string, AutoStufe> = {};
+  for (const a of AUTO_AKTIONEN) neu[a.werkzeug] = vorgabeStufe(v, a);
+  await autoStufenSpeichern(z.konto.id, neu);
+  await protokolliere(z.akteur, "KI-Voreinstellung geändert", VORGABEN.find((x) => x.id === v)?.name ?? v, "ki");
 }
 
 /** Pause für alle KI-Aktionen im ganzen HQ (nur Owner). Lesen bleibt möglich, jede Änderung und jeder Entwurf wird abgewiesen. */

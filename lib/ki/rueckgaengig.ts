@@ -5,7 +5,11 @@ import { z as zod } from "zod";
 import { seiteLoeschen, seiteSpeichern } from "@/lib/wissen/schreiben";
 import { feldAendern, loeschen } from "@/lib/aufgaben/aendern";
 import { statusSetzen } from "@/lib/aufgaben/schreiben";
-import { terminLoeschen } from "@/lib/kalender/schreiben";
+import { terminAendern, terminLoeschen } from "@/lib/kalender/schreiben";
+import { terminEingabe } from "@/lib/kalender-schemas";
+import { antragAendern, antragLoeschen, fristAendern, fristLoeschen } from "@/lib/fristen/schreiben";
+import { gespraechAendern } from "@/lib/postfach/schreiben";
+import { postAendern, postLoeschen } from "@/lib/social/schreiben";
 import { db } from "@/lib/db";
 import { kiAktion } from "@/lib/db/schema";
 import { protokolliere } from "@/lib/protokoll";
@@ -28,6 +32,14 @@ const schritt = zod.discriminatedUnion("art", [
   zod.object({ art: zod.literal("wissen_angelegt"), id: zod.string().uuid() }),
   zod.object({ art: zod.literal("wissen_inhalt"), id: zod.string().uuid(), titel: zod.string(), inhalt: zod.string() }),
   zod.object({ art: zod.literal("video_felder"), id: zod.string().uuid(), vorher: zod.object({ motiv: zod.string(), stil: zod.string(), thema: zod.string(), stimme: zod.string(), skript: zod.string(), videoStatus: zod.string(), verwendetAm: zod.string().nullable() }) }),
+  zod.object({ art: zod.literal("termin_felder"), id: zod.string().uuid(), vorher: terminEingabe }),
+  zod.object({ art: zod.literal("frist_angelegt"), id: zod.string().uuid() }),
+  zod.object({ art: zod.literal("frist_felder"), id: zod.string().uuid(), vorher: zod.object({ titel: zod.string(), datum: zod.string(), zustId: zod.string().uuid().nullable(), erledigt: zod.boolean(), erinnernTage: zod.array(zod.number().int()) }) }),
+  zod.object({ art: zod.literal("antrag_angelegt"), id: zod.string().uuid() }),
+  zod.object({ art: zod.literal("antrag_felder"), id: zod.string().uuid(), vorher: zod.object({ programm: zod.string(), stelle: zod.string(), betrag: zod.string(), ergebnis: zod.string(), notizen: zod.string(), zustaendigId: zod.string().uuid().nullable() }) }),
+  zod.object({ art: zod.literal("post_angelegt"), id: zod.string().uuid() }),
+  zod.object({ art: zod.literal("post_felder"), id: zod.string().uuid(), vorher: zod.object({ titel: zod.string(), text: zod.string(), format: zod.string(), hashtags: zod.string(), datum: zod.string().nullable(), uhr: zod.string().nullable(), kanaele: zod.array(zod.string()) }) }),
+  zod.object({ art: zod.literal("gespraech_felder"), id: zod.string().uuid(), vorher: zod.object({ status: zod.string(), prio: zod.string(), kategorie: zod.string(), zustId: zod.string().uuid().nullable() }) }),
   zod.object({ art: zod.literal("aufgabe_status"), id: zod.string().uuid(), von: zod.enum(["eingang", "geplant", "in_arbeit", "review", "erledigt"]) }),
 ]);
 
@@ -57,6 +69,14 @@ export async function aktionRueckgaengig(z: Zugriff, roh: unknown): Promise<void
     else if (r.art === "wissen_inhalt") await seiteSpeichern(z, { id: r.id, titel: r.titel, inhalt: r.inhalt });
     else if (r.art === "video_felder") await videoWiederherstellen(z, r.id, r.vorher);
     else if (r.art === "aufgabe_felder") await feldAendern(z, r.id, r.vorher);
+    else if (r.art === "termin_felder") await terminAendern(z, r.id, r.vorher);
+    else if (r.art === "frist_angelegt") await fristLoeschen(z, r.id);
+    else if (r.art === "frist_felder") await fristAendern(z, r.id, r.vorher);
+    else if (r.art === "antrag_angelegt") await antragLoeschen(z, r.id);
+    else if (r.art === "antrag_felder") await antragAendern(z, r.id, r.vorher);
+    else if (r.art === "post_angelegt") await postLoeschen(z, { id: r.id });
+    else if (r.art === "post_felder") await postAendern(z, { id: r.id, ...r.vorher });
+    else if (r.art === "gespraech_felder") await gespraechAendern(z, r.id, r.vorher as Parameters<typeof gespraechAendern>[2]);
     else await statusSetzen(z, r.id, r.von);
   } catch (f) {
     await db().update(kiAktion).set({ status: "erledigt", bestaetigtVon: null, entschiedenAm: null }).where(eq(kiAktion.id, a.id));
