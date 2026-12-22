@@ -8,7 +8,7 @@ services:
   stalwart:
     image: stalwartlabs/stalwart:v1
     container_name: stalwart
-    hostname: mail.prepped.at
+    hostname: mx.prepped.at
     init: true
     restart: unless-stopped
     # Optional: STALWART_RECOVERY_ADMIN=admin:<passwort> in mail/.env (nur für die Einrichtung, danach löschen).
@@ -18,10 +18,11 @@ services:
     ports:
       - "25:25"       # SMTP eingehend (andere Mail-Server)
       - "465:465"     # SMTP-Submission mit TLS (Spark, Apple Mail)
-      - "587:587"     # SMTP-Submission mit STARTTLS
       - "993:993"     # IMAPS
       # Web-Verwaltung und JMAP NUR lokal: Zugriff über SSH-Tunnel (ssh -L 8080:127.0.0.1:8080 ...)
       - "127.0.0.1:8080:8080"
+      # HTTPS-Verwaltung (Anmeldung nach dem Assistenten geht nur über https://mx.prepped.at/admin): nur lokal, per SSH-Tunnel
+      - "127.0.0.1:8443:443"
       # 143 (IMAP) und 110/995 (POP3) bleiben bewusst zu.
     # Netz des HQ (Projekt prepped-hq): dort erreicht die HQ-App Stalwart als http://stalwart:8080
     networks: [default, hq]

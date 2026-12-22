@@ -40,7 +40,7 @@ export function AdressenTab({ daten, neuLaden, neuAnzahl }: { daten: SeitenDaten
       <section className="flaeche" aria-label="Adressen">
         <div className="abschnitt-kopf">
           <h2>Adressen @prepped.at</h2>
-          <span className="nb">{daten.adressen.filter((a) => a.status !== "deaktiviert").length} aktiv · Postfächer liegen auf mail.prepped.at, gesendet wird über Brevo.</span>
+          <span className="nb">{daten.adressen.filter((a) => a.status !== "deaktiviert").length} aktiv · Postfächer liegen auf mx.prepped.at, gesendet wird über Brevo.</span>
         </div>
         {daten.adressen.length === 0 ? (
           <Leerzustand satz="Noch keine Adresse angelegt." aktion={<button type="button" className="kn" onClick={() => setAssistent(true)}>Neue Adresse</button>} />

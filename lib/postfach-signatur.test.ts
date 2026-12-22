@@ -46,7 +46,7 @@ describe("Signatur aus dem Signatur-Paket", () => {
 describe("Geräte-Hilfen enthalten nie ein Passwort", () => {
   const profil = mobileconfig("mia@prepped.at", "Mia Berger", () => "11111111-2222-3333-4444-555555555555");
   it("Apple-Mail-Profil: Server, Ports, Adresse, aber keine Passwort-Felder", () => {
-    expect(profil).toContain("mail.prepped.at");
+    expect(profil).toContain("mx.prepped.at");
     expect(profil).toContain("<integer>993</integer>");
     expect(profil).toContain("mia@prepped.at");
     expect(profil).toContain("com.apple.mail.managed");
@@ -59,7 +59,7 @@ describe("Geräte-Hilfen enthalten nie ein Passwort", () => {
   });
   it("Spark-Anleitung nennt Server und Signatur-Kopieren, kein Passwort", () => {
     const t = sparkAnleitung("mia@prepped.at");
-    expect(t).toContain("mail.prepped.at");
+    expect(t).toContain("mx.prepped.at");
     expect(t).toContain("Signatur kopieren");
   });
   it("Einrichtungs-Mail enthält den Link, aber kein Passwort", () => {

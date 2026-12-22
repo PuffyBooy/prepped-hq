@@ -8,10 +8,9 @@ import { DOMAIN } from "@/lib/postfach-regeln";
  * (com.apple.mail.managed), Schlüssel EmailAccountType, IncomingMailServerHostName usw.; gegen ein echtes Gerät NICHT geprüft.
  */
 
-export const MAIL_SERVER = `mail.${DOMAIN}`;
+export const MAIL_SERVER = `mx.${DOMAIN}`;
 export const IMAP_PORT = 993;
 export const SMTP_PORT = 465;
-export const SMTP_PORT_STARTTLS = 587;
 
 const xml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -70,7 +69,7 @@ export function sparkAnleitung(adresse: string): string {
     `2. „Anderes Konto“ (IMAP) wählen und ${adresse} eingeben.`,
     `3. Passwort: das, das du über den Einrichtungs-Link gesetzt hast. Spark findet die Server meist selbst. Sonst von Hand:`,
     `   Eingang (IMAP): ${MAIL_SERVER}, Port ${IMAP_PORT}, SSL/TLS`,
-    `   Ausgang (SMTP): ${MAIL_SERVER}, Port ${SMTP_PORT} (SSL/TLS) oder ${SMTP_PORT_STARTTLS} (STARTTLS)`,
+    `   Ausgang (SMTP): ${MAIL_SERVER}, Port ${SMTP_PORT}, SSL/TLS`,
     `   Benutzername: ${adresse}`,
     "4. Signatur: Spark speichert Signaturen selbst. Im HQ (Postfach → Adressen & Signaturen) auf „Signatur kopieren“ klicken,",
     "   dann in Spark: Einstellungen → Signaturen → Signatur erstellen → „HTML“ → einfügen → Speichern.",

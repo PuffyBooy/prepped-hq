@@ -33,7 +33,7 @@ export function EinrichtenFormular({ token, adresse }: { token: string; adresse:
     return (
       <div className="feld" style={{ gap: 8 }}>
         <h1>Passwort gesetzt</h1>
-        <p className="untertitel">Jetzt kannst du {adresse} in Spark oder Apple Mail einrichten: Server mail.prepped.at, Eingang IMAP Port 993, Ausgang SMTP Port 465, Benutzername ist die ganze Adresse.</p>
+        <p className="untertitel">Jetzt kannst du {adresse} in Spark oder Apple Mail einrichten: Server mx.prepped.at, Eingang IMAP Port 993, Ausgang SMTP Port 465, Benutzername ist die ganze Adresse.</p>
       </div>
     );
   }

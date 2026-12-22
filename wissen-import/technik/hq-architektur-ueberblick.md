@@ -11,7 +11,7 @@ Zusammenfassung von `docs/ARCHITEKTUR.md` im HQ-Repo (Stand 17.12.2026). Bei Wid
 ```
 Internet -> gemeinsamer Eingang (Caddy, ~/eingang)
    prepped.at -> Prepped          team.prepped.at -> Prepped HQ
-   sacrecoeur -> Sacré Coeur      mail.prepped.at -> Stalwart (Mail-Ports direkt)
+   sacrecoeur -> Sacré Coeur      mx.prepped.at -> Stalwart (Mail-Ports direkt)
 HQ -> Prepped: Lese-Schnittstelle, nur intern auf dem Server
 ```
 
