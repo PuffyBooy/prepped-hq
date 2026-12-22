@@ -18,12 +18,12 @@ async function neuerKontext(browser: Browser) {
 
 async function einladen(seite: Page, mail: string, rolle: string, bis?: string) {
   await seite.goto("/team");
-  await seite.getByRole("button", { name: "+ Einladen" }).click();
+  await seite.getByRole("button", { name: "+ Person hinzufügen" }).click();
   const dialog = seite.getByRole("dialog");
   await dialog.getByLabel("E-Mail").fill(mail);
   await dialog.getByLabel("Rolle").selectOption({ label: rolle });
   if (bis) await dialog.getByLabel(/Zugriff bis/).fill(bis);
-  await dialog.getByRole("button", { name: "Einladung senden" }).click();
+  await dialog.getByRole("button", { name: "Hinzufügen und Link erstellen" }).click();
   // Brevo ist in den Tests nicht verbunden: Der Dialog zeigt den Link zum Kopieren
   const link = await dialog.getByLabel("Einladungslink").inputValue();
   await dialog.getByRole("button", { name: "Fertig" }).click();
@@ -44,11 +44,11 @@ test("Alex lädt Mia und Sarah ein", async ({ page }) => {
 test("Externe brauchen ein Ablaufdatum", async ({ page }) => {
   await anmelden(page, "alex@prepped.at", zustandLesen().alexPw);
   await page.goto("/team");
-  await page.getByRole("button", { name: "+ Einladen" }).click();
+  await page.getByRole("button", { name: "+ Person hinzufügen" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("E-Mail").fill("noch-eine@example.at");
   await dialog.getByLabel("Rolle").selectOption({ label: "Extern" });
-  await dialog.getByRole("button", { name: "Einladung senden" }).click();
+  await dialog.getByRole("button", { name: "Hinzufügen und Link erstellen" }).click();
   await expect(dialog.getByRole("alert")).toContainText("Ablaufdatum");
 });
 

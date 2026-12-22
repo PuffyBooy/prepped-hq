@@ -3,11 +3,11 @@ import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { konto, postfachAdresse, postfachEinrichtung, postfachSignatur, postfachZugriff, zugang } from "@/lib/db/schema";
 import { absenderAnlegen, brevoApiEingerichtet, BrevoFehler } from "@/lib/integrationen/brevo";
-import { aliasHinzufuegen, passwortSetzen, postfachAnlegen, stalwartEingerichtet, StalwartFehler, stalwartFehlt } from "@/lib/integrationen/stalwart";
+import { aliasEntfernen, aliasHinzufuegen, passwortSetzen, postfachLoeschen, postfachAnlegen, stalwartEingerichtet, StalwartFehler, stalwartFehlt } from "@/lib/integrationen/stalwart";
 import { mailSenden } from "@/lib/mail";
 import { benachrichtige } from "@/lib/benachrichtigungen";
 import { protokolliere, SYSTEM } from "@/lib/protokoll";
-import { einrichtungsMailText, mobileconfig, sparkAnleitung } from "@/lib/postfach-profil";
+import { einrichtungsMailHtml, einrichtungsMailText, mobileconfig, sparkAnleitung } from "@/lib/postfach-profil";
 import { adresseSichtbar, ALEX_ADRESSE, lokalTeilFehler, vollAdresse, zugriffMoeglich, ADRESS_ART_NAME, type AdressArt } from "@/lib/postfach-regeln";
 import { signaturErzeugen, type SignaturDaten } from "@/lib/postfach-signatur";
 import { neuerToken, tokenHash } from "@/lib/token";
@@ -123,11 +123,52 @@ export async function adresseAnlegen(z: Zugriff, e: NeueAdresse): Promise<Anlege
   // Einrichtungs-Mail an die erste Person (bei Team-Postfach setzt sie das gemeinsame Passwort)
   const erste = personen[0]!;
   const link = await einrichtungsLinkErzeugen(id);
-  const mail = await mailSenden(erste.mail, `Dein Postfach ${adresse}`, einrichtungsMailText({ name: erste.name, adresse, link, gueltigTage: EINRICHTUNG_TAGE }));
+  const mail = await mailSenden(erste.mail, `Dein Postfach ${adresse}`, einrichtungsMailText({ name: erste.name, adresse, link, gueltigTage: EINRICHTUNG_TAGE }), einrichtungsMailHtml({ name: erste.name, adresse, link, gueltigTage: EINRICHTUNG_TAGE }));
   if (!mail.gesendet) hinweise.push("Die Einrichtungs-Mail konnte nicht verschickt werden (Brevo-SMTP nicht verbunden oder Fehler). Gib der Person den Link unten selbst weiter.");
   for (const p of personen) if (p.id !== z.konto.id) await benachrichtige(p.id, { art: "postfach", text: `Du hast Zugriff auf das Postfach ${adresse}.`, link: "/postfach" });
   await protokolliere(z.akteur, `Adresse ${adresse} angelegt (${ADRESS_ART_NAME[e.art]}), Zugriff: ${personen.map((p) => p.name).join(", ")}`, adresse, "postfach");
   return { id, adresse, hinweise, einrichtungsLink: mail.gesendet ? null : link, mailGesendet: mail.gesendet };
+}
+
+/**
+ * Adresse löschen: Postfach (samt allen Mails) oder Weiterleitung in Stalwart, Zugriff, Signatur und der Eintrag in der Zugänge-Liste.
+ * Unwiderruflich. Die Gespräche im HQ bleiben (ohne Adresse). Der Absender bei Brevo muss von Hand entfernt werden (die API dafür ist nicht angebunden).
+ */
+export async function adresseLoeschen(z: Zugriff, adresseId: string): Promise<{ adresse: string; hinweise: string[] }> {
+  verwaltenPruefen(z);
+  const [a] = await db().select().from(postfachAdresse).where(eq(postfachAdresse.id, adresseId));
+  if (!a) throw new Eingabefehler("Diese Adresse gibt es nicht mehr.");
+  if (a.adresse === ALEX_ADRESSE && !z.istOwner) throw new Eingabefehler("Das Postfach alex@ ist nur für Alex.");
+  const hinweise: string[] = [];
+  if (a.art === "alias") {
+    if (a.weiterleitung && stalwartEingerichtet()) {
+      const [ziel] = await db().select({ stalwartId: postfachAdresse.stalwartId }).from(postfachAdresse).where(eq(postfachAdresse.adresse, a.weiterleitung));
+      if (ziel?.stalwartId) {
+        try {
+          await aliasEntfernen(ziel.stalwartId, a.adresse.split("@")[0]!);
+        } catch (f) {
+          if (f instanceof StalwartFehler) throw new Eingabefehler(`Stalwart: ${f.message} Es wurde nichts gelöscht.`);
+          throw f;
+        }
+      }
+    }
+  } else if (a.stalwartId) {
+    if (!stalwartEingerichtet()) throw new Eingabefehler(`Der Mail-Server ist nicht verbunden: ${stalwartFehlt()} Es wurde nichts gelöscht.`);
+    try {
+      await postfachLoeschen(a.stalwartId);
+    } catch (f) {
+      if (f instanceof StalwartFehler) throw new Eingabefehler(`Stalwart: ${f.message} Es wurde nichts gelöscht.`);
+      throw f;
+    }
+    if (a.brevoAbsender) hinweise.push("Der Absender bei Brevo besteht noch. Entferne ihn dort unter Absender von Hand.");
+  }
+  // Weiterleitungen, die auf diese Adresse zeigen, würden ins Leere laufen
+  const darauf = await db().select({ id: postfachAdresse.id }).from(postfachAdresse).where(eq(postfachAdresse.weiterleitung, a.adresse));
+  if (darauf.length) hinweise.push(`${darauf.length} Weiterleitung(en) zeigten auf diese Adresse. Lösche sie ebenfalls.`);
+  await db().delete(zugang).where(eq(zugang.dienst, `Mail ${a.adresse}`));
+  await db().delete(postfachAdresse).where(eq(postfachAdresse.id, a.id)); // Zugriff, Signatur und Einrichtungs-Links gehen mit
+  await protokolliere(z.akteur, `Adresse ${a.adresse} gelöscht (${ADRESS_ART_NAME[a.art as AdressArt] ?? a.art})`, a.adresse, "postfach");
+  return { adresse: a.adresse, hinweise };
 }
 
 /** Signatur neu erzeugen (z. B. nach geänderter Rolle oder Nummer) */
@@ -162,7 +203,7 @@ export async function einrichtungErneut(z: Zugriff, adresseId: string): Promise<
   const [erste] = await db().select({ name: konto.name, mail: konto.email }).from(postfachZugriff).innerJoin(konto, eq(konto.id, postfachZugriff.kontoId)).where(eq(postfachZugriff.adresseId, adresseId)).limit(1);
   if (!erste) throw new Eingabefehler("Zuerst eine Person mit Zugriff eintragen.");
   const link = await einrichtungsLinkErzeugen(adresseId);
-  const mail = await mailSenden(erste.mail, `Dein Postfach ${a.adresse}`, einrichtungsMailText({ name: erste.name, adresse: a.adresse, link, gueltigTage: EINRICHTUNG_TAGE }));
+  const mail = await mailSenden(erste.mail, `Dein Postfach ${a.adresse}`, einrichtungsMailText({ name: erste.name, adresse: a.adresse, link, gueltigTage: EINRICHTUNG_TAGE }), einrichtungsMailHtml({ name: erste.name, adresse: a.adresse, link, gueltigTage: EINRICHTUNG_TAGE }));
   await protokolliere(z.akteur, `Einrichtungs-Mail erneut gesendet an ${erste.name}`, a.adresse, "postfach");
   return { einrichtungsLink: mail.gesendet ? null : link, mailGesendet: mail.gesendet };
 }

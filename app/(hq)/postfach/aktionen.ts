@@ -6,7 +6,7 @@ import {
   signaturNeuEingabe, vorlageAendernEingabe, vorlageEingabe, zugriffEingabe,
 } from "@/lib/postfach-schemas";
 import type { GespraechDetail, SeitenDaten } from "@/lib/postfach-typen";
-import { adresseAnlegen, einrichtungErneut, geraeteHilfe, signaturHolen, signaturNeu, zugriffSetzen, type AnlegenErgebnis } from "@/lib/postfach/adressen";
+import { adresseAnlegen, adresseLoeschen, einrichtungErneut, geraeteHilfe, signaturHolen, signaturNeu, zugriffSetzen, type AnlegenErgebnis } from "@/lib/postfach/adressen";
 import { datenLesen, gespraechDetail } from "@/lib/postfach/lesen";
 import { alsAufgabe, antworten, eskalieren, gespraechAendern, gespraechLoeschen, nachrichtLoeschen, notizSchreiben, sammelAendern } from "@/lib/postfach/schreiben";
 import { vorlageAendern, vorlageAnlegen, vorlageLoeschen } from "@/lib/postfach/vorlagen";
@@ -101,6 +101,10 @@ export async function vorlageLoeschenAktion(roh: unknown): Promise<Ergebnis> {
 
 export async function adresseAnlegenAktion(roh: unknown): Promise<Ergebnis<{ ergebnis: AnlegenErgebnis }>> {
   return sicher(async () => ({ ergebnis: await adresseAnlegen(await aktionsZugriff(), lesen(adresseNeuEingabe, roh)) }));
+}
+
+export async function adresseLoeschenAktion(roh: unknown): Promise<Ergebnis<{ adresse: string; hinweise: string[] }>> {
+  return sicher(async () => adresseLoeschen(await aktionsZugriff(), lesen(idEingabe, roh).id));
 }
 
 export async function signaturNeuAktion(roh: unknown): Promise<Ergebnis> {

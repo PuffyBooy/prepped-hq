@@ -20,6 +20,10 @@ import { antwortBetreff, KATEGORIEN, MAX_NOTIZ as MAX_MAIL_NOTIZ, MAX_TEXT as MA
 import { adressenKuerzen } from "@/lib/postfach/lesen";
 import { antworten, gespraechAendern, gespraechLoeschen, neueMailPruefen, neueMailSenden, notizSchreiben } from "@/lib/postfach/schreiben";
 import { gespraechZugang } from "@/lib/postfach/zugriff";
+import { adresseAnlegen, adresseLoeschen } from "@/lib/postfach/adressen";
+import { lokalTeilFehler, vollAdresse } from "@/lib/postfach-regeln";
+import { postfachAdresse } from "@/lib/db/schema";
+import { stalwartEingerichtet, stalwartFehlt } from "@/lib/integrationen/stalwart";
 import { KeinZugriffFehler, pruefe, rechteDerRolle, type Zugriff } from "@/lib/rechte";
 import { BEREICHE, type Bereich } from "@/lib/rechte-regeln";
 import { FORMATE, KANAELE, KANAL_NAME, MAX_TEXT as MAX_POST_TEXT, MAX_TITEL as MAX_POST_TITEL, nummerText } from "@/lib/social-regeln";
@@ -330,9 +334,9 @@ export const AKTIONS_WERKZEUGE: Werkzeug[] = [
   }),
 
   definiere({
-    name: "team_einladen", titel: "Person ins HQ einladen (nur mit Bestätigung, nur Owner)", bereich: "team", art: "schreiben", nurFragen: true,
-    beschreibung: "Lädt eine Person per Mail ins HQ ein: legt die Einladung an und verschickt die Mail mit dem Link (7 Tage gültig). „rolle“ ist der Name einer Rolle (nicht Owner). Externe brauchen ein Ablaufdatum „bis“. Wird IMMER nur als Entwurf gespeichert; der Owner sieht Adresse und Rolle und bestätigt. Nur auf ausdrücklichen Wunsch.",
-    eingabe: z.object({ mail: z.string().trim().toLowerCase().email().max(200), rolle: z.string().trim().min(2).max(40), bis: tag.optional() }),
+    name: "team_einladen", titel: "Person ins HQ einladen, auf Wunsch mit Mail-Adresse (nur mit Bestätigung, nur Owner)", bereich: "team", art: "schreiben", nurFragen: true,
+    beschreibung: "Lädt eine Person per Mail ins HQ ein: legt die Einladung an und verschickt die Mail mit dem Link (7 Tage gültig). „rolle“ ist der Name einer Rolle (nicht Owner). Externe brauchen ein Ablaufdatum „bis“. Optional „postfach“ = der Teil vor dem @ einer neuen Adresse @prepped.at (z. B. „mia“): Das Postfach wird angelegt, sobald die Person ihr Konto erstellt hat, alles mit EINER Bestätigung. Wird IMMER nur als Entwurf gespeichert; der Owner sieht Adresse, Rolle und Postfach und bestätigt. Nur auf ausdrücklichen Wunsch.",
+    eingabe: z.object({ mail: z.string().trim().toLowerCase().email().max(200), rolle: z.string().trim().min(2).max(40), bis: tag.optional(), postfach: z.string().trim().toLowerCase().min(1).max(40).optional() }),
     vorschau: async ({ z: zl }, a) => {
       teamPruefen(zl);
       const r = await rolleNachName(a.rolle);
@@ -340,15 +344,62 @@ export const AKTIONS_WERKZEUGE: Werkzeug[] = [
       const [vorhanden] = await db().select({ id: konto.id }).from(konto).where(eq(konto.email, a.mail));
       if (vorhanden) throw new Eingabefehler("Zu dieser Adresse gibt es schon ein Konto.");
       if (r.schluessel === "extern" && !a.bis) throw new Eingabefehler("Für Externe braucht es ein Ablaufdatum („bis“).");
-      return { ziel: `Einladung an ${a.mail} (${r.name})`, text: `Einladung ins HQ per Mail an ${a.mail} senden.\nRolle: ${r.name}\n${a.bis ? `Zugang bis: ${datumAT(a.bis)}\n` : ""}Der Link ist ${EINLADUNG_TAGE} Tage gültig.` };
+      let postfachZeile = "";
+      if (a.postfach) {
+        const f = lokalTeilFehler(a.postfach);
+        if (f) throw new Eingabefehler(f);
+        if (!stalwartEingerichtet()) throw new Eingabefehler(`Der Mail-Server ist nicht verbunden: ${stalwartFehlt()}`);
+        const [belegt] = await db().select({ id: postfachAdresse.id }).from(postfachAdresse).where(eq(postfachAdresse.adresse, vollAdresse(a.postfach)));
+        if (belegt) throw new Eingabefehler(`${vollAdresse(a.postfach)} gibt es schon.`);
+        postfachZeile = `\nNeue Adresse: ${vollAdresse(a.postfach)} (Postfach entsteht, sobald die Person ihr Konto angelegt hat)`;
+      }
+      return { ziel: `Einladung an ${a.mail} (${r.name})${a.postfach ? ` mit ${vollAdresse(a.postfach)}` : ""}`, text: `Einladung ins HQ per Mail an ${a.mail} senden.\nRolle: ${r.name}\n${a.bis ? `Zugang bis: ${datumAT(a.bis)}\n` : ""}Der Link ist ${EINLADUNG_TAGE} Tage gültig.${postfachZeile}` };
     },
     ausfuehren: async ({ z: zl }, a) => {
       const r = await rolleNachName(a.rolle);
-      const e = await einladen(zl, { mail: a.mail, rolleId: r.id, bereiche: [], bis: a.bis });
+      const e = await einladen(zl, { mail: a.mail, rolleId: r.id, bereiche: [], bis: a.bis, postfachLokal: a.postfach });
       // Das Bestätigen ist der „Einladen“-Klick eines Menschen: Erst jetzt geht die Mail raus. Der Link steht nie in der Antwort an die KI.
       const m = await einladungMail(e.mail, zl.konto.name, e.rolleName, einladungsLink(e.token), EINLADUNG_TAGE);
       if (m.gesendet) await einladungGesendet(e.id);
-      return { daten: { ok: true }, was: `Einladung an ${a.mail} angelegt`, ziel: `Einladung an ${a.mail}: ${m.gesendet ? "Mail gesendet" : "Mail nicht gesendet (im Team erneut senden)"}` };
+      return { daten: { ok: true }, was: `Einladung an ${a.mail} angelegt`, ziel: `Einladung an ${a.mail}${e.adresse ? ` mit ${e.adresse}` : ""}: ${m.gesendet ? "Mail gesendet" : "Mail nicht gesendet (im Team „Erneut senden“ zeigt den Link)"}` };
+    },
+  }),
+
+  definiere({
+    name: "postfach_adresse_anlegen", titel: "Mail-Adresse @prepped.at für eine Person anlegen (nur mit Bestätigung)", bereich: "postfach", art: "schreiben", nurFragen: true,
+    beschreibung: "Legt für eine bestehende Person im Team ein persönliches Postfach an (Teil vor dem @, z. B. „mia“) und schickt ihr die Einrichtungs-Mail. Nur Owner und Admin. Wird IMMER nur als Entwurf gespeichert und erst nach Bestätigung angelegt. Für eine neue Person stattdessen team_einladen mit „postfach“ nehmen.",
+    eingabe: z.object({ person: z.string().trim().min(2).max(80), postfach: z.string().trim().toLowerCase().min(1).max(40) }),
+    vorschau: async ({ z: zl }, a) => {
+      pruefe(zl, "postfach", "lesen");
+      const p = await kontoNachName(a.person);
+      const f = lokalTeilFehler(a.postfach);
+      if (f) throw new Eingabefehler(f);
+      const [belegt] = await db().select({ id: postfachAdresse.id }).from(postfachAdresse).where(eq(postfachAdresse.adresse, vollAdresse(a.postfach)));
+      if (belegt) throw new Eingabefehler(`${vollAdresse(a.postfach)} gibt es schon.`);
+      return { ziel: `Adresse ${vollAdresse(a.postfach)} für ${p.name}`, text: `Persönliches Postfach ${vollAdresse(a.postfach)} für ${p.name} anlegen. ${p.name} bekommt die Einrichtungs-Mail.` };
+    },
+    ausfuehren: async ({ z: zl }, a) => {
+      const p = await kontoNachName(a.person);
+      const r = await adresseAnlegen(zl, { lokal: a.postfach, art: "persoenlich", personIds: [p.id] });
+      return { daten: { ok: true, hinweise: r.hinweise }, was: "Adresse angelegt", ziel: `${r.adresse} für ${p.name}${r.hinweise.length ? ` (${r.hinweise.length} Hinweis/e im HQ)` : ""}` };
+    },
+  }),
+
+  definiere({
+    name: "postfach_adresse_loeschen", titel: "Mail-Adresse löschen (nur mit Bestätigung)", bereich: "postfach", art: "schreiben", nurFragen: true,
+    beschreibung: "Löscht eine Adresse @prepped.at samt Postfach und allen Mails darin (unwiderruflich) oder entfernt eine Weiterleitung. Nur Owner und Admin; alex@ nur Alex. Wird IMMER nur als Entwurf gespeichert; der Mensch sieht die Adresse und bestätigt.",
+    eingabe: z.object({ adresse: z.string().trim().toLowerCase().min(1).max(120) }),
+    vorschau: async ({ z: zl }, a) => {
+      pruefe(zl, "postfach", "lesen");
+      const [x] = await db().select().from(postfachAdresse).where(eq(postfachAdresse.adresse, a.adresse.includes("@") ? a.adresse : vollAdresse(a.adresse)));
+      if (!x) throw new Eingabefehler("Diese Adresse gibt es nicht.");
+      return { ziel: `Adresse löschen: ${x.adresse}`, text: x.art === "alias" ? `Weiterleitung ${x.adresse} entfernen.` : `Postfach ${x.adresse} samt ALLEN Mails darin unwiderruflich löschen.` };
+    },
+    ausfuehren: async ({ z: zl }, a) => {
+      const [x] = await db().select().from(postfachAdresse).where(eq(postfachAdresse.adresse, a.adresse.includes("@") ? a.adresse : vollAdresse(a.adresse)));
+      if (!x) throw new Eingabefehler("Diese Adresse gibt es nicht.");
+      const r = await adresseLoeschen(zl, x.id);
+      return { daten: { ok: true, hinweise: r.hinweise }, was: "Adresse gelöscht", ziel: `${r.adresse} gelöscht` };
     },
   }),
 

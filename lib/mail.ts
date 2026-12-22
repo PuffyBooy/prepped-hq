@@ -18,7 +18,7 @@ export function absender(): string {
   return process.env.MAIL_ABSENDER?.trim() || "Prepped HQ <hallo@prepped.at>";
 }
 
-export async function mailSenden(an: string, betreff: string, text: string): Promise<MailErgebnis> {
+export async function mailSenden(an: string, betreff: string, text: string, html?: string): Promise<MailErgebnis> {
   if (!mailVerbunden()) {
     // Nur für Tests: Ist HQ_MAIL_TESTDATEI gesetzt, landet die Mail als eine JSON-Zeile in dieser Datei, damit ein
     // Browser-Test den Link lesen kann. Im Betrieb ist die Variable nie gesetzt (steht nicht in .env.example).
@@ -40,7 +40,7 @@ export async function mailSenden(an: string, betreff: string, text: string): Pro
       requireTLS: true,
       auth: { user: process.env.BREVO_SMTP_USER, pass: process.env.BREVO_SMTP_PASSWORT },
     });
-    await sender.sendMail({ from: absender(), to: an, subject: betreff, text });
+    await sender.sendMail({ from: absender(), to: an, subject: betreff, text, ...(html ? { html } : {}) });
     return { gesendet: true };
   } catch (fehler) {
     // keine Zugangsdaten und keine Empfänger:in ins Protokoll, nur die Art des Fehlers

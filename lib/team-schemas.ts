@@ -24,6 +24,8 @@ export const einladungEingabe = z.object({
   rolleId: uuid,
   bereiche: bereichListe.default([]),
   bis: datumOptional,
+  /** gleich eine Adresse @prepped.at für die Person anlegen (nur der Teil vor dem @), leer = keine */
+  postfachLokal: z.string().trim().toLowerCase().max(40).optional(),
 });
 
 export const kontoAusEinladung = z.object({
