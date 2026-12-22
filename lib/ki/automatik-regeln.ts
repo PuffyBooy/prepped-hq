@@ -27,6 +27,8 @@ export const AUTO_AKTIONEN: readonly AutoAktion[] = [
   { werkzeug: "wissen_schreiben", name: "Wissen-Seiten schreiben", info: "Seite anlegen oder ergänzen. Rückgängig löscht neue Seiten (Owner/Admin) oder stellt den alten Text her.", bereich: "wissen" },
   { werkzeug: "video_beschreiben", name: "Videos in der Videodatenbank beschreiben", info: "Thema, Stil, Stimme, Skript und Stand eines hochgeladenen Videos setzen. Rückgängig stellt die alten Angaben her.", bereich: "social" },
   { werkzeug: "video_hochladelink", name: "Video selbst hochladen (Hochlade-Link)", info: "Die KI bekommt einen einmaligen 30-Minuten-Link und lädt ein fertiges Video in die Videodatenbank. Es wartet auf deine Freigabe. Das Video wartet danach auf deine Freigabe. Der Link geht nur an die KI, deshalb ist das von Anfang an auf „Automatisch“ (bei „Fragen“ bekäme die KI ihn nie).", bereich: "social", immerAuto: true },
+  { werkzeug: "social_datei_aus_video", name: "Video an einen Social-Post hängen", info: "Kopiert ein Video der Videodatenbank als Datei an einen Post, der noch nicht freigegeben ist. Gibt nichts frei und postet nichts. Lässt sich nicht automatisch zurücknehmen (im Post löschen).", bereich: "social" },
+  { werkzeug: "social_bild_hochladelink", name: "Bilder selbst an einen Post hochladen (Hochlade-Link)", info: "Die KI bekommt einen 30-Minuten-Link und lädt fertige Bilder (Karussell, LinkedIn) an einen Post, der noch nicht freigegeben ist. Der Link geht nur an die KI, deshalb ist das von Anfang an auf „Automatisch“ (bei „Fragen“ bekäme die KI ihn nie).", bereich: "social", immerAuto: true },
   { werkzeug: "termin_anlegen", name: "Termine anlegen", info: "Neuer Termin im Kalender (Standard: nur für dich sichtbar). Rückgängig löscht ihn wieder.", bereich: "kalender" },
   { werkzeug: "termin_aendern", name: "Termine ändern", info: "Titel, Tag, Uhrzeit, Notiz eines HQ-Termins (Teilnehmer:innen bleiben, es gehen keine Einladungen raus). Rückgängig stellt den alten Termin her.", bereich: "kalender" },
   { werkzeug: "frist_anlegen", name: "Fristen anlegen", info: "Neue Frist mit Datum und Person. Rückgängig löscht sie wieder.", bereich: "foerderungen" },
@@ -74,7 +76,7 @@ export const VORGABEN: readonly { id: Vorgabe; name: string; info: string }[] = 
 ];
 export const istVorgabe = (x: unknown): x is Vorgabe => x === "vorsichtig" || x === "ausgewogen" || x === "viel";
 /** Was „Ausgewogen“ allein tun darf: Dinge mit Rückgängig oder ohne Folgen nach außen */
-const AUSGEWOGEN_AUTO = new Set(["aufgabe_anlegen", "aufgabe_aendern", "aufgabe_erledigen", "aufgabe_kommentieren", "termin_anlegen", "wissen_schreiben", "wissen_kommentieren", "video_beschreiben", "social_post_anlegen_aendern"]);
+const AUSGEWOGEN_AUTO = new Set(["aufgabe_anlegen", "aufgabe_aendern", "aufgabe_erledigen", "aufgabe_kommentieren", "termin_anlegen", "wissen_schreiben", "wissen_kommentieren", "video_beschreiben", "social_datei_aus_video", "social_post_anlegen_aendern"]);
 export function vorgabeStufe(v: Vorgabe, a: Pick<AutoAktion, "werkzeug" | "nurFragen" | "immerAuto" | "eigenwahl">): AutoStufe {
   if (a.immerAuto) return "auto";
   if (a.nurFragen || a.eigenwahl || v === "vorsichtig") return "fragen";

@@ -28,3 +28,27 @@ export function medienTokenPruefen(token: string, jetzt: Date, geheimnis: string
 }
 
 export const medienLinkUrl = (basis: string, token: string) => `${basis.replace(/\/$/, "")}/api/social-medien/${token}`;
+
+/**
+ * Hochlade-Link einer KI für BILDER (und kleine Videos) an EINEN Post: `<postId>.<kontoId>.<läuft ab>.<Signatur>`, ohne Datenbank.
+ * Gilt 30 Minuten und darf mehrfach benutzt werden (ein Karussell hat mehrere Bilder). Die Route prüft bei jedem Hochladen die Rechte der Person neu,
+ * den Zustand des Posts (nur Entwurf bzw. Freigabe-Warteschlange) und das Limit von 20 Dateien je Post.
+ */
+export const UPLOAD_TOKEN = /^[0-9a-f-]{36}\.[0-9a-f-]{36}\.\d{9,12}\.[A-Za-z0-9_-]{43}$/;
+
+export function uploadTokenMachen(postId: string, kontoId: string, jetzt: Date, geheimnis: string): { token: string; bis: Date } {
+  if (!geheimnis) throw new Error("Kein Server-Geheimnis gesetzt.");
+  const bis = new Date(jetzt.getTime() + MEDIEN_LINK_MINUTEN * 60_000);
+  const nutzlast = `${postId}.${kontoId}.${Math.floor(bis.getTime() / 1000)}`;
+  return { token: `${nutzlast}.${signatur(`upload:${nutzlast}`, geheimnis)}`, bis };
+}
+
+export function uploadTokenPruefen(token: string, jetzt: Date, geheimnis: string): { postId: string; kontoId: string } | null {
+  if (!geheimnis || !UPLOAD_TOKEN.test(token)) return null;
+  const [postId, kontoId, bis, sig] = token.split(".") as [string, string, string, string];
+  const soll = Buffer.from(signatur(`upload:${postId}.${kontoId}.${bis}`, geheimnis)), ist = Buffer.from(sig);
+  if (soll.length !== ist.length || !timingSafeEqual(soll, ist)) return null;
+  return Number(bis) * 1000 > jetzt.getTime() ? { postId, kontoId } : null;
+}
+
+export const uploadLinkUrl = (basis: string, token: string) => `${basis.replace(/\/$/, "")}/api/social-upload/${token}`;

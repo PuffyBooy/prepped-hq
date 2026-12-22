@@ -5,6 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { db, schliesseDb } from "@/lib/db";
 import { benachrichtigung, markeDatei, protokoll, rolleRecht, socialDatei, socialKanalPost, socialKommentar, socialPost, wissenSeite, wissenVersion } from "@/lib/db/schema";
+import { medienSpeichern } from "@/lib/dateien-speicher";
 import { bufferClientSetzen, type BufferClient, type BufferStatus, type FreigegebenerPost } from "@/lib/integrationen/buffer";
 import { datenLesen as kalenderLesen } from "@/lib/kalender/lesen";
 import { dateiFreigeben, dateiHochladen as markeHochladen, dateiLoeschen as markeLoeschen, hashtagsSetzen, vorlageAnlegen } from "@/lib/marke/schreiben";
@@ -13,7 +14,7 @@ import { socialAbgleichen } from "@/lib/social/abgleich";
 import { freigegebenerPost } from "@/lib/social/freigabe";
 import { postDetail, socialDateiLesen, socialSeite } from "@/lib/social/lesen";
 import {
-  aenderungAnfordern, anBufferUebergeben, dateiHochladen, dateiLoeschen, freigeben, grafikAuftrag, ideeAnlegen, ideeInEntwurf, ideeStimme, kennzahlenEintragen, kommentieren,
+  aenderungAnfordern, anBufferUebergeben, dateiAusVideodatenbank, dateiHochladen, dateiLoeschen, freigeben, grafikAuftrag, ideeAnlegen, ideeInEntwurf, ideeStimme, kennzahlenEintragen, kommentieren,
   planungZurueckziehen, postAendern, postAnlegen, postLoeschen, zurFreigabe,
 } from "@/lib/social/schreiben";
 import { versionLesen, wissenSeiteLesen } from "@/lib/wissen/lesen";
@@ -158,6 +159,20 @@ describe.skipIf(!datenbankDa)("Etappe 9: Social, Marken-Ordner, Wissen (mit Date
       expect(p?.medien[0]?.url).toMatch(/^https:\/\/team\.example\.test\/api\/social-medien\//);
       await expect(dateiHochladen(await mia(), id, datei("drei.png"))).rejects.toThrow(/Freigabe zurück/);
       await expect(dateiLoeschen(await mia(), { id: eins.id })).rejects.toThrow(/Freigabe zurück/);
+    });
+
+    it("Ein Video aus der Videodatenbank lässt sich an einen Entwurf hängen (Kopie), nicht an einen freigegebenen Post", async () => {
+      const id = await postMit({ kanaele: ["instagram"] });
+      const [v] = await db().insert(markeDatei).values({ motiv: "Schlaf-Video", name: "schlaf.mp4", art: "video", mime: "video/mp4", groesse: MP4.length, pfad: (await medienSpeichern("marke", { groesse: MP4.length, bytes: MP4 })).pfad }).returning({ id: markeDatei.id });
+      const d = await dateiAusVideodatenbank(await mia(), id, v!.id);
+      expect(d.name).toBe("schlaf.mp4");
+      const dateien = await db().select().from(socialDatei).where(eq(socialDatei.postId, id));
+      expect(dateien).toHaveLength(1);
+      expect(dateien[0]?.pfad).not.toBe((await db().select().from(markeDatei))[0]?.pfad);
+      await expect(dateiAusVideodatenbank(await mia(), id, "00000000-0000-4000-8000-000000000000")).rejects.toThrow(/gibt es nicht/);
+      await zurFreigabe(await mia(), { id });
+      await freigeben(await alex(), { id });
+      await expect(dateiAusVideodatenbank(await mia(), id, v!.id)).rejects.toThrow(/Freigabe zurück/);
     });
 
     it("Ohne Buffer-Zugang bleibt der Post „Freigegeben“ (ruhiger Hinweis), nichts geht raus", async () => {

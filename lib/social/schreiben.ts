@@ -1,7 +1,8 @@
 import "server-only";
 import { and, asc, count, eq, sql } from "drizzle-orm";
 import { istExtern } from "@/lib/chat/zugriff";
-import { medienLoeschen, medienSpeichern } from "@/lib/dateien-speicher";
+import { medienKopieren, medienLoeschen, medienSpeichern } from "@/lib/dateien-speicher";
+import { videoFuerPost } from "@/lib/marke/lesen";
 import { db } from "@/lib/db";
 import { konto, socialDatei, socialIdee, socialIdeeStimme, socialKanalPost, socialKommentar, socialPost } from "@/lib/db/schema";
 import { anlegen as aufgabeNeu } from "@/lib/aufgaben/schreiben";
@@ -315,6 +316,23 @@ export async function dateiHochladen(z: Zugriff, postId: string, datei: { name: 
   await systemKommentar(postId, z.konto.id, `${z.konto.name} hat ${name} hochgeladen.`);
   const an = [p.zustId, p.erstelltVon].filter((x): x is string => Boolean(x) && x !== z.konto.id);
   for (const k of new Set(an)) await benachrichtige(k, { art: "social", text: `${z.konto.name} hat eine Grafik zu „${p.titel}“ hochgeladen.`, link: `/social?post=${postId}` });
+  return neu;
+}
+
+/** Ein Video aus der Videodatenbank als Datei an einen Post hängen (Kopie). Nur bei Posts, die noch nicht freigegeben sind. */
+export async function dateiAusVideodatenbank(z: Zugriff, postId: string, videoId: string): Promise<{ id: string; name: string }> {
+  schreibenPruefen(z);
+  const p = await postHolen(z, postId);
+  if (p.status === "veroeffentlicht") throw new Eingabefehler("Der Post ist schon veröffentlicht.");
+  if (p.status === "freigegeben" || p.status === "geplant") throw new Eingabefehler("Der Post ist freigegeben. Zieh die Freigabe zurück, bevor du Dateien änderst.");
+  const [n] = await db().select({ n: count() }).from(socialDatei).where(eq(socialDatei.postId, postId));
+  if ((n?.n ?? 0) >= 20) throw new Eingabefehler("Zu einem Post passen höchstens 20 Dateien.");
+  let v;
+  try { v = await videoFuerPost(z, videoId); } catch (f) { if (f instanceof KeinZugriffFehler) throw new Eingabefehler(f.message); throw f; }
+  const kopie = await medienKopieren(v.pfad, "social").catch(() => { throw new Eingabefehler("Die Videodatei ist nicht mehr da."); });
+  const [neu] = await db().insert(socialDatei).values({ postId, hochgeladenVon: z.konto.id, name: dateinameBereinigen(v.name), mime: v.mime, groesse: v.groesse, pfad: kopie.pfad }).returning({ id: socialDatei.id, name: socialDatei.name });
+  if (!neu) throw new Error("Datei wurde nicht gespeichert.");
+  await systemKommentar(postId, z.konto.id, `${z.konto.name} hat das Video ${neu.name} aus der Videodatenbank angehängt.`);
   return neu;
 }
 
