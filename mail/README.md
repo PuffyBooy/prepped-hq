@@ -62,6 +62,21 @@ Dann im Browser `http://127.0.0.1:8080/admin`. Den Assistenten durchgehen: Hostn
 
 **Prüfen:** `docker ps` zeigt `stalwart` als „Up“.
 
+## 3b. Anmeldung nach dem Assistenten (ohne die Verwaltung ins Internet zu stellen)
+
+Nach dem Assistenten geht die Anmeldung nur noch über `https://mx.prepped.at/admin` mit `admin@prepped.at` (Meldung sonst:
+„Die Anwendung ist auf diesem Server nicht registriert“). Stalwarts HTTPS-Port ist dafür nur lokal veröffentlicht (`127.0.0.1:8443`).
+Am Mac, nur solange du in der Verwaltung arbeitest:
+
+1. `echo '127.0.0.1 mx.prepped.at' | sudo tee -a /etc/hosts`
+2. `sudo ssh -i /Users/<du>/.ssh/<schluessel> -L 443:127.0.0.1:8443 ubuntu@<Server-IP>` (sudo, weil der Mac Port 443 sonst nicht erlaubt; Schlüssel mit vollem Pfad)
+3. Browser `https://mx.prepped.at/admin`, `admin@prepped.at` und das Passwort aus dem Assistenten. Bis das Zertifikat da ist, zeigt der Browser eine Warnung (Stalwart nutzt ein eigenes Zertifikat), die bei dieser Verbindung in Ordnung ist.
+4. **Danach den hosts-Eintrag wieder löschen:** `sudo sed -i '' '/mx.prepped.at/d' /etc/hosts`. Sonst gehen Spark und Mail am Mac ins Leere.
+
+Plan B, wenn das nicht klappt: Recovery-Modus (`STALWART_RECOVERY_MODE=1`, `STALWART_RECOVERY_ADMIN=admin:<passwort>` in `mail/.env`,
+`docker compose up -d --force-recreate`, Verwaltung über `http://127.0.0.1:8080/admin`). Dabei laufen keine Mail-Dienste. Danach beide Zeilen wieder entfernen.
+Nicht an einem echten Server ausprobiert.
+
 ## 4. Zertifikat (TLS)
 
 Port 80 und 443 gehören dem gemeinsamen Eingang (Caddy). Stalwart holt sein Zertifikat darum per **HTTP-01**: Der Eingang

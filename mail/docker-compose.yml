@@ -21,6 +21,8 @@ services:
       - "993:993"     # IMAPS
       # Web-Verwaltung und JMAP NUR lokal: Zugriff über SSH-Tunnel (ssh -L 8080:127.0.0.1:8080 ...)
       - "127.0.0.1:8080:8080"
+      # HTTPS-Verwaltung (Anmeldung nach dem Assistenten geht nur über https://mx.prepped.at/admin): nur lokal, per SSH-Tunnel
+      - "127.0.0.1:8443:443"
       # 143 (IMAP) und 110/995 (POP3) bleiben bewusst zu.
     # Netz des HQ (Projekt prepped-hq): dort erreicht die HQ-App Stalwart als http://stalwart:8080
     networks: [default, hq]
