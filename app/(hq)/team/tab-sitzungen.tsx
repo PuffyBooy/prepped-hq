@@ -1,7 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useAktion } from "@/components/aktion";
+import { Ladeknopf } from "@/components/ladeknopf";
 import { Tabelle, type Spalte } from "@/components/tabelle";
 import { datumZeit } from "@/lib/datum";
 import { sitzungBeendenAktion } from "./aktionen";
@@ -22,15 +22,8 @@ function geraetName(ua: string | null): string {
  * Es wird keine IP-Ortung gebaut (Datensparsamkeit); die IP steht nur als Hinweis, wenn sie vorhanden ist.
  */
 export function SitzungenTab({ daten, darfAendern }: { daten: TeamDaten; darfAendern: boolean }) {
-  const router = useRouter();
-  const [fehler, setFehler] = useState<string | null>(null);
-
-  async function beenden(id: string) {
-    setFehler(null);
-    const a = await sitzungBeendenAktion({ id });
-    if (!a.ok) setFehler(a.fehler);
-    router.refresh();
-  }
+  const { tun, laeuft } = useAktion();
+  const beenden = (id: string, wer: string) => tun(() => sitzungBeendenAktion({ id }), { ok: `Sitzung von ${wer} beendet.` });
 
   const spalten: Spalte<Sitzung>[] = [
     { id: "wer", titel: "Person", zelle: (s) => <strong style={{ fontWeight: 600 }}>{s.kontoName}</strong> },
@@ -44,20 +37,15 @@ export function SitzungenTab({ daten, darfAendern }: { daten: TeamDaten; darfAen
         s.diese ? (
           <span className="nb">diese Sitzung</span>
         ) : s.kontoId === daten.ichId || darfAendern ? (
-          <button type="button" className="kn" onClick={() => beenden(s.id)} aria-label={`Sitzung von ${s.kontoName} (${geraetName(s.geraet)}) beenden`}>
+          <Ladeknopf laedt={laeuft} onClick={() => beenden(s.id, s.kontoName)} aria-label={`Sitzung von ${s.kontoName} (${geraetName(s.geraet)}) beenden`}>
             Beenden
-          </button>
+          </Ladeknopf>
         ) : null,
     },
   ];
 
   return (
     <>
-      {fehler ? (
-        <div role="alert" className="meldung fehler-meldung">
-          {fehler}
-        </div>
-      ) : null}
       <section className="flaeche" aria-labelledby="t-sitzungen">
         <div className="abschnitt-kopf">
           <h2 id="t-sitzungen">Aktive Sitzungen ({daten.sitzungen.length})</h2>
