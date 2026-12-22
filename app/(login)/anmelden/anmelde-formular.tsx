@@ -31,7 +31,13 @@ export function AnmeldeFormular({ weiter = null }: { weiter?: string | null }) {
       return;
     }
     setLaedt(true);
-    const antwort = await authClient.signIn.email({ email: mail.trim().toLowerCase(), password: passwort });
+    const email = mail.trim().toLowerCase();
+    let antwort = await authClient.signIn.email({ email, password: passwort });
+    // Aus Passwortmanagern (und eingebetteten Browsern, z. B. in ChatGPT) kommen manchmal Leerzeichen oder ein Zeilenende
+    // mit. Wenn das Passwort nur deswegen abgelehnt wurde, versuchen wir es einmal ohne. Ein Treffer zählt nur bei genau diesem Passwort.
+    if (antwort.error?.code === "INVALID_EMAIL_OR_PASSWORD" && passwort !== passwort.trim() && passwort.trim()) {
+      antwort = await authClient.signIn.email({ email, password: passwort.trim() });
+    }
     setLaedt(false);
     if (antwort.error) {
       setPasswort("");
