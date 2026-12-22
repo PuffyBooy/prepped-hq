@@ -16,7 +16,7 @@ import { EINLADUNG_TAGE } from "@/lib/token";
  * nie nur im Menü) und schreibt ins Protokoll. Eingaben prüft Zod.
  */
 
-export type EinladungErgebnis = { link: string; mailGesendet: boolean; mail: string; gueltigTage: number };
+export type EinladungErgebnis = { link: string; mailGesendet: boolean; mail: string; gueltigTage: number; adresse: string | null };
 
 async function versenden(z: Awaited<ReturnType<typeof aktionsZugriff>>, e: NeueEinladung): Promise<EinladungErgebnis> {
   const link = einladungsLink(e.token);
@@ -24,7 +24,7 @@ async function versenden(z: Awaited<ReturnType<typeof aktionsZugriff>>, e: NeueE
   const mail = await einladungMail(e.mail, z.konto.name, e.rolleName, link, EINLADUNG_TAGE);
   if (mail.gesendet) await einladungGesendet(e.id);
   revalidatePath("/team");
-  return { link, mailGesendet: mail.gesendet, mail: e.mail, gueltigTage: EINLADUNG_TAGE };
+  return { link, mailGesendet: mail.gesendet, mail: e.mail, gueltigTage: EINLADUNG_TAGE, adresse: e.adresse };
 }
 
 export async function einladenAktion(roh: unknown): Promise<Ergebnis<EinladungErgebnis>> {

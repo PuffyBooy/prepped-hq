@@ -7,7 +7,8 @@ import { Leerzustand } from "@/components/leerzustand";
 import { Status } from "@/components/status";
 import { ADRESS_ART_NAME } from "@/lib/postfach-regeln";
 import type { AdresseZeile, SeitenDaten } from "@/lib/postfach-typen";
-import { einrichtungErneutAktion, geraeteHilfeAktion, signaturHolenAktion, signaturNeuAktion, zugriffSetzenAktion } from "./aktionen";
+import { ZweistufigKnopf } from "@/components/zweistufig";
+import { adresseLoeschenAktion, einrichtungErneutAktion, geraeteHilfeAktion, signaturHolenAktion, signaturNeuAktion, zugriffSetzenAktion } from "./aktionen";
 import { NeueAdresseAssistent } from "./neue-adresse";
 
 const STATUS_NAME = { aktiv: "Aktiv", einladung: "Einrichtung offen", deaktiviert: "Deaktiviert", fehler: "Fehler" } as const;
@@ -68,7 +69,7 @@ export function AdressenTab({ daten, neuLaden, neuAnzahl }: { daten: SeitenDaten
       </section>
 
       <Seitenpanel offen={Boolean(adresse)} beiSchliessen={() => setOffen(null)} titel={adresse?.adresse ?? "Adresse"}>
-        {adresse ? <AdressePanel key={adresse.id} a={adresse} daten={daten} neuLaden={neuLaden} /> : null}
+        {adresse ? <AdressePanel key={adresse.id} a={adresse} daten={daten} neuLaden={neuLaden} beiGeloescht={() => setOffen(null)} /> : null}
       </Seitenpanel>
       <Dialog offen={assistent} beiSchliessen={() => setAssistent(false)} titel="Neue Adresse">
         {assistent ? <NeueAdresseAssistent daten={daten} beiFertig={neuLaden} beiSchliessen={() => setAssistent(false)} /> : null}
@@ -77,7 +78,7 @@ export function AdressenTab({ daten, neuLaden, neuAnzahl }: { daten: SeitenDaten
   );
 }
 
-function AdressePanel({ a, daten, neuLaden }: { a: AdresseZeile; daten: SeitenDaten; neuLaden: () => Promise<void> }) {
+function AdressePanel({ a, daten, neuLaden, beiGeloescht }: { a: AdresseZeile; daten: SeitenDaten; neuLaden: () => Promise<void>; beiGeloescht: () => void }) {
   const [meldung, setMeldung] = useState<string | null>(null);
   const [lauf, setLauf] = useState<string | null>(null);
   const [vorschau, setVorschau] = useState<{ html: string; code: string } | null>(null);
@@ -133,6 +134,12 @@ function AdressePanel({ a, daten, neuLaden }: { a: AdresseZeile; daten: SeitenDa
     setLink(r.einrichtungsLink);
     setMeldung(r.mailGesendet ? "Einrichtungs-Mail gesendet." : "Die Mail konnte nicht verschickt werden. Gib den Link unten selbst weiter.");
   }
+  async function loeschen() {
+    const r = await adresseLoeschenAktion({ id: a.id });
+    if (!r.ok) return setMeldung(r.fehler);
+    await neuLaden();
+    beiGeloescht();
+  }
   async function anleitung() {
     const r = await geraeteHilfeAktion({ id: a.id });
     if (r.ok) setSpark(r.spark); else setMeldung(r.fehler);
@@ -179,6 +186,11 @@ function AdressePanel({ a, daten, neuLaden }: { a: AdresseZeile; daten: SeitenDa
           </fieldset>
         </>
       )}
+      <fieldset className="pf-gruppe">
+        <legend className="zt">Adresse löschen</legend>
+        <p className="nb">{a.art === "alias" ? "Die Weiterleitung wird entfernt." : "Das Postfach und alle Mails darin werden unwiderruflich gelöscht."} Das Löschen steht im Protokoll.{a.art === "alias" ? "" : " Gespräche im HQ bleiben bestehen."}</p>
+        <ZweistufigKnopf text="Adresse löschen" frage={`${a.adresse} wirklich löschen?`} laedt={lauf === "loeschen"} ausfuehren={() => void mit("loeschen", loeschen)} />
+      </fieldset>
     </div>
   );
 }

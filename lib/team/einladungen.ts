@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, isNull } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, ne } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { einladung, konto, rolle } from "@/lib/db/schema";
 import { protokolliere } from "@/lib/protokoll";
@@ -6,10 +6,14 @@ import { KeinZugriffFehler, pruefe, type Zugriff } from "@/lib/rechte";
 import { datumZuEndeDesTages, einladungEingabe, ersteFehlermeldung } from "@/lib/team-schemas";
 import { einladungGueltigBis, neuerToken, tokenHash } from "@/lib/token";
 import { Eingabefehler } from "./fehler";
+import { stalwartEingerichtet, stalwartFehlt } from "@/lib/integrationen/stalwart";
+import { lokalTeilFehler, vollAdresse } from "@/lib/postfach-regeln";
+import { postfachAdresse } from "@/lib/db/schema";
+import { verwaltenPruefen } from "@/lib/postfach/zugriff";
 
 /** Einladungen: Link 7 Tage gültig, Token nur als Hash in der Datenbank (lib/token.ts). Keine Selbst-Registrierung. */
 
-export type NeueEinladung = { id: string; token: string; mail: string; rolleName: string; bis: Date | null; gueltigBis: Date };
+export type NeueEinladung = { id: string; token: string; mail: string; rolleName: string; bis: Date | null; gueltigBis: Date; adresse: string | null };
 
 export async function einladen(z: Zugriff, roh: unknown): Promise<NeueEinladung> {
   pruefe(z, "team", "schreiben");
@@ -30,19 +34,34 @@ export async function einladen(z: Zugriff, roh: unknown): Promise<NeueEinladung>
   const [vorhanden] = await db().select({ id: konto.id }).from(konto).where(eq(konto.email, e.mail));
   if (vorhanden) throw new Eingabefehler("Zu dieser Adresse gibt es schon ein Konto.");
 
+  // Gleich eine Adresse mitanlegen: alles vorab prüfen, damit die Einladung nicht halb fertig ist
+  const postfachLokal = e.postfachLokal ? e.postfachLokal : null;
+  if (postfachLokal) {
+    verwaltenPruefen(z);
+    const f = lokalTeilFehler(postfachLokal);
+    if (f) throw new Eingabefehler(f);
+    if (!stalwartEingerichtet()) throw new Eingabefehler(`Der Mail-Server ist noch nicht verbunden: ${stalwartFehlt()} Lade die Person ohne Adresse ein oder verbinde zuerst den Mail-Server.`);
+    const adresse = vollAdresse(postfachLokal);
+    const [belegt] = await db().select({ id: postfachAdresse.id }).from(postfachAdresse).where(eq(postfachAdresse.adresse, adresse));
+    if (belegt) throw new Eingabefehler(`${adresse} gibt es schon.`);
+    // dieselbe Adresse darf nicht in zwei offenen Einladungen stehen
+    const [reserviert] = await db().select({ id: einladung.id }).from(einladung).where(and(eq(einladung.postfachLokal, postfachLokal), isNull(einladung.angenommenAm), gt(einladung.gueltigBis, new Date()), ne(einladung.mail, e.mail)));
+    if (reserviert) throw new Eingabefehler(`${adresse} ist schon für eine andere offene Einladung vorgesehen.`);
+  }
+
   const { token, hash } = neuerToken();
   const gueltigBis = einladungGueltigBis();
   // eine ältere, noch offene Einladung an dieselbe Adresse wird ersetzt
   await db().delete(einladung).where(and(eq(einladung.mail, e.mail), isNull(einladung.angenommenAm)));
   const [neu] = await db()
     .insert(einladung)
-    .values({ mail: e.mail, rolleId: r.id, bereiche: e.bereiche.length ? e.bereiche : null, bis, tokenHash: hash, gueltigBis, eingeladenVon: z.akteur.id })
+    .values({ mail: e.mail, rolleId: r.id, bereiche: e.bereiche.length ? e.bereiche : null, bis, postfachLokal, tokenHash: hash, gueltigBis, eingeladenVon: z.akteur.id })
     .returning({ id: einladung.id });
   if (!neu) throw new Error("Einladung wurde nicht gespeichert.");
 
-  const zusatz = [e.bis ? `bis ${e.bis}` : null, e.bereiche.length ? `Bereiche: ${e.bereiche.join(", ")}` : null].filter(Boolean).join(", ");
+  const zusatz = [e.bis ? `bis ${e.bis}` : null, e.bereiche.length ? `Bereiche: ${e.bereiche.join(", ")}` : null, postfachLokal ? `mit Adresse ${vollAdresse(postfachLokal)}` : null].filter(Boolean).join(", ");
   await protokolliere(z.akteur, `Eingeladen als ${r.name}${zusatz ? ` (${zusatz})` : ""}`, e.mail, "einladung");
-  return { id: neu.id, token, mail: e.mail, rolleName: r.name, bis, gueltigBis };
+  return { id: neu.id, token, mail: e.mail, rolleName: r.name, bis, gueltigBis, adresse: postfachLokal ? vollAdresse(postfachLokal) : null };
 }
 
 export async function einladungGesendet(id: string): Promise<void> {
@@ -53,7 +72,7 @@ export async function einladungGesendet(id: string): Promise<void> {
 export async function einladungErneuern(z: Zugriff, id: string): Promise<NeueEinladung> {
   pruefe(z, "team", "schreiben");
   const [alt] = await db()
-    .select({ mail: einladung.mail, bis: einladung.bis, rolleName: rolle.name })
+    .select({ mail: einladung.mail, bis: einladung.bis, postfachLokal: einladung.postfachLokal, rolleName: rolle.name })
     .from(einladung)
     .innerJoin(rolle, eq(einladung.rolleId, rolle.id))
     .where(and(eq(einladung.id, id), isNull(einladung.angenommenAm)));
@@ -62,7 +81,7 @@ export async function einladungErneuern(z: Zugriff, id: string): Promise<NeueEin
   const gueltigBis = einladungGueltigBis();
   await db().update(einladung).set({ tokenHash: hash, gueltigBis, gesendet: null }).where(eq(einladung.id, id));
   await protokolliere(z.akteur, "Einladung erneut verschickt", alt.mail, "einladung");
-  return { id, token, mail: alt.mail, rolleName: alt.rolleName, bis: alt.bis, gueltigBis };
+  return { id, token, mail: alt.mail, rolleName: alt.rolleName, bis: alt.bis, gueltigBis, adresse: alt.postfachLokal ? vollAdresse(alt.postfachLokal) : null };
 }
 
 export async function einladungZurueckziehen(z: Zugriff, id: string): Promise<void> {
@@ -94,7 +113,7 @@ export async function offeneEinladungen() {
   return db()
     .select({
       id: einladung.id, mail: einladung.mail, bis: einladung.bis, bereiche: einladung.bereiche,
-      gueltigBis: einladung.gueltigBis, gesendet: einladung.gesendet, rolleName: rolle.name,
+      gueltigBis: einladung.gueltigBis, gesendet: einladung.gesendet, postfachLokal: einladung.postfachLokal, rolleName: rolle.name,
     })
     .from(einladung)
     .innerJoin(rolle, eq(einladung.rolleId, rolle.id))

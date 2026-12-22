@@ -1,3 +1,4 @@
+import { mailHtml } from "@/lib/mail-layout";
 import { randomUUID } from "node:crypto";
 import { DOMAIN } from "@/lib/postfach-regeln";
 
@@ -78,6 +79,20 @@ export function sparkAnleitung(adresse: string): string {
 }
 
 /** Text der Einrichtungs-Mail an die Person. Enthält den Einmal-Link, aber KEIN Passwort. */
+export function einrichtungsMailHtml(p: { name: string; adresse: string; link: string; gueltigTage: number }): string {
+  return mailHtml({
+    titel: `Dein Postfach ${p.adresse}`,
+    absaetze: [
+      `Hallo ${p.name}, für dich gibt es jetzt das Postfach ${p.adresse}.`,
+      "Schritt 1: Lege dein Passwort fest.",
+      `Schritt 2: Richte das Postfach auf deinem Gerät ein.\nEingang (IMAP): ${MAIL_SERVER}, Port ${IMAP_PORT}, SSL/TLS\nAusgang (SMTP): ${MAIL_SERVER}, Port ${SMTP_PORT}, SSL/TLS\nBenutzername: ${p.adresse}`,
+      "Apple Mail: das Profil (.mobileconfig) aus dem HQ installieren. Spark: siehe Anleitung im HQ.",
+    ],
+    knopf: { text: "Passwort festlegen", link: p.link },
+    klein: [`Der Link gilt ${p.gueltigTage} Tage und nur einmal.`, "Das Passwort steht nie in dieser Mail und nirgends im HQ."],
+  });
+}
+
 export function einrichtungsMailText(p: { name: string; adresse: string; link: string; gueltigTage: number }): string {
   return [
     `Hallo ${p.name},`,

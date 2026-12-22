@@ -12,7 +12,7 @@ type Rolle = { id: string; schluessel: string | null; name: string };
  * Einladen: Adresse, Rolle, Bereiche (schränken die Rolle ein), Ablaufdatum (für Externe Pflicht).
  * Die Mail geht nur auf diesen Klick hinaus.
  */
-export function EinladenDialog({ offen, beiSchliessen, rollen, bereiche, istOwner }: { offen: boolean; beiSchliessen: () => void; rollen: Rolle[]; bereiche: string[]; istOwner: boolean }) {
+export function EinladenDialog({ offen, beiSchliessen, rollen, bereiche, istOwner, mailMoeglich }: { offen: boolean; beiSchliessen: () => void; rollen: Rolle[]; bereiche: string[]; istOwner: boolean; mailMoeglich: boolean }) {
   const router = useRouter();
   const id = useId();
   // Owner entsteht nur per Skript; Admin vergibt nur der Owner
@@ -21,6 +21,8 @@ export function EinladenDialog({ offen, beiSchliessen, rollen, bereiche, istOwne
   const [rolleId, setRolleId] = useState(waehlbar.find((r) => r.schluessel === "lesen")?.id ?? waehlbar[0]?.id ?? "");
   const [auswahl, setAuswahl] = useState<string[]>([]);
   const [bis, setBis] = useState("");
+  const [mitAdresse, setMitAdresse] = useState(false);
+  const [lokal, setLokal] = useState("");
   const [fehler, setFehler] = useState<string | null>(null);
   const [laedt, setLaedt] = useState(false);
   const [ergebnis, setErgebnis] = useState<EinladungErgebnis | null>(null);
@@ -31,6 +33,8 @@ export function EinladenDialog({ offen, beiSchliessen, rollen, bereiche, istOwne
     setMail("");
     setAuswahl([]);
     setBis("");
+    setMitAdresse(false);
+    setLokal("");
     setFehler(null);
     setErgebnis(null);
     beiSchliessen();
@@ -41,20 +45,20 @@ export function EinladenDialog({ offen, beiSchliessen, rollen, bereiche, istOwne
     e.preventDefault();
     setFehler(null);
     setLaedt(true);
-    const antwort = await einladenAktion({ mail, rolleId, bereiche: auswahl, bis: bis || undefined });
+    const antwort = await einladenAktion({ mail, rolleId, bereiche: auswahl, bis: bis || undefined, postfachLokal: mitAdresse && lokal.trim() ? lokal.trim() : undefined });
     setLaedt(false);
     if (!antwort.ok) {
       setFehler(antwort.fehler);
       return;
     }
-    setErgebnis({ link: antwort.link, mailGesendet: antwort.mailGesendet, mail: antwort.mail, gueltigTage: antwort.gueltigTage });
+    setErgebnis({ link: antwort.link, mailGesendet: antwort.mailGesendet, mail: antwort.mail, gueltigTage: antwort.gueltigTage, adresse: antwort.adresse });
   }
 
   return (
     <Dialog
       offen={offen}
       beiSchliessen={schliessen}
-      titel={ergebnis ? "Einladung erstellt" : "Person einladen"}
+      titel={ergebnis ? "Person ist eingeladen" : "Person hinzufügen"}
       fuss={
         ergebnis ? (
           <button type="button" className="kn" onClick={schliessen}>
@@ -66,7 +70,7 @@ export function EinladenDialog({ offen, beiSchliessen, rollen, bereiche, istOwne
               Abbrechen
             </button>
             <button type="submit" form={`${id}-form`} className="kn voll" disabled={laedt}>
-              Einladung senden
+              Hinzufügen und Link erstellen
             </button>
           </>
         )
@@ -100,6 +104,24 @@ export function EinladenDialog({ offen, beiSchliessen, rollen, bereiche, istOwne
             <input id={`${id}-bis`} className="eing" type="date" value={bis} onChange={(e) => setBis(e.target.value)} required={extern} />
             {extern ? <span className="hinweis">Externe brauchen ein Ablaufdatum. Danach sperrt sich das Konto selbst.</span> : null}
           </div>
+          {mailMoeglich ? (
+            <div className="feld">
+              <label style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                <input type="checkbox" checked={mitAdresse} onChange={(e) => setMitAdresse(e.target.checked)} />
+                Gleich eine Adresse @prepped.at anlegen
+              </label>
+              {mitAdresse ? (
+                <>
+                  <label className="nur-screenreader" htmlFor={`${id}-lokal`}>Adresse vor dem @</label>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    <input id={`${id}-lokal`} className="eing" placeholder="mia" maxLength={40} value={lokal} onChange={(e) => setLokal(e.target.value)} style={{ maxWidth: 180 }} />
+                    <span>@prepped.at</span>
+                  </div>
+                  <span className="hinweis">Das Postfach entsteht, sobald die Person ihr Konto anlegt. Die Einrichtungs-Mail geht an die Adresse oben.</span>
+                </>
+              ) : null}
+            </div>
+          ) : null}
           <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
             <legend style={{ fontWeight: 600, marginBottom: 6 }}>Bereiche einschränken (optional)</legend>
             <p className="nb" style={{ margin: "0 0 6px" }}>

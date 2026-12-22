@@ -107,11 +107,11 @@ test("Online-Punkte: Wer verbunden ist, steht als online im Team, wer geht, wird
   if ((await pflicht.innerText()) === "An") await pflicht.click();
   await expect(pflicht).toHaveText("Aus");
   await alex.goto("/team", { waitUntil: "networkidle" });
-  await alex.getByRole("button", { name: "+ Einladen" }).click();
+  await alex.getByRole("button", { name: "+ Person hinzufügen" }).click();
   const dialog = alex.getByRole("dialog");
   await dialog.getByLabel("E-Mail").fill("lena@prepped.at");
   await dialog.getByLabel("Rolle").selectOption({ label: "Support" });
-  await dialog.getByRole("button", { name: "Einladung senden" }).click();
+  await dialog.getByRole("button", { name: "Hinzufügen und Link erstellen" }).click();
   const link = await dialog.getByLabel("Einladungslink").inputValue();
   await dialog.getByRole("button", { name: "Fertig" }).click();
 

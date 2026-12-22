@@ -18,7 +18,7 @@ export function OffeneEinladungen({ einladungen, darfAendern }: { einladungen: T
 
   async function erneut(id: string) {
     const a = await einladungErneuernAktion({ id });
-    if (a.ok) setNeuerLink({ link: a.link, mailGesendet: a.mailGesendet, mail: a.mail, gueltigTage: a.gueltigTage });
+    if (a.ok) setNeuerLink({ link: a.link, mailGesendet: a.mailGesendet, mail: a.mail, gueltigTage: a.gueltigTage, adresse: a.adresse });
     return a;
   }
 
@@ -36,6 +36,7 @@ export function OffeneEinladungen({ einladungen, darfAendern }: { einladungen: T
               <strong style={{ fontWeight: 600 }}>{e.mail}</strong>
               <span className="nb" style={{ display: "block" }}>
                 {e.rolleName}
+                {e.postfachLokal ? ` · Adresse ${e.postfachLokal}@prepped.at` : ""}
                 {e.bereiche.length ? ` · ${e.bereiche.join(", ")}` : ""} · Link gilt bis {datumKurz(e.gueltigBis)}
                 {e.bis ? ` · Zugang bis ${datumKurz(e.bis)}` : ""} · {e.gesendet ? "Mail verschickt" : "noch keine Mail"}
               </span>

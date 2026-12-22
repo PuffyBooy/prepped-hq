@@ -7,6 +7,8 @@ import { zugaengeLesen } from "@/lib/team/zugaenge";
 import { BEREICHE } from "@/lib/rechte-regeln";
 import { aktuelleSitzungId } from "@/lib/sitzung";
 import type { Zugriff } from "@/lib/rechte";
+import { stalwartEingerichtet } from "@/lib/integrationen/stalwart";
+import { darfVerwalten } from "@/lib/postfach/zugriff";
 
 /**
  * Alle Daten für die Seite Team & Zugänge, am Server geladen und für den Browser auf einfache Werte gebracht
@@ -32,6 +34,8 @@ export async function teamDaten(z: Zugriff, suche: string, art: string) {
 
   return {
     ichId: z.konto.id,
+    /** darf beim Einladen gleich eine Adresse @prepped.at anlegen (Mail-Server verbunden, Owner oder Admin) */
+    mailMoeglich: stalwartEingerichtet() && darfVerwalten(z),
     istOwner: z.istOwner,
     /** darf Firmenname, Zeitzone und Arbeitszeit ändern (Recht „Team“ voll); die Action prüft es noch einmal */
     darfAllgemein: z.istOwner || z.lage.rechte.team === "voll",
@@ -40,7 +44,7 @@ export async function teamDaten(z: Zugriff, suche: string, art: string) {
       rolleSchluessel: m.rolleSchluessel, zfa: m.zfa || Number(m.passkeys) > 0, bis: iso(m.bis), bereiche: m.bereiche ?? [], zuletzt: iso(m.zuletzt),
     })),
     einladungen: einladungen.map((e) => ({
-      id: e.id, mail: e.mail, rolleName: e.rolleName, bis: iso(e.bis), bereiche: e.bereiche ?? [], gueltigBis: iso(e.gueltigBis), gesendet: iso(e.gesendet),
+      id: e.id, mail: e.mail, rolleName: e.rolleName, bis: iso(e.bis), bereiche: e.bereiche ?? [], gueltigBis: iso(e.gueltigBis), gesendet: iso(e.gesendet), postfachLokal: e.postfachLokal,
     })),
     rollen: matrix.rollen,
     stufen: matrix.stufen,
