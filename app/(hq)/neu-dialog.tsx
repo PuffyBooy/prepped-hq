@@ -19,7 +19,6 @@ function useKopfplatz(): HTMLElement | null {
  * Nachricht (Chat, Etappe 3), Aufgabe (Etappe 4) und Termin (Etappe 5) führen auf ihre Seite. Die Post-Idee kommt mit Etappe 9; bis dahin zeigt der Dialog ehrlich, wann was kommt, statt Knöpfe ohne Wirkung zu zeigen.
  * Dazu die Seite, die es schon gibt (Team & Zugänge: Person einladen).
  */
-const ARTEN = [{ name: "Post-Idee", etappe: 9 }];
 
 export function NeuDialog({ darfEinladen, darfChat, darfAufgabe, darfTermin }: { darfEinladen: boolean; darfChat: boolean; darfAufgabe: boolean; darfTermin: boolean }) {
   const [offen, setOffen] = useState(false);
@@ -50,15 +49,6 @@ export function NeuDialog({ darfEinladen, darfChat, darfAufgabe, darfTermin }: {
             Nachricht schreiben (Chat)
           </Link>
         ) : null}
-        <p className="nb" style={{ marginTop: 0 }}>Das gibt es noch nicht. Es kommt Etappe für Etappe dazu:</p>
-        <ul style={{ margin: "0 0 12px", padding: 0, listStyle: "none" }}>
-          {ARTEN.map((a) => (
-            <li key={a.name} className="zeile" style={{ minHeight: 36 }}>
-              <span style={{ flex: 1, fontWeight: 500 }}>{a.name}</span>
-              <span className="nb">kommt in Etappe {a.etappe}</span>
-            </li>
-          ))}
-        </ul>
         {darfEinladen ? (
           <Link href="/team" className="kn" onClick={() => setOffen(false)}>
             Stattdessen: Person einladen

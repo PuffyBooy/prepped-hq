@@ -7,6 +7,7 @@ import { Avatar } from "@/components/avatar";
 import { useEchtzeit } from "@/components/echtzeit-client";
 import { Glocke } from "@/components/glocke";
 import { Logo } from "@/components/logo";
+import { Kuerzel } from "@/components/kuerzel";
 import { Palette } from "@/components/palette";
 import { MENUE } from "@/lib/menue";
 
@@ -61,6 +62,7 @@ export function Menue({ sichtbar, person, eingeschraenkt = false }: { sichtbar: 
       {eingeschraenkt ? null : (
         <div id="menue-werkzeuge" style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 8 }}>
           <Palette klein={zu} />
+          <Kuerzel sichtbar={sichtbar} />
           <Glocke klein={zu} />
         </div>
       )}

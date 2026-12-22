@@ -18,10 +18,10 @@ export default async function Platzhalter({ params }: { params: Promise<{ bereic
   await seitenZugriff(bereich);
   return (
     <Seitenrahmen seite={punkt.name}>
-      <Seitenkopf titel={punkt.name} satz={`Diese Seite kommt in Etappe ${punkt.etappe}.`} />
+      <Seitenkopf titel={punkt.name} satz="Diese Seite ist noch in Arbeit." />
       <div className="inhalt">
         <div className="flaeche">
-          <Leerzustand satz="Hier gibt es noch nichts zu sehen." />
+          <Leerzustand satz="Sobald sie fertig ist, findest du sie hier." />
         </div>
       </div>
     </Seitenrahmen>
