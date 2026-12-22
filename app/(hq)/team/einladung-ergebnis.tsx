@@ -27,16 +27,16 @@ export function EinladungErgebnisAnsicht({ ergebnis }: { ergebnis: EinladungErge
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <p style={{ margin: 0 }} role="status">
         {ergebnis.mailGesendet
-          ? `Die Einladung ist per Mail an ${ergebnis.mail} unterwegs. Der Link gilt ${ergebnis.gueltigTage} Tage.`
+          ? `Die Einladung ist per Mail an ${ergebnis.mail} unterwegs. Den Link kannst du auch selbst weitergeben. Er gilt ${ergebnis.gueltigTage} Tage und nur einmal.`
           : `Brevo ist noch nicht verbunden, darum wurde keine Mail verschickt. Schicke ${ergebnis.mail} diesen Link selbst. Er gilt ${ergebnis.gueltigTage} Tage und nur einmal.`}
       </p>
+      {ergebnis.adresse ? <p className="nb" style={{ margin: 0 }}>Die Adresse {ergebnis.adresse} wird angelegt, sobald die Person ihr Konto erstellt hat.</p> : null}
       {fehler ? (
         <div role="alert" className="meldung fehler-meldung">
           {fehler}
         </div>
       ) : null}
-      {!ergebnis.mailGesendet ? (
-        <>
+      <>
           <label className="nur-screenreader" htmlFor={`${id}-link`}>
             Einladungslink
           </label>
@@ -46,8 +46,7 @@ export function EinladungErgebnisAnsicht({ ergebnis }: { ergebnis: EinladungErge
               {kopiert ? "Kopiert" : "Link kopieren"}
             </button>
           </div>
-        </>
-      ) : null}
+      </>
     </div>
   );
 }

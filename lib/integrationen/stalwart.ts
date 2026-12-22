@@ -140,6 +140,25 @@ export async function aliasHinzufuegen(kontoId: string, lokal: string, env?: Nod
   setPruefen(a![1], kontoId);
 }
 
+/** Entfernt eine zusätzliche Adresse (Alias) von einem Konto. Fehlt der Alias schon, passiert nichts. */
+export async function aliasEntfernen(kontoId: string, lokal: string, env?: NodeJS.ProcessEnv): Promise<void> {
+  const domainId = await domainSicherstellen(DOMAIN, env);
+  const [g] = await jmap([["x:Account/get", { ids: [kontoId], properties: ["aliases"] }, "g"]], [CORE, STALWART], env);
+  const alt = ((g?.[1].list as { aliases?: AliasEintrag[] | Record<string, AliasEintrag> }[] | undefined)?.[0]?.aliases) ?? [];
+  const liste = Array.isArray(alt) ? alt : Object.values(alt);
+  const rest = liste.filter((x) => !(x.name === lokal && x.domainId === domainId));
+  if (rest.length === liste.length) return;
+  const [a] = await jmap([["x:Account/set", { update: { [kontoId]: { aliases: rest } } }, "u"]], [CORE, STALWART], env);
+  setPruefen(a![1], kontoId);
+}
+
+/** Löscht ein Postfach samt allen Mails in Stalwart (unwiderruflich). Gibt es das Konto dort nicht mehr, ist das in Ordnung. */
+export async function postfachLoeschen(kontoId: string, env?: NodeJS.ProcessEnv): Promise<void> {
+  const [a] = await jmap([["x:Account/set", { destroy: [kontoId] }, "d"]], [CORE, STALWART], env);
+  const fehler = (a![1].notDestroyed as Record<string, { type?: string; description?: string }> | null | undefined)?.[kontoId];
+  if (fehler && fehler.type !== "notFound") throw new StalwartFehler(`Stalwart hat das Postfach nicht gelöscht (${fehler.type ?? "Fehler"}${fehler.description ? `: ${fehler.description}` : ""}).`);
+}
+
 /**
  * Setzt das Passwort eines Postfachs (nur über den Einrichtungs-Link, den die Person selbst öffnet). Das Passwort wird nur
  * durchgereicht: nicht gespeichert, nicht protokolliert. Annahme: `credentials` ist eine Liste mit `{"@type":"Password","secret":…}`.

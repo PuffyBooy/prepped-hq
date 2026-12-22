@@ -1,0 +1,1 @@
+ALTER TABLE "einladung" ADD COLUMN "postfach_lokal" text;

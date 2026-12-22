@@ -16,6 +16,8 @@ export const einladung = pgTable("einladung", {
   bereiche: text("bereiche").array(),
   /** Zugriff bis (für Externe Pflicht), wird zum Ablaufdatum des Kontos */
   bis: zeit("bis"),
+  /** Wunsch: beim Annehmen gleich eine Adresse @prepped.at anlegen (nur der lokale Teil, z. B. „mia“) */
+  postfachLokal: text("postfach_lokal"),
   tokenHash: text("token_hash").notNull().unique(),
   /** bis wann der Link gilt */
   gueltigBis: zeit("gueltig_bis").notNull(),

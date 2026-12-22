@@ -7,6 +7,8 @@ import { anmeldeweg, einladung, konto, rolle } from "@/lib/db/schema";
 import { protokolliere } from "@/lib/protokoll";
 import { ersteFehlermeldung, kontoAusEinladung } from "@/lib/team-schemas";
 import { tokenHash } from "@/lib/token";
+import { adresseAnlegen } from "@/lib/postfach/adressen";
+import { zugriffFuerKonto } from "@/lib/rechte";
 import { AVATAR_FARBEN, Eingabefehler } from "./fehler";
 
 /** Konto aus einer Einladung anlegen. Das Passwort wird mit dem Verfahren von better-auth gehasht (scrypt). */
@@ -15,7 +17,7 @@ export async function kontoAusEinladungAnlegen(roh: unknown): Promise<{ kontoId:
   if (!p.success) throw new Eingabefehler(ersteFehlermeldung(p.error));
   const eingabe = p.data;
   const [e] = await db()
-    .select({ id: einladung.id, mail: einladung.mail, rolleId: einladung.rolleId, bereiche: einladung.bereiche, bis: einladung.bis, eingeladenVon: einladung.eingeladenVon })
+    .select({ id: einladung.id, mail: einladung.mail, rolleId: einladung.rolleId, bereiche: einladung.bereiche, bis: einladung.bis, eingeladenVon: einladung.eingeladenVon, postfachLokal: einladung.postfachLokal })
     .from(einladung)
     .where(and(eq(einladung.tokenHash, tokenHash(eingabe.token)), isNull(einladung.angenommenAm), gt(einladung.gueltigBis, new Date())));
   if (!e) throw new Eingabefehler("Diese Einladung ist abgelaufen oder wurde schon benutzt. Bitte frag nach einer neuen.");
@@ -54,5 +56,17 @@ export async function kontoAusEinladungAnlegen(roh: unknown): Promise<{ kontoId:
   await mitgliedschaftenFuerRolle(db() as never, kontoId, rolleZeile?.schluessel ?? null);
   // Wer eingeladen hat, erfährt, dass die Einladung angenommen wurde
   if (e.eingeladenVon) await benachrichtige(e.eingeladenVon, { art: "einladung", text: `${eingabe.name} hat die Einladung angenommen.`, link: "/team" });
+  // Gewünschte Adresse @prepped.at jetzt anlegen (mit den Rechten der einladenden Person). Klappt das nicht, bleibt das Konto
+  // bestehen und die einladende Person bekommt einen Hinweis: Adresse dann unter Postfach › Adressen von Hand anlegen.
+  if (e.postfachLokal && e.eingeladenVon) {
+    try {
+      const einlader = await zugriffFuerKonto(e.eingeladenVon);
+      if (!einlader) throw new Error("Die einladende Person hat keinen Zugang mehr.");
+      await adresseAnlegen(einlader, { lokal: e.postfachLokal, art: "persoenlich", personIds: [kontoId] });
+    } catch (f) {
+      const grund = f instanceof Error ? f.message : "unbekannter Fehler";
+      await benachrichtige(e.eingeladenVon, { art: "postfach", text: `Die Adresse ${e.postfachLokal}@prepped.at für ${eingabe.name} konnte nicht angelegt werden: ${grund}`, link: "/postfach" });
+    }
+  }
   return { kontoId, name: eingabe.name, mail: e.mail };
 }
