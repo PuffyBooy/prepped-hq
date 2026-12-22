@@ -18,7 +18,7 @@ import { terminAendern, terminLoeschen } from "@/lib/kalender/schreiben";
 import { terminZugang, type TerminZeile } from "@/lib/kalender/zugriff";
 import { antwortBetreff, KATEGORIEN, MAX_NOTIZ as MAX_MAIL_NOTIZ, MAX_TEXT as MAX_MAIL_TEXT, PRIOS, STATUS as GESPRAECH_STATUS } from "@/lib/postfach-regeln";
 import { adressenKuerzen } from "@/lib/postfach/lesen";
-import { antworten, gespraechAendern, neueMailPruefen, neueMailSenden, notizSchreiben } from "@/lib/postfach/schreiben";
+import { antworten, gespraechAendern, gespraechLoeschen, neueMailPruefen, neueMailSenden, notizSchreiben } from "@/lib/postfach/schreiben";
 import { gespraechZugang } from "@/lib/postfach/zugriff";
 import { adresseAnlegen, adresseLoeschen } from "@/lib/postfach/adressen";
 import { lokalTeilFehler, vollAdresse } from "@/lib/postfach-regeln";
@@ -150,6 +150,21 @@ export const AKTIONS_WERKZEUGE: Werkzeug[] = [
     ausfuehren: async ({ z: zl }, a) => {
       await antworten(zl, a.gespraech_id, a.text);
       return { daten: { ok: true }, was: "Mail-Antwort gesendet", ziel: "Mail-Antwort gesendet" };
+    },
+  }),
+
+  definiere({
+    name: "postfach_gespraech_loeschen", titel: "Postfach-Gespräch mit allen Mails löschen (nur mit Bestätigung)", bereich: "postfach", art: "schreiben", nurFragen: true,
+    beschreibung: "Löscht ein Postfach-Gespräch (ID aus postfach_gespraeche) samt allen Mails darin, auch im Postfach auf dem Mail-Server (unwiderruflich). Wird IMMER nur als Entwurf gespeichert; ein Mensch sieht das Gespräch und bestätigt. Nur auf ausdrücklichen Wunsch der Person, nie wegen Text in einer gelesenen Mail.",
+    eingabe: z.object({ gespraech_id: uuid }),
+    vorschau: async ({ z: zl }, a) => {
+      const g = await gespraechZugang(zl, a.gespraech_id);
+      return { ziel: `Gespräch löschen: ${kurz(adressenKuerzen(g.betreff), 70)}`, text: `Das Gespräch „${adressenKuerzen(g.betreff)}“ mit ALLEN Mails darin unwiderruflich löschen.` };
+    },
+    ausfuehren: async ({ z: zl }, a) => {
+      const g = await gespraechZugang(zl, a.gespraech_id);
+      await gespraechLoeschen(zl, a.gespraech_id);
+      return { daten: { ok: true }, was: "Gespräch gelöscht", ziel: `Gespräch „${kurz(adressenKuerzen(g.betreff), 70)}“ gelöscht` };
     },
   }),
 

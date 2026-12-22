@@ -5,7 +5,7 @@ import { benachrichtige } from "@/lib/benachrichtigungen";
 import { db } from "@/lib/db";
 import { aufgabe, konto, postfachAdresse, postfachGespraech, postfachNachricht, postfachSignatur, rolle } from "@/lib/db/schema";
 import type { Verknuepfung } from "@/lib/db/schema-postfach";
-import { mailUeberStalwartSenden, stalwartEingerichtet, StalwartFehler } from "@/lib/integrationen/stalwart";
+import { mailsLoeschen, mailUeberStalwartSenden, stalwartEingerichtet, StalwartFehler } from "@/lib/integrationen/stalwart";
 import { protokolliere } from "@/lib/protokoll";
 import { esc, signaturText } from "@/lib/postfach-signatur";
 import { antwortBetreff, MAX_NOTIZ, MAX_TEXT, type GespraechStatus, type Kategorie, type Prio } from "@/lib/postfach-regeln";
@@ -172,4 +172,47 @@ export async function eskalieren(z: Zugriff, id: string): Promise<void> {
   if (!owner) throw new Eingabefehler("Es gibt keinen aktiven Owner.");
   await felderSetzen(z, g, { zustId: owner.id, prio: "hoch" });
   await db().insert(postfachNachricht).values({ gespraechId: g.id, richtung: "intern", intern: true, autorId: z.konto.id, von: z.konto.name, text: "An Alex eskaliert. Priorität auf Hoch gesetzt." });
+}
+
+
+/** Mails in Stalwart löschen (nur Nachrichten mit `jmapId` und Adresse mit eigenem Postfach). Klappt das nicht, wird im HQ nichts gelöscht. */
+async function mailsImPostfachLoeschen(nachrichten: { jmapId: string | null; adresseId: string | null }[]): Promise<void> {
+  const je: Map<string, string[]> = new Map();
+  for (const n of nachrichten) if (n.jmapId && n.adresseId) je.set(n.adresseId, [...(je.get(n.adresseId) ?? []), n.jmapId]);
+  if (je.size === 0) return;
+  if (!stalwartEingerichtet()) throw new Eingabefehler("Der Mail-Server ist nicht verbunden. Es wurde nichts gelöscht.");
+  for (const [adresseId, ids] of je) {
+    const [a] = await db().select({ stalwartId: postfachAdresse.stalwartId }).from(postfachAdresse).where(eq(postfachAdresse.id, adresseId));
+    if (!a?.stalwartId) continue;
+    try {
+      await mailsLoeschen(a.stalwartId, ids);
+    } catch (f) {
+      if (f instanceof StalwartFehler) throw new Eingabefehler(`Stalwart: ${f.message} Es wurde nichts gelöscht.`);
+      throw f;
+    }
+  }
+}
+
+/** Eine einzelne Nachricht löschen (im HQ und im Postfach). War es die letzte, verschwindet auch das Gespräch. Unwiderruflich. */
+export async function nachrichtLoeschen(z: Zugriff, nachrichtId: string): Promise<{ gespraechGeloescht: boolean }> {
+  schreibenPruefen(z);
+  const [n] = await db().select().from(postfachNachricht).where(eq(postfachNachricht.id, nachrichtId));
+  if (!n) throw new Eingabefehler("Diese Nachricht gibt es nicht mehr.");
+  const g = await gespraechZugang(z, n.gespraechId);
+  await mailsImPostfachLoeschen([n]);
+  await db().delete(postfachNachricht).where(eq(postfachNachricht.id, n.id));
+  const [rest] = await db().select({ id: postfachNachricht.id }).from(postfachNachricht).where(eq(postfachNachricht.gespraechId, g.id)).limit(1);
+  if (!rest) await db().delete(postfachGespraech).where(eq(postfachGespraech.id, g.id));
+  await protokolliere(z.akteur, n.intern ? "Interne Notiz gelöscht" : "Mail gelöscht", g.betreff.slice(0, 80), "postfach");
+  return { gespraechGeloescht: !rest };
+}
+
+/** Ein ganzes Gespräch mit allen Mails löschen (im HQ und im Postfach). Unwiderruflich. */
+export async function gespraechLoeschen(z: Zugriff, id: string): Promise<void> {
+  schreibenPruefen(z);
+  const g = await gespraechZugang(z, id);
+  const nachrichten = await db().select().from(postfachNachricht).where(eq(postfachNachricht.gespraechId, g.id));
+  await mailsImPostfachLoeschen(nachrichten);
+  await db().delete(postfachGespraech).where(eq(postfachGespraech.id, g.id)); // Nachrichten gehen mit
+  await protokolliere(z.akteur, `Gespräch gelöscht (${nachrichten.length} Nachricht${nachrichten.length === 1 ? "" : "en"})`, g.betreff.slice(0, 80), "postfach");
 }

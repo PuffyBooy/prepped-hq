@@ -5,7 +5,8 @@ import { Dialog, Seitenpanel } from "@/components/dialog";
 import { Status } from "@/components/status";
 import { KATEGORIEN, PRIO_NAME, PRIOS, QUELLE_NAME, STATUS, STATUS_NAME, VERKNUEPFT_ART_NAME, wartezeitText } from "@/lib/postfach-regeln";
 import type { GespraechDetail, SeitenDaten } from "@/lib/postfach-typen";
-import { alsAufgabeAktion, antwortenAktion, eskalierenAktion, gespraechAendernAktion, gespraechLadenAktion, notizAktion } from "./aktionen";
+import { ZweistufigKnopf } from "@/components/zweistufig";
+import { alsAufgabeAktion, antwortenAktion, eskalierenAktion, gespraechAendernAktion, gespraechLadenAktion, gespraechLoeschenAktion, nachrichtLoeschenAktion, notizAktion } from "./aktionen";
 
 const zeitText = (iso: string) => new Intl.DateTimeFormat("de-AT", { timeZone: "Europe/Vienna", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 const STATUS_ART = { offen: "aktiv", wartet: "warnung", erledigt: "ok" } as const;
@@ -47,6 +48,20 @@ export function GespraechAnsicht({ id, daten, neuLaden }: { id: string; daten: S
     if (!a.ok) { setFehler(a.fehler); return; }
     setText(""); setFehler(null);
     await Promise.all([holen(), neuLaden()]);
+  }
+  async function nachrichtWeg(nachrichtId: string) {
+    const a = await nachrichtLoeschenAktion({ id: nachrichtId });
+    if (!a.ok) { setFehler(a.fehler); return; }
+    setFehler(null);
+    if (a.gespraechGeloescht) { setD(null); setFehler("Das Gespräch wurde gelöscht."); await neuLaden(); return; }
+    await Promise.all([holen(), neuLaden()]);
+  }
+  async function gespraechWeg() {
+    const a = await gespraechLoeschenAktion({ id });
+    if (!a.ok) { setFehler(a.fehler); return; }
+    setD(null);
+    setFehler("Das Gespräch wurde gelöscht.");
+    await neuLaden();
   }
   async function eskalieren() {
     setMenue(false);
@@ -109,6 +124,7 @@ export function GespraechAnsicht({ id, daten, neuLaden }: { id: string; daten: S
         </div>
       </div>
       {fehler ? <div role="alert" className="meldung fehler-meldung" style={{ margin: 14 }}>{fehler}</div> : null}
+      {schreiben ? <div style={{ margin: "0 14px 8px" }}><ZweistufigKnopf text="Gespräch löschen" frage="Gespräch mit allen Mails löschen?" ausfuehren={() => void gespraechWeg()} /></div> : null}
       <div className="pf-verlauf" aria-label="Verlauf">
         {d.nachrichten.map((n) => (
           <article key={n.id} className="pf-nachricht" data-art={n.richtung}>
@@ -117,6 +133,7 @@ export function GespraechAnsicht({ id, daten, neuLaden }: { id: string; daten: S
               <span className="nb">{n.richtung === "ein" ? n.werAdresse : n.richtung === "aus" ? "gesendet" : "interne Notiz, nur das Team sieht sie"}</span>
               <span style={{ flex: 1 }} />
               <span className="nb">{zeitText(n.zeit)}</span>
+              {schreiben ? <ZweistufigKnopf text="Löschen" frage="Wirklich löschen?" ariaLabel={`Nachricht von ${n.wer} löschen`} ausfuehren={() => void nachrichtWeg(n.id)} /> : null}
             </div>
             <div className="pf-text">{n.text}</div>
           </article>

@@ -280,6 +280,15 @@ export async function neueMailsHolen(kontoId: string, stand: string | null, anza
   return { mails, stand: (g?.[1].state as string | undefined) ?? stand };
 }
 
+/** Löscht Mails in einem Postfach (JMAP `Email/set` mit `destroy`). Eine Mail, die es dort nicht mehr gibt, ist kein Fehler. */
+export async function mailsLoeschen(kontoId: string, jmapIds: string[], env?: NodeJS.ProcessEnv): Promise<void> {
+  if (jmapIds.length === 0) return;
+  const [a] = await jmap([["Email/set", { accountId: kontoId, destroy: jmapIds }, "d"]], [CORE, MAIL], env);
+  const nicht = (a?.[1].notDestroyed as Record<string, { type?: string; description?: string }> | null | undefined) ?? {};
+  const echt = Object.values(nicht).find((f) => f.type !== "notFound");
+  if (echt) throw new StalwartFehler(`Stalwart hat eine Mail nicht gelöscht (${echt.type ?? "Fehler"}${echt.description ? `: ${echt.description}` : ""}).`);
+}
+
 // ---------- Mails senden ----------
 
 export type AusgehendeMail = {

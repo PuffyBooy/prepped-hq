@@ -37,7 +37,11 @@ export const kontoAusEinladung = z.object({
 
 export const rolleWechseln = z.object({ kontoId: uuid, rolleId: uuid });
 export const rechtSetzen = z.object({ rolleId: uuid, bereich: z.enum(BEREICHE), stufe: z.enum(["voll", "lesen", "keins"]) });
-export const rolleAnlegen = z.object({ name: z.string().trim().min(2, "Bitte einen Namen angeben.").max(40) });
+export const rolleAnlegen = z.object({ name: z.string().trim().min(2, "Bitte einen Namen angeben.").max(40), /** Start wie diese Rolle (leer = wie „Nur lesen“) */ vorlageId: uuid.optional() });
+export const rolleUmbenennen = z.object({ rolleId: uuid, name: z.string().trim().min(2, "Bitte einen Namen angeben.").max(40) });
+export const rolleLoeschen = z.object({ rolleId: uuid });
+/** Mehrere Bereiche einer Rolle auf einmal setzen (z. B. eine ganze Gruppe) */
+export const rechteGruppeSetzen = z.object({ rolleId: uuid, bereiche: z.array(z.enum(BEREICHE)).min(1).max(BEREICHE.length), stufe: z.enum(["voll", "lesen", "keins"]) });
 
 export const zugangEingabe = z.object({
   dienst: z.string().trim().min(2).max(80),
