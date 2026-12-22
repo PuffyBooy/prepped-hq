@@ -28,6 +28,7 @@ import { challengeVon } from "./oauth-regeln";
 import { WERKZEUGE } from "./werkzeuge";
 import { autoSetzen, pauseSetzen, entwurfAblehnen, entwurfBestaetigen, eigenesRechtSetzen, erlaubteKisSetzen, kiRechtSetzen, verbindungTrennen, werSetzen, zugangSetzen } from "./schreiben";
 import { kiSeite } from "./lesen";
+import { MAX_SCHLUESSEL, schluesselErzeugen } from "./schluessel";
 import { aktionRueckgaengig } from "./rueckgaengig";
 
 /**
@@ -175,6 +176,28 @@ describe.skipIf(!datenbankDa)("Etappe 11: KI verbinden (mit Datenbank)", () => {
       expect(await db().select().from(kiVerbindung)).toHaveLength(1);
       expect(await sitzungPruefen(a.access_token)).toBeNull();
       expect(await sitzungPruefen(b.access_token)).not.toBeNull();
+    });
+  });
+
+  describe("Zugangsschlüssel", () => {
+    it("ein Schlüssel öffnet /mcp mit den Rechten der Person, steht nur als Hash in der Datenbank und ist mit Trennen sofort tot", async () => {
+      const { schluessel } = await schluesselErzeugen(await zugriffVon(team.alex), { name: "Codex am Mac" });
+      expect(schluessel.startsWith("hqa_")).toBe(true);
+      const s = await sitzungPruefen(schluessel);
+      expect(s && !("abgewiesen" in s) ? s.kontoId : null).toBe(team.alex);
+      const alles = JSON.stringify([await db().select().from(kiToken), await db().select().from(kiVerbindung)]);
+      expect(alles).not.toContain(schluessel);
+      const [v] = await db().select().from(kiVerbindung);
+      expect(v!.name).toBe("Schlüssel: Codex am Mac");
+      await verbindungTrennen(await zugriffVon(team.alex), { id: v!.id });
+      expect(await sitzungPruefen(schluessel)).toBeNull();
+    });
+
+    it("Name ist Pflicht und es gibt höchstens ein paar Schlüssel je Person", async () => {
+      const z = await zugriffVon(team.alex);
+      await expect(schluesselErzeugen(z, { name: "  " })).rejects.toBeInstanceOf(Eingabefehler);
+      for (let i = 0; i < MAX_SCHLUESSEL; i++) await schluesselErzeugen(z, { name: `Nr ${i}` });
+      await expect(schluesselErzeugen(z, { name: "zu viel" })).rejects.toBeInstanceOf(Eingabefehler);
     });
   });
 
