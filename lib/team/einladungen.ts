@@ -10,6 +10,7 @@ import { stalwartEingerichtet, stalwartFehlt } from "@/lib/integrationen/stalwar
 import { lokalTeilFehler, vollAdresse } from "@/lib/postfach-regeln";
 import { postfachAdresse } from "@/lib/db/schema";
 import { verwaltenPruefen } from "@/lib/postfach/zugriff";
+import { einrichtungPruefen, einrichtungText } from "./einrichtung";
 
 /** Einladungen: Link 7 Tage gültig, Token nur als Hash in der Datenbank (lib/token.ts). Keine Selbst-Registrierung. */
 
@@ -49,17 +50,19 @@ export async function einladen(z: Zugriff, roh: unknown): Promise<NeueEinladung>
     if (reserviert) throw new Eingabefehler(`${adresse} ist schon für eine andere offene Einladung vorgesehen.`);
   }
 
+  const einrichtung = einrichtungPruefen(e.einrichtung);
+
   const { token, hash } = neuerToken();
   const gueltigBis = einladungGueltigBis();
   // eine ältere, noch offene Einladung an dieselbe Adresse wird ersetzt
   await db().delete(einladung).where(and(eq(einladung.mail, e.mail), isNull(einladung.angenommenAm)));
   const [neu] = await db()
     .insert(einladung)
-    .values({ mail: e.mail, rolleId: r.id, bereiche: e.bereiche.length ? e.bereiche : null, bis, postfachLokal, tokenHash: hash, gueltigBis, eingeladenVon: z.akteur.id })
+    .values({ mail: e.mail, rolleId: r.id, bereiche: e.bereiche.length ? e.bereiche : null, bis, postfachLokal, einrichtung, tokenHash: hash, gueltigBis, eingeladenVon: z.akteur.id })
     .returning({ id: einladung.id });
   if (!neu) throw new Error("Einladung wurde nicht gespeichert.");
 
-  const zusatz = [e.bis ? `bis ${e.bis}` : null, e.bereiche.length ? `Bereiche: ${e.bereiche.join(", ")}` : null, postfachLokal ? `mit Adresse ${vollAdresse(postfachLokal)}` : null].filter(Boolean).join(", ");
+  const zusatz = [e.bis ? `bis ${e.bis}` : null, e.bereiche.length ? `Bereiche: ${e.bereiche.join(", ")}` : null, postfachLokal ? `mit Adresse ${vollAdresse(postfachLokal)}` : null, einrichtung ? `Einrichtung: ${einrichtungText(einrichtung)}` : null].filter(Boolean).join(", ");
   await protokolliere(z.akteur, `Eingeladen als ${r.name}${zusatz ? ` (${zusatz})` : ""}`, e.mail, "einladung");
   return { id: neu.id, token, mail: e.mail, rolleName: r.name, bis, gueltigBis, adresse: postfachLokal ? vollAdresse(postfachLokal) : null };
 }
@@ -113,7 +116,7 @@ export async function offeneEinladungen() {
   return db()
     .select({
       id: einladung.id, mail: einladung.mail, bis: einladung.bis, bereiche: einladung.bereiche,
-      gueltigBis: einladung.gueltigBis, gesendet: einladung.gesendet, postfachLokal: einladung.postfachLokal, rolleName: rolle.name,
+      gueltigBis: einladung.gueltigBis, gesendet: einladung.gesendet, postfachLokal: einladung.postfachLokal, einrichtung: einladung.einrichtung, rolleName: rolle.name,
     })
     .from(einladung)
     .innerJoin(rolle, eq(einladung.rolleId, rolle.id))

@@ -62,7 +62,7 @@ export function TeamSeite({ daten, darfAendern, startTab }: { daten: TeamDaten; 
         {tab === "sitzungen" ? <SitzungenTab daten={daten} darfAendern={darfAendern} /> : null}
         {tab === "protokoll" ? <ProtokollTab daten={daten} /> : null}
       </div>
-      {darfAendern ? <EinladenDialog offen={einladen} beiSchliessen={() => setEinladen(false)} rollen={daten.rollen} bereiche={daten.bereiche} istOwner={daten.istOwner} mailMoeglich={daten.mailMoeglich} /> : null}
+      {darfAendern ? <EinladenDialog offen={einladen} beiSchliessen={() => setEinladen(false)} rollen={daten.rollen} bereiche={daten.bereiche} istOwner={daten.istOwner} mailMoeglich={daten.mailMoeglich} githubMoeglich={daten.githubMoeglich} /> : null}
     </>
   );
 }

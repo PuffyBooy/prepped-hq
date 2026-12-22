@@ -18,7 +18,13 @@ export type ReleaseZeile = {
   beispiel: boolean;
 };
 
+/** Ein offener Pull Request, der auf Ansehen und Freigabe wartet */
+export type WartenderPr = { repo: string; nummer: number; titel: string; autor: string; url: string; seit: string };
+
 export type ReleaseDaten = {
+  /** Offene PRs aus Prepped und prepped-hq (leer, wenn GitHub nicht verbunden ist) */
+  wartend: WartenderPr[];
+  wartendFehler: string | null;
   heute: string;
   satz: string;
   eintraege: ReleaseZeile[];

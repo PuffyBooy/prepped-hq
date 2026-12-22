@@ -296,6 +296,14 @@ Ohne Token zeigt „Releases“ den Hinweis „GitHub ist noch nicht verbunden�
 3. Token in die `.env` am Server als `GITHUB_TOKEN=…`, danach `docker compose up -d` (Container neu starten). Unter Releases
    „Jetzt bei GitHub prüfen“. Der Aufruf gegen das echte GitHub ist noch nicht getestet: Meldet die Seite einen Fehler, steht dort der Grund.
 
+**GitHub-Einladungen und wartende PRs (Etappe 22):** Beim Hinzufügen einer Person kann das HQ sie bei GitHub ins Repository einladen
+(`PUT /repos/{repo}/collaborators/{name}`, Recht „push“). Dafür ein zweites Fine-grained Token: Repositories `Prepped` und `prepped-hq`,
+Recht **Administration: Read and write** (GitHub bietet dafür kein kleineres Recht), als `GITHUB_EINLADUNG_TOKEN` in die `.env`. Ohne ihn
+bekommt die einladende Person nach dem Anlegen des Kontos einen Hinweis und lädt von Hand ein (GitHub › Repo › Settings › Collaborators).
+Die Liste „Wartet auf deine Freigabe“ (Releases) liest offene PRs mit `GITHUB_TOKEN` (zusätzlich Recht „Pull requests: Read“ auf `prepped-hq`),
+sonst mit dem Einladungs-Token. **Empfehlung:** Im Prepped-Repo die Regel für `main` (und `sacre`) auf **1 Freigabe** stellen und dich in die
+Bypass-Liste eintragen, damit Mitarbeitende ihre PRs nicht selbst mergen können.
+
 Der Wochenbericht braucht nichts Zusätzliches: Die Mail geht über Brevo (wie die Einladungen), ohne Brevo gibt es nur #general und die Druckansicht.
 
 ## 13. Mehrere Installationen (Sacré Coeur, ab Etappe 15b)

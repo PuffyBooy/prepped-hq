@@ -12,7 +12,7 @@ type Rolle = { id: string; schluessel: string | null; name: string };
  * Einladen: Adresse, Rolle, Bereiche (schränken die Rolle ein), Ablaufdatum (für Externe Pflicht).
  * Die Mail geht nur auf diesen Klick hinaus.
  */
-export function EinladenDialog({ offen, beiSchliessen, rollen, bereiche, istOwner, mailMoeglich }: { offen: boolean; beiSchliessen: () => void; rollen: Rolle[]; bereiche: string[]; istOwner: boolean; mailMoeglich: boolean }) {
+export function EinladenDialog({ offen, beiSchliessen, rollen, bereiche, istOwner, mailMoeglich, githubMoeglich }: { offen: boolean; beiSchliessen: () => void; rollen: Rolle[]; bereiche: string[]; istOwner: boolean; mailMoeglich: boolean; githubMoeglich: boolean }) {
   const router = useRouter();
   const id = useId();
   // Owner entsteht nur per Skript; Admin vergibt nur der Owner
@@ -23,6 +23,10 @@ export function EinladenDialog({ offen, beiSchliessen, rollen, bereiche, istOwne
   const [bis, setBis] = useState("");
   const [mitAdresse, setMitAdresse] = useState(false);
   const [lokal, setLokal] = useState("");
+  const [mitGithub, setMitGithub] = useState(false);
+  const [githubName, setGithubName] = useState("");
+  const [repo, setRepo] = useState("PuffyBooy/Prepped");
+  const [mitTexten, setMitTexten] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
   const [laedt, setLaedt] = useState(false);
   const [ergebnis, setErgebnis] = useState<EinladungErgebnis | null>(null);
@@ -35,6 +39,9 @@ export function EinladenDialog({ offen, beiSchliessen, rollen, bereiche, istOwne
     setBis("");
     setMitAdresse(false);
     setLokal("");
+    setMitGithub(false);
+    setGithubName("");
+    setMitTexten(false);
     setFehler(null);
     setErgebnis(null);
     beiSchliessen();
@@ -45,7 +52,7 @@ export function EinladenDialog({ offen, beiSchliessen, rollen, bereiche, istOwne
     e.preventDefault();
     setFehler(null);
     setLaedt(true);
-    const antwort = await einladenAktion({ mail, rolleId, bereiche: auswahl, bis: bis || undefined, postfachLokal: mitAdresse && lokal.trim() ? lokal.trim() : undefined });
+    const antwort = await einladenAktion({ mail, rolleId, bereiche: auswahl, bis: bis || undefined, postfachLokal: mitAdresse && lokal.trim() ? lokal.trim() : undefined, einrichtung: mitGithub || mitTexten ? { github: mitGithub ? githubName.trim() : undefined, repo, vorlage: mitTexten ? "texte" : undefined } : undefined });
     setLaedt(false);
     if (!antwort.ok) {
       setFehler(antwort.fehler);
@@ -122,6 +129,31 @@ export function EinladenDialog({ offen, beiSchliessen, rollen, bereiche, istOwne
               ) : null}
             </div>
           ) : null}
+          <div className="feld">
+            <label style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              <input type="checkbox" checked={mitGithub} onChange={(e) => setMitGithub(e.target.checked)} />
+              Auch bei GitHub einladen
+            </label>
+            {mitGithub ? (
+              <>
+                <label htmlFor={`${id}-gh`}>GitHub-Benutzername</label>
+                <input id={`${id}-gh`} className="eing" placeholder="zB mia-muster" maxLength={39} value={githubName} onChange={(e) => setGithubName(e.target.value)} style={{ maxWidth: 240 }} />
+                <label htmlFor={`${id}-repo`}>Repository</label>
+                <select id={`${id}-repo`} className="eing" value={repo} onChange={(e) => setRepo(e.target.value)} style={{ maxWidth: 240 }}>
+                  <option value="PuffyBooy/Prepped">PuffyBooy/Prepped (App)</option>
+                  <option value="PuffyBooy/prepped-hq">PuffyBooy/prepped-hq (HQ)</option>
+                </select>
+                <span className="hinweis">
+                  {githubMoeglich ? "Die Einladung geht raus, sobald die Person ihr HQ-Konto angelegt hat. Sie darf Pull Requests öffnen, die Freigabe bleibt bei dir." : "GITHUB_EINLADUNG_TOKEN ist am Server noch nicht gesetzt. Du bekommst dann einen Hinweis und lädst die Person bei GitHub selbst ein."}
+                </span>
+              </>
+            ) : null}
+            <label style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              <input type="checkbox" checked={mitTexten} onChange={(e) => setMitTexten(e.target.checked)} />
+              Start-Aufgabe „Texte auf Prepped überarbeiten“ mit fertigem Claude-Auftrag
+            </label>
+            {mitTexten && !mitGithub ? <span className="hinweis">Die Aufgabe nennt das Repository „{repo}“. Ohne GitHub-Einladung muss die Person dort schon Zugriff haben.</span> : null}
+          </div>
           <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
             <legend style={{ fontWeight: 600, marginBottom: 6 }}>Bereiche einschränken (optional)</legend>
             <p className="nb" style={{ margin: "0 0 6px" }}>
