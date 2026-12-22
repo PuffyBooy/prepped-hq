@@ -187,7 +187,7 @@ export function SocialSeite({ daten, anfangPost, anfangFormat }: { daten: Social
           </section>
         ) : null}
 
-        {tab === "auswertung" && !extern ? <Auswertung posts={sichtbar} zeitraum={zeitraum} setZeitraum={setZeitraum} heute={daten.heute} beiOeffnen={setOffen} /> : null}
+        {tab === "auswertung" && !extern ? <Auswertung posts={sichtbar} daten={daten} zeitraum={zeitraum} setZeitraum={setZeitraum} heute={daten.heute} beiOeffnen={setOffen} /> : null}
       </div>
 
       <Dialog offen={neu} beiSchliessen={() => setNeu(false)} titel="Neuer Post" fuss={<Ladeknopf type="submit" form="ss-neu" className="kn voll" laedt={neuLaedt} ladetext="Legt an …">Entwurf anlegen</Ladeknopf>}>
@@ -318,7 +318,7 @@ function Planer({ tage, posts, darfVerschieben, beiOeffnen, beiVerschieben, beiA
   );
 }
 
-function Auswertung({ posts, zeitraum, setZeitraum, heute, beiOeffnen }: { posts: PostZeile[]; zeitraum: "7" | "30"; setZeitraum: (z: "7" | "30") => void; heute: string; beiOeffnen: (id: string) => void }) {
+function Auswertung({ posts, daten, zeitraum, setZeitraum, heute, beiOeffnen }: { posts: PostZeile[]; daten: SocialDaten; zeitraum: "7" | "30"; setZeitraum: (z: "7" | "30") => void; heute: string; beiOeffnen: (id: string) => void }) {
   const grenze = addTage(heute, -Number(zeitraum));
   const veroeffentlicht = posts.filter((p) => p.status === "veroeffentlicht" && p.tag && p.tag >= grenze).sort((a, b) => (b.tag ?? "").localeCompare(a.tag ?? ""));
   const zeilen = veroeffentlicht.flatMap((p) => p.kanalKennzahlen.map((k) => ({ p, kanal: k.kanal, k: k.kennzahlen })));
@@ -336,6 +336,7 @@ function Auswertung({ posts, zeitraum, setZeitraum, heute, beiOeffnen }: { posts
         </span>
         <span className="nb">{veroeffentlicht.length} veröffentlichte Posts</span>
       </div>
+      <ZahlenAusBuffer daten={daten} grenze={grenze} beiOeffnen={beiOeffnen} />
       <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "flex-start" }}>
         <section className="flaeche" aria-labelledby="ss-letzte" style={{ flex: "3 1 560px", minWidth: 0 }}>
           <div className="abschnitt-kopf"><h2 id="ss-letzte">Letzte veröffentlichte Posts</h2></div>
@@ -365,6 +366,39 @@ function Auswertung({ posts, zeitraum, setZeitraum, heute, beiOeffnen }: { posts
         </section>
       </div>
     </>
+  );
+}
+
+/** Aufrufe, Likes und Kommentare je veröffentlichtem Post, wie Buffer sie meldet (auch Posts, die direkt in Buffer geplant wurden) */
+function ZahlenAusBuffer({ daten, grenze, beiOeffnen }: { daten: SocialDaten; grenze: string; beiOeffnen: (id: string) => void }) {
+  const [reihenfolge, setReihenfolge] = useState<"datum" | "aufrufe">("datum");
+  const zeilen = daten.bufferPosts.filter((b) => b.tag >= grenze).sort((a, b) => (reihenfolge === "aufrufe" ? (b.zahlen?.aufrufe ?? 0) - (a.zahlen?.aufrufe ?? 0) : b.tag.localeCompare(a.tag)));
+  const maxAufrufe = Math.max(1, ...zeilen.map((b) => b.zahlen?.aufrufe ?? 0));
+  const stand = daten.zahlenStand ? new Date(daten.zahlenStand).toLocaleString("de-AT", { timeZone: "Europe/Vienna", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : null;
+  const leer = !daten.bufferVerbunden
+    ? "Buffer ist noch nicht verbunden. Sobald BUFFER_TOKEN und BUFFER_ORGANISATION am Server stehen, erscheinen hier die Zahlen."
+    : daten.zahlenStand ? "In diesem Zeitraum wurde in Buffer nichts veröffentlicht." : "Die Zahlen werden gleich geholt. Das dauert höchstens eine Stunde.";
+  return (
+    <section className="flaeche" aria-labelledby="ss-buffer" style={{ minWidth: 0 }}>
+      <div className="abschnitt-kopf">
+        <h2 id="ss-buffer">Zahlen aus Buffer</h2>
+        <span className="zh-zeitraum" role="group" aria-label="Reihenfolge">
+          <button type="button" aria-pressed={reihenfolge === "datum"} onClick={() => setReihenfolge("datum")}>Nach Datum</button>
+          <button type="button" aria-pressed={reihenfolge === "aufrufe"} onClick={() => setReihenfolge("aufrufe")}>Nach Aufrufen</button>
+        </span>
+      </div>
+      <Tabelle titel="Zahlen aus Buffer" zeilen={zeilen} zeilenId={(b) => b.bufferId} leerSatz={leer}
+        spalten={[
+          { id: "p", titel: "Post", zelle: (b) => (b.hqPostId ? <button type="button" className="kn" style={{ border: 0, background: "transparent", padding: 0, height: "auto", fontWeight: 600, textAlign: "left" }} onClick={() => beiOeffnen(b.hqPostId as string)}>{b.titel}</button> : <span style={{ fontWeight: 600 }}>{b.titel}</span>) },
+          { id: "k", titel: "Kanal", zelle: (b) => KANAL_NAME[b.kanal] },
+          { id: "d", titel: "Datum", zelle: (b) => kurzTag(b.tag) },
+          { id: "a", titel: "Aufrufe", zelle: (b) => (b.zahlen ? <span className="ss-zahl"><strong>{zahl(b.zahlen.aufrufe)}</strong><span className="ss-balken" aria-hidden="true" style={{ display: "block", marginTop: 3 }}><span style={{ width: `${(b.zahlen.aufrufe / maxAufrufe) * 100}%` }} /></span></span> : <span className="nb">noch offen</span>) },
+          { id: "l", titel: "Likes", zelle: (b) => <span className="ss-zahl">{b.zahlen ? zahl(b.zahlen.likes) : "–"}</span> },
+          { id: "c", titel: "Kommentare", zelle: (b) => <span className="ss-zahl">{b.zahlen ? zahl(b.zahlen.kommentare) : "–"}</span> },
+          { id: "r", titel: "Reichweite", zelle: (b) => <span className="ss-zahl">{b.zahlen ? zahl(b.zahlen.reichweite) : "–"}</span> },
+        ]} />
+      <p className="nb" style={{ margin: 0, padding: "8px 14px" }}>Aufrufe: bei LinkedIn die Einblendungen. Buffer aktualisiert die Zahlen etwa einmal am Tag{stand ? `, zuletzt abgeholt am ${stand}` : ""}. Es gibt nur Summen je Post.</p>
+    </section>
   );
 }
 

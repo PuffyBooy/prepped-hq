@@ -6,11 +6,12 @@ import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { db, schliesseDb } from "@/lib/db";
 import { benachrichtigung, markeDatei, protokoll, rolleRecht, socialDatei, socialKanalPost, socialKommentar, socialPost, wissenSeite, wissenVersion } from "@/lib/db/schema";
 import { medienSpeichern } from "@/lib/dateien-speicher";
-import { bufferClientSetzen, type BufferClient, type BufferStatus, type FreigegebenerPost } from "@/lib/integrationen/buffer";
+import { bufferClientSetzen, type BufferClient, type BufferPostZahlen, type BufferStatus, type FreigegebenerPost } from "@/lib/integrationen/buffer";
 import { datenLesen as kalenderLesen } from "@/lib/kalender/lesen";
 import { dateiFreigeben, dateiHochladen as markeHochladen, dateiLoeschen as markeLoeschen, hashtagsSetzen, vorlageAnlegen } from "@/lib/marke/schreiben";
 import { markeDateiLesen, markeSeite } from "@/lib/marke/lesen";
 import { socialAbgleichen } from "@/lib/social/abgleich";
+import { socialZahlenAbgleichen } from "@/lib/social/zahlen";
 import { freigegebenerPost } from "@/lib/social/freigabe";
 import { postDetail, socialDateiLesen, socialSeite } from "@/lib/social/lesen";
 import {
@@ -42,6 +43,8 @@ class BufferMock implements BufferClient {
   async planen(p: FreigegebenerPost) { this.geplant.push(p); return { bufferId: `buf-${this.geplant.length}` }; }
   async zurueckziehen(id: string) { this.zurueck.push(id); }
   async status(id: string): Promise<BufferStatus> { return this.statusAntwort[id] ?? { status: "geplant" }; }
+  gesendet: BufferPostZahlen[] = [];
+  async gesendetePosts(): Promise<BufferPostZahlen[]> { return this.gesendet; }
 }
 
 // Samstag, 19.12.2026 12:00 Wiener Zeit liegt in der Zukunft gegenüber „jetzt“ der Tests (echte Uhr); darum Termine weit voraus
@@ -266,6 +269,25 @@ describe.skipIf(!datenbankDa)("Etappe 9: Social, Marken-Ordner, Wissen (mit Date
       await kennzahlenEintragen(await mia(), { id, kanal: "instagram", reichweite: 1200, saves: 30, shares: 5, klicks: 40, registrierungen: 3 });
       expect((await socialSeite(await mia())).posts[0]?.kennzahlen).toMatchObject({ klicks: 40, registrierungen: 3, reichweite: 2000 });
       await expect(kennzahlenEintragen(await mia(), { id, kanal: "instagram", reichweite: -1, saves: 0, shares: 0, klicks: 0, registrierungen: 0 })).rejects.toThrow(/negativ/);
+    });
+  });
+
+  describe("Zahlen aus Buffer", () => {
+    it("Aufrufe und Likes aller veröffentlichten Posts landen auf der Seite, auch direkt in Buffer geplante; Sarah sieht sie nicht", async () => {
+      expect(await socialZahlenAbgleichen()).toEqual({ posts: 0, fehler: null });
+      const jetzt = new Date();
+      buffer.gesendet = [
+        { bufferId: "direkt-1", kanal: "tiktok", text: "Lerntyp Video", gesendetAm: new Date(jetzt.getTime() - 86_400_000), zahlen: { aufrufe: 242, likes: 3, kommentare: 0, reichweite: 0, shares: 0, saves: 0 }, zahlenStand: jetzt },
+        { bufferId: "direkt-2", kanal: "linkedin", text: "Neu heute", gesendetAm: jetzt, zahlen: null, zahlenStand: null },
+      ];
+      expect(await socialZahlenAbgleichen()).toEqual({ posts: 2, fehler: null });
+      // zweiter Lauf ohne neue Zahlen überschreibt gespeicherte Zahlen nicht mit „nichts“
+      buffer.gesendet = [{ ...buffer.gesendet[0]!, zahlen: null }];
+      await socialZahlenAbgleichen();
+      const seite = await socialSeite(await mia());
+      expect(seite.bufferPosts.map((b) => [b.bufferId, b.zahlen?.aufrufe ?? null, b.hqNummer])).toEqual([["direkt-2", null, null], ["direkt-1", 242, null]]);
+      expect(seite.zahlenStand).not.toBeNull();
+      expect((await socialSeite(await sarah())).bufferPosts).toEqual([]);
     });
   });
 

@@ -1,40 +1,33 @@
 import { describe, expect, it } from "vitest";
-import { MENUE } from "@/lib/menue";
+import { ALLE_PUNKTE, menueFuerRolle } from "./menue";
 
-describe("Menü", () => {
-  it("hat genau 3 Gruppen in der Reihenfolge aus docs/SEITEN.md", () => {
-    expect(MENUE.map((g) => g.name)).toEqual(["Arbeiten", "Bereiche", "Firma"]);
+const alle = ALLE_PUNKTE.map((p) => p.bereich);
+const namen = (r: string | null, sichtbar: string[]) => menueFuerRolle(r, sichtbar).gruppen.flatMap((g) => g.punkte.map((p) => p.bereich));
+
+describe("Menü je nach Rolle", () => {
+  it("Owner, Admin und eigene Rollen behalten die drei Gruppen, Firma startet zu", () => {
+    for (const r of ["owner", "admin", "eigene-rolle", null]) {
+      const a = menueFuerRolle(r, alle);
+      expect(a.gruppen.map((g) => g.name)).toEqual(["Arbeiten", "Bereiche", "Firma"]);
+      expect(a.zuStart).toEqual(["Firma"]);
+    }
   });
 
-  it("enthält alle 20 Bereiche der Rechte-Matrix genau einmal", () => {
-    const bereiche = MENUE.flatMap((g) => g.punkte.map((p) => p.bereich));
-    expect(bereiche).toHaveLength(20);
-    expect(new Set(bereiche).size).toBe(20);
-    expect(bereiche).toEqual(
-      expect.arrayContaining([
-        "heute", "chat", "aufgaben", "kalender", "social", "marke", "postfach", "meldungen", "schulen", "wissen",
-        "zahlen", "server", "ki", "bericht", "roadmap", "umfragen", "releases", "foerderungen", "nutzer", "team",
-      ]),
-    );
+  it("Social Media sieht oben Social, Marke, Wissen und KI, der Rest steht unter Mehr", () => {
+    const a = menueFuerRolle("social", alle);
+    expect(a.gruppen.map((g) => g.name)).toEqual(["Arbeiten", "Für dich", "Mehr"]);
+    expect(a.gruppen[1]?.punkte.map((p) => p.bereich)).toEqual(["social", "marke", "wissen", "ki"]);
+    expect(a.zuStart).toEqual(["Mehr"]);
   });
 
-  it("zeigt „Plan & Architektur“ und „Review-Modus“ nicht", () => {
-    const namen = MENUE.flatMap((g) => g.punkte.map((p) => p.name.toLowerCase()));
-    expect(namen.some((n) => n.includes("plan") || n.includes("review"))).toBe(false);
+  it("zeigt nie mehr, als die Rechte hergeben, und nichts doppelt", () => {
+    const sichtbar = ["heute", "chat", "aufgaben", "kalender", "social", "marke", "wissen"];
+    const liste = namen("social", sichtbar);
+    expect(liste.sort()).toEqual([...sichtbar].sort());
+    expect(new Set(liste).size).toBe(liste.length);
   });
 
-  it("verlinkt Heute auf / und alle anderen auf /<bereich>", () => {
-    const alle = MENUE.flatMap((g) => g.punkte);
-    expect(alle.find((p) => p.bereich === "heute")?.href).toBe("/");
-    expect(alle.find((p) => p.bereich === "chat")?.href).toBe("/chat");
-  });
-
-  it("hat Heute, Chat, Aufgaben, Kalender, Postfach, Meldungen, Schulen, Zahlen, Server & Status, KI verbinden, Roadmap & Wünsche, Umfragen, Förderungen & Fristen, Social Media, Marken-Ordner, Wissen, Wochenbericht, Releases, Prepped-Nutzer und Team & Zugänge als fertige Seiten", () => {
-    const fertig = MENUE.flatMap((g) => g.punkte).filter((p) => p.bereit);
-    expect(fertig.map((p) => p.bereich)).toEqual(["heute", "chat", "aufgaben", "kalender", "social", "marke", "postfach", "meldungen", "schulen", "wissen", "zahlen", "server", "ki", "bericht", "roadmap", "umfragen", "releases", "foerderungen", "nutzer", "team"]);
-  });
-
-  it("nennt für jeden Punkt die Etappe, in der er gebaut wird", () => {
-    for (const p of MENUE.flatMap((g) => g.punkte)) expect(p.etappe).toBeGreaterThanOrEqual(1);
+  it("alle Punkte mit Recht bleiben erreichbar (nur anders angeordnet)", () => {
+    for (const r of ["social", "entwicklung", "support"]) expect(namen(r, alle).sort()).toEqual([...alle].sort());
   });
 });

@@ -52,7 +52,7 @@ export function BrauchtDich({ items, darfTeam }: { items: BrauchtItem[]; darfTea
     <section className="flaeche" aria-labelledby="h-braucht">
       <div className="abschnitt-kopf">
         <h2 id="h-braucht">Braucht dich ({sichtbar.length})</h2>
-        <span className="nb">Hinweise und Alarme</span>
+        <span className="nb">Hinweise, Freigaben und Entwürfe an einer Stelle</span>
       </div>
       {sichtbar.length === 0 ? (
         // Der eine Knopf führt nur dorthin, wo die Person hin darf (sonst käme „Kein Zugriff“)
@@ -70,13 +70,15 @@ export function BrauchtDich({ items, darfTeam }: { items: BrauchtItem[]; darfTea
                 <span className="nb">{b.info}</span>
               </span>
               {b.href ? (
-                <Link href={b.href} className="kn">
-                  Öffnen
+                <Link href={b.href} className={b.aktion ? "kn" : "kn voll"}>
+                  {b.aktion ? "Öffnen" : b.tag === "Freigabe" ? "Prüfen" : "Ansehen"}
                 </Link>
               ) : null}
-              <Ladeknopf className="kn voll" laedt={laeuft === b.id} ladetext="Speichert …" onClick={() => void tun(b)}>
-                {b.aktion}
-              </Ladeknopf>
+              {b.aktion ? (
+                <Ladeknopf className="kn voll" laedt={laeuft === b.id} ladetext="Speichert …" onClick={() => void tun(b)}>
+                  {b.aktion}
+                </Ladeknopf>
+              ) : null}
             </li>
           ))}
         </ul>

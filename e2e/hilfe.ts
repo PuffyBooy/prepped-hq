@@ -27,6 +27,9 @@ export async function angemeldetAlsDa(seite: Page) {
 
 /** Alle Menüpunkte (Links und ausgegraute), die der Person im Menü gezeigt werden */
 export async function menuePunkte(seite: Page): Promise<string[]> {
+  // „Firma“ startet eingeklappt: erst alle eingeklappten Gruppen öffnen
+  const zu = seite.locator('nav.menue .menue-gruppe-kopf[aria-expanded="false"]');
+  while ((await zu.count()) > 0) await zu.first().click();
   const namen = await seite.locator("nav.menue ul li").allInnerTexts();
   return namen.map((n) => n.replace(/^[·\s]+/, "").trim()).filter(Boolean);
 }

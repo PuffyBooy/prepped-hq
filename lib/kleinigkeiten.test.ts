@@ -44,6 +44,7 @@ class BufferMock implements BufferClient {
   async planen(p: FreigegebenerPost) { this.geplant.push(p); return { bufferId: `buf-${this.geplant.length}` }; }
   async zurueckziehen() {}
   async status() { return { status: "geplant" as const }; }
+  async gesendetePosts() { return []; }
 }
 
 const zukunft = (tage: number) => new Date(Date.now() + tage * 86_400_000).toISOString().slice(0, 10);

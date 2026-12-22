@@ -73,6 +73,25 @@ export const socialKanalPost = pgTable(
   (t) => [uniqueIndex("social_kanal_post_eindeutig").on(t.postId, t.kanal)],
 );
 
+/**
+ * Zahlen zu veröffentlichten Posts, wie Buffer sie meldet (auch Posts, die direkt in Buffer geplant wurden und im HQ nicht vorkommen).
+ * `zahlen_json` hält nur Summen je Post (aufrufe, likes, kommentare, reichweite, shares, saves). Gefüllt vom Worker „social-zahlen“.
+ */
+export const socialBufferPost = pgTable(
+  "social_buffer_post",
+  {
+    bufferId: text("buffer_id").primaryKey(),
+    kanal: text("kanal").notNull(),
+    text: text("text").notNull().default(""),
+    gesendetAm: zeit("gesendet_am").notNull(),
+    zahlenJson: text("zahlen_json"),
+    /** Stand der Zahlen laut Buffer (Buffer aktualisiert etwa täglich) */
+    zahlenStand: zeit("zahlen_stand"),
+    abgeglichenAm: zeit("abgeglichen_am").notNull().defaultNow(),
+  },
+  (t) => [index("social_buffer_post_gesendet").on(t.gesendetAm)],
+);
+
 export const socialIdee = pgTable(
   "social_idee",
   {

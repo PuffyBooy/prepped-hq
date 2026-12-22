@@ -66,20 +66,16 @@ kbd {
 
 /* „Neu hier?“-Zeile und Karte „Erste Schritte“ */
 .hinweis-zeile {
-  /* schwebt neben dem Inhalt, damit die vollhohen Seiten (Chat, Board) ihr Layout behalten */
-  position: fixed;
-  top: 64px;
-  right: 16px;
-  z-index: 40;
-  max-width: min(420px, calc(100vw - 32px));
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  /* steht im Fluss, rechtsbündig über dem Inhalt: schwebend würde sie in den neuen runden Platten Knöpfe verdecken (z. B. „Suche“ im Chat) */
+  margin: 8px 30px 0 auto;
+  max-width: min(420px, calc(100% - 32px));
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   padding: 8px 12px;
   border: 1px solid var(--ln);
-  border-radius: 8px;
+  border-radius: var(--radius-klein);
   background: var(--fl);
   font-size: 13px;
 }
