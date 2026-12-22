@@ -4,6 +4,7 @@ import {
   STANDARD_ROLLEN,
   START_STUFE_EIGENE_ROLLE,
   darfRegel,
+  kontoOffen,
   sichtbareBereiche,
   standardStufe,
   stufeGenuegt,
@@ -114,5 +115,15 @@ describe("Rechte-Regeln", () => {
     for (const b of bereiche) {
       for (const r of STANDARD_ROLLEN) expect(standardStufe(r.schluessel, b)).toBeDefined();
     }
+  });
+});
+
+describe("kontoOffen", () => {
+  const jetzt = new Date("2026-12-22T12:00:00Z");
+  it("aktiv ist offen, unbefristet gesperrt nie, vorübergehend gesperrt erst nach dem Datum", () => {
+    expect(kontoOffen("aktiv", null, jetzt)).toBe(true);
+    expect(kontoOffen("gesperrt", null, jetzt)).toBe(false);
+    expect(kontoOffen("gesperrt", new Date("2026-12-23T00:00:00Z"), jetzt)).toBe(false);
+    expect(kontoOffen("gesperrt", new Date("2026-12-22T11:00:00Z"), jetzt)).toBe(true);
   });
 });

@@ -9,7 +9,8 @@ export async function mitgliederLesen(z: Zugriff) {
   pruefe(z, "team", "lesen");
   return db()
     .select({
-      id: konto.id, name: konto.name, email: konto.email, farbe: konto.farbe, status: konto.status, bis: konto.bis,
+      id: konto.id, name: konto.name, email: konto.email, farbe: konto.farbe, status: konto.status, bis: konto.bis, gesperrtBis: konto.gesperrtBis,
+      geraete: sql<number>`(select count(*)::int from ${teamSitzung} where ${teamSitzung.userId} = ${konto.id})`,
       zfa: konto.twoFactorEnabled, bereiche: konto.bereiche, rolleId: konto.rolleId, rolleName: rolle.name, rolleSchluessel: rolle.schluessel,
       zuletzt: sql<Date | null>`(select max(${teamSitzung.updatedAt}) from ${teamSitzung} where ${teamSitzung.userId} = ${konto.id})`,
       passkeys: sql<number>`(select count(*)::int from passkey where passkey.konto_id = ${konto.id})`,

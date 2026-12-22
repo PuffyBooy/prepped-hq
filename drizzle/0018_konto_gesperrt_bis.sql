@@ -1,0 +1,1 @@
+ALTER TABLE "konto" ADD COLUMN "gesperrt_bis" timestamp with time zone;

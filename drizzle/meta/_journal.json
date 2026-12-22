@@ -127,6 +127,13 @@
       "when": 1797947237916,
       "tag": "0017_einladung_postfach",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797952241600,
+      "tag": "0018_konto_gesperrt_bis",
+      "breakpoints": true
     }
   ]
 }

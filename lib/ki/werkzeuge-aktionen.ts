@@ -33,7 +33,8 @@ import { vereinfachen } from "@/lib/suche-regeln";
 import { Eingabefehler } from "@/lib/team/fehler";
 import { einladen, einladungGesendet, einladungZurueckziehen, offeneEinladungen } from "@/lib/team/einladungen";
 import { alleRollen, rechtAendern } from "@/lib/team/rollen";
-import { rolleAendern, zugangEntfernen, zugangWiederherstellen, zugriffBisSetzen } from "@/lib/team/konten";
+import { personAbmelden, personBearbeiten, personSperren } from "@/lib/team/personen";
+import { rolleAendern, zugangWiederherstellen, zugriffBisSetzen } from "@/lib/team/konten";
 import { zugaengeLesen, zugangEntziehen, zugangGeben } from "@/lib/team/zugaenge";
 import { EINLADUNG_TAGE } from "@/lib/token";
 import { kommentieren as wissenKommentieren, seiteLoeschen } from "@/lib/wissen/schreiben";
@@ -455,18 +456,50 @@ export const AKTIONS_WERKZEUGE: Werkzeug[] = [
   }),
 
   definiere({
-    name: "team_person_sperren", titel: "Person sperren (nur mit Bestätigung, nur Owner)", bereich: "team", art: "schreiben", nurFragen: true,
-    beschreibung: "Sperrt das HQ-Konto einer Person im Team (Zugang entfernen). Alle Sitzungen enden sofort. Nie den Owner und nie sich selbst. Wird IMMER nur als Entwurf gespeichert; der Owner sieht Name und Rolle und bestätigt.",
+    name: "team_person_sperren", titel: "Person sperren, auch vorübergehend (nur mit Bestätigung, nur Owner)", bereich: "team", art: "schreiben", nurFragen: true,
+    beschreibung: "Sperrt das HQ-Konto einer Person im Team. Alle Sitzungen enden sofort. Mit „bis“ (JJJJ-MM-TT) ist die Sperre vorübergehend und hebt sich nach diesem Tag selbst auf. Nie den Owner und nie sich selbst. Wird IMMER nur als Entwurf gespeichert; der Owner sieht Name und Rolle und bestätigt.",
+    eingabe: z.object({ person: z.string().trim().min(2).max(80), bis: tag.optional() }),
+    vorschau: async ({ z: zl }, a) => {
+      teamPruefen(zl);
+      const p = await personNachName(a.person, "aktiv");
+      return { ziel: `Sperren: ${p.name}${a.bis ? ` bis ${datumAT(a.bis)}` : ""}`, text: `Konto von ${p.name} (${p.rolle ?? "ohne Rolle"}) sperren${a.bis ? ` bis Ende ${datumAT(a.bis)}, danach ist es von selbst wieder frei` : ""}. Alle Sitzungen enden sofort, die Person kommt nicht mehr ins HQ. Wiederherstellen geht jederzeit.` };
+    },
+    ausfuehren: async ({ z: zl }, a) => {
+      const p = await personNachName(a.person, "aktiv");
+      await personSperren(zl, p.id, a.bis ?? null);
+      return { daten: { ok: true }, was: "Person gesperrt", ziel: `${p.name} gesperrt${a.bis ? ` bis ${datumAT(a.bis)}` : ""}` };
+    },
+  }),
+
+  definiere({
+    name: "team_person_bearbeiten", titel: "Name oder Anmelde-Mail einer Person ändern (nur mit Bestätigung, nur Owner)", bereich: "team", art: "schreiben", nurFragen: true,
+    beschreibung: "Ändert Name und/oder die Mail-Adresse, mit der sich eine aktive Person im HQ anmeldet. Mindestens eines von „neuer_name“ und „neue_mail“. Wird IMMER nur als Entwurf gespeichert; der Owner sieht alt und neu und bestätigt.",
+    eingabe: z.object({ person: z.string().trim().min(2).max(80), neuer_name: z.string().trim().min(2).max(80).optional(), neue_mail: z.string().trim().toLowerCase().email().max(200).optional() }).refine((a) => a.neuer_name || a.neue_mail, "Bitte neuer_name oder neue_mail angeben."),
+    vorschau: async ({ z: zl }, a) => {
+      teamPruefen(zl);
+      const p = await personNachName(a.person, "aktiv");
+      return { ziel: `Bearbeiten: ${p.name}`, text: `${a.neuer_name ? `Name: ${p.name} → ${a.neuer_name}\n` : ""}${a.neue_mail ? `Anmelde-Mail: ${p.email} → ${a.neue_mail}\n` : ""}Passwort und Geräte bleiben.` };
+    },
+    ausfuehren: async ({ z: zl }, a) => {
+      const p = await personNachName(a.person, "aktiv");
+      await personBearbeiten(zl, { kontoId: p.id, name: a.neuer_name ?? p.name, email: a.neue_mail ?? p.email });
+      return { daten: { ok: true }, was: "Person bearbeitet", ziel: `${a.neuer_name ?? p.name}` };
+    },
+  }),
+
+  definiere({
+    name: "team_person_abmelden", titel: "Person auf allen Geräten abmelden (nur mit Bestätigung, nur Owner)", bereich: "team", art: "schreiben", nurFragen: true,
+    beschreibung: "Beendet alle angemeldeten Geräte einer aktiven Person. Sie kann sich danach wieder anmelden. Wird IMMER nur als Entwurf gespeichert; der Owner bestätigt.",
     eingabe: z.object({ person: z.string().trim().min(2).max(80) }),
     vorschau: async ({ z: zl }, a) => {
       teamPruefen(zl);
       const p = await personNachName(a.person, "aktiv");
-      return { ziel: `Sperren: ${p.name}`, text: `Konto von ${p.name} (${p.rolle ?? "ohne Rolle"}) sperren. Alle Sitzungen enden sofort, die Person kommt nicht mehr ins HQ. Wiederherstellen geht später.` };
+      return { ziel: `Abmelden: ${p.name}`, text: `${p.name} auf allen Geräten abmelden. Die Person kann sich danach wieder anmelden.` };
     },
     ausfuehren: async ({ z: zl }, a) => {
       const p = await personNachName(a.person, "aktiv");
-      await zugangEntfernen(zl, p.id);
-      return { daten: { ok: true }, was: "Person gesperrt", ziel: `${p.name} gesperrt` };
+      const r = await personAbmelden(zl, p.id);
+      return { daten: { ok: true }, was: "Person abgemeldet", ziel: `${p.name}: ${r.geraete} Gerät(e) abgemeldet` };
     },
   }),
 
