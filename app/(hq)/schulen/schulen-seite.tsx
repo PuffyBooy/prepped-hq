@@ -1,5 +1,6 @@
 "use client";
 
+import { useMeldung } from "@/components/meldungen";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -32,7 +33,7 @@ export function SchulenSeite({ daten, anfangSchule }: { daten: Daten; anfangSchu
   const [filterOffen, setFilterOffen] = useState(false);
   const [form, setForm] = useState("");
   const [land, setLand] = useState("");
-  const [meldung, setMeldung] = useState<string | null>(null);
+  const toast = useMeldung();
   const [ablehnen, setAblehnen] = useState<string | null>(null);
   const [ablehnGrund, setAblehnGrund] = useState("");
 
@@ -40,8 +41,7 @@ export function SchulenSeite({ daten, anfangSchule }: { daten: Daten; anfangSchu
   const aktiv = [form, land].filter(Boolean).length;
   const los = async (f: () => Promise<{ ok: boolean; fehler?: string }>, ok?: string) => {
     const r = await f();
-    setMeldung(r.ok ? (ok ?? null) : (r.fehler ?? "Das hat nicht geklappt."));
-    if (r.ok) router.refresh();
+    if (r.ok) { toast({ text: ok ?? "Gespeichert." }); router.refresh(); } else toast({ text: r.fehler ?? "Das hat nicht geklappt. Bitte versuche es gleich noch einmal.", art: "fehler" });
     return r.ok;
   };
 
@@ -51,7 +51,6 @@ export function SchulenSeite({ daten, anfangSchule }: { daten: Daten; anfangSchu
       <Seitenkopf titel="Schulen" satz={daten.satz} />
       <Tabs tabs={[{ id: "schulen", name: "Schulen" }, { id: "zugaenge", name: "Schul-Zugänge" }]} aktiv={tab} beiWechsel={setTab} label="Ansicht" />
       <div className="zh-inhalt" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-        {meldung ? <div role="status" className="meldung">{meldung}</div> : null}
         {tab === "schulen" ? (
           <>
             <Quellenhinweis name="Prepped" quelle={daten.anfragenQuelle} />
@@ -145,7 +144,7 @@ export function SchulenSeite({ daten, anfangSchule }: { daten: Daten; anfangSchu
       </div>
 
       <Dialog offen={neu} beiSchliessen={() => setNeu(false)} titel="Neue Schule" fuss={<button type="submit" form="sc-neu" className="kn voll">Schule anlegen</button>}>
-        <NeuForm beiFertig={(id, ok) => { setNeu(false); setMeldung(ok); setOffen(id); router.refresh(); }} />
+        <NeuForm beiFertig={(id, ok) => { setNeu(false); toast({ text: ok }); setOffen(id); router.refresh(); }} />
       </Dialog>
       <Dialog offen={ablehnen !== null} beiSchliessen={() => setAblehnen(null)} titel="Anfrage ablehnen" fuss={<button type="button" className="kn voll" disabled={ablehnGrund.trim().length < 10} onClick={() => { void los(() => anfrageAblehnenAktion({ anfrageId: ablehnen, grund: ablehnGrund }), "Die Anfrage ist abgelehnt.").then(() => setAblehnen(null)); }}>Ablehnen</button>}>
         <label className="zh-felder"><span>Grund (Pflicht, mindestens 10 Zeichen)</span><textarea className="eing" rows={3} value={ablehnGrund} onChange={(e) => setAblehnGrund(e.target.value)} maxLength={500} /></label>
@@ -186,7 +185,7 @@ function NeuForm({ beiFertig }: { beiFertig: (id: string, ok: string) => void })
 function SchulPanel({ schuleId, daten, beiAenderung }: { schuleId: string; daten: Daten; beiAenderung: () => void }) {
   const [d, setD] = useState<SchuleDetail | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
-  const [meldung, setMeldung] = useState<string | null>(null);
+  const toast = useMeldung();
   const [art, setArt] = useState<VerlaufArt>("notiz");
   const [text, setText] = useState("");
   const [schritt, setSchritt] = useState("");
@@ -201,14 +200,13 @@ function SchulPanel({ schuleId, daten, beiAenderung }: { schuleId: string; daten
 
   async function los(f: () => Promise<{ ok: boolean; fehler?: string }>, ok?: string): Promise<boolean> {
     const r = await f();
-    setMeldung(r.ok ? (ok ?? null) : (r.fehler ?? "Das hat nicht geklappt."));
+    if (r.ok) toast({ text: ok ?? "Gespeichert." }); else toast({ text: r.fehler ?? "Das hat nicht geklappt. Bitte versuche es gleich noch einmal.", art: "fehler" });
     if (r.ok) { await laden(); beiAenderung(); }
     return r.ok;
   }
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-      {meldung ? <div role="status" className="meldung">{meldung}</div> : null}
       <section aria-labelledby="sc-p-kopf">
         <h3 id="sc-p-kopf">{s.name}</h3>
         <dl className="nu-feldliste">

@@ -1,6 +1,8 @@
 /* eslint-disable @next/next/no-img-element -- Vorschau eigener Dateien und eingebettete SVG-Logos, next/image bringt hier nichts */
 "use client";
 
+import { ZweistufigKnopf } from "@/components/zweistufig";
+import { useMeldung } from "@/components/meldungen";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useState } from "react";
@@ -26,7 +28,7 @@ export function MarkeSeite({ daten, logos }: { daten: MarkeDaten; logos: LogoDat
   const router = useRouter();
   const kopfplatz = useKopfplatz();
   const [tab, setTab] = useState("logo");
-  const [meldung, setMeldung] = useState<string | null>(null);
+  const toast = useMeldung();
   const [hoch, setHoch] = useState(false);
   const [kopiert, setKopiert] = useState("");
   const [suche, setSuche] = useState("");
@@ -42,7 +44,7 @@ export function MarkeSeite({ daten, logos }: { daten: MarkeDaten; logos: LogoDat
 
   const los = async (f: () => Promise<Antwort>, ok?: string): Promise<boolean> => {
     const r = await f();
-    setMeldung(r.ok ? (ok ?? null) : (r.fehler ?? "Das hat nicht geklappt."));
+    if (r.ok) toast({ text: ok ?? "Gespeichert." }); else toast({ text: r.fehler ?? "Das hat nicht geklappt. Bitte versuche es gleich noch einmal.", art: "fehler" });
     if (r.ok) router.refresh();
     return r.ok;
   };
@@ -59,7 +61,6 @@ export function MarkeSeite({ daten, logos }: { daten: MarkeDaten; logos: LogoDat
       <Seitenkopf titel="Marken-Ordner" satz={daten.satz} />
       <Tabs tabs={tabs} aktiv={tab} beiWechsel={setTab} label="Marken-Ordner" />
       <div className="ss-inhalt" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-        {meldung ? <div role="status" className="meldung">{meldung}</div> : null}
         {daten.darfWissen ? <p className="nb" style={{ margin: 0 }}>Der ganze Markenleitfaden steht in <Link href="/wissen?seite=markenleitfaden">Wissen › Markenleitfaden</Link>, alles zu Posten, Videos und Vorlagen im <Link href="/wissen?seite=social-handbuch">Social-Handbuch</Link>.</p> : null}
 
         {tab === "logo" ? (
@@ -100,7 +101,7 @@ export function MarkeSeite({ daten, logos }: { daten: MarkeDaten; logos: LogoDat
                 <span className="ss-knoepfe">
                   <a className="kn" href={v.link} target="_blank" rel="noopener noreferrer" aria-label={`Vorlage öffnen: ${v.name}`}>Vorlage öffnen</a>
                   {daten.darfSocial ? <Link className="kn" href={`/social?neu=${v.postFormat}`}>Als Post starten ({FORMAT_NAME[v.postFormat]})</Link> : null}
-                  {daten.darfSchreiben ? <button type="button" className="kn" onClick={() => void los(() => vorlageLoeschenAktion({ id: v.id }), "Vorlage entfernt.")} aria-label={`Vorlage entfernen: ${v.name}`}>Entfernen</button> : null}
+                  {daten.darfSchreiben ? <ZweistufigKnopf text="Entfernen" frage="Wirklich entfernen?" ariaLabel={`Vorlage entfernen: ${v.name}`} ausfuehren={() => void los(() => vorlageLoeschenAktion({ id: v.id }), "Vorlage entfernt.")} /> : null}
                 </span>
               </div>
             ))}
@@ -166,14 +167,14 @@ export function MarkeSeite({ daten, logos }: { daten: MarkeDaten; logos: LogoDat
       </div>
 
       <Dialog offen={hoch} beiSchliessen={() => setHoch(false)} titel="Datei hochladen" fuss={<button type="submit" form="mk-hoch" className="kn voll">Hochladen</button>}>
-        <HochladenForm startArt={tab === "videos" ? "video" : "foto"} beiFertig={() => { setHoch(false); setTab(tab === "videos" ? "videos" : "fotos"); setMeldung("Hochgeladen. Die Datei wartet auf die Freigabe durch Alex."); router.refresh(); }} />
+        <HochladenForm startArt={tab === "videos" ? "video" : "foto"} beiFertig={() => { setHoch(false); setTab(tab === "videos" ? "videos" : "fotos"); toast({ text: "Hochgeladen. Die Datei wartet auf die Freigabe durch Alex." }); router.refresh(); }} />
       </Dialog>
       <datalist id="mk-stile">{VIDEO_STILE.map((x) => <option key={x} value={x} />)}</datalist>
       <Dialog offen={videoBearb !== null} beiSchliessen={() => setVideoBearb(null)} titel="Video beschreiben" fuss={<button type="submit" form="mk-video" className="kn voll">Speichern</button>}>
-        {videoBearb ? <VideoForm key={videoBearb.id} v={videoBearb} darfStand={!daten.extern} beiFertig={() => { setVideoBearb(null); setMeldung("Gespeichert."); router.refresh(); }} /> : null}
+        {videoBearb ? <VideoForm key={videoBearb.id} v={videoBearb} darfStand={!daten.extern} beiFertig={() => { setVideoBearb(null); toast({ text: "Gespeichert." }); router.refresh(); }} /> : null}
       </Dialog>
       <Dialog offen={vorlageNeu} beiSchliessen={() => setVorlageNeu(false)} titel="Vorlage hinzufügen" fuss={<button type="submit" form="mk-vorlage" className="kn voll">Hinzufügen</button>}>
-        <VorlageForm beiFertig={() => { setVorlageNeu(false); setMeldung("Vorlage hinzugefügt."); router.refresh(); }} />
+        <VorlageForm beiFertig={() => { setVorlageNeu(false); toast({ text: "Vorlage hinzugefügt." }); router.refresh(); }} />
       </Dialog>
     </>
   );
@@ -192,7 +193,7 @@ function DateiKarte({ d, daten, los }: { d: MarkeDateiZeile; daten: MarkeDaten; 
         <span className="ss-knoepfe">
           <a className="kn" href={`/api/medien/marke/${d.id}?laden=1`} aria-label={`${d.motiv} herunterladen`}>Herunterladen</a>
           {daten.darfFreigeben && d.freigabe === "wartet" ? <button type="button" className="kn" onClick={() => void los(() => freigebenAktion({ id: d.id }), `„${d.motiv}“ ist freigegeben.`)}>Freigeben</button> : null}
-          {daten.darfSchreiben ? <button type="button" className="kn" onClick={() => void los(() => loeschenAktion({ id: d.id }), "Gelöscht.")} aria-label={`${d.motiv} löschen`}>Löschen</button> : null}
+          {daten.darfSchreiben ? <ZweistufigKnopf text="Löschen" frage="Wirklich löschen?" ariaLabel={`${d.motiv} löschen`} ausfuehren={() => void los(() => loeschenAktion({ id: d.id }), "Gelöscht.")} /> : null}
         </span>
       </div>
     </article>

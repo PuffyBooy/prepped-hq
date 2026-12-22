@@ -1,9 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useAktion } from "@/components/aktion";
 import { Dialog } from "@/components/dialog";
+import { Ladeknopf } from "@/components/ladeknopf";
 import { Leerzustand } from "@/components/leerzustand";
+import { ZweistufigKnopf } from "@/components/zweistufig";
 import { datumKurz } from "@/lib/datum";
 import { einladungErneuernAktion, einladungZurueckziehenAktion, type EinladungErgebnis } from "./aktionen";
 import type { TeamDaten } from "./daten";
@@ -11,23 +13,13 @@ import { EinladungErgebnisAnsicht } from "./einladung-ergebnis";
 
 /** Offene Einladungen: „Erneut senden“ (neuer Link, der alte gilt nicht mehr) und „Zurückziehen“ */
 export function OffeneEinladungen({ einladungen, darfAendern }: { einladungen: TeamDaten["einladungen"]; darfAendern: boolean }) {
-  const router = useRouter();
-  const [fehler, setFehler] = useState<string | null>(null);
+  const { tun, laeuft } = useAktion();
   const [neuerLink, setNeuerLink] = useState<EinladungErgebnis | null>(null);
 
   async function erneut(id: string) {
-    setFehler(null);
     const a = await einladungErneuernAktion({ id });
     if (a.ok) setNeuerLink({ link: a.link, mailGesendet: a.mailGesendet, mail: a.mail, gueltigTage: a.gueltigTage });
-    else setFehler(a.fehler);
-    router.refresh();
-  }
-
-  async function zurueck(id: string) {
-    setFehler(null);
-    const a = await einladungZurueckziehenAktion({ id });
-    if (!a.ok) setFehler(a.fehler);
-    router.refresh();
+    return a;
   }
 
   return (
@@ -35,11 +27,6 @@ export function OffeneEinladungen({ einladungen, darfAendern }: { einladungen: T
       <div className="abschnitt-kopf">
         <h2 id="t-einladungen">Offene Einladungen ({einladungen.length})</h2>
       </div>
-      {fehler ? (
-        <div role="alert" className="meldung fehler-meldung" style={{ margin: 14 }}>
-          {fehler}
-        </div>
-      ) : null}
       {einladungen.length === 0 ? (
         <Leerzustand satz="Keine offenen Einladungen." />
       ) : (
@@ -55,12 +42,10 @@ export function OffeneEinladungen({ einladungen, darfAendern }: { einladungen: T
             </span>
             {darfAendern ? (
               <span style={{ display: "inline-flex", gap: 6 }}>
-                <button type="button" className="kn" onClick={() => erneut(e.id)}>
+                <Ladeknopf laedt={laeuft} onClick={() => tun(() => erneut(e.id).then((a) => (a.ok ? { ok: true } : { ok: false, fehler: a.fehler })))}>
                   Erneut senden
-                </button>
-                <button type="button" className="kn" onClick={() => zurueck(e.id)}>
-                  Zurückziehen
-                </button>
+                </Ladeknopf>
+                <ZweistufigKnopf text="Zurückziehen" frage="Wirklich zurückziehen?" laedt={laeuft} ausfuehren={() => void tun(() => einladungZurueckziehenAktion({ id: e.id }), { ok: `Einladung an ${e.mail} zurückgezogen.` })} />
               </span>
             ) : null}
           </div>

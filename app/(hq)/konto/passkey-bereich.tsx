@@ -1,5 +1,6 @@
 "use client";
 
+import { ZweistufigKnopf } from "@/components/zweistufig";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { authClient } from "@/lib/auth-client";
@@ -54,16 +55,14 @@ export function PasskeyBereich() {
         </div>
       ) : null}
       {liste.isPending ? <p className="nb" style={{ margin: 0 }}>Lädt …</p> : null}
-      {!liste.isPending && passkeys.length === 0 ? <p className="nb" style={{ margin: 0 }}>Noch kein Passkey angelegt.</p> : null}
+      {!liste.isPending && passkeys.length === 0 ? <p className="nb" style={{ margin: 0 }}>Noch kein Passkey angelegt. Lege unten einen an, dann brauchst du am Gerät kein Passwort mehr.</p> : null}
       {passkeys.length > 0 ? (
         <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column" }}>
           {passkeys.map((p) => (
             <li key={p.id} style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 40, borderBottom: "1px solid var(--ln)" }}>
               <span style={{ flex: 1 }}>{p.name || "Passkey"}</span>
               <span className="nb">{p.createdAt ? new Intl.DateTimeFormat("de-AT", { timeZone: "Europe/Vienna", dateStyle: "medium" }).format(new Date(p.createdAt)) : ""}</span>
-              <button type="button" className="kn" onClick={() => entfernen(p.id)} aria-label={`Passkey ${p.name || ""} entfernen`}>
-                Entfernen
-              </button>
+              <ZweistufigKnopf text="Entfernen" frage="Wirklich entfernen?" laedt={laedt} ariaLabel={`Passkey ${p.name || ""} entfernen`} ausfuehren={() => void entfernen(p.id)} />
             </li>
           ))}
         </ul>
