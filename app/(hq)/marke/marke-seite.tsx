@@ -309,6 +309,7 @@ function VideosTab({ daten, suche, setSuche, stand, setStand, bearbeiten, los, h
                     {darfBearb(v) ? <button type="button" className="kn" onClick={() => bearbeiten(v)} aria-label={`${v.motiv} beschreiben`}>Beschreiben</button> : null}
                     {daten.darfSchreiben && v.videoStatus === "bereit" ? <button type="button" className="kn" onClick={() => void los(() => videoBeschreibenAktion({ id: v.id, status: "verwendet" }), "Als gepostet markiert.")} aria-label={`${v.motiv} als gepostet markieren`}>Als gepostet markieren</button> : null}
                     {daten.darfFreigeben && v.freigabe === "wartet" ? <button type="button" className="kn" onClick={() => void los(() => freigebenAktion({ id: v.id }), `„${v.motiv}“ ist freigegeben.`)}>Freigeben</button> : null}
+                    {daten.darfSchreiben ? <button type="button" className="kn" onClick={() => void los(() => loeschenAktion({ id: v.id }), "Gelöscht.")} aria-label={`${v.motiv} löschen`}>Löschen</button> : null}
                   </span>
                 </div>
               </article>
