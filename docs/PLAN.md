@@ -652,3 +652,5 @@ Vorbild ist das normale Prepped: nicht das Aussehen, sondern wie es sich anfühl
 ## Look-Überarbeitung (22.12.2026)
 
 Neuer Look nach dem Entwurf „HQ: so soll es aussehen“: Menü und Seite als zwei runde, schwebende Platten, Kennzahlen als Kacheln auf Heute (erste schwarz, zweite Limette), Knöpfe als Pillen, Menü mit Symbolen, „Firma“ standardmäßig eingeklappt. Werte in `app/styles/basis.css`, Rahmen und Menü in `rahmen.css`, Bausteine in `look.css`. Nur Optik, keine Rechte- oder Funktionsänderung.
+
+- 22.12.: „Braucht dich“ auf Heute zeigt jetzt auch Freigaben (Social-Posts, Marken-Dateien, nur Owner) und offene KI-Entwürfe, jeweils mit „Prüfen/Ansehen“ statt Direkt-Knopf. Menü je Rolle (`menueFuerRolle` in `lib/menue.ts`): Social, Entwicklung und Support sehen oben „Für dich“, der Rest steht eingeklappt unter „Mehr“; Rechte unverändert. Offen: offene Pull Requests (GitHub) in der Liste.

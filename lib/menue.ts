@@ -75,3 +75,31 @@ export const MENUE: MenueGruppe[] = [
 export const ALLE_PUNKTE: MenuePunkt[] = MENUE.flatMap((g) => g.punkte);
 
 export const punktVon = (bereich: string): MenuePunkt | undefined => ALLE_PUNKTE.find((x) => x.bereich === bereich);
+
+/**
+ * Menü je nach Rolle: Jede Rolle sieht oben, was für sie wichtig ist; alles andere, wofür sie das Recht hat, steht
+ * eingeklappt unter „Mehr“. Die RECHTE ändern sich dadurch nicht (die Seiten prüfen sie am Server selbst), es ist nur die
+ * Anordnung. Owner, Admin und eigene Rollen behalten die drei Gruppen.
+ */
+const FOKUS: Record<string, string[]> = {
+  social: ["social", "marke", "wissen", "ki"],
+  entwicklung: ["meldungen", "server", "releases", "roadmap", "wissen"],
+  support: ["postfach", "meldungen", "schulen", "nutzer", "wissen"],
+};
+
+export type MenueAnsicht = { gruppen: MenueGruppe[]; /** Gruppen, die ohne Klick eingeklappt starten */ zuStart: string[] };
+
+export function menueFuerRolle(rolleSchluessel: string | null, sichtbar: readonly string[]): MenueAnsicht {
+  const sehen = (g: MenueGruppe): MenueGruppe => ({ ...g, punkte: g.punkte.filter((x) => sichtbar.includes(x.bereich)) });
+  const fokus = rolleSchluessel ? FOKUS[rolleSchluessel] : undefined;
+  if (!fokus) return { gruppen: MENUE.map(sehen).filter((g) => g.punkte.length > 0), zuStart: ["Firma"] };
+
+  const [erste, ...andere] = MENUE;
+  if (!erste) return { gruppen: [], zuStart: [] };
+  const arbeiten = sehen(erste);
+  const rest = andere.flatMap((g) => g.punkte).filter((x) => sichtbar.includes(x.bereich));
+  const wichtig = fokus.map((b) => rest.find((x) => x.bereich === b)).filter((x): x is MenuePunkt => x !== undefined);
+  const mehr = rest.filter((x) => !wichtig.includes(x));
+  const gruppen: MenueGruppe[] = [arbeiten, { name: "Für dich", punkte: wichtig }, { name: "Mehr", punkte: mehr }].filter((g) => g.punkte.length > 0);
+  return { gruppen, zuStart: ["Mehr"] };
+}

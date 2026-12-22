@@ -10,9 +10,9 @@ import { Logo } from "@/components/logo";
 import { Kuerzel } from "@/components/kuerzel";
 import { Palette } from "@/components/palette";
 import { MenueSymbol } from "@/components/menue-symbol";
-import { MENUE } from "@/lib/menue";
+import { menueFuerRolle } from "@/lib/menue";
 
-export type MenuePerson = { id: string; name: string; rolle: string; farbe: string };
+export type MenuePerson = { id: string; name: string; rolle: string; farbe: string; rolleSchluessel?: string | null };
 
 /**
  * Linke Spalte nach docs/SEITEN.md: Logo, Suche „Suchen & springen ⌘K“, Glocke mit Zahl, drei Gruppen (jede
@@ -27,9 +27,13 @@ export function Menue({ sichtbar, person, eingeschraenkt = false }: { sichtbar: 
   // Der Knopf schaltet beides um, das CSS (rahmen.css) wählt je nach Breite, was gilt.
   const [zu, setZu] = useState(false);
   const [handyOffen, setHandyOffen] = useState(false);
-  // „Firma“ startet eingeklappt (ruhigeres Menü), außer die aktuelle Seite liegt darin
-  const inFirma = MENUE.find((g) => g.name === "Firma")?.punkte.some((x) => x.href !== "/" && (pfad === x.href || pfad.startsWith(`${x.href}/`))) ?? false;
-  const [gruppenZu, setGruppenZu] = useState<Record<string, boolean>>({ Firma: !inFirma });
+  // Menü je nach Rolle (lib/menue.ts): oben, was für die Rolle wichtig ist, der Rest eingeklappt. Die Rechte bleiben gleich.
+  const ansicht = menueFuerRolle(person.rolleSchluessel ?? null, sichtbar);
+  // Eingeklappt startet „Firma“ bzw. „Mehr“, außer die aktuelle Seite liegt darin
+  const aktuell = (x: { href: string }) => x.href !== "/" && (pfad === x.href || pfad.startsWith(`${x.href}/`));
+  const [gruppenZu, setGruppenZu] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(ansicht.zuStart.map((n) => [n, !ansicht.gruppen.find((g) => g.name === n)?.punkte.some(aktuell)])),
+  );
 
   return (
     <nav className="menue" aria-label="Hauptmenü" data-zu={zu} data-handy-offen={handyOffen}>
@@ -70,9 +74,7 @@ export function Menue({ sichtbar, person, eingeschraenkt = false }: { sichtbar: 
         </div>
       )}
 
-      {MENUE.map((g) => ({ ...g, punkte: g.punkte.filter((p) => sichtbar.includes(p.bereich)) }))
-        .filter((g) => g.punkte.length > 0)
-        .map((gruppe, nr) => {
+      {ansicht.gruppen.map((gruppe, nr) => {
         const gruppeZu = gruppenZu[gruppe.name] === true;
         return (
           <div key={gruppe.name} id={nr === 0 ? "menue-punkte" : undefined}>

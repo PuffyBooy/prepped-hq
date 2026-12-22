@@ -26,7 +26,7 @@ export async function Seitenrahmen({
   const eingeschraenkt = z ? (await zfaPflichtAn()) && !hatZweitenFaktor(z) : false;
   const sichtbar: string[] = z && !eingeschraenkt ? sichtbareBereiche(z.lage) : [];
   const person = z
-    ? { id: z.konto.id, name: z.konto.name, rolle: z.konto.rolleName ?? "ohne Rolle", farbe: z.konto.farbe }
+    ? { id: z.konto.id, name: z.konto.name, rolle: z.konto.rolleName ?? "ohne Rolle", farbe: z.konto.farbe, rolleSchluessel: z.konto.rolleSchluessel }
     : { id: "", name: "Nicht angemeldet", rolle: "", farbe: "#e9e9e1" };
   // Die Echtzeit-Verbindung gibt es nur für Angemeldete (sonst 401 und ständiges Neuverbinden)
   const inhalt = (

@@ -1,6 +1,6 @@
-import { and, desc, eq, gt, ne } from "drizzle-orm";
+import { and, desc, eq, gt, ne, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { job, konto, protokoll, rolle } from "@/lib/db/schema";
+import { job, kiAktion, konto, markeDatei, protokoll, rolle, socialPost } from "@/lib/db/schema";
 import { benachrichtigungenLesen } from "@/lib/benachrichtigungen";
 import { protokolliere } from "@/lib/protokoll";
 import { darf, pruefe, type Zugriff } from "@/lib/rechte";
@@ -12,19 +12,23 @@ import { darf, pruefe, type Zugriff } from "@/lib/rechte";
  */
 
 export type BrauchtItem = {
-  /** eindeutig: „n:<id>“ für Benachrichtigungen, „j:<id>“ für Job-Alarme */
+  /** eindeutig: „n:<id>“ für Benachrichtigungen, „j:<id>“ für Job-Alarme, „s:<id>“ Social-Freigabe, „m:<id>“ Marken-Datei, „k:<id>“ KI-Entwurf */
   id: string;
-  tag: "Hinweis" | "Alarm";
+  tag: "Hinweis" | "Alarm" | "Freigabe" | "Entwurf";
   titel: string;
   info: string;
   href: string | null;
-  /** Beschriftung des Direkt-Knopfs (docs/SEITEN.md: „Erledigt“, „Gesehen“) */
-  aktion: string;
+  /** Beschriftung des Direkt-Knopfs (docs/SEITEN.md: „Erledigt“, „Gesehen“). Ohne Direkt-Aktion (Freigaben, Entwürfe) null: dort entscheidet die Person auf der Seite dahinter */
+  aktion: string | null;
 };
 
 const SIEBEN_TAGE = 7 * 24 * 60 * 60 * 1000;
 
-/** „Braucht dich“: ungelesene Benachrichtigungen + (mit Recht „Server“) gescheiterte Hintergrund-Jobs der letzten 7 Tage */
+/**
+ * „Wartet auf dich“ (Heute): alles an einer Stelle. Ungelesene Benachrichtigungen, (mit Recht „Server“) gescheiterte
+ * Hintergrund-Jobs der letzten 7 Tage, Social-Posts und Marken-Dateien, die auf Freigabe warten (nur der Owner gibt frei),
+ * und offene KI-Entwürfe (eigene, der Owner sieht alle). Freigaben und Entwürfe haben keinen Direkt-Knopf: sie öffnen die Seite dahinter.
+ */
 export async function brauchtDich(z: Zugriff, jetzt: Date = new Date()): Promise<BrauchtItem[]> {
   const items: BrauchtItem[] = [];
 
@@ -40,8 +44,30 @@ export async function brauchtDich(z: Zugriff, jetzt: Date = new Date()): Promise
       items.push({ id: `j:${j.id}`, tag: "Alarm", titel: `Hintergrund-Job „${j.art}“ ist gescheitert`, info: `nach ${j.versuche} Versuchen`, href: null, aktion: "Gesehen" });
     }
   }
-  // Alarme zuerst
-  return items.sort((a, b) => Number(b.tag === "Alarm") - Number(a.tag === "Alarm"));
+  // Freigaben: nur der Owner darf freigeben (lib/social/zugriff.ts), darum sehen nur Owner diese Zeilen
+  if (z.istOwner && darf(z, "social", "lesen")) {
+    const posts = await db().select({ id: socialPost.id, nummer: socialPost.nummer, titel: socialPost.titel }).from(socialPost).where(eq(socialPost.status, "zur_freigabe")).orderBy(desc(socialPost.geaendertAm)).limit(10);
+    for (const p of posts) items.push({ id: `s:${p.id}`, tag: "Freigabe", titel: `Social-Post „${p.titel}“`, info: "wartet auf deine Freigabe", href: "/social", aktion: null });
+  }
+  if (z.istOwner && darf(z, "marke", "lesen")) {
+    const dateien = await db().select({ id: markeDatei.id }).from(markeDatei).where(eq(markeDatei.freigabe, "wartet")).limit(1);
+    if (dateien.length > 0) {
+      const [n] = await db().select({ n: sql<number>`count(*)::int` }).from(markeDatei).where(eq(markeDatei.freigabe, "wartet"));
+      items.push({ id: "m:alle", tag: "Freigabe", titel: `${n?.n ?? 1} Datei${(n?.n ?? 1) === 1 ? "" : "en"} im Marken-Ordner`, info: "warten auf deine Freigabe", href: "/marke", aktion: null });
+    }
+  }
+  if (darf(z, "ki", "lesen")) {
+    const entwuerfe = await db()
+      .select({ id: kiAktion.id, was: kiAktion.was, ziel: kiAktion.ziel })
+      .from(kiAktion)
+      .where(and(eq(kiAktion.status, "offen"), eq(kiAktion.art, "entwurf"), z.istOwner ? sql`true` : eq(kiAktion.kontoId, z.konto.id)))
+      .orderBy(desc(kiAktion.erstelltAm))
+      .limit(10);
+    for (const e of entwuerfe) items.push({ id: `k:${e.id}`, tag: "Entwurf", titel: e.ziel ? `${e.was}: ${e.ziel}` : e.was, info: "KI-Entwurf wartet auf deine Bestätigung", href: "/ki", aktion: null });
+  }
+  // Alarme zuerst, dann Freigaben und Entwürfe, dann Hinweise
+  const rang = { Alarm: 0, Freigabe: 1, Entwurf: 2, Hinweis: 3 } as const;
+  return items.sort((a, b) => rang[a.tag] - rang[b.tag]);
 }
 
 /** Job-Alarm als gesehen markieren. Nur mit Recht „Server“ (voll); steht im Protokoll */
