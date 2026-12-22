@@ -110,3 +110,9 @@ export function darfRegel(lage: Rechtelage, bereich: string, aktion: Aktion): bo
 export function sichtbareBereiche(lage: Rechtelage): Bereich[] {
   return BEREICHE.filter((b) => darfRegel(lage, b, "lesen"));
 }
+
+/** Darf das Konto herein? „aktiv“, oder „gesperrt“ mit einer vorübergehenden Sperre, deren Datum vorbei ist. */
+export function kontoOffen(status: string, gesperrtBis: Date | null, jetzt: Date = new Date()): boolean {
+  if (status === "aktiv") return true;
+  return status === "gesperrt" && gesperrtBis !== null && gesperrtBis.getTime() <= jetzt.getTime();
+}

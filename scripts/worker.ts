@@ -7,7 +7,7 @@
 import { writeFileSync } from "node:fs";
 import { verwaisteUploadsRaeumen } from "../lib/chat/dateien-platte";
 import { schliesseDb } from "../lib/db";
-import { abgelaufeneKontenSperren, aufraeumen } from "../lib/jobs/aufraeumen";
+import { abgelaufeneKontenSperren, abgelaufeneSperrenAufheben, aufraeumen } from "../lib/jobs/aufraeumen";
 import { automationenLaufen } from "../lib/automationen/laufen";
 import { fristenErinnern } from "../lib/fristen/erinnern";
 import { googleEingerichtet } from "../lib/integrationen/google-kalender";
@@ -30,6 +30,8 @@ const JOBS: Record<string, (job: Job) => Promise<void>> = {
   "konten-ablauf": async () => {
     const n = await abgelaufeneKontenSperren();
     if (n > 0) console.log(`Worker: ${n} Konto/Konten am Ablaufdatum gesperrt.`);
+    const frei = await abgelaufeneSperrenAufheben();
+    if (frei > 0) console.log(`Worker: ${frei} vorübergehende Sperre(n) aufgehoben.`);
   },
   aufraeumen: async () => aufraeumen(),
   // Etappe 3: Chat-Uploads, die nie an eine Nachricht gehängt wurden, nach 24 Stunden wegräumen

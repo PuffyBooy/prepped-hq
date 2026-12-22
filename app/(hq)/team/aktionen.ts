@@ -8,6 +8,7 @@ import { aktionsZugriff } from "@/lib/sitzung";
 import { einladen, einladungErneuern, einladungGesendet, einladungZurueckziehen, type NeueEinladung } from "@/lib/team/einladungen";
 import { rolleAendern, sitzungBeenden, zugangEntfernen, zugangWiederherstellen, zugriffBisSetzen } from "@/lib/team/konten";
 import { idEingabe } from "@/lib/team-schemas";
+import { passwortLinkErzeugen, personAbmelden, personBearbeiten, personSperren, personZfaZuruecksetzen } from "@/lib/team/personen";
 import { EINLADUNG_TAGE } from "@/lib/token";
 
 /**
@@ -90,5 +91,46 @@ export async function sitzungBeendenAktion(roh: unknown): Promise<Ergebnis> {
   return sicher(async () => {
     await sitzungBeenden(await aktionsZugriff(), idEingabe.parse(roh).id);
     revalidatePath("/team");
+  });
+}
+
+export async function personBearbeitenAktion(roh: unknown): Promise<Ergebnis> {
+  return sicher(async () => {
+    await personBearbeiten(await aktionsZugriff(), roh);
+    revalidatePath("/team");
+  });
+}
+
+const sperrEingabe = z.object({ kontoId: z.string().uuid(), bis: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable() });
+
+export async function personSperrenAktion(roh: unknown): Promise<Ergebnis> {
+  return sicher(async () => {
+    const p = sperrEingabe.parse(roh);
+    await personSperren(await aktionsZugriff(), p.kontoId, p.bis);
+    revalidatePath("/team");
+  });
+}
+
+export async function personAbmeldenAktion(roh: unknown): Promise<Ergebnis<{ geraete: number }>> {
+  return sicher(async () => {
+    const r = await personAbmelden(await aktionsZugriff(), kontoId.parse(roh).kontoId);
+    revalidatePath("/team");
+    return r;
+  });
+}
+
+export async function personZfaAktion(roh: unknown): Promise<Ergebnis> {
+  return sicher(async () => {
+    await personZfaZuruecksetzen(await aktionsZugriff(), kontoId.parse(roh).kontoId);
+    revalidatePath("/team");
+  });
+}
+
+const linkEingabe = z.object({ kontoId: z.string().uuid(), mailen: z.boolean() });
+
+export async function passwortLinkAktion(roh: unknown): Promise<Ergebnis<{ link: string; mailGesendet: boolean; minuten: number }>> {
+  return sicher(async () => {
+    const p = linkEingabe.parse(roh);
+    return passwortLinkErzeugen(await aktionsZugriff(), p.kontoId, p.mailen);
   });
 }

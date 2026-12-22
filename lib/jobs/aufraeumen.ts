@@ -35,6 +35,17 @@ export async function abgelaufeneKontenSperren(jetzt: Date = new Date()): Promis
   return faellig.length;
 }
 
+/** Hebt vorübergehende Sperren auf, deren Datum vorbei ist. Gibt die Zahl der freigegebenen Konten zurück. */
+export async function abgelaufeneSperrenAufheben(jetzt: Date = new Date()): Promise<number> {
+  const frei = await db()
+    .update(konto)
+    .set({ status: "aktiv", gesperrtBis: null, updatedAt: new Date() })
+    .where(and(eq(konto.status, "gesperrt"), isNotNull(konto.gesperrtBis), lt(konto.gesperrtBis, jetzt)))
+    .returning({ name: konto.name, email: konto.email });
+  for (const k of frei) await protokolliere(SYSTEM, "Vorübergehende Sperre ist abgelaufen, Konto wieder frei", `${k.name} (${k.email})`, "konto");
+  return frei.length;
+}
+
 /**
  * Videodatenbank: Die Datei eines gepostetes Video wird nach VIDEO_AUFBEWAHRUNG_TAGE Tagen gelöscht (spart Platz). Thema, Stil, Stimme,
  * Skript und Stand bleiben, das Video lässt sich später neu bauen. Gibt die Zahl der gelöschten Dateien zurück.

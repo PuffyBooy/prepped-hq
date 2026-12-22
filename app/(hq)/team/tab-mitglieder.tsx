@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useAktion } from "@/components/aktion";
 import { Avatar } from "@/components/avatar";
 import { Ladeknopf } from "@/components/ladeknopf";
@@ -9,12 +10,14 @@ import { datumFuerFeld, datumKurz, datumZeit } from "@/lib/datum";
 import { rolleAendernAktion, zugangEntfernenAktion, zugangWiederherstellenAktion, zugriffBisAktion } from "./aktionen";
 import type { TeamDaten } from "./daten";
 import { OffeneEinladungen } from "./offene-einladungen";
+import { PersonPanel } from "./person-panel";
 
 type Mitglied = TeamDaten["mitglieder"][number];
 
 /** Team: Person, Rolle (direkt änderbar, wirkt sofort), 2FA, zuletzt aktiv, Zugriff bis; offene Einladungen darunter */
 export function MitgliederTab({ daten, darfAendern }: { daten: TeamDaten; darfAendern: boolean }) {
   const { tun, laeuft } = useAktion();
+  const [offen, setOffen] = useState<string | null>(null);
 
   const aktiv = daten.mitglieder.filter((m) => m.status === "aktiv");
   const ohneZfa = aktiv.filter((m) => !m.zfa).length;
@@ -28,7 +31,7 @@ export function MitgliederTab({ daten, darfAendern }: { daten: TeamDaten; darfAe
         <span className="person" style={{ opacity: m.status === "aktiv" ? 1 : 0.55 }}>
           <Avatar name={m.name} farbe={m.farbe} />
           <span style={{ display: "flex", flexDirection: "column" }}>
-            <span className="name">{m.name}</span>
+            <button type="button" className="fr-link name" style={{ textAlign: "left" }} onClick={() => setOffen(m.id)} aria-label={`${m.name} verwalten`}>{m.name}</button>
             <span className="nb">{m.email}</span>
           </span>
         </span>
@@ -113,6 +116,7 @@ export function MitgliederTab({ daten, darfAendern }: { daten: TeamDaten; darfAe
         </div>
         <Tabelle titel="Mitglieder" spalten={spalten} zeilen={daten.mitglieder} zeilenId={(m) => m.id} leerSatz="Noch niemand im Team." />
       </section>
+      <PersonPanel m={daten.mitglieder.find((x) => x.id === offen)} daten={daten} darfAendern={darfAendern} beiSchliessen={() => setOffen(null)} />
       <OffeneEinladungen einladungen={daten.einladungen} darfAendern={darfAendern} />
     </>
   );

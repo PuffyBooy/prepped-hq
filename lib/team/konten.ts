@@ -34,7 +34,7 @@ export async function zugangEntfernen(z: Zugriff, kontoId: string): Promise<void
   pruefe(z, "team", "schreiben");
   const k = await ziel(kontoId);
   verwaltbar(z, k);
-  await db().update(konto).set({ status: "gesperrt", updatedAt: new Date() }).where(eq(konto.id, kontoId));
+  await db().update(konto).set({ status: "gesperrt", gesperrtBis: null, updatedAt: new Date() }).where(eq(konto.id, kontoId));
   await db().delete(teamSitzung).where(eq(teamSitzung.userId, kontoId));
   await protokolliere(z.akteur, "Zugang entfernt (gesperrt)", `${k.name} (${k.email})`, "konto");
 }
@@ -44,7 +44,7 @@ export async function zugangWiederherstellen(z: Zugriff, kontoId: string): Promi
   const k = await ziel(kontoId);
   verwaltbar(z, k);
   if (k.bis && k.bis.getTime() < Date.now()) throw new Eingabefehler("Das Ablaufdatum ist vorbei. Setze zuerst ein neues Datum bei „Zugriff bis“.");
-  await db().update(konto).set({ status: "aktiv", updatedAt: new Date() }).where(eq(konto.id, kontoId));
+  await db().update(konto).set({ status: "aktiv", gesperrtBis: null, updatedAt: new Date() }).where(eq(konto.id, kontoId));
   await protokolliere(z.akteur, "Zugang wiederhergestellt", `${k.name} (${k.email})`, "konto");
 }
 

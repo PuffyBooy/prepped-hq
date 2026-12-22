@@ -25,6 +25,23 @@ import { protokolliere } from "@/lib/protokoll";
  */
 
 export const COOKIE_PRAEFIX = "hq";
+
+/**
+ * Für „Passwort zurücksetzen“ in Team & Zugänge: Der Link soll dem Menschen im HQ gezeigt werden (zum Kopieren), nicht automatisch
+ * per Mail rausgehen. Wer das auslöst, trägt die Konto-Id ein (`linkAbfangen`), better-auth ruft `sendResetPassword`, und statt der
+ * Mail landet der Token hier. Die Mail schickt danach nur der Klick „Per Mail senden“.
+ */
+const abgefangen = new Map<string, { token?: string }>();
+export async function linkAbfangen(kontoId: string, email: string): Promise<string | null> {
+  const eintrag: { token?: string } = {};
+  abgefangen.set(kontoId, eintrag);
+  try {
+    await auth().api.requestPasswordReset({ body: { email, redirectTo: "/passwort-neu" } });
+  } finally {
+    abgefangen.delete(kontoId);
+  }
+  return eintrag.token ?? null;
+}
 export const MIN_PASSWORT_LAENGE = 12;
 const MAX_PASSWORT_LAENGE = 128;
 /** Anmelde-Versuche je IP in 5 Minuten (für Tests einstellbar: HQ_LOGIN_BREMSE_MAX) */
@@ -61,6 +78,11 @@ function erstelleAuth() {
         // gesperrte Konten bekommen keinen Link; die Antwort an die Person bleibt gleich (kein Verraten, wer ein Konto hat)
         const [k] = await db().select({ status: konto.status }).from(konto).where(eq(konto.id, user.id));
         if (k?.status !== "aktiv") return;
+        const fang = abgefangen.get(user.id);
+        if (fang) {
+          fang.token = token;
+          return;
+        }
         await passwortVergessenMail(user.email, passwortLink(token));
       },
       onPasswordReset: async ({ user }) => {

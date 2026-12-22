@@ -52,6 +52,8 @@ export const konto = pgTable("konto", {
   farbe: text("farbe").notNull().default("#e9e9e1"),
   /** aktiv | gesperrt */
   status: text("status").notNull().default("aktiv"),
+  /** vorübergehende Sperre: ab diesem Zeitpunkt gilt das Konto wieder als aktiv (leer = unbefristet gesperrt) */
+  gesperrtBis: zeit("gesperrt_bis"),
 });
 
 /** Angemeldete Geräte (better-auth „session“) */

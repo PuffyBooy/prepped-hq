@@ -3,6 +3,7 @@ import { createAuthMiddleware, isAPIError } from "better-auth/api";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { konto } from "@/lib/db/schema";
+import { kontoOffen } from "@/lib/rechte-regeln";
 import { protokolliere } from "@/lib/protokoll";
 
 /**
@@ -14,8 +15,8 @@ import { protokolliere } from "@/lib/protokoll";
  * Gibt `false` zurück, dann legt better-auth die Sitzung nicht an.
  */
 export async function sitzungErlaubt(kontoId: string): Promise<boolean> {
-  const [k] = await db().select({ status: konto.status, bis: konto.bis }).from(konto).where(eq(konto.id, kontoId));
-  if (!k || k.status !== "aktiv") return false;
+  const [k] = await db().select({ status: konto.status, bis: konto.bis, gesperrtBis: konto.gesperrtBis }).from(konto).where(eq(konto.id, kontoId));
+  if (!k || !kontoOffen(k.status, k.gesperrtBis)) return false;
   if (k.bis && k.bis.getTime() < Date.now()) return false;
   return true;
 }
