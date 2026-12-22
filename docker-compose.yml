@@ -62,6 +62,8 @@ services:
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
       PREPPED_ADMIN_URL: ${PREPPED_ADMIN_URL:-https://prepped.at/admin}
       SENTRY_DSN: ${SENTRY_DSN:-}
+      # Fehler des HQ selbst an Sentry (eigenes Projekt prepped-hq, lib/fehler/melden.ts); leer = aus
+      HQ_SENTRY_DSN: ${HQ_SENTRY_DSN:-}
       SENTRY_AUTH_TOKEN: ${SENTRY_AUTH_TOKEN:-}
       SENTRY_ORG: ${SENTRY_ORG:-}
       SENTRY_URL: ${SENTRY_URL:-}

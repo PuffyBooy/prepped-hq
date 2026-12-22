@@ -228,7 +228,7 @@ Alle Schlüssel nur in `.env` am Server. Fehlt ein Schlüssel, zeigt die Seite e
   sonst zurück.
 - **Backups:** jede Nacht 03:30 `pg_dump` (verschlüsselt) + `hq-dateien`, 14 Nächte; vor jedem Update ein Stand;
   Kopie an denselben Offsite-Ort wie Prepped.
-- **Überwachung:** Sentry (eigenes Projekt `prepped-hq`) für Fehler, Uptime-Monitor auf `/api/gesund`.
+- **Überwachung:** Sentry (eigenes Projekt `prepped-hq`) für Fehler, Uptime-Monitor auf `/api/gesund`. Umsetzung: `lib/fehler/melden.ts` (kleiner Sender ohne SDK, säubert Meldungen, nichts aus Mails/Chats/Zugängen), `instrumentation.ts` für Server, `scripts/worker.ts` für den Worker; an mit `HQ_SENTRY_DSN`.
 
 ## Umgebungsvariablen (`.env.example`, ohne Werte)
 
@@ -247,6 +247,7 @@ GOOGLE_CLIENT_SECRET=
 BUFFER_TOKEN=
 GITHUB_TOKEN=
 SENTRY_DSN=
+HQ_SENTRY_DSN=      # Fehler des HQ selbst (Projekt prepped-hq), lib/fehler/melden.ts
 SENTRY_AUTH_TOKEN=
 POSTHOG_PROJEKT_ID=
 POSTHOG_API_KEY=
