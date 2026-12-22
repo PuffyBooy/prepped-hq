@@ -51,7 +51,7 @@ function werkzeugBeschreibung(w: Werkzeug) {
     title: w.titel,
     description: w.beschreibung,
     inputSchema: eingabeSchema(w),
-    annotations: { title: w.titel, readOnlyHint: w.art === "lesen", destructiveHint: w.nurFragen === true, idempotentHint: w.art === "lesen", openWorldHint: false },
+    annotations: { title: w.titel, readOnlyHint: w.art === "lesen", destructiveHint: w.nurFragen === true || w.eigenwahl === true, idempotentHint: w.art === "lesen", openWorldHint: false },
   };
 }
 

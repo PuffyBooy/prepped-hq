@@ -75,9 +75,10 @@ export async function kiSeite(z: Zugriff, jetzt: Date = new Date()): Promise<KiS
   const auto = AUTO_AKTIONEN.filter((a) => !(kiBereich(a.bereich)?.nurOwner && !z.istOwner)).map((a) => {
     const ohne = kiStufeFuer({ bereich: a.bereich, rolleSchluessel: z.konto.rolleSchluessel, rolleStufe: wirksameStufe(z.lage, a.bereich), kiRecht: kiRolle[a.bereich], aus: person.aus });
     const nurFragen = a.nurFragen === true;
+    const eigenwahl = a.eigenwahl === true;
     // Bestätigungspflichtige Aktionen zeigen nie „automatisch“, auch wenn es irgendwann so gespeichert wurde
     const gespeichert = autoStufeVon(stufen, a.werkzeug);
-    return { werkzeug: a.werkzeug, name: a.name, info: a.info, stufe: nurFragen && gespeichert === "auto" ? "fragen" as const : gespeichert, moeglich: ohne === "entwurf", nurFragen };
+    return { werkzeug: a.werkzeug, name: a.name, info: a.info, stufe: nurFragen && gespeichert === "auto" ? "fragen" as const : gespeichert, moeglich: ohne === "entwurf", nurFragen, eigenwahl };
   });
   const verboten = await verbindenVerboten(z, "claude").catch(() => null);
   return {

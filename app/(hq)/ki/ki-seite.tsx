@@ -467,9 +467,18 @@ function AutomatikTab({ daten, beiMeldung, beiFehler }: { daten: KiSeitenDaten }
           <details>
             <summary className="abschnitt-kopf"><h2 id="ki-auto" className="ki-h2">Einzeln einstellen</h2></summary>
             <p className="nb ki-fuss" style={{ paddingTop: 0 }}>Automatisch: sofort erledigt, mit „Rückgängig“ im Protokoll. Fragen: ein Entwurf, den du bestätigst. Aus: deine KI darf es nicht. Höchstens 30 automatische Änderungen pro Stunde, danach fragt deine KI wieder.</p>
-            {daten.auto.filter((a) => !a.nurFragen).map((a) => zeile(a))}
+            {daten.auto.filter((a) => !a.nurFragen && !a.eigenwahl).map((a) => zeile(a))}
           </details>
         </section>
+        {daten.auto.some((a) => a.eigenwahl) ? (
+          <section className="flaeche" aria-labelledby="ki-eigen">
+            <details>
+              <summary className="abschnitt-kopf"><h2 id="ki-eigen" className="ki-h2">Nach außen, nur wenn du es einschaltest</h2></summary>
+              <p className="nb ki-fuss" style={{ paddingTop: 0 }}>Posten geht nur über das HQ und nur als Owner. Standard ist „Fragen“: ein Entwurf, den du bestätigst. Auf „Automatisch“ stellst du es selbst, keine Voreinstellung tut das. Dann bringt deine KI Posts ohne dein Ja auf den Weg (geplant zum Termin in Buffer).</p>
+              {daten.auto.filter((a) => a.eigenwahl).map((a) => zeile(a))}
+            </details>
+          </section>
+        ) : null}
         <section className="flaeche" aria-labelledby="ki-immer">
           <details>
             <summary className="abschnitt-kopf"><h2 id="ki-immer" className="ki-h2">Immer mit Bestätigung</h2></summary>

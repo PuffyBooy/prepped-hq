@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AUTO_AKTIONEN, autoAktion, autoAusWert, BREMSE_PRO_STUNDE, entscheide } from "./automatik-regeln";
+import { AUTO_AKTIONEN, autoAktion, autoAusWert, BREMSE_PRO_STUNDE, entscheide, STANDARD_AUTO, vorgabeStufe } from "./automatik-regeln";
 import { WERKZEUGE } from "./werkzeuge";
 import { kiBereich } from "./regeln";
 
@@ -26,14 +26,32 @@ describe("Automatik: autoAusWert", () => {
 
 describe("Automatik: Aktionen", () => {
   it("termin_anlegen ist auto-fähig; Senden, Veröffentlichen, Löschen, Einladen und Rechte sind es nie (nurFragen)", () => {
-    const autoFaehig = AUTO_AKTIONEN.filter((a) => !a.nurFragen).map((a) => a.werkzeug);
+    const autoFaehig = AUTO_AKTIONEN.filter((a) => !a.nurFragen && !a.eigenwahl).map((a) => a.werkzeug);
     expect(autoFaehig).toContain("termin_anlegen");
     expect(autoFaehig).toContain("termin_aendern");
     expect(autoAusWert({ termin_anlegen: "auto", chat_nachricht_entwerfen: "auto" })).toEqual({ termin_anlegen: "auto" });
     for (const w of autoFaehig) expect(w, w).not.toMatch(/senden|veroeffentl|loesch|einlad|zugang|recht_aendern/);
-    for (const w of ["postfach_antwort_senden", "postfach_gespraech_loeschen", "social_veroeffentlichen", "social_post_loeschen", "chat_nachricht_senden", "chat_nachricht_loeschen", "aufgabe_loeschen", "termin_loeschen", "wissen_seite_loeschen", "frist_loeschen", "antrag_loeschen", "team_einladen", "postfach_adresse_anlegen", "postfach_adresse_loeschen", "team_einladung_zurueckziehen", "team_zugang_geben", "team_zugang_entziehen", "rolle_recht_aendern", "postfach_mail_senden", "team_person_sperren", "team_person_bearbeiten", "team_person_abmelden", "team_person_entsperren", "team_person_rolle_aendern", "team_person_zugriff_bis"]) {
+    for (const w of ["postfach_antwort_senden", "postfach_gespraech_loeschen", "social_post_loeschen", "chat_nachricht_senden", "chat_nachricht_loeschen", "aufgabe_loeschen", "termin_loeschen", "wissen_seite_loeschen", "frist_loeschen", "antrag_loeschen", "team_einladen", "postfach_adresse_anlegen", "postfach_adresse_loeschen", "team_einladung_zurueckziehen", "team_zugang_geben", "team_zugang_entziehen", "rolle_recht_aendern", "postfach_mail_senden", "team_person_sperren", "team_person_bearbeiten", "team_person_abmelden", "team_person_entsperren", "team_person_rolle_aendern", "team_person_zugriff_bis"]) {
       expect(autoAktion(w), w).toMatchObject({ nurFragen: true });
     }
+  });
+});
+
+describe("Automatik: Posten ist Alex' Wahl (eigenwahl)", () => {
+  it("social_veroeffentlichen darf auf „auto“ gestellt werden, wird gespeichert und gilt", () => {
+    expect(autoAktion("social_veroeffentlichen")).toMatchObject({ eigenwahl: true });
+    expect(autoAktion("social_veroeffentlichen")?.nurFragen).not.toBe(true);
+    expect(autoAusWert({ social_veroeffentlichen: "auto" })).toEqual({ social_veroeffentlichen: "auto" });
+    expect(entscheide({ stufe: "auto", pausiert: false, anzahlLetzteStunde: 0, nurFragen: false }).was).toBe("ausfuehren");
+  });
+  it("aber nie von allein: Start „fragen“ und jede Voreinstellung (auch „Viel selbst“) lässt es auf fragen", () => {
+    const a = autoAktion("social_veroeffentlichen")!;
+    for (const v of ["vorsichtig", "ausgewogen", "viel"] as const) expect(vorgabeStufe(v, a), v).toBe("fragen");
+    expect(STANDARD_AUTO).toBe("fragen");
+  });
+  it("Pause und Bremse gelten auch hier", () => {
+    expect(entscheide({ stufe: "auto", pausiert: true, anzahlLetzteStunde: 0 }).was).toBe("abweisen");
+    expect(entscheide({ stufe: "auto", pausiert: false, anzahlLetzteStunde: 99 }).was).toBe("entwurf");
   });
 });
 
@@ -60,6 +78,7 @@ describe("Automatik: nurFragen wird am Server erzwungen", () => {
       const a = autoAktion(w.name);
       expect(a, `${w.name} fehlt in AUTO_AKTIONEN`).toBeDefined();
       expect(a?.nurFragen === true, w.name).toBe(w.nurFragen === true);
+      expect(a?.eigenwahl === true, w.name).toBe(w.eigenwahl === true);
       expect(a?.bereich, w.name).toBe(w.bereich);
     }
     // jedes nurFragen-Werkzeug steht NICHT unter den auto-fähigen
