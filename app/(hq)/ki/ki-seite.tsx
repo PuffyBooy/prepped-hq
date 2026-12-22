@@ -17,7 +17,7 @@ import { BEISPIELE, FESTE_REGELN, KI_NAME, KIS, NIE_SIEHT, type KiArt, type KiSt
 import type { AktionZeile, EntwurfZeile, KiSeitenDaten, TeamZeile, VerbindungZeile } from "@/lib/ki-typen";
 import { Zeitgesteuert } from "./zeitgesteuert";
 import { vorgabeErkennen, VORGABEN, type Vorgabe } from "@/lib/ki/automatik-regeln";
-import { autoAktion, pauseAktion, vorgabeAktion, rueckgaengigAktion, ablehnenAktion, bestaetigenAktion, eigenesRechtAktion, erlaubteKisAktion, kiRechtAktion, trennenAktion, werAktion, zugangAktion } from "./aktionen";
+import { autoAktion, pauseAktion, vorgabeAktion, rueckgaengigAktion, ablehnenAktion, bestaetigenAktion, eigenesRechtAktion, erlaubteKisAktion, kiRechtAktion, trennenAktion, schluesselAktion, werAktion, zugangAktion } from "./aktionen";
 
 async function kopieren(text: string): Promise<boolean> {
   try {
@@ -82,10 +82,20 @@ type Rueck = { beiMeldung: (m: string) => void; beiFehler: (f: string) => void }
 // ------------------------------------------------------------------ Tab „Meine KI“
 
 function MeineKi({ daten, beiMeldung, beiFehler }: { daten: KiSeitenDaten } & Rueck) {
+  const router = useRouter();
   const [ki, setKi] = useState<KiArt>("claude");
   const [trennen, setTrennen] = useState<VerbindungZeile | null>(null);
   const [laeuft, setLaeuft] = useState(false);
+  const [schluesselName, setSchluesselName] = useState("");
+  const [neuerSchluessel, setNeuerSchluessel] = useState<string | null>(null);
   const a = ANLEITUNG[ki];
+
+  async function schluesselErstellen() {
+    setLaeuft(true);
+    const r = await schluesselAktion({ name: schluesselName });
+    setLaeuft(false);
+    if (r.ok) { setNeuerSchluessel(r.schluessel); setSchluesselName(""); router.refresh(); } else beiFehler(r.fehler);
+  }
 
   async function wirklichTrennen() {
     if (!trennen) return;
@@ -150,6 +160,16 @@ function MeineKi({ daten, beiMeldung, beiFehler }: { daten: KiSeitenDaten } & Ru
           </ol>
         </section>
 
+        <section className="flaeche" aria-labelledby="ki-schl">
+          <div className="abschnitt-kopf"><h2 id="ki-schl" className="ki-h2">Zugangsschlüssel</h2><span className="nb">wenn die Anmeldung im Browser nicht klappt</span></div>
+          <p className="nb ki-fuss" style={{ paddingTop: 0 }}>Ein Schlüssel verbindet ein KI-Programm ohne Browser-Anmeldung, mit genau deinen Rechten. Er gilt 180 Tage, wird nur einmal angezeigt und erscheint oben unter „Meine Verbindungen“, wo du ihn mit „Trennen“ sofort widerrufst. Gib ihn nie weiter und schreib ihn nicht in Chats.</p>
+          <div className="zeile ki-zeile">
+            <label htmlFor="schl-name" className="nb">Name</label>
+            <input id="schl-name" className="eing" maxLength={40} placeholder="z. B. Codex am Mac" value={schluesselName} onChange={(e) => setSchluesselName(e.target.value)} />
+            <button type="button" className="kn" disabled={laeuft || !schluesselName.trim()} onClick={() => void schluesselErstellen()}>Schlüssel erstellen</button>
+          </div>
+        </section>
+
         <section className="flaeche" aria-labelledby="ki-darf">
           <div className="abschnitt-kopf"><h2 id="ki-darf" className="ki-h2">Was meine KI darf</h2><span className="nb">gilt für alle meine Verbindungen</span></div>
           <p className="nb ki-fuss" style={{ paddingTop: 0 }}>Mehr als deine Rolle und die Einstellungen des Owners erlauben, geht nie. Hier kannst du es nur weiter einschränken.</p>
@@ -194,6 +214,11 @@ function MeineKi({ daten, beiMeldung, beiFehler }: { daten: KiSeitenDaten } & Ru
         </section>
       </div>
 
+      <Dialog offen={neuerSchluessel !== null} beiSchliessen={() => setNeuerSchluessel(null)} titel="Dein Zugangsschlüssel" fuss={<><button type="button" className="kn" onClick={() => void kopieren(neuerSchluessel ?? "").then((ok) => (ok ? beiMeldung("Schlüssel kopiert.") : beiFehler("Kopieren ging nicht.")))}>Schlüssel kopieren</button><button type="button" className="kn" onClick={() => setNeuerSchluessel(null)}>Fertig</button></>}>
+        <p style={{ margin: 0 }}>Kopiere den Schlüssel jetzt. Er wird nur dieses eine Mal angezeigt.</p>
+        <p><code style={{ wordBreak: "break-all" }}>{neuerSchluessel}</code></p>
+        <p className="nb" style={{ margin: 0 }}>In Codex trägst du ihn so ein: Lege eine Umgebungsvariable <code>PREPPED_HQ_KEY</code> mit dem Schlüssel an und füge in <code>~/.codex/config.toml</code> hinzu: <code>[mcp_servers.prepped_hq]</code>, <code>url = &quot;{daten.url}&quot;</code>, <code>bearer_token_env_var = &quot;PREPPED_HQ_KEY&quot;</code>. Danach Codex neu starten.</p>
+      </Dialog>
       <Dialog offen={trennen !== null} beiSchliessen={() => setTrennen(null)} titel="Verbindung trennen" fuss={<><button type="button" className="kn" onClick={() => setTrennen(null)}>Abbrechen</button><button type="button" className="kn" disabled={laeuft} onClick={() => void wirklichTrennen()}>Trennen</button></>}>
         <p style={{ margin: 0 }}>{trennen ? `${trennen.name} (${KI_NAME[trennen.ki]}) verliert den Zugriff sofort.` : ""} Offene Entwürfe bleiben erhalten. Du kannst dich jederzeit neu verbinden.</p>
       </Dialog>
