@@ -279,7 +279,7 @@ describe.skipIf(!datenbankDa)("Etappe 11: KI verbinden (mit Datenbank)", () => {
       expect(mia).not.toContain("fristen_lesen");
       expect(mia).not.toContain("postfach_entwurf"); // Social Media hat im Postfach nur „lesen“
       await werSetzen(await zugriffVon(team.alex), { wer: "extern" });
-      expect(await namenVon(await sitzung(team.sarah))).toEqual(["ereignisse_lesen", "meine_rechte", "social_entwerfen", "social_lesen", "social_post_anlegen_aendern", "social_post_loeschen", "social_veroeffentlichen", "social_zur_freigabe", "video_beschreiben", "video_hochladelink", "videos_suchen"]);
+      expect(await namenVon(await sitzung(team.sarah))).toEqual(["ereignisse_lesen", "meine_rechte", "social_bild_hochladelink", "social_datei_aus_video", "social_entwerfen", "social_lesen", "social_post_anlegen_aendern", "social_post_loeschen", "social_veroeffentlichen", "social_zur_freigabe", "video_beschreiben", "video_hochladelink", "videos_suchen"]);
       // Team-Werkzeuge sieht nur der Owner, auch wenn der Owner die Rolle „Team“ für alle erlaubt hat
       expect(mia.filter((n) => n.startsWith("team_") || n === "rolle_recht_aendern")).toEqual([]);
     });
@@ -442,7 +442,7 @@ describe.skipIf(!datenbankDa)("Etappe 11: KI verbinden (mit Datenbank)", () => {
     it("Werkzeuge, die senden, veröffentlichen, löschen, einladen oder Rechte ändern, sind alle „nurFragen“; es gibt keine Werkzeuge für Prepped-Nutzer, Passwörter, Notfall-Einsicht oder KI-Einstellungen", () => {
       expect(WERKZEUGE.filter((w) => w.art === "entwurf").map((w) => w.name).sort()).toEqual(["aufgabe_entwerfen", "chat_nachricht_entwerfen", "postfach_entwurf", "social_entwerfen"]);
       for (const w of WERKZEUGE) expect(w.name).not.toMatch(/nutzer|konto|passwort|schluessel|token|notfall|passkey|2fa|pause|automatik|protokoll/i);
-      for (const w of WERKZEUGE.filter((x) => /send|veroeffentl|loesch|einlad|zugang|recht_aendern/.test(x.name) && x.art === "schreiben")) expect(w.nurFragen, w.name).toBe(true);
+      for (const w of WERKZEUGE.filter((x) => /send|veroeffentl|loesch|einlad|zugang|recht_aendern/.test(x.name) && x.art === "schreiben")) expect(w.nurFragen === true || w.eigenwahl === true, w.name).toBe(true);
       // Chat: Senden und Löschen nur mit Bestätigung, harmlos nur „Aufgabe aus Nachricht“
       expect(WERKZEUGE.filter((w) => w.bereich === "chat").map((w) => `${w.name}:${w.art}${w.nurFragen ? ":nurFragen" : ""}`).sort()).toEqual([
         "chat_aufgabe_aus_nachricht:schreiben", "chat_kanaele_lesen:lesen", "chat_nachricht_entwerfen:entwurf", "chat_nachricht_loeschen:schreiben:nurFragen", "chat_nachricht_senden:schreiben:nurFragen", "chat_nachrichten_lesen:lesen",
@@ -498,7 +498,7 @@ describe.skipIf(!datenbankDa)("Etappe 11: KI verbinden (mit Datenbank)", () => {
       for (const t of tools) {
         expect(t.inputSchema.type, t.name).toBe("object");
         expect(t.inputSchema.$schema).toBeUndefined();
-        expect(t.annotations.destructiveHint, t.name).toBe(AUTO_AKTIONEN.some((a) => a.werkzeug === t.name && a.nurFragen === true));
+        expect(t.annotations.destructiveHint, t.name).toBe(AUTO_AKTIONEN.some((a) => a.werkzeug === t.name && (a.nurFragen === true || a.eigenwahl === true)));
         expect(t.annotations.openWorldHint).toBe(false);
         expect(t.description.length).toBeGreaterThan(20);
       }
@@ -1073,7 +1073,7 @@ describe.skipIf(!datenbankDa)("Etappe 11: KI verbinden (mit Datenbank)", () => {
       await einstellungSetzen(`ki_auto:${team.alex}`, Object.fromEntries(nurFragen.map((w) => [w, "auto"])));
       const seite = await kiSeite(alexZ);
       for (const w of nurFragen) expect(seite.auto.find((x) => x.werkzeug === w), w).toMatchObject({ nurFragen: true, stufe: "fragen" });
-      expect(seite.auto.filter((x) => !x.nurFragen && x.werkzeug !== "video_hochladelink").every((x) => x.stufe !== "auto")).toBe(true);
+      expect(seite.auto.filter((x) => !x.nurFragen && x.werkzeug !== "video_hochladelink" && x.werkzeug !== "social_bild_hochladelink").every((x) => x.stufe !== "auto")).toBe(true);
       await aufgabeAnlegen(alexZ, { titel: "Nicht löschen ohne Bestätigung" });
       const [t] = await db().select().from(aufgabe);
       const alex = await sitzung(team.alex);

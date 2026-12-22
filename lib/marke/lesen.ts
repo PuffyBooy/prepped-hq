@@ -85,3 +85,11 @@ export async function videosSuchen(z: Zugriff, f: VideoSuche = {}): Promise<Vide
   }
   return l;
 }
+
+/** Ein Video der Videodatenbank, um es an einen Social-Post zu hängen: sichtbar wie in der Videosuche (Social-Lesen reicht), Datei muss noch da sein */
+export async function videoFuerPost(z: Zugriff, id: string): Promise<{ name: string; mime: string; pfad: string; groesse: number }> {
+  if (!darf(z, "social", "lesen")) pruefe(z, "marke", "lesen");
+  const [d] = await db().select({ name: markeDatei.name, mime: markeDatei.mime, pfad: markeDatei.pfad, groesse: markeDatei.groesse, weg: markeDatei.dateiGeloeschtAm }).from(markeDatei).where(and(eq(markeDatei.id, id), eq(markeDatei.art, "video"), sichtbar(z)));
+  if (!d || d.weg) throw new KeinZugriffFehler(KEINE_DATEI);
+  return { name: d.name, mime: d.mime, pfad: d.pfad, groesse: d.groesse };
+}

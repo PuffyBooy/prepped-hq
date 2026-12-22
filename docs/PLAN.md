@@ -548,7 +548,7 @@ Abweichung von „Du kannst nur lesen und Entwürfe anlegen“ in Etappe 11: Sch
       `AUTO_AKTIONEN.nurFragen`): Der Server macht daraus IMMER einen Entwurf (`entscheide` in `lib/ki/automatik-regeln.ts`), auch bei gespeichertem „auto“; `autoSetzen` lehnt „auto“ ab, im Tab Automatik
       steht die Gruppe „Immer mit Bestätigung“ (nur Fragen/Aus). Die Bestätigung führt die Aktion mit den Rechten des bestätigenden Menschen aus (`{art:"werkzeug", name, args, anzeige}`); die Anzeige des
       Entwurfs im HQ nennt Empfänger/Ziel und Wortlaut (`vorschau` je Werkzeug, in `lib/ki/werkzeuge-aktionen.ts`). Pause des Owners und Bremse gelten weiter.
-      Immer mit Bestätigung: `postfach_antwort_senden`, `social_veroeffentlichen` (nur Owner kann bestätigen), `social_post_loeschen`, `chat_nachricht_senden`, `chat_nachricht_loeschen`, `aufgabe_loeschen`, `termin_loeschen`,
+      Immer mit Bestätigung: `postfach_antwort_senden`, `social_post_loeschen`, `chat_nachricht_senden`, `chat_nachricht_loeschen`, `aufgabe_loeschen`, `termin_loeschen`,
       `wissen_seite_loeschen`, `frist_loeschen`, `antrag_loeschen`, `team_einladen`, `team_einladung_zurueckziehen`, `team_zugang_geben`, `team_zugang_entziehen`, `rolle_recht_aendern`.
       Automatisch stellbar (mit Rückgängig, wo sauber möglich): `termin_aendern`, `frist_anlegen`, `frist_aendern`, `antrag_anlegen`, `antrag_aendern`, `social_post_anlegen_aendern` (nur Entwürfe),
       `chat_aufgabe_aus_nachricht`, `postfach_gespraech_aendern`; ohne Rückgängig: `social_zur_freigabe`, `wissen_kommentieren`.
@@ -643,3 +643,7 @@ Vorbild ist das normale Prepped: nicht das Aussehen, sondern wie es sich anfühl
 - [~] „Neu hier?“-Zeile mit Kurz-Tour in Aufgaben, Chat, Kalender, Postfach, Social (`components/seiten-hinweis.tsx`), schwebt oben rechts, einmal je Person und Seite.
 - [~] Gemerkt wird je Konto in `einstellung` (Schlüssel `hinweise:<kontoId>`, keine Migration), nur bekannte IDs (`lib/hinweise-regeln.ts`, getestet).
 - [ ] Offen: Leerzustände mit nächstem Schritt (Knopf) für Social-Ideen, Roadmap, Umfragen, Schulen; Kurz-Tour zeigt auf echte Elemente statt Liste im Fenster.
+
+- 22.12.: `social_veroeffentlichen` ist „Eigenwahl“ (`eigenwahl`): Start und jede Voreinstellung = Fragen, der Owner kann es unter KI verbinden → Automatik selbst auf „Automatisch“ stellen (nur als Owner, Pause und Bremse gelten). Offen zum echten Posten: `BUFFER_TOKEN` am Server, Medien (Buffer braucht öffentliche Links, Videos gehen noch nicht mit).
+- 22.12.: Medien an Buffer: Bilder, Videos und Karussell gehen über kurzlebige signierte Links (`/api/social-medien/<token>`, 30 Min, `lib/social/medien-link.ts`); Buffer holt die Datei beim Übergeben (POST uploads.buffer.com/uploads/url), nicht zum Posttermin. Buffer plant jetzt `automatic` (postet selbst). Neu in `.env`: `BUFFER_ORGANISATION`. Dateien eines freigegebenen Posts sind gesperrt. Felder (Instagram `reel`/`post`) noch nicht gegen das echte Buffer geprüft.
+- 22.12.: Connector-Werkzeuge für Mappe-Medien: `social_datei_aus_video` (Video der Videodatenbank als Kopie an einen Post) und `social_bild_hochladelink` (signierter 30-Min-Link `PUT /api/social-upload/<token>?name=…`, mehrere Bilder je Post, Karussell/LinkedIn-PNGs; immer „Automatisch“ wie `video_hochladelink`). Beide nur bei Posts, die noch nicht freigegeben sind.

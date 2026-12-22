@@ -10,7 +10,7 @@ export type RechteZeile = { bereich: string; name: string; lesenInfo: string; en
 
 export type AktionZeile = { id: string; zeit: string; kontoId: string; person: string; ki: KiArt; werkzeug: string; was: string; ziel: string; status: string; art: string; braucht: boolean; rueckgaengig: boolean };
 
-export type AutoZeile = { werkzeug: string; name: string; info: string; stufe: "auto" | "fragen" | "aus"; moeglich: boolean; nurFragen: boolean };
+export type AutoZeile = { werkzeug: string; name: string; info: string; stufe: "auto" | "fragen" | "aus"; moeglich: boolean; nurFragen: boolean; eigenwahl: boolean };
 
 export type TeamZeile = { kontoId: string; name: string; farbe: string; rolle: string; status: "verbunden" | "nicht verbunden" | "entzogen" | "nicht erlaubt" | "pausiert"; kis: string[]; zuletzt: string | null; aktionenWoche: number; ich: boolean };
 

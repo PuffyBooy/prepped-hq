@@ -1,6 +1,6 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { mkdir, open, readFile, stat, writeFile, unlink } from "node:fs/promises";
+import { copyFile, mkdir, open, readFile, stat, writeFile, unlink } from "node:fs/promises";
 import { dirname } from "node:path";
 import { bildTypErkennen } from "@/lib/chat/dateien";
 import { dateiPfad } from "@/lib/chat/dateien-platte";
@@ -100,4 +100,14 @@ export async function medienLesen(pfad: string): Promise<Buffer> {
 
 export async function medienLoeschen(pfade: string[]): Promise<void> {
   for (const p of pfade) await unlink(dateiPfad(p)).catch(() => {});
+}
+
+/** Eine vorhandene Datei (zum Beispiel ein Video der Videodatenbank) als eigene Kopie in einen Bereich legen, damit sie unabhängig vom Original bleibt */
+export async function medienKopieren(pfad: string, bereich: MedienBereich): Promise<{ pfad: string }> {
+  const jetzt = new Date();
+  const neu = `${bereich}/${jetzt.getUTCFullYear()}/${String(jetzt.getUTCMonth() + 1).padStart(2, "0")}/${randomBytes(16).toString("hex")}`;
+  const ziel = dateiPfad(neu);
+  await mkdir(dirname(ziel), { recursive: true });
+  await copyFile(dateiPfad(pfad), ziel);
+  return { pfad: neu };
 }
