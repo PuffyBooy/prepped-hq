@@ -18,7 +18,6 @@ services:
     ports:
       - "25:25"       # SMTP eingehend (andere Mail-Server)
       - "465:465"     # SMTP-Submission mit TLS (Spark, Apple Mail)
-      - "587:587"     # SMTP-Submission mit STARTTLS
       - "993:993"     # IMAPS
       # Web-Verwaltung und JMAP NUR lokal: Zugriff über SSH-Tunnel (ssh -L 8080:127.0.0.1:8080 ...)
       - "127.0.0.1:8080:8080"

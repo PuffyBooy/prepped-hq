@@ -19,7 +19,7 @@ Stand 17.12.2026. Entscheidungen von Alex vom 16.12.2026. Ersetzt die ältere Au
 | Ausgehend | **Brevo SMTP-Relay** (`smtp-relay.brevo.com:587`), austauschbar | Oracle Cloud sperrt Port 25 ausgehend. Brevo gratis 300 Mails/Tag. Konto `hallo@prepped.at`, Domain prepped.at bei Brevo verifiziert. |
 | Eingehend | Port 25 direkt an Stalwart | MX zeigt auf `mx.prepped.at` |
 | HQ ↔ Stalwart | **JMAP** (Mails lesen, senden, Ordner) + **Verwaltungs-API** (Adressen, Aliasse, Passwörter) | JMAP ist schneller und einfacher als IMAP für eine Web-App |
-| Geräte ↔ Stalwart | **IMAP** 993 + SMTP-Submission 465/587 | Spark, Apple Mail, Handy |
+| Geräte ↔ Stalwart | **IMAP** 993 + SMTP-Submission 465 | Spark, Apple Mail, Handy |
 
 Alternativen nur, wenn Brevo nicht passt: Mailgun (nicht mehr im Student Pack), Amazon SES, Postmark.
 
@@ -27,7 +27,7 @@ Alternativen nur, wenn Brevo nicht passt: Mailgun (nicht mehr im Student Pack), 
 
 1. Ordner `mail/` in diesem Repo mit eigener `docker-compose.yml` für Stalwart, Volume `stalwart-daten`,
    Web-Admin nur auf `127.0.0.1:8080` (über SSH-Tunnel oder HQ erreichbar, nie offen).
-2. **Oracle Cloud:** in der Security List und mit `iptables` eingehend öffnen: 25 (SMTP), 465 und 587 (Submission),
+2. **Oracle Cloud:** in der Security List und mit `iptables` eingehend öffnen: 25 (SMTP), 465 (Submission, 587 hat Stalwart nicht),
    993 (IMAPS). 143/110 nicht öffnen. Vorher prüfen, ob eingehend 25 bei der Tenancy funktioniert
    (`telnet mx.prepped.at 25` von außen).
 3. TLS: Zertifikat für `mx.prepped.at` (Stalwart holt es selbst per ACME, oder Caddy reicht es durch). Im gemeinsamen

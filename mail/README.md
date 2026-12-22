@@ -8,13 +8,13 @@ Du brauchst: Zugang zum Oracle-Server (SSH), Oracle-Cloud-Konsole, World4You (DN
 
 ## 1. Oracle Cloud: Ports freigeben
 
-Eingehend müssen 25, 465, 587 und 993 offen sein. 143 und 110 bleiben zu.
+Eingehend müssen 25, 465 und 993 offen sein. Port 587 hat Stalwart in dieser Einrichtung keinen Listener (Test: Connection refused), Spark und Apple Mail nutzen 465. 143 und 110 bleiben zu.
 
-1. Oracle-Konsole, Netzwerk, dein Subnetz, Security List: Regeln für TCP **25, 465, 587, 993** (Quelle `0.0.0.0/0`).
+1. Oracle-Konsole, Netzwerk, dein Subnetz, Security List: Regeln für TCP **25, 465, 993** (Quelle `0.0.0.0/0`).
 2. Auf dem Server (`iptables`, Oracle-Images sperren sonst zusätzlich):
 
    ```bash
-   for p in 25 465 587 993; do sudo iptables -I INPUT -p tcp --dport $p -j ACCEPT; done
+   for p in 25 465 993; do sudo iptables -I INPUT -p tcp --dport $p -j ACCEPT; done
    sudo netfilter-persistent save
    ```
 
@@ -64,12 +64,20 @@ Dann im Browser `http://127.0.0.1:8080/admin`. Den Assistenten durchgehen: Hostn
 
 ## 4. Zertifikat (TLS)
 
-Im Admin unter dem Hostnamen `mx.prepped.at` das Zertifikat automatisch per ACME holen lassen (Let's Encrypt).
-Das braucht den A-Eintrag aus Schritt 2 und erreichbare Ports. Der gemeinsame Eingang (Caddy) darf `mx.prepped.at`
-nicht für eine Web-App verwenden.
+Port 80 und 443 gehören dem gemeinsamen Eingang (Caddy). Stalwart holt sein Zertifikat darum per **HTTP-01**: Der Eingang
+reicht unter `http://mx.prepped.at` nur `/.well-known/acme-challenge/` an Stalwart (127.0.0.1:8080) weiter, alles andere dort ist 404.
+
+1. Den Eingang aktualisieren (Prepped-PR „Eingang: ACME-Bestätigung für den Mail-Server“, nach dem Merge):
+   `cp ~/Prepped/eingang/Caddyfile ~/eingang/Caddyfile && cd ~/eingang && docker compose up -d --force-recreate`
+   (Auto-Update fasst den Eingang nicht an). Prüfen: `curl -i http://mx.prepped.at/.well-known/acme-challenge/test` antwortet 404 von Stalwart, nicht von Caddy ("Nicht gefunden" ist die Antwort für alles andere).
+2. Stalwart-Admin (Tunnel, siehe Schritt 3): Einstellungen, Domänen, `prepped.at`, Zertifikatsverwaltung **Automatisch**,
+   ACME-Anbieter Let's Encrypt, Challenge **HTTP-01**. Bei den Namen (SAN) **nur `mx.prepped.at`** eintragen. Standardmäßig
+   stehen dort auch `autoconfig`, `autodiscover` und `mta-sts`, und ein fehlender Eintrag lässt die ganze Bestellung scheitern.
+   Zuerst mit dem Staging-Anbieter versuchen, dann auf Produktion umstellen.
+3. Bestellung anstoßen: im Admin unter Aufgaben `AcmeRenewal` für die Domäne ausführen.
 
 **Prüfen:** `openssl s_client -connect mx.prepped.at:993 -servername mx.prepped.at </dev/null | head` zeigt ein
-gültiges Zertifikat.
+gültiges Zertifikat. Noch nicht an einem echten Server ausprobiert.
 
 ## 5. Schlüssel für das HQ
 
@@ -112,7 +120,7 @@ von Stalwart eingeschlossen). Es zeigt nie ein Passwort.
 | CNAME | `autoconfig.prepped.at` | `mx.prepped.at` | Komfort für Thunderbird |
 | CNAME | `autodiscover.prepped.at` | `mx.prepped.at` | Komfort für Outlook |
 | SRV | `_imaps._tcp.prepped.at` | `0 1 993 mx.prepped.at.` | |
-| SRV | `_submission._tcp.prepped.at` | `0 1 587 mx.prepped.at.` | |
+| SRV | `_submissions._tcp.prepped.at` | `0 1 465 mx.prepped.at.` | |
 
 Danach im HQ unter „Adressen & Signaturen“ eine Adresse anlegen (Assistent „Neue Adresse“). Brevo verlangt, dass
 jeder Absender freigegeben ist; das HQ legt ihn dort an.
