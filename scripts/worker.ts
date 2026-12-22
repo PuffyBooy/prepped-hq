@@ -19,6 +19,7 @@ import { releasesAbgleichen } from "../lib/releases/abgleich";
 import { termineErinnern } from "../lib/kalender/erinnern";
 import { alleAbgleichen } from "../lib/kalender/google-sync";
 import { SYNC_ALLE_MS } from "../lib/kalender-regeln";
+import { fehlerMelden } from "../lib/fehler/melden";
 import { jobEinplanen, jobFehler, jobFertig, jobHolen, type Job } from "../lib/jobs/queue";
 
 const LEBENSZEICHEN = process.env.HQ_WORKER_LEBT ?? "/tmp/worker-lebt";
@@ -131,6 +132,7 @@ function lebenszeichen() {
   }
 }
 
+process.on("unhandledRejection", (grund) => void fehlerMelden(grund, { quelle: "worker", route: "unhandledRejection" }));
 console.log("Worker gestartet.");
 lebenszeichen();
 
@@ -158,6 +160,7 @@ while (!beenden) {
       await jobFertig(job.id);
     } catch (fehler) {
       console.error(`Worker: Job ${job.art} (${job.id}) fehlgeschlagen:`, fehler);
+      void fehlerMelden(fehler, { quelle: "worker", route: `job:${job.art}` });
       await jobFehler(job.id, job.versuche);
     }
   } catch (fehler) {
@@ -166,6 +169,7 @@ while (!beenden) {
     const ursache = fehler instanceof Error && fehler.cause instanceof Error ? fehler.cause : fehler;
     const text = ursache instanceof Error ? ursache.message : String(ursache);
     console.error("Worker: Fehler im Takt (Datenbank erreichbar? Migration gelaufen?):", text.split("\n")[0]);
+    void fehlerMelden(ursache, { quelle: "worker", route: "takt" });
     await warten(TAKT_MS);
   }
 }
