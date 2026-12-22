@@ -559,6 +559,7 @@ Abweichung von „Du kannst nur lesen und Entwürfe anlegen“ in Etappe 11: Sch
       `rolle_recht_aendern`, Status-Änderung von Anträgen (eingereicht/Zusage/Absage).
       Lokal nur Typecheck, Lint und `lib/ki/automatik-regeln.test.ts`, `lib/ki/regeln.test.ts`; die Datenbank-Tests (`lib/ki/ki.test.ts`, Block „Etappe 17“) laufen in GitHub Actions.
       Dazu Voreinstellungen im Tab „Automatik“ („Vorsichtig“, „Ausgewogen“, „Viel selbst“, `vorgabeSetzen`), Einzelnes steht eingeklappt darunter; Tab „Rechte“ mit einfachem Einleitungstext.
+- [~] Etappe 18 (Wunsch von Alex, 22.12.2026): Die zwei fehlenden Werkzeuge, beide nur mit Bestätigung (`nurFragen`): `postfach_mail_senden` (neue Mail ohne Gespräch, `neueMailSenden` in `lib/postfach/schreiben.ts`) und `team_person_sperren`, `team_person_entsperren`, `team_person_rolle_aendern`, `team_person_zugriff_bis` (nur Owner, nie der Owner selbst). Datenbank-Test in `lib/ki/ki.test.ts` läuft in GitHub Actions.
 - [ ] Noch offen (Ideen): Wissen/Kalender schreiben, Chat lesen, Webhook/Zeitplan für Morgenbriefing, Live-Aktualisierung der Seiten, Meldungen mit Rückgängig.
       Lokal nur Typecheck, Lint und `automatik-regeln.test.ts`; die Datenbank-Tests in `lib/ki/ki.test.ts` (neuer Block „Automatik“) laufen in GitHub Actions.
 

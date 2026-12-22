@@ -11,7 +11,7 @@ import { anlegen as aufgabeAnlegen } from "@/lib/aufgaben/schreiben";
 import { direktnachrichtOeffnen, kanalAnlegen } from "@/lib/chat/kanaele";
 import { senden as chatSenden } from "@/lib/chat/schreiben";
 import { db, schliesseDb } from "@/lib/db";
-import { aufgabe, einladung, frist, kanal, kiAktion, kiRecht, rolle, nachricht, termin, terminTeilnehmer, kiClient, kiCode, kiPerson, kiToken, kiVerbindung, postfachAdresse, postfachGespraech, postfachNachricht, protokoll, socialPost, zugang } from "@/lib/db/schema";
+import { aufgabe, einladung, frist, konto, kanal, kiAktion, kiRecht, rolle, nachricht, termin, terminTeilnehmer, kiClient, kiCode, kiPerson, kiToken, kiVerbindung, postfachAdresse, postfachGespraech, postfachNachricht, protokoll, socialPost, zugang } from "@/lib/db/schema";
 import { postfachSeed } from "@/lib/db/seed-postfach";
 import { KeinZugriffFehler } from "@/lib/rechte";
 import { Eingabefehler } from "@/lib/team/fehler";
@@ -989,6 +989,33 @@ describe.skipIf(!datenbankDa)("Etappe 11: KI verbinden (mit Datenbank)", () => {
       const [rr] = await db().select().from(kiAktion).where(and(eq(kiAktion.werkzeug, "rolle_recht_aendern"), eq(kiAktion.status, "offen")));
       await entwurfBestaetigen(alexZ, { id: rr!.id });
       expect((await rechteDerRolle(supportId)).wissen ?? "keins").toBe(neu);
+    });
+
+    it("Personen sperren, freigeben und Rolle ändern: nur als Entwurf, nie der Owner, nie ohne Bestätigung; neue Mail geht nur mit Bestätigung", async () => {
+      const alexZ = await zugriffVon(team.alex);
+      const alex = await sitzung(team.alex);
+      const status = async () => (await db().select({ s: konto.status }).from(konto).where(eq(konto.id, team.mia)))[0]!.s;
+      expect((await aufruf(alex, "team_person_sperren", { person: "Mia" })).result.isError).toBe(false);
+      expect(await status()).toBe("aktiv");
+      const [sp] = await db().select().from(kiAktion).where(and(eq(kiAktion.werkzeug, "team_person_sperren"), eq(kiAktion.status, "offen")));
+      expect((await kiSeite(alexZ)).offen[0]!.inhalt).toMatch(/Mia Berger/);
+      await entwurfBestaetigen(alexZ, { id: sp!.id });
+      expect(await status()).toBe("gesperrt");
+      expect((await aufruf(alex, "team_person_entsperren", { person: "Mia" })).result.isError).toBe(false);
+      expect(await status()).toBe("gesperrt");
+      const [en] = await db().select().from(kiAktion).where(and(eq(kiAktion.werkzeug, "team_person_entsperren"), eq(kiAktion.status, "offen")));
+      await entwurfBestaetigen(alexZ, { id: en!.id });
+      expect(await status()).toBe("aktiv");
+      // den Owner kann man weder sperren noch umstufen, die Rolle Owner nicht vergeben
+      expect((await aufruf(alex, "team_person_sperren", { person: "Alex" })).result.isError).toBe(true);
+      expect((await aufruf(alex, "team_person_rolle_aendern", { person: "Mia", rolle: "Owner" })).result.isError).toBe(true);
+      // Mias KI sieht diese Werkzeuge nie
+      const mia = await sitzung(team.mia);
+      expect(((await rpc(mia, "tools/list")).result.tools as { name: string }[]).map((x) => x.name).filter((n) => n.startsWith("team_person_"))).toEqual([]);
+      // neue Mail: ohne Mail-Server scheitert die Bestätigung mit klarer Meldung, nichts wird gespeichert
+      expect((await aufruf(alex, "postfach_mail_senden", { absender: "support@prepped.at", an: "jemand@example.at", betreff: "Hallo", text: "Kurze Frage an dich." })).result.isError).toBe(false);
+      const [ml] = await db().select().from(kiAktion).where(and(eq(kiAktion.werkzeug, "postfach_mail_senden"), eq(kiAktion.status, "offen")));
+      expect((await kiSeite(alexZ)).offen.find((o) => o.id === ml!.id)!.inhalt).toMatch(/An: jemand@example.at/);
     });
 
     it("Aktionen mit Bestätigungspflicht lassen sich nie auf „automatisch“ stellen; „aus“ und „fragen“ gehen, „aus“ und die Pause weisen ab; Automatik-Tab zeigt sie getrennt", async () => {

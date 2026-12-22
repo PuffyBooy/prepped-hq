@@ -11,7 +11,7 @@ import { esc, signaturText } from "@/lib/postfach-signatur";
 import { antwortBetreff, MAX_NOTIZ, MAX_TEXT, type GespraechStatus, type Kategorie, type Prio } from "@/lib/postfach-regeln";
 import { pruefe, type Zugriff } from "@/lib/rechte";
 import { Eingabefehler } from "@/lib/team/fehler";
-import { gespraechZugang, schreibenPruefen, zustaendigPruefen, type GespraechZeileDb } from "./zugriff";
+import { gespraechZugang, sichtbareAdressIds, schreibenPruefen, zustaendigPruefen, type GespraechZeileDb } from "./zugriff";
 
 /** Änderungen an Gesprächen: Felder, Notizen, Antworten (JMAP über Stalwart), Verknüpfung mit Aufgaben, Eskalieren. */
 
@@ -102,6 +102,39 @@ export async function antworten(z: Zugriff, id: string, text: string): Promise<{
   // Senden nach außen steht im Protokoll (nur die Adresse des Postfachs, nie Inhalt oder Empfänger:in)
   await protokolliere(z.akteur, `Antwort aus dem Postfach ${adr.adresse} gesendet`, g.id, "postfach");
   return { nachrichtId: n!.id };
+}
+
+const MAIL_AN = /^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]{2,}$/;
+
+/**
+ * Neue Mail an eine Adresse ohne bestehendes Gespräch. Nur ein Mensch löst das aus (bei der KI: erst nach Bestätigung). Absender ist
+ * eine Postfach-Adresse, die die Person sehen darf; die Signatur hängt das HQ an. Danach gibt es ein Gespräch mit Status „Wartet auf Antwort“.
+ */
+export async function neueMailSenden(z: Zugriff, e: { adresse: string; an: string; betreff: string; text: string }): Promise<{ gespraechId: string }> {
+  schreibenPruefen(z);
+  const an = e.an.trim().toLowerCase(), t = e.text.trim(), betreff = e.betreff.trim();
+  if (!MAIL_AN.test(an) || an.length > 200) throw new Eingabefehler("Das ist keine gültige Empfänger-Adresse.");
+  if (!t) throw new Eingabefehler("Die Mail darf nicht leer sein.");
+  if (t.length > MAX_TEXT) throw new Eingabefehler(`Höchstens ${MAX_TEXT} Zeichen.`);
+  if (!betreff || betreff.length > 200) throw new Eingabefehler("Bitte einen Betreff bis 200 Zeichen angeben.");
+  const [adr] = await db().select().from(postfachAdresse).where(eq(postfachAdresse.adresse, e.adresse.trim().toLowerCase()));
+  if (!adr || !(await sichtbareAdressIds(z)).includes(adr.id)) throw new Eingabefehler("Diese Absender-Adresse gibt es nicht, oder du hast darauf keinen Zugriff.");
+  if (adr.art === "alias" || !adr.stalwartId) throw new Eingabefehler("Diese Adresse hat kein eigenes Postfach, von ihr kann nicht gesendet werden.");
+  if (!stalwartEingerichtet()) throw new Eingabefehler("Der Mail-Server ist noch nicht verbunden (STALWART_URL und STALWART_ADMIN_TOKEN fehlen). Es wurde nichts gesendet.");
+  const [sig] = await db().select().from(postfachSignatur).where(eq(postfachSignatur.adresseId, adr.id));
+  const textMitSignatur = sig ? `${t}\n\n${signaturText({ vorlage: sig.vorlage === "team" ? "team" : "persoenlich", name: sig.name, rolle: sig.rolle, telefon: sig.telefon, mail: adr.adresse })}` : t;
+  const html = sig ? `${zuHtml(t)}<br>${sig.kompaktHtml}` : zuHtml(t);
+  let gesendet: { jmapId: string; messageId: string };
+  try {
+    gesendet = await mailUeberStalwartSenden(adr.stalwartId, { vonAdresse: adr.adresse, vonName: sig?.name ?? adr.adresse, an, betreff, text: textMitSignatur, html, inReplyTo: null, references: [] });
+  } catch (fehler) {
+    if (fehler instanceof StalwartFehler) throw new Eingabefehler(`Die Mail wurde nicht gesendet: ${fehler.message}`);
+    throw fehler;
+  }
+  const [g] = await db().insert(postfachGespraech).values({ quelle: "mail", adresseId: adr.id, betreff, vonAdresse: an, status: "wartet" }).returning({ id: postfachGespraech.id });
+  await db().insert(postfachNachricht).values({ gespraechId: g!.id, richtung: "aus", messageId: gesendet.messageId, jmapId: gesendet.jmapId, adresseId: adr.id, von: adr.adresse, an, text: t, html, autorId: z.konto.id });
+  await protokolliere(z.akteur, `Neue Mail aus dem Postfach ${adr.adresse} gesendet`, g!.id, "postfach");
+  return { gespraechId: g!.id };
 }
 
 const ARTEN = { aufgabe: { vorsatz: "", name: "Aufgabe" }, bug: { vorsatz: "Bug: ", name: "Bug" }, idee: { vorsatz: "Produktidee: ", name: "Produktidee" } } as const;
