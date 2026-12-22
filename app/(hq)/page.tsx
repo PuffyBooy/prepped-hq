@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { ErsteSchritte } from "@/components/erste-schritte";
 import { Seitenrahmen } from "@/components/seitenrahmen";
+import { gesehenListe } from "@/lib/hinweise";
+import { ersteSchritte } from "@/lib/hinweise-regeln";
+import { sichtbareBereiche } from "@/lib/rechte-regeln";
 import { berichtHeute } from "@/lib/bericht/heute";
 import { meineAufgabenHeute } from "@/lib/aufgaben/heute";
 import { wienerTag } from "@/lib/datum";
@@ -35,6 +39,8 @@ export default async function Heute({ searchParams }: { searchParams: Promise<Re
   const z = await seitenZugriff("heute");
 
   const jetzt = new Date();
+  const gesehen = await gesehenListe(z.konto.id);
+  const schritte = gesehen.has("erste-schritte") ? [] : ersteSchritte({ hatZweitenFaktor: hatZweitenFaktor(z), gesehen, bereiche: sichtbareBereiche(z.lage) });
   const sp = await searchParams;
   const [braucht, team, ereignisse, aufgabenHeute, fristenHeute, termine, kennzahlen, bericht] = await Promise.all([brauchtDich(z, jetzt), teamFuerHeute(z, jetzt), verlauf(z), meineAufgabenHeute(z, jetzt), meineFristenHeute(z, jetzt), termineHeute(z, jetzt), heuteKennzahlen(z, heuteZeitraumVon(Array.isArray(sp.zeitraum) ? sp.zeitraum[0] : sp.zeitraum)), berichtHeute(z)]);
 
@@ -63,6 +69,7 @@ export default async function Heute({ searchParams }: { searchParams: Promise<Re
       )}
 
       <div className="inhalt">
+        <ErsteSchritte schritte={schritte} />
         {kennzahlen ? <KennzahlenHeute daten={kennzahlen} darfZahlen={darf(z, "zahlen", "lesen")} /> : null}
 
         <div className="heute-spalten">

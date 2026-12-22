@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Seitenrahmen } from "@/components/seitenrahmen";
+import { SeitenHinweisServer } from "@/components/seiten-hinweis-server";
 import { meineKanaele } from "@/lib/chat/kanaele";
 import { istAdminOderOwner, istExtern } from "@/lib/chat/zugriff";
 import { darf } from "@/lib/rechte";
@@ -29,6 +30,7 @@ export default async function Chat({ searchParams }: { searchParams: Promise<Rec
 
   return (
     <Seitenrahmen seite="Chat">
+      <SeitenHinweisServer seite="chat" kontoId={person.konto.id} />
       <h1 className="nur-screenreader">Chat</h1>
       <ChatSeite
         key={`${start?.id ?? "-"}|${thread ?? ""}|${nachricht ?? ""}`}

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Seitenrahmen } from "@/components/seitenrahmen";
+import { SeitenHinweisServer } from "@/components/seiten-hinweis-server";
 import { datenLesen } from "@/lib/postfach/lesen";
 import { seitenZugriff } from "@/lib/sitzung";
 import { PostfachSeite } from "./postfach-seite";
@@ -18,6 +19,7 @@ export default async function Postfach({ searchParams }: { searchParams: Promise
   const anfang = gewuenscht && daten.gespraeche.some((g) => g.id === gewuenscht) ? gewuenscht : null;
   return (
     <Seitenrahmen seite="Postfach">
+      <SeitenHinweisServer seite="postfach" kontoId={person.konto.id} />
       <PostfachSeite key={anfang ?? "-"} start={daten} anfangGespraech={anfang} />
     </Seitenrahmen>
   );

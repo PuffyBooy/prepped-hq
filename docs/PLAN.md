@@ -617,3 +617,9 @@ Vorbild ist das normale Prepped: nicht das Aussehen, sondern wie es sich anfühl
 - [~] `components/zweistufig.tsx`: Nachfrage („Wirklich …?“, Abbrechen, verfällt nach 5 s) für Heikles ohne Rückgängig: Zugang entziehen, Einladung zurückziehen, Passkey entfernen, Marken-Datei/Vorlage, Social-Datei, Kanal-Mitglied.
 - [~] Schulen, Roadmap und Marken-Ordner melden Erfolg und Fehler als Meldung statt als Text oben auf der Seite.
 - [ ] Offen für später: Chat-Senden, Postfach-Antwort (Sendestatus), Aufgaben-Felder („Gespeichert ✓“ am Feld) auf `useAktion` umstellen.
+
+### 17c – Einstieg und Orientierung
+- [~] „Erste Schritte im HQ“ auf Heute (`components/erste-schritte.tsx`): Checkliste mit Balken (2FA, Chat, Aufgaben, Kalender ansehen, nur für sichtbare Seiten), verschwindet bei „Ausblenden“.
+- [~] „Neu hier?“-Zeile mit Kurz-Tour in Aufgaben, Chat, Kalender, Postfach, Social (`components/seiten-hinweis.tsx`), schwebt oben rechts, einmal je Person und Seite.
+- [~] Gemerkt wird je Konto in `einstellung` (Schlüssel `hinweise:<kontoId>`, keine Migration), nur bekannte IDs (`lib/hinweise-regeln.ts`, getestet).
+- [ ] Offen: Leerzustände mit nächstem Schritt (Knopf) für Social-Ideen, Roadmap, Umfragen, Schulen; Kurz-Tour zeigt auf echte Elemente statt Liste im Fenster.

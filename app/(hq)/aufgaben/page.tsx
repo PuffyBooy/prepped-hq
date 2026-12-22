@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Seitenrahmen } from "@/components/seitenrahmen";
+import { SeitenHinweisServer } from "@/components/seiten-hinweis-server";
 import { listeLesen } from "@/lib/aufgaben/lesen";
 import { istExtern } from "@/lib/chat/zugriff";
 import { seitenZugriff } from "@/lib/sitzung";
@@ -23,6 +24,7 @@ export default async function Aufgaben({ searchParams }: { searchParams: Promise
   const anfang = gewuenscht && liste.aufgaben.some((a) => a.id === gewuenscht) ? gewuenscht : null;
   return (
     <Seitenrahmen seite="Aufgaben">
+      <SeitenHinweisServer seite="aufgaben" kontoId={person.konto.id} />
       <h1 className="nur-screenreader">Aufgaben</h1>
       <AufgabenSeite key={anfang ?? "-"} start={liste} extern={istExtern(person)} anfangAufgabe={anfang} />
     </Seitenrahmen>

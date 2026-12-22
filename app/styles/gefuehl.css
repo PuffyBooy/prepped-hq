@@ -63,3 +63,40 @@ kbd {
   margin: 0 0 6px;
 }
 .fehlerseite p { margin: 0 0 12px; }
+
+/* „Neu hier?“-Zeile und Karte „Erste Schritte“ */
+.hinweis-zeile {
+  /* schwebt neben dem Inhalt, damit die vollhohen Seiten (Chat, Board) ihr Layout behalten */
+  position: fixed;
+  top: 64px;
+  right: 16px;
+  z-index: 40;
+  max-width: min(420px, calc(100vw - 32px));
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--fl);
+  font-size: 13px;
+}
+.hinweis-zu {
+  border: 0;
+  background: none;
+  color: var(--mu);
+  font-size: 18px;
+  line-height: 1;
+  padding: 4px 8px;
+  cursor: pointer;
+  border-radius: 6px;
+}
+.hinweis-zu:hover { color: var(--tx); }
+.erste-schritte { padding: 14px; }
+.erste-schritte h2 { font: 700 14px var(--schrift-titel), "Inter Tight", sans-serif; margin: 0 0 6px; }
+.erste-balken { height: 5px; background: var(--ln); border-radius: 3px; margin: 8px 0; overflow: hidden; }
+.erste-balken > span { display: block; height: 100%; background: var(--limette); border-radius: 3px; }
+.erste-zeile { display: flex; align-items: center; gap: 10px; min-height: 40px; border-top: 1px solid var(--ln); }
+.erste-zeile[data-erledigt="true"] span.titel { text-decoration: line-through; color: var(--mu); }
