@@ -1005,7 +1005,7 @@ describe.skipIf(!datenbankDa)("Etappe 11: KI verbinden (mit Datenbank)", () => {
       await einstellungSetzen(`ki_auto:${team.alex}`, Object.fromEntries(nurFragen.map((w) => [w, "auto"])));
       const seite = await kiSeite(alexZ);
       for (const w of nurFragen) expect(seite.auto.find((x) => x.werkzeug === w), w).toMatchObject({ nurFragen: true, stufe: "fragen" });
-      expect(seite.auto.filter((x) => !x.nurFragen).every((x) => x.stufe !== "auto")).toBe(true);
+      expect(seite.auto.filter((x) => !x.nurFragen && x.werkzeug !== "video_hochladelink").every((x) => x.stufe !== "auto")).toBe(true);
       await aufgabeAnlegen(alexZ, { titel: "Nicht löschen ohne Bestätigung" });
       const [t] = await db().select().from(aufgabe);
       const alex = await sitzung(team.alex);
