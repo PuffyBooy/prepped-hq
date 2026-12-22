@@ -112,7 +112,7 @@ const MAIL_AN = /^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]{2,}$/;
  */
 /** Prüft Absender (sichtbar, mit Postfach), Empfänger, Betreff, Text und Mail-Server, ohne zu senden (auch für die Vorschau bei der KI) */
 export async function neueMailPruefen(z: Zugriff, e: { adresse: string; an: string; betreff: string; text: string }) {
-  schreibenPruefen(z);
+  pruefe(z, "postfach", "lesen"); // die Vorschau der KI läuft mit Nur-Lesen-Zugriff; das Schreibrecht prüft neueMailSenden beim Bestätigen
   const an = e.an.trim().toLowerCase(), t = e.text.trim(), betreff = e.betreff.trim();
   if (!MAIL_AN.test(an) || an.length > 200) throw new Eingabefehler("Das ist keine gültige Empfänger-Adresse.");
   if (!t) throw new Eingabefehler("Die Mail darf nicht leer sein.");
@@ -126,6 +126,7 @@ export async function neueMailPruefen(z: Zugriff, e: { adresse: string; an: stri
 }
 
 export async function neueMailSenden(z: Zugriff, e: { adresse: string; an: string; betreff: string; text: string }): Promise<{ gespraechId: string }> {
+  schreibenPruefen(z);
   const { adr, an, t, betreff } = await neueMailPruefen(z, e);
   const [sig] = await db().select().from(postfachSignatur).where(eq(postfachSignatur.adresseId, adr.id));
   const textMitSignatur = sig ? `${t}\n\n${signaturText({ vorlage: sig.vorlage === "team" ? "team" : "persoenlich", name: sig.name, rolle: sig.rolle, telefon: sig.telefon, mail: adr.adresse })}` : t;
