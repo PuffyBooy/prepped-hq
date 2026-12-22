@@ -36,7 +36,7 @@ Alternativen nur, wenn Brevo nicht passt: Mailgun (nicht mehr im Student Pack), 
 5. DNS bei World4You (Alex):
    - `A mx.prepped.at` → Server-IP, dazu **PTR/Reverse-DNS** bei Oracle auf `mx.prepped.at`.
    - `MX prepped.at` → `mx.prepped.at` (**erst beim Umzug**, siehe unten).
-   - **SPF:** `v=spf1 include:spf.brevo.com mx -all` (mit bestehenden Einträgen zusammenführen, nur EIN SPF-Eintrag).
+   - **SPF:** bis zum Umzug `v=spf1 include:spf.w4ymail.at include:spf.brevo.com ~all` (World4You sendet noch), nach dem Umzug `v=spf1 include:spf.brevo.com mx -all`. Nur EIN SPF-Eintrag.
    - **DKIM:** Brevo-Schlüssel (schon gesetzt) + eigener Stalwart-Schlüssel (anderer Selector).
    - **DMARC:** `_dmarc.prepped.at` erst `p=none` mit Berichtsadresse, nach 2 Wochen ohne Probleme `p=quarantine`.
    - Für Apple-Mail/Spark-Komfort: `autoconfig`/`autodiscover` und SRV-Einträge `_imaps._tcp`, `_submission._tcp`.

@@ -105,7 +105,7 @@ von Stalwart eingeschlossen). Es zeigt nie ein Passwort.
 
 | Typ | Name | Wert | Hinweis |
 |---|---|---|---|
-| TXT (SPF) | `prepped.at` | `v=spf1 include:spf.brevo.com mx -all` | **Nur ein** SPF-Eintrag. Heute gibt es keinen SPF (nur Brevo- und Google-Bestätigung im TXT), also neu anlegen |
+| TXT (SPF) | `prepped.at` | **Übergang bis zum Umzug:** `v=spf1 include:spf.w4ymail.at include:spf.brevo.com ~all`. **Nach dem Umzug:** `v=spf1 include:spf.brevo.com mx -all` | **Nur ein** SPF-Eintrag (heute gibt es keinen). `spf.w4ymail.at` ist der SPF-Eintrag der World4You-Mailserver (`mail25.world4you.com`), damit Mails, die du und Diego noch über World4You senden, nicht durchfallen. Den SPF-Vorschlag aus der Ausgabe von Schritt 6 nicht zusätzlich anlegen |
 | TXT (DKIM Brevo) | `brevo1._domainkey` usw. | aus Brevo, „Domains“ (laut Plan schon gesetzt) | bleibt |
 | TXT (DKIM Stalwart) | Name aus der Ausgabe von Schritt 6 | Wert aus der Ausgabe | anderer Selector als Brevo |
 | TXT (DMARC) | `_dmarc.prepped.at` | `v=DMARC1; p=none; rua=mailto:<Berichtsadresse>` | nach 2 Wochen ohne Probleme `p=quarantine` |
