@@ -15,11 +15,19 @@ export type MenuePunkt = {
   bereit: boolean;
   /** in welcher Etappe die Seite gebaut wird (docs/PLAN.md) */
   etappe: number;
+  /** Symbol im Menü (components/menue-symbol.tsx) */
+  symbol: string;
 };
 
 export type MenueGruppe = {
   name: string;
   punkte: MenuePunkt[];
+};
+
+const SYMBOLE: Record<string, string> = {
+  heute: "haus", chat: "chat", aufgaben: "haken", kalender: "kalender", social: "megafon", marke: "ordner", postfach: "post",
+  meldungen: "flagge", schulen: "schule", wissen: "buch", zahlen: "balken", server: "server", ki: "funke", bericht: "blatt",
+  roadmap: "rakete", umfragen: "umfrage", releases: "paket", foerderungen: "euro", nutzer: "leute", team: "schluessel",
 };
 
 const p = (bereich: string, name: string, etappe: number, bereit = false): MenuePunkt => ({
@@ -28,6 +36,7 @@ const p = (bereich: string, name: string, etappe: number, bereit = false): Menue
   href: `/${bereich === "heute" ? "" : bereich}`,
   bereit,
   etappe,
+  symbol: SYMBOLE[bereich] ?? "haus",
 });
 
 export const MENUE: MenueGruppe[] = [

@@ -1,0 +1,112 @@
+/*
+ * Neuer Look (Entwurf „HQ: so soll es aussehen“, 22.12.2026): runde schwebende Platten, weiche Flächen,
+ * Knöpfe als Pillen, ruhige Listen. Die Grundwerte (Farben, Radien, Schatten) stehen in basis.css,
+ * Rahmen und Menü in rahmen.css. Hier nur die gemeinsamen Bausteine. Keine Verläufe, keine Emojis.
+ */
+
+/* Knöpfe als Pillen */
+.kn {
+  border-radius: 999px;
+  padding: 0 14px;
+}
+
+/* Tags und Status als weiche Pillen */
+.tag {
+  border-radius: 999px;
+  padding: 3px 9px;
+}
+
+/* Tabs ruhiger: feine Linie darunter statt Kasten */
+.tabs {
+  border-bottom-color: var(--ln);
+}
+
+/* Eingabefelder: runder */
+.eing,
+.suchzeile input,
+.filter-felder input,
+.filter-felder select {
+  border-radius: var(--radius-klein);
+}
+
+/* Heute, „Prepped gerade“: Kennzahlen als Kacheln (erste schwarz bzw. hell im Dunkeln, zweite Limette) */
+.zh-heute-leiste {
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+}
+
+:root[data-theme="dunkel"] .zh-heute-leiste {
+  border: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="hell"]) .zh-heute-leiste {
+    border: 0;
+  }
+}
+
+.zh-heute-leiste .abschnitt-kopf {
+  border-bottom: 0;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+.zh-heute-leiste .zh-raster {
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+}
+
+.zh-heute-leiste .zh-kachel {
+  background: var(--fl);
+  border: 0;
+  border-radius: var(--radius-platte);
+  box-shadow: var(--schatten);
+  padding: 18px 20px;
+  min-height: 120px;
+}
+
+:root[data-theme="dunkel"] .zh-heute-leiste .zh-kachel {
+  border: 1px solid var(--ln);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="hell"]) .zh-heute-leiste .zh-kachel {
+    border: 1px solid var(--ln);
+  }
+}
+
+.zh-heute-leiste .zh-wert {
+  font-size: 34px;
+  margin-top: auto;
+}
+
+.zh-heute-leiste .zh-kachel:nth-child(1) {
+  background: var(--tx);
+  color: var(--seite);
+}
+
+.zh-heute-leiste .zh-kachel:nth-child(1) .titel,
+.zh-heute-leiste .zh-kachel:nth-child(1) .nb,
+.zh-heute-leiste .zh-kachel:nth-child(1) .linie {
+  color: var(--seite);
+  opacity: 0.75;
+}
+
+.zh-heute-leiste .zh-kachel:nth-child(2) {
+  background: var(--limette);
+  color: #111;
+  border-color: var(--limette);
+}
+
+.zh-heute-leiste .zh-kachel:nth-child(2) .titel,
+.zh-heute-leiste .zh-kachel:nth-child(2) .nb,
+.zh-heute-leiste .zh-kachel:nth-child(2) .linie {
+  color: #111;
+  opacity: 0.75;
+}
+
+/* Tabellen und Zeilen: ruhige Linien */
+.tabelle-huelle {
+  border-radius: var(--radius);
+}

@@ -9,6 +9,7 @@ import { Glocke } from "@/components/glocke";
 import { Logo } from "@/components/logo";
 import { Kuerzel } from "@/components/kuerzel";
 import { Palette } from "@/components/palette";
+import { MenueSymbol } from "@/components/menue-symbol";
 import { MENUE } from "@/lib/menue";
 
 export type MenuePerson = { id: string; name: string; rolle: string; farbe: string };
@@ -26,7 +27,9 @@ export function Menue({ sichtbar, person, eingeschraenkt = false }: { sichtbar: 
   // Der Knopf schaltet beides um, das CSS (rahmen.css) wählt je nach Breite, was gilt.
   const [zu, setZu] = useState(false);
   const [handyOffen, setHandyOffen] = useState(false);
-  const [gruppenZu, setGruppenZu] = useState<Record<string, boolean>>({});
+  // „Firma“ startet eingeklappt (ruhigeres Menü), außer die aktuelle Seite liegt darin
+  const inFirma = MENUE.find((g) => g.name === "Firma")?.punkte.some((x) => x.href !== "/" && (pfad === x.href || pfad.startsWith(`${x.href}/`))) ?? false;
+  const [gruppenZu, setGruppenZu] = useState<Record<string, boolean>>({ Firma: !inFirma });
 
   return (
     <nav className="menue" aria-label="Hauptmenü" data-zu={zu} data-handy-offen={handyOffen}>
@@ -97,16 +100,12 @@ export function Menue({ sichtbar, person, eingeschraenkt = false }: { sichtbar: 
                           aria-current={aktiv ? "page" : undefined}
                           title={zu ? punkt.name : undefined}
                         >
-                          <span aria-hidden="true" style={{ width: 16, textAlign: "center", fontWeight: 600 }}>
-                            {zu ? punkt.name.charAt(0) : "·"}
-                          </span>
+                          <MenueSymbol name={punkt.symbol} />
                           {zu ? <span className="nur-screenreader">{punkt.name}</span> : <span>{punkt.name}</span>}
                         </Link>
                       ) : (
                         <span className="menue-knopf" aria-disabled="true" style={{ opacity: 0.45, cursor: "default" }}>
-                          <span aria-hidden="true" style={{ width: 16, textAlign: "center", fontWeight: 600 }}>
-                            {zu ? punkt.name.charAt(0) : "·"}
-                          </span>
+                          <MenueSymbol name={punkt.symbol} />
                           {zu ? <span className="nur-screenreader">{punkt.name} (noch nicht gebaut)</span> : <span>{punkt.name}</span>}
                         </span>
                       )}
