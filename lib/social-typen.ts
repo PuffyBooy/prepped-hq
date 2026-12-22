@@ -1,4 +1,5 @@
 import type { Kanal, Kennzahlen, PostFormat, PostStatus } from "@/lib/social-regeln";
+import type { PostZahlen } from "@/lib/social-zahlen-regeln";
 
 /** Daten zwischen Server und Browser für Social Media (nur Typen, kein Server-Code) */
 
@@ -27,6 +28,20 @@ export type PostZeile = {
   kanalKennzahlen: { kanal: Kanal; kennzahlen: Kennzahlen }[];
 };
 
+/** Ein veröffentlichter Post mit den Zahlen aus Buffer (auch direkt in Buffer geplante Posts) */
+export type BufferPostZeile = {
+  bufferId: string;
+  kanal: Kanal;
+  /** Anfang des Textes */
+  titel: string;
+  /** Wiener Tag des Veröffentlichens */
+  tag: string;
+  zahlen: PostZahlen | null;
+  /** Gehört zu einem Post im HQ (SM-…), sonst null */
+  hqPostId: string | null;
+  hqNummer: number | null;
+};
+
 export type IdeeZeile = { id: string; titel: string; quelle: string; autor: string | null; stimmen: number; gestimmt: boolean };
 
 export type SocialDaten = {
@@ -34,6 +49,10 @@ export type SocialDaten = {
   sicht: Sicht;
   satz: string;
   posts: PostZeile[];
+  /** Zahlen aus Buffer der letzten 60 Tage (leer für Externe) */
+  bufferPosts: BufferPostZeile[];
+  /** Stand der Zahlen (ISO) oder null, wenn noch nichts geholt wurde */
+  zahlenStand: string | null;
   ideen: IdeeZeile[];
   personen: { id: string; name: string }[];
   grafikPersonen: { id: string; name: string }[];

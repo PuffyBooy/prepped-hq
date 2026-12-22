@@ -14,6 +14,7 @@ import { googleEingerichtet } from "../lib/integrationen/google-kalender";
 import { alleAbholen } from "../lib/postfach/eingang";
 import { bereicheAbgleichenAlle, preppedAbgleichenAlle } from "../lib/installationen-abgleich";
 import { socialAbgleichen } from "../lib/social/abgleich";
+import { socialZahlenAbgleichen } from "../lib/social/zahlen";
 import { wochenberichtErzeugen } from "../lib/bericht/erzeugen";
 import { releasesAbgleichen } from "../lib/releases/abgleich";
 import { termineErinnern } from "../lib/kalender/erinnern";
@@ -69,6 +70,11 @@ const JOBS: Record<string, (job: Job) => Promise<void>> = {
   "social-abgleich": async () => {
     await socialAbgleichen();
   },
+  // Aufrufe, Likes und Kommentare aller veröffentlichten Buffer-Posts lesen; tut nichts ohne BUFFER_TOKEN und BUFFER_ORGANISATION
+  "social-zahlen": async () => {
+    const r = await socialZahlenAbgleichen();
+    if (r.fehler) console.warn(`Worker: Social-Zahlen: ${r.fehler}`);
+  },
   // Etappe 10: gemergte PRs und Tags aus GitHub lesen (nur lesen, nie posten); tut nichts ohne GITHUB_TOKEN
   "releases-abgleich": async () => {
     const r = await releasesAbgleichen();
@@ -106,6 +112,8 @@ const ZEITPLAN: { art: string; alleMs: number }[] = [
   { art: "prepped-abgleich", alleMs: 5 * 60_000 },
   { art: "bereiche-abgleich", alleMs: 5 * 60_000 },
   { art: "social-abgleich", alleMs: 10 * 60_000 },
+  // Buffer aktualisiert die Zahlen etwa täglich, stündlich reicht
+  { art: "social-zahlen", alleMs: 60 * 60_000 },
   // höchstens 5 Minuten, bis ein neuer Merge in Prepped unter Releases steht (Ziel: innerhalb von 10 Minuten)
   { art: "releases-abgleich", alleMs: 5 * 60_000 },
   { art: "wochenbericht-erzeugen", alleMs: 10 * 60_000 },

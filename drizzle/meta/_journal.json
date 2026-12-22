@@ -148,6 +148,13 @@
       "when": 1797964227321,
       "tag": "0020_ki_download",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797970257285,
+      "tag": "0021_social_zahlen",
+      "breakpoints": true
     }
   ]
 }

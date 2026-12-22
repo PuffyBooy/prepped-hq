@@ -3,7 +3,7 @@ import { and, asc, desc, eq, gte, inArray, isNotNull, or, sql } from "drizzle-or
 import { istExtern } from "@/lib/chat/zugriff";
 import { wienerTag } from "@/lib/datum";
 import { db } from "@/lib/db";
-import { aufgabe, konto, socialDatei, socialIdee, socialIdeeStimme, socialKanalPost, socialKommentar, socialPost } from "@/lib/db/schema";
+import { aufgabe, konto, socialBufferPost, socialDatei, socialIdee, socialIdeeStimme, socialKanalPost, socialKommentar, socialPost } from "@/lib/db/schema";
 import { bufferEingerichtet } from "@/lib/integrationen/buffer";
 import { tagVon, uhrVon } from "@/lib/kalender-regeln";
 import { personenMitRecht } from "@/lib/personen";
@@ -12,7 +12,9 @@ import {
   freigabeLuecken, istKanal, istPostStatus, kennzahlenLesen, kennzahlenSumme, LEERE_KENNZAHLEN, socialSatz, utmLink, FORMATE,
   type Kanal, type Kennzahlen, type PostFormat,
 } from "@/lib/social-regeln";
-import type { IdeeZeile, PostDetail, PostZeile, Sicht, SocialDaten } from "@/lib/social-typen";
+import type { BufferPostZeile, IdeeZeile, PostDetail, PostZeile, Sicht, SocialDaten } from "@/lib/social-typen";
+import { postZahlenLesen, textAnfang } from "@/lib/social-zahlen-regeln";
+import { ZAHLEN_TAGE } from "./zahlen";
 import { externePersonen, KEIN_POST } from "./zugriff";
 
 /**
@@ -66,6 +68,23 @@ export async function socialSeite(z: Zugriff, opt: { als?: string | null; jetzt?
     ideen = z1.map((i) => ({ id: i.id, titel: i.titel, quelle: i.quelle, autor: i.autorId ? namen.get(i.autorId) ?? null : null, stimmen: i.stimmen, gestimmt: meine.has(i.id) }));
   }
 
+  let bufferPosts: BufferPostZeile[] = [];
+  let zahlenStand: string | null = null;
+  if (!extern) {
+    const bz = await db().select().from(socialBufferPost).where(gte(socialBufferPost.gesendetAm, new Date(jetzt.getTime() - ZAHLEN_TAGE * 86_400_000))).orderBy(desc(socialBufferPost.gesendetAm));
+    const ids = bz.map((b) => b.bufferId);
+    const hq = ids.length
+      ? await db().select({ bufferId: socialKanalPost.bufferId, postId: socialKanalPost.postId, nummer: socialPost.nummer }).from(socialKanalPost).innerJoin(socialPost, eq(socialPost.id, socialKanalPost.postId)).where(inArray(socialKanalPost.bufferId, ids))
+      : [];
+    const hqNach = new Map(hq.map((h) => [h.bufferId, h]));
+    bufferPosts = bz.filter((b) => istKanal(b.kanal)).map((b) => ({
+      bufferId: b.bufferId, kanal: b.kanal as Kanal, titel: textAnfang(b.text), tag: wienerTag(b.gesendetAm), zahlen: postZahlenLesen(b.zahlenJson),
+      hqPostId: hqNach.get(b.bufferId)?.postId ?? null, hqNummer: hqNach.get(b.bufferId)?.nummer ?? null,
+    }));
+    const staende = bz.map((b) => b.abgeglichenAm.getTime());
+    zahlenStand = staende.length ? new Date(Math.max(...staende)).toISOString() : null;
+  }
+
   const wartend = posts.filter((p) => p.status === "zur_freigabe").length;
   const kommend = posts.filter((p) => p.geplantFuer && new Date(p.geplantFuer) > jetzt && (p.status === "geplant" || p.status === "freigegeben")).sort((a, b) => (a.geplantFuer as string).localeCompare(b.geplantFuer as string))[0];
   const satz = extern
@@ -73,7 +92,7 @@ export async function socialSeite(z: Zugriff, opt: { als?: string | null; jetzt?
     : socialSatz(wartend, kommend?.tag && kommend.uhr ? { tag: kommend.tag, uhr: kommend.uhr } : null, heute);
 
   return {
-    heute, sicht, satz, posts, ideen,
+    heute, sicht, satz, posts, bufferPosts, zahlenStand, ideen,
     personen: extern ? [] : await personenMitRecht("social", "schreiben", jetzt),
     grafikPersonen: extern ? [] : await externePersonen(jetzt),
     darfSchreiben: sicht !== "extern" && darf(z, "social", "schreiben") && !istExtern(z),

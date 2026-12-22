@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { istKanal, type Kanal, type Kennzahlen } from "@/lib/social-regeln";
+import { kanalVonDienst, metrikenZuZahlen, type BufferMetrik, type PostZahlen } from "@/lib/social-zahlen-regeln";
 
 /**
  * Buffer-Anbindung (docs/ARCHITEKTUR.md, „Integrationen“): Social-Posts planen, Status und Summen lesen.
@@ -39,6 +40,8 @@ export function freigegebenerPostAusstellen(daten: Omit<FreigegebenerPost, typeo
 }
 
 export type BufferStatus = { status: "geplant" | "veroeffentlicht" | "fehler" | "unbekannt"; fehler?: string; kennzahlen?: Partial<Kennzahlen> };
+/** Ein bei Buffer veröffentlichter Post mit Zahlen (egal ob im HQ oder direkt in Buffer geplant) */
+export type BufferPostZahlen = { bufferId: string; kanal: Kanal; text: string; gesendetAm: Date; zahlen: PostZahlen | null; zahlenStand: Date | null };
 export type BufferKanalInfo = { id: string; kanal: Kanal; name: string };
 
 export interface BufferClient {
@@ -49,6 +52,8 @@ export interface BufferClient {
   planen(post: FreigegebenerPost): Promise<{ bufferId: string }>;
   zurueckziehen(bufferId: string): Promise<void>;
   status(bufferId: string): Promise<BufferStatus>;
+  /** Veröffentlichte Posts seit einem Datum mit Aufrufen, Likes usw. (Buffer aktualisiert die Zahlen etwa täglich) */
+  gesendetePosts(seit: Date): Promise<BufferPostZahlen[]>;
 }
 
 export class BufferFehler extends Error {
@@ -158,20 +163,42 @@ export class GraphqlBuffer implements BufferClient {
   }
 
   async status(bufferId: string): Promise<BufferStatus> {
-    const d = await this.abfrage<{ post?: { status?: string; error?: string; statistics?: Record<string, number | null> } | null }>(
-      "query($id: PostId!) { post(input: { id: $id }) { status error statistics { reach saves shares clicks } } }",
+    const d = await this.abfrage<{ post?: { status?: string; error?: { message?: string } | string | null; metrics?: BufferMetrik[] | null } | null }>(
+      "query($id: PostId!) { post(input: { id: $id }) { status error { message } metrics { type value } } }",
       { id: bufferId },
     );
     const p = d.post;
     if (!p) return { status: "unbekannt" };
     const s = p.status === "sent" ? "veroeffentlicht" : p.status === "error" ? "fehler" : p.status === "scheduled" || p.status === "draft" ? "geplant" : "unbekannt";
-    const st = p.statistics ?? {};
-    const kennzahlen: Partial<Kennzahlen> = {};
-    if (typeof st.reach === "number") kennzahlen.reichweite = st.reach;
-    if (typeof st.saves === "number") kennzahlen.saves = st.saves;
-    if (typeof st.shares === "number") kennzahlen.shares = st.shares;
-    if (typeof st.clicks === "number") kennzahlen.klicks = st.clicks;
-    return { status: s, fehler: p.error ?? undefined, kennzahlen };
+    const z = metrikenZuZahlen(p.metrics);
+    const kennzahlen: Partial<Kennzahlen> = z ? { reichweite: z.reichweite, saves: z.saves, shares: z.shares } : {};
+    const fehler = typeof p.error === "string" ? p.error : p.error?.message;
+    return { status: s, fehler: fehler ?? undefined, kennzahlen };
+  }
+
+  async gesendetePosts(seit: Date): Promise<BufferPostZahlen[]> {
+    const orgId = this.env.BUFFER_ORGANISATION?.trim();
+    if (!orgId) throw new BufferFehler("BUFFER_ORGANISATION fehlt (Buffer-Organisations-ID), ohne sie gibt es keine Zahlen.");
+    type Knoten = { id: string; text?: string; sentAt?: string | null; channelService?: string; metrics?: BufferMetrik[] | null; metricsUpdatedAt?: string | null };
+    const alle: BufferPostZahlen[] = [];
+    let nach: string | null = null;
+    // höchstens 10 Seiten à 50 Posts je Lauf (Schutz vor Endlosschleifen)
+    for (let seite = 0; seite < 10; seite++) {
+      const d: { posts?: { edges?: { node: Knoten }[]; pageInfo?: { hasNextPage?: boolean; endCursor?: string | null } } } = await this.abfrage(
+        "query($first: Int!, $after: String, $input: PostsInput!) { posts(first: $first, after: $after, input: $input) { edges { node { id text sentAt channelService metricsUpdatedAt metrics { type value } } } pageInfo { hasNextPage endCursor } } }",
+        { first: 50, after: nach, input: { organizationId: orgId, sort: [{ field: "dueAt", direction: "desc" }], filter: { status: ["sent"], startDate: seit.toISOString() } } },
+      );
+      for (const { node } of d.posts?.edges ?? []) {
+        const kanal = kanalVonDienst(node.channelService ?? "");
+        const gesendet = node.sentAt ? new Date(node.sentAt) : null;
+        if (!kanal || !gesendet || Number.isNaN(gesendet.getTime()) || gesendet < seit) continue;
+        const stand = node.metricsUpdatedAt ? new Date(node.metricsUpdatedAt) : null;
+        alle.push({ bufferId: node.id, kanal, text: node.text ?? "", gesendetAm: gesendet, zahlen: metrikenZuZahlen(node.metrics), zahlenStand: stand && !Number.isNaN(stand.getTime()) ? stand : null });
+      }
+      if (!d.posts?.pageInfo?.hasNextPage || !d.posts.pageInfo.endCursor) break;
+      nach = d.posts.pageInfo.endCursor;
+    }
+    return alle;
   }
 }
 

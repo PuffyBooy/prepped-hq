@@ -58,3 +58,24 @@ describe("Buffer: Medien", () => {
     await expect(c.planen(post([]))).resolves.toEqual({ bufferId: "b" });
   });
 });
+
+describe("Buffer: Zahlen zu veröffentlichten Posts", () => {
+  const knoten = (id: string, dienst: string, sentAt: string, metrics: { type: string; value: number }[] | null) => ({ node: { id, text: `Text ${id}`, sentAt, channelService: dienst, metricsUpdatedAt: "2026-12-22T09:00:00Z", metrics } });
+  it("liest alle Seiten, ordnet Dienste zu und überspringt unbekannte Kanäle und Posts vor dem Stichtag", async () => {
+    const aufrufe: Record<string, unknown>[] = [];
+    const http = async (_u: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body)) as { variables: Record<string, unknown> };
+      aufrufe.push(body.variables);
+      if (!body.variables.after) return Response.json({ data: { posts: { edges: [knoten("a", "instagram", "2026-12-21T11:00:00Z", [{ type: "views", value: 21 }, { type: "reactions", value: 3 }]), knoten("b", "mastodon", "2026-12-21T11:00:00Z", null)], pageInfo: { hasNextPage: true, endCursor: "c1" } } } });
+      return Response.json({ data: { posts: { edges: [knoten("c", "linkedin", "2026-12-20T06:00:00Z", [{ type: "impressions", value: 4 }]), knoten("d", "tiktok", "2026-10-01T06:00:00Z", null)], pageInfo: { hasNextPage: false, endCursor: null } } } });
+    };
+    const liste = await new GraphqlBuffer(env, http).gesendetePosts(new Date("2026-12-01T00:00:00Z"));
+    expect(liste.map((p) => [p.bufferId, p.kanal, p.zahlen?.aufrufe])).toEqual([["a", "instagram", 21], ["c", "linkedin", 4]]);
+    expect(aufrufe).toHaveLength(2);
+    expect(aufrufe[0]).toMatchObject({ input: { organizationId: "org1", filter: { status: ["sent"] } } });
+  });
+  it("ohne BUFFER_ORGANISATION: klare Fehlermeldung", async () => {
+    const c = new GraphqlBuffer({ BUFFER_TOKEN: "t" } as unknown as NodeJS.ProcessEnv, async () => Response.json({}));
+    await expect(c.gesendetePosts(new Date())).rejects.toBeInstanceOf(BufferFehler);
+  });
+});
