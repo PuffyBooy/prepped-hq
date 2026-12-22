@@ -114,7 +114,7 @@ export function Palette({ klein }: { klein: boolean }) {
         {klein ? <span className="nur-screenreader">Suchen und springen</span> : (
           <>
             <span style={{ flex: 1 }}>Suchen &amp; springen</span>
-            <span aria-hidden="true" style={{ fontSize: 11, color: "#a3a399" }}>⌘K</span>
+            <span aria-hidden="true" style={{ fontSize: 11, color: "var(--mu)" }}>⌘K</span>
           </>
         )}
       </button>

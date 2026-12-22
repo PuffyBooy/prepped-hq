@@ -68,9 +68,11 @@ kbd {
 .hinweis-zeile {
   /* schwebt neben dem Inhalt, damit die vollhohen Seiten (Chat, Board) ihr Layout behalten */
   position: fixed;
-  top: 64px;
-  right: 16px;
+  top: 76px;
+  right: 24px;
   z-index: 40;
+  /* Klicks gehen durch die Zeile hindurch, nur ihre Knöpfe fangen sie ab (sie darf nichts darunter blockieren) */
+  pointer-events: none;
   max-width: min(420px, calc(100vw - 32px));
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
   display: flex;
@@ -82,6 +84,10 @@ kbd {
   border-radius: 8px;
   background: var(--fl);
   font-size: 13px;
+}
+.hinweis-zeile a,
+.hinweis-zeile button {
+  pointer-events: auto;
 }
 .hinweis-zu {
   border: 0;
