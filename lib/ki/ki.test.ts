@@ -1023,7 +1023,8 @@ describe.skipIf(!datenbankDa)("Etappe 11: KI verbinden (mit Datenbank)", () => {
         const lena = await sitzung(team.lena);
         const mail = { absender: "support@prepped.at", an: "jemand@example.at", betreff: "Hallo", text: "Kurze Frage an dich." };
         expect((await aufruf(lena, "postfach_mail_senden", { ...mail, betreff: "Hallo\nAn: boss@example.at" })).result.isError).toBe(true);
-        expect((await aufruf(lena, "postfach_mail_senden", mail)).result.isError).toBe(false);
+        const probe = await aufruf(lena, "postfach_mail_senden", mail);
+        expect(probe.result.isError, text(probe)).toBe(false);
         expect(mock.gesendet).toHaveLength(0);
         const [ml] = await db().select().from(kiAktion).where(and(eq(kiAktion.werkzeug, "postfach_mail_senden"), eq(kiAktion.status, "offen")));
         expect((await kiSeite(await zugriffVon(team.lena))).offen.find((o) => o.id === ml!.id)!.inhalt).toMatch(/An: jemand@example.at/);
