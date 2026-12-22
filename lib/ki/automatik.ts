@@ -2,7 +2,7 @@ import "server-only";
 import { and, eq, gt, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { einstellung, kiAktion } from "@/lib/db/schema";
-import { autoAusWert, type AutoStufe, STANDARD_AUTO } from "./automatik-regeln";
+import { autoAktion, autoAusWert, type AutoStufe, STANDARD_AUTO } from "./automatik-regeln";
 import { einstellungSetzen } from "./einstellungen";
 
 /** Automatik-Einstellungen: je Person und Aktion in `einstellung` (`ki_auto:<konto>`), Pause für alle (`ki_pause`) */
@@ -14,7 +14,7 @@ export async function autoStufenLesen(kontoId: string): Promise<Record<string, A
   return autoAusWert(e?.w);
 }
 
-export const autoStufeVon = (karte: Record<string, AutoStufe>, werkzeug: string): AutoStufe => karte[werkzeug] ?? STANDARD_AUTO;
+export const autoStufeVon = (karte: Record<string, AutoStufe>, werkzeug: string): AutoStufe => karte[werkzeug] ?? (autoAktion(werkzeug)?.immerAuto ? "auto" : STANDARD_AUTO);
 
 export async function autoStufeSpeichern(kontoId: string, werkzeug: string, stufe: AutoStufe): Promise<void> {
   const jetzt = await autoStufenLesen(kontoId);

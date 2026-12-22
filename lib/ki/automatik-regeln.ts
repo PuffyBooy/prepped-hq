@@ -15,7 +15,7 @@ export const STANDARD_AUTO: AutoStufe = "fragen";
 /** Höchstens so viele automatische Änderungen je Person und Stunde; danach wird aus „automatisch“ ein Entwurf (Schutz vor Fehlschleifen) */
 export const BREMSE_PRO_STUNDE = 30;
 
-export type AutoAktion = { werkzeug: string; name: string; info: string; bereich: string; nurFragen?: boolean };
+export type AutoAktion = { werkzeug: string; name: string; info: string; bereich: string; nurFragen?: boolean; /** Harmlos und nur für die KI selbst nützlich (Ergebnis geht an die KI, nicht an die Person): Standard und jede Voreinstellung = automatisch */ immerAuto?: boolean };
 
 const NF = "Wird erst nach deiner Bestätigung im HQ ausgeführt, nie automatisch.";
 
@@ -26,7 +26,7 @@ export const AUTO_AKTIONEN: readonly AutoAktion[] = [
   { werkzeug: "aufgabe_kommentieren", name: "Aufgaben kommentieren", info: "Kommentar im Verlauf. Lässt sich nicht automatisch zurücknehmen.", bereich: "aufgaben" },
   { werkzeug: "wissen_schreiben", name: "Wissen-Seiten schreiben", info: "Seite anlegen oder ergänzen. Rückgängig löscht neue Seiten (Owner/Admin) oder stellt den alten Text her.", bereich: "wissen" },
   { werkzeug: "video_beschreiben", name: "Videos in der Videodatenbank beschreiben", info: "Thema, Stil, Stimme, Skript und Stand eines hochgeladenen Videos setzen. Rückgängig stellt die alten Angaben her.", bereich: "social" },
-  { werkzeug: "video_hochladelink", name: "Video selbst hochladen (Hochlade-Link)", info: "Die KI bekommt einen einmaligen 30-Minuten-Link und lädt ein fertiges Video in die Videodatenbank. Es wartet auf deine Freigabe. Damit die KI den Link sieht, muss das auf „Automatisch“ stehen. Lässt sich nicht zurücknehmen, aber du kannst das Video löschen.", bereich: "social" },
+  { werkzeug: "video_hochladelink", name: "Video selbst hochladen (Hochlade-Link)", info: "Die KI bekommt einen einmaligen 30-Minuten-Link und lädt ein fertiges Video in die Videodatenbank. Es wartet auf deine Freigabe. Das Video wartet danach auf deine Freigabe. Der Link geht nur an die KI, deshalb ist das von Anfang an auf „Automatisch“ (bei „Fragen“ bekäme die KI ihn nie).", bereich: "social", immerAuto: true },
   { werkzeug: "termin_anlegen", name: "Termine anlegen", info: "Neuer Termin im Kalender (Standard: nur für dich sichtbar). Rückgängig löscht ihn wieder.", bereich: "kalender" },
   { werkzeug: "termin_aendern", name: "Termine ändern", info: "Titel, Tag, Uhrzeit, Notiz eines HQ-Termins (Teilnehmer:innen bleiben, es gehen keine Einladungen raus). Rückgängig stellt den alten Termin her.", bereich: "kalender" },
   { werkzeug: "frist_anlegen", name: "Fristen anlegen", info: "Neue Frist mit Datum und Person. Rückgängig löscht sie wieder.", bereich: "foerderungen" },
@@ -65,13 +65,14 @@ export const VORGABEN: readonly { id: Vorgabe; name: string; info: string }[] = 
 export const istVorgabe = (x: unknown): x is Vorgabe => x === "vorsichtig" || x === "ausgewogen" || x === "viel";
 /** Was „Ausgewogen“ allein tun darf: Dinge mit Rückgängig oder ohne Folgen nach außen */
 const AUSGEWOGEN_AUTO = new Set(["aufgabe_anlegen", "aufgabe_aendern", "aufgabe_erledigen", "aufgabe_kommentieren", "termin_anlegen", "wissen_schreiben", "wissen_kommentieren", "video_beschreiben", "social_post_anlegen_aendern"]);
-export function vorgabeStufe(v: Vorgabe, a: Pick<AutoAktion, "werkzeug" | "nurFragen">): AutoStufe {
+export function vorgabeStufe(v: Vorgabe, a: Pick<AutoAktion, "werkzeug" | "nurFragen" | "immerAuto">): AutoStufe {
+  if (a.immerAuto) return "auto";
   if (a.nurFragen || v === "vorsichtig") return "fragen";
   return v === "viel" || AUSGEWOGEN_AUTO.has(a.werkzeug) ? "auto" : "fragen";
 }
 /** Welche Voreinstellung passt zu den gespeicherten Stufen? `null` = eigene Auswahl (oder Aus bei einzelnen Aktionen) */
 export function vorgabeErkennen(stufen: Record<string, AutoStufe>): Vorgabe | null {
-  for (const v of VORGABEN) if (AUTO_AKTIONEN.every((a) => (stufen[a.werkzeug] ?? "fragen") === vorgabeStufe(v.id, a))) return v.id;
+  for (const v of VORGABEN) if (AUTO_AKTIONEN.every((a) => (stufen[a.werkzeug] ?? (a.immerAuto ? "auto" : "fragen")) === vorgabeStufe(v.id, a))) return v.id;
   return null;
 }
 
