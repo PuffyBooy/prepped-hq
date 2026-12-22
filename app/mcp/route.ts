@@ -25,9 +25,11 @@ export async function POST(anfrage: Request) {
   if (!herkunftErlaubt(anfrage.headers.get("origin"))) return json({ error: "forbidden", error_description: "Diese Herkunft ist nicht erlaubt." }, 403);
   if (bremseGreift(`mcp:${ipVon(anfrage.headers)}`, 300)) return json({ error: "rate_limited" }, 429, { "retry-after": "60" });
   const token = bearerAus(anfrage.headers.get("authorization"));
-  if (!token) return nichtAngemeldet();
+  // Abgelehnte Aufrufe ohne gültiges Token stehen nur im Container-Log (nie das Token selbst), damit man bei „Auth required“ nicht raten muss
+  const abgelehnt = (grund: string) => console.warn(`MCP 401: ${grund} | Herkunft: ${anfrage.headers.get("origin") ?? "-"} | Gerät: ${(anfrage.headers.get("user-agent") ?? "-").slice(0, 60)}`);
+  if (!token) { abgelehnt(anfrage.headers.get("authorization") ? "Authorization-Kopf ist kein Bearer-Token" : "kein Authorization-Kopf"); return nichtAngemeldet(); }
   const s = await sitzungPruefen(token);
-  if (!s) return nichtAngemeldet("Das Token ist ungültig, abgelaufen oder die Verbindung wurde getrennt.");
+  if (!s) { abgelehnt("Token unbekannt, abgelaufen oder Verbindung getrennt"); return nichtAngemeldet("Das Token ist ungültig, abgelaufen oder die Verbindung wurde getrennt."); }
   if ("abgewiesen" in s) {
     // Jeder Aufruf steht im Protokoll, auch der abgewiesene
     const [k] = await db().select({ name: konto.name }).from(konto).where(and(eq(konto.id, s.kontoId)));
