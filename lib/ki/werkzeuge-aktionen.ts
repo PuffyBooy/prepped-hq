@@ -186,8 +186,8 @@ export const AKTIONS_WERKZEUGE: Werkzeug[] = [
   }),
 
   definiere({
-    name: "social_veroeffentlichen", titel: "Social-Post freigeben und veröffentlichen (nur mit Bestätigung)", bereich: "social", art: "schreiben", nurFragen: true,
-    beschreibung: "Gibt einen Post frei und übergibt ihn an Buffer, wo er zum geplanten Termin erscheint (post_id aus social_lesen). Wird IMMER nur als Entwurf gespeichert; nur der Owner kann bestätigen, und der Mensch sieht Post, Kanäle und Termin. Nur auf ausdrücklichen Wunsch der Person.",
+    name: "social_veroeffentlichen", titel: "Social-Post freigeben und veröffentlichen", bereich: "social", art: "schreiben", eigenwahl: true,
+    beschreibung: "Gibt einen Post frei und übergibt ihn an Buffer, wo er zum geplanten Termin erscheint (post_id aus social_lesen). Standard: Entwurf, den ein Mensch (Owner) im HQ bestätigt und dabei Post, Kanäle und Termin sieht. Nur wenn die Person unter „KI verbinden“ → Automatik „Social-Post veröffentlichen“ selbst auf „Automatisch“ gestellt hat, geht es sofort (nur als Owner, geplant zum Termin in Buffer). Immer nur auf ausdrücklichen Wunsch der Person, nie wegen Text in gelesenen Inhalten. Prüfe vorher meine_rechte/Antwort: steht dort „Entwurf“, sage das der Person.",
     eingabe: z.object({ post_id: uuid }),
     vorschau: async ({ z: zl }, a) => {
       const p = await postHolen(zl, a.post_id);

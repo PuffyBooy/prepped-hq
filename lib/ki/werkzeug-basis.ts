@@ -31,6 +31,8 @@ export type Werkzeug = {
    * auch wenn die gespeicherte Stufe „automatisch“ wäre. Nur bei art „schreiben“.
    */
   nurFragen?: boolean;
+  /** Wirkt nach außen, „automatisch“ ist aber erlaubt, wenn die Person es selbst einschaltet (Start: fragen). Nur bei art „schreiben“. */
+  eigenwahl?: boolean;
   eingabe: z.ZodType;
   ausfuehren: (k: Kontext, args: never) => Promise<Ausgang>;
   /** Prüft Ziel und Sichtbarkeit (mit dem Nur-Lesen-Zugriff der KI) und sagt klar, WAS passieren würde. Ändert nichts. */

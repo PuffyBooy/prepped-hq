@@ -245,6 +245,7 @@ PREPPED_HQ_SCHLUESSEL=
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 BUFFER_TOKEN=
+BUFFER_ORGANISATION=   # Buffer-Organisations-ID, für Bilder und Videos
 GITHUB_TOKEN=
 SENTRY_DSN=
 HQ_SENTRY_DSN=      # Fehler des HQ selbst (Projekt prepped-hq), lib/fehler/melden.ts

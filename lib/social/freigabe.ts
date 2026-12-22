@@ -1,10 +1,11 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { socialKanalPost, socialPost } from "@/lib/db/schema";
-import { freigegebenerPostAusstellen, type FreigegebenerPost } from "@/lib/integrationen/buffer";
+import { socialDatei, socialKanalPost, socialPost } from "@/lib/db/schema";
+import { freigegebenerPostAusstellen, type FreigegebenerPost, type PostMedium } from "@/lib/integrationen/buffer";
 import { freigabePruefsumme } from "@/lib/social-pruefsumme";
 import { istKanal } from "@/lib/social-regeln";
+import { medienLinkUrl, medienTokenMachen } from "@/lib/social/medien-link";
 import { Eingabefehler } from "@/lib/team/fehler";
 
 /**
@@ -25,5 +26,17 @@ export async function freigegebenerPost(postId: string, kanal: string, jetzt: Da
   if (summe !== p.freigabePruefsumme) throw new Eingabefehler("Der Post wurde nach der Freigabe geändert. Er muss erneut freigegeben werden.");
   if (!istKanal(kanal) || !kanaele.some((k) => k.kanal === kanal)) throw new Eingabefehler("Dieser Kanal gehört nicht zum Post.");
   if (p.geplantFuer.getTime() <= jetzt.getTime()) throw new Eingabefehler("Der geplante Zeitpunkt liegt in der Vergangenheit. Lege einen neuen fest und gib den Post erneut frei.");
-  return freigegebenerPostAusstellen({ postId: p.id, nummer: p.nummer, titel: p.titel, text: p.text, hashtags: p.hashtags, geplantFuer: p.geplantFuer, kanal });
+  return freigegebenerPostAusstellen({ postId: p.id, nummer: p.nummer, titel: p.titel, text: p.text, hashtags: p.hashtags, geplantFuer: p.geplantFuer, kanal, medien: await medienFuer(p.id, jetzt) });
+}
+
+/** Die Dateien des Posts mit kurzlebigen Links für Buffer (nur Bilder und Videos). Ohne Server-Geheimnis keine Dateien, dann scheitert die Übergabe laut statt still ohne Bild. */
+async function medienFuer(postId: string, jetzt: Date): Promise<PostMedium[]> {
+  const dateien = await db().select().from(socialDatei).where(eq(socialDatei.postId, postId)).orderBy(asc(socialDatei.erstelltAm), asc(socialDatei.id));
+  if (dateien.length === 0) return [];
+  const geheimnis = process.env.BETTER_AUTH_SECRET ?? "";
+  const basis = (process.env.HQ_URL ?? "http://localhost:3040").replace(/\/$/, "");
+  return dateien.map((d) => {
+    if (!d.mime.startsWith("image/") && !d.mime.startsWith("video/")) throw new Eingabefehler(`„${d.name}“ ist weder Bild noch Video und kann nicht an Buffer gehen. Lösche die Datei oder lade ein Bild oder Video hoch.`);
+    return { url: medienLinkUrl(basis, medienTokenMachen(d.id, jetzt, geheimnis).token), name: d.name, mime: d.mime, art: d.mime.startsWith("video/") ? ("video" as const) : ("foto" as const) };
+  });
 }

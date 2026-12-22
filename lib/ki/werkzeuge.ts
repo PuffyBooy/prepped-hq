@@ -38,6 +38,9 @@ import { socialSeite } from "@/lib/social/lesen";
 import { videosSuchen } from "@/lib/marke/lesen";
 import { videoBeschreiben } from "@/lib/marke/schreiben";
 import { abholLinkAusstellen } from "./abholen";
+import { dateiAusVideodatenbank, postHolen } from "@/lib/social/schreiben";
+import { schreibenPruefen as socialSchreibenPruefen } from "@/lib/social/zugriff";
+import { MEDIEN_LINK_MINUTEN, uploadLinkUrl, uploadTokenMachen } from "@/lib/social/medien-link";
 import { uploadLinkAusstellen } from "./upload";
 import { ABHOLEN_MINUTEN, curlBeispiel, UPLOAD_MINUTEN } from "./upload-regeln";
 import { FORMATE, KANAELE, MAX_TEXT as MAX_POST_TEXT, MAX_TITEL as MAX_POST_TITEL, nummerText, VIDEO_STATUS } from "@/lib/social-regeln";
@@ -217,6 +220,36 @@ export const WERKZEUGE: Werkzeug[] = [
       return {
         daten: { ok: true, upload_url: l.url, methode: "PUT", gueltig_bis: l.bis.toISOString(), max_mb: 300, beispiel: curlBeispiel(l.url), hinweis: "Einmalig und kurz gültig. Schicke das Video als Rumpf der Anfrage. Danach wartet es im HQ auf die Freigabe; mit videos_suchen findest du es. Zeige den Link nicht weiter." },
         was: `Hochlade-Link für ein Video ausgestellt: ${kurz(a.motiv, 80)}`, ziel: kurz(a.motiv, 100),
+      };
+    },
+  }),
+
+  definiere({
+    name: "social_datei_aus_video", titel: "Video aus der Videodatenbank an einen Social-Post hängen", bereich: "social", art: "schreiben",
+    beschreibung: "Hängt ein Video der Videodatenbank (video_id aus videos_suchen) als Datei an einen Social-Post (post_id aus social_lesen). Es wird kopiert; der Post muss noch Entwurf oder in der Freigabe-Warteschlange sein (freigegebene Posts ändern nur Menschen), höchstens 20 Dateien je Post. Das Video wird dadurch weder gepostet noch freigegeben, und der Stand des Videos ändert sich nicht (setze „verwendet“ erst, wenn es wirklich gepostet wurde).",
+    eingabe: z.object({ post_id: z.string().uuid(), video_id: z.string().uuid() }),
+    ausfuehren: async ({ z: zl }, a) => {
+      const p = await postHolen(zl, a.post_id);
+      const d = await dateiAusVideodatenbank(zl, a.post_id, a.video_id);
+      return { daten: { ok: true, datei_id: d.id, name: d.name, hinweis: "Das Video hängt am Post. Posten und Freigeben bleibt bei Menschen." }, was: `Video an Social-Post ${nummerText(p.nummer)} gehängt`, ziel: `${nummerText(p.nummer)}: ${kurz(d.name, 80)}` };
+    },
+  }),
+
+  definiere({
+    name: "social_bild_hochladelink", titel: "Hochlade-Link für Bilder an einen Social-Post holen", bereich: "social", art: "schreiben",
+    beschreibung: `Gibt einen Link, mit dem du fertige Bilder (PNG, JPEG, WebP, GIF, bis 50 MB je Datei, zum Beispiel Karussell-Folien oder LinkedIn-Bilder) direkt an einen Social-Post (post_id aus social_lesen) hochladen kannst: HTTP PUT mit dem Bild als Rumpf, Dateiname im Parameter ?name=bild1.png, kein Anmelden nötig. Der Link gilt ${MEDIEN_LINK_MINUTEN} Minuten und für mehrere Bilder desselben Posts; lade die Folien in der Reihenfolge hoch, in der sie erscheinen sollen. Nur bei Posts, die noch Entwurf oder in der Freigabe-Warteschlange sind. Du brauchst eine Umgebung, die Dateien per HTTP senden kann (curl in einer Shell mit Internet). Kannst du das nicht, sage es der Person, die die Bilder im HQ am Post hochlädt, und behaupte nie, sie wären hochgeladen. Der Post wird dadurch weder freigegeben noch gepostet.`,
+    eingabe: z.object({ post_id: z.string().uuid() }),
+    ausfuehren: async ({ z: zl, jetzt }, a) => {
+      socialSchreibenPruefen(zl);
+      const p = await postHolen(zl, a.post_id);
+      if (p.status !== "entwurf" && p.status !== "zur_freigabe") throw new Eingabefehler("Dieser Post ist schon freigegeben, geplant oder veröffentlicht. Dateien ändern nur Menschen.");
+      const geheimnis = process.env.BETTER_AUTH_SECRET ?? "";
+      if (!geheimnis) throw new Eingabefehler("Der Server ist nicht vollständig eingerichtet (BETTER_AUTH_SECRET fehlt).");
+      const { token, bis } = uploadTokenMachen(p.id, zl.konto.id, jetzt, geheimnis);
+      const url = uploadLinkUrl((process.env.HQ_URL ?? "http://localhost:3040").replace(/\/$/, ""), token);
+      return {
+        daten: { ok: true, upload_url: url, methode: "PUT", gueltig_bis: bis.toISOString(), max_mb: 50, beispiel: `curl --fail --silent --show-error -X PUT -H "Content-Type: application/octet-stream" --data-binary @/pfad/folie1.png "${url}?name=folie1.png"`, hinweis: "Kurz gültig, für mehrere Bilder dieses Posts. Zeige den Link nicht weiter." },
+        was: `Hochlade-Link für Bilder an Social-Post ${nummerText(p.nummer)} ausgestellt`, ziel: nummerText(p.nummer),
       };
     },
   }),

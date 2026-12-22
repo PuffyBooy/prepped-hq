@@ -15,7 +15,7 @@ export const STANDARD_AUTO: AutoStufe = "fragen";
 /** Höchstens so viele automatische Änderungen je Person und Stunde; danach wird aus „automatisch“ ein Entwurf (Schutz vor Fehlschleifen) */
 export const BREMSE_PRO_STUNDE = 30;
 
-export type AutoAktion = { werkzeug: string; name: string; info: string; bereich: string; nurFragen?: boolean; /** Harmlos und nur für die KI selbst nützlich (Ergebnis geht an die KI, nicht an die Person): Standard und jede Voreinstellung = automatisch */ immerAuto?: boolean };
+export type AutoAktion = { werkzeug: string; name: string; info: string; bereich: string; nurFragen?: boolean; /** Wirkt nach außen, ist aber Alex' Wahl: „automatisch“ gibt es nur, wenn die Person es ausdrücklich selbst einschaltet. Start und jede Voreinstellung = fragen. */ eigenwahl?: boolean; /** Harmlos und nur für die KI selbst nützlich (Ergebnis geht an die KI, nicht an die Person): Standard und jede Voreinstellung = automatisch */ immerAuto?: boolean };
 
 const NF = "Wird erst nach deiner Bestätigung im HQ ausgeführt, nie automatisch.";
 
@@ -27,6 +27,8 @@ export const AUTO_AKTIONEN: readonly AutoAktion[] = [
   { werkzeug: "wissen_schreiben", name: "Wissen-Seiten schreiben", info: "Seite anlegen oder ergänzen. Rückgängig löscht neue Seiten (Owner/Admin) oder stellt den alten Text her.", bereich: "wissen" },
   { werkzeug: "video_beschreiben", name: "Videos in der Videodatenbank beschreiben", info: "Thema, Stil, Stimme, Skript und Stand eines hochgeladenen Videos setzen. Rückgängig stellt die alten Angaben her.", bereich: "social" },
   { werkzeug: "video_hochladelink", name: "Video selbst hochladen (Hochlade-Link)", info: "Die KI bekommt einen einmaligen 30-Minuten-Link und lädt ein fertiges Video in die Videodatenbank. Es wartet auf deine Freigabe. Das Video wartet danach auf deine Freigabe. Der Link geht nur an die KI, deshalb ist das von Anfang an auf „Automatisch“ (bei „Fragen“ bekäme die KI ihn nie).", bereich: "social", immerAuto: true },
+  { werkzeug: "social_datei_aus_video", name: "Video an einen Social-Post hängen", info: "Kopiert ein Video der Videodatenbank als Datei an einen Post, der noch nicht freigegeben ist. Gibt nichts frei und postet nichts. Lässt sich nicht automatisch zurücknehmen (im Post löschen).", bereich: "social" },
+  { werkzeug: "social_bild_hochladelink", name: "Bilder selbst an einen Post hochladen (Hochlade-Link)", info: "Die KI bekommt einen 30-Minuten-Link und lädt fertige Bilder (Karussell, LinkedIn) an einen Post, der noch nicht freigegeben ist. Der Link geht nur an die KI, deshalb ist das von Anfang an auf „Automatisch“ (bei „Fragen“ bekäme die KI ihn nie).", bereich: "social", immerAuto: true },
   { werkzeug: "termin_anlegen", name: "Termine anlegen", info: "Neuer Termin im Kalender (Standard: nur für dich sichtbar). Rückgängig löscht ihn wieder.", bereich: "kalender" },
   { werkzeug: "termin_aendern", name: "Termine ändern", info: "Titel, Tag, Uhrzeit, Notiz eines HQ-Termins (Teilnehmer:innen bleiben, es gehen keine Einladungen raus). Rückgängig stellt den alten Termin her.", bereich: "kalender" },
   { werkzeug: "frist_anlegen", name: "Fristen anlegen", info: "Neue Frist mit Datum und Person. Rückgängig löscht sie wieder.", bereich: "foerderungen" },
@@ -42,7 +44,7 @@ export const AUTO_AKTIONEN: readonly AutoAktion[] = [
   { werkzeug: "postfach_gespraech_loeschen", name: "Postfach-Gespräch löschen", info: `Löscht ein Gespräch samt allen Mails, auch auf dem Mail-Server. ${NF}`, bereich: "postfach", nurFragen: true },
   { werkzeug: "postfach_antwort_senden", name: "Mail-Antwort senden", info: `Sendet die Antwort an die Person im Gespräch. ${NF}`, bereich: "postfach", nurFragen: true },
   { werkzeug: "postfach_mail_senden", name: "Neue Mail senden", info: `Sendet eine neue Mail an eine Adresse, von einem Postfach, das du sehen darfst. ${NF}`, bereich: "postfach", nurFragen: true },
-  { werkzeug: "social_veroeffentlichen", name: "Social-Post veröffentlichen", info: `Gibt den Post frei und übergibt ihn an Buffer (nur der Owner kann bestätigen). ${NF}`, bereich: "social", nurFragen: true },
+  { werkzeug: "social_veroeffentlichen", name: "Social-Post veröffentlichen", info: "Gibt den Post frei und übergibt ihn an Buffer (nur der Owner). Standard: Entwurf, den du bestätigst. Auf „Automatisch“ stellst du es nur selbst, keine Voreinstellung tut das. Die KI darf dann Posts ohne deine Bestätigung auf den Weg bringen; zurückziehen geht im Social-Planer, solange Buffer noch nicht gepostet hat.", bereich: "social", eigenwahl: true },
   { werkzeug: "social_post_loeschen", name: "Social-Post löschen", info: `Löscht einen Post samt Dateien. ${NF}`, bereich: "social", nurFragen: true },
   { werkzeug: "chat_nachricht_senden", name: "Chat-Nachricht senden", info: `Schreibt in einen Kanal, in dem du Mitglied bist. ${NF}`, bereich: "chat", nurFragen: true },
   { werkzeug: "chat_nachricht_loeschen", name: "Chat-Nachricht löschen", info: `Löscht eine Nachricht im Kanal. ${NF}`, bereich: "chat", nurFragen: true },
@@ -74,10 +76,10 @@ export const VORGABEN: readonly { id: Vorgabe; name: string; info: string }[] = 
 ];
 export const istVorgabe = (x: unknown): x is Vorgabe => x === "vorsichtig" || x === "ausgewogen" || x === "viel";
 /** Was „Ausgewogen“ allein tun darf: Dinge mit Rückgängig oder ohne Folgen nach außen */
-const AUSGEWOGEN_AUTO = new Set(["aufgabe_anlegen", "aufgabe_aendern", "aufgabe_erledigen", "aufgabe_kommentieren", "termin_anlegen", "wissen_schreiben", "wissen_kommentieren", "video_beschreiben", "social_post_anlegen_aendern"]);
-export function vorgabeStufe(v: Vorgabe, a: Pick<AutoAktion, "werkzeug" | "nurFragen" | "immerAuto">): AutoStufe {
+const AUSGEWOGEN_AUTO = new Set(["aufgabe_anlegen", "aufgabe_aendern", "aufgabe_erledigen", "aufgabe_kommentieren", "termin_anlegen", "wissen_schreiben", "wissen_kommentieren", "video_beschreiben", "social_datei_aus_video", "social_post_anlegen_aendern"]);
+export function vorgabeStufe(v: Vorgabe, a: Pick<AutoAktion, "werkzeug" | "nurFragen" | "immerAuto" | "eigenwahl">): AutoStufe {
   if (a.immerAuto) return "auto";
-  if (a.nurFragen || v === "vorsichtig") return "fragen";
+  if (a.nurFragen || a.eigenwahl || v === "vorsichtig") return "fragen";
   return v === "viel" || AUSGEWOGEN_AUTO.has(a.werkzeug) ? "auto" : "fragen";
 }
 /** Welche Voreinstellung passt zu den gespeicherten Stufen? `null` = eigene Auswahl (oder Aus bei einzelnen Aktionen) */

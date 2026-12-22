@@ -14,7 +14,7 @@ import { istKanal, type Kanal, type Kennzahlen } from "@/lib/social-regeln";
  *
  * STAND: gegen das echte Buffer NICHT geprüft (kein Zugang in der Entwicklung). Die GraphQL-Aufrufe unten sind nach der
  * öffentlichen Buffer-API gebaut, Namen und Felder beim ersten Verbinden mit einem echten Token prüfen (docs/BETRIEB.md).
- * Medien gibt es nicht automatisch: Dateien im HQ sind privat, Buffer bräuchte öffentliche Links.
+ * Medien: Dateien im HQ sind privat; für Buffer gibt es kurzlebige signierte Links (lib/social/medien-link.ts), die Buffer beim Übergeben sofort holt.
  */
 
 declare const freigabeMarke: unique symbol;
@@ -28,7 +28,10 @@ export type FreigegebenerPost = {
   hashtags: string;
   geplantFuer: Date;
   kanal: Kanal;
+  /** Bilder und Videos des Posts in der Reihenfolge des Hochladens, jeweils mit einem kurzlebigen öffentlichen Link (30 Minuten), den Buffer sofort holt */
+  medien: PostMedium[];
 };
+export type PostMedium = { url: string; name: string; mime: string; art: "foto" | "video" };
 
 /** Nur lib/social/freigabe.ts darf das aufrufen (Name sagt es) */
 export function freigegebenerPostAusstellen(daten: Omit<FreigegebenerPost, typeof freigabeMarke>): FreigegebenerPost {
@@ -100,14 +103,49 @@ export class GraphqlBuffer implements BufferClient {
       .filter((c): c is { id: string; kanal: Kanal; name: string } => istKanal(c.kanal));
   }
 
+  /** Buffer holt jede Datei beim Hochladen (POST uploads.buffer.com/uploads/url), nicht erst zum Posttermin. Danach zählt nur noch die Asset-ID. */
+  private async medienHochladen(medien: PostMedium[]): Promise<{ foto: boolean; id: string }[]> {
+    const token = this.env.BUFFER_TOKEN?.trim();
+    if (!token) throw new BufferFehler("Buffer ist noch nicht verbunden.");
+    const orgId = this.env.BUFFER_ORGANISATION?.trim();
+    if (!orgId) throw new BufferFehler("BUFFER_ORGANISATION fehlt (Buffer-Organisations-ID), ohne sie können keine Bilder und Videos übergeben werden.");
+    const basis = this.env.BUFFER_UPLOAD_URL?.trim() || "https://uploads.buffer.com/uploads/url";
+    const ergebnis: { foto: boolean; id: string }[] = [];
+    for (const m of medien) {
+      let res: Response;
+      try {
+        res = await this.http(basis, {
+          method: "POST",
+          headers: { "content-type": "application/json", authorization: `Bearer ${token}`, prefer: "wait=60" },
+          body: JSON.stringify({ url: m.url, metadata: { filename: m.name, organizationId: orgId } }),
+          signal: AbortSignal.timeout(90_000),
+        });
+      } catch {
+        throw new BufferFehler("Buffer ist beim Hochladen der Datei nicht erreichbar.");
+      }
+      if (res.status === 401 || res.status === 403) throw new BufferFehler("Buffer hat den Zugang abgelehnt (BUFFER_TOKEN braucht das Recht assets:write).");
+      if (res.status === 202) throw new BufferFehler(`Buffer lädt „${m.name}“ noch. Bitte in einer Minute erneut übergeben.`);
+      if (res.status === 422 || res.status === 502 || res.status === 504) throw new BufferFehler(`Buffer konnte „${m.name}“ nicht von diesem HQ holen (Fehler ${res.status}).`);
+      if (!res.ok) throw new BufferFehler(`Buffer lehnt die Datei „${m.name}“ ab (Fehler ${res.status}).`);
+      const roh = (await res.json().catch(() => null)) as { id?: unknown } | null;
+      if (!roh || typeof roh.id !== "string") throw new BufferFehler("Die Antwort von Buffer zum Hochladen ist unbrauchbar.");
+      ergebnis.push({ foto: m.art === "foto", id: roh.id });
+    }
+    return ergebnis;
+  }
+
   async planen(post: FreigegebenerPost): Promise<{ bufferId: string }> {
     const kanal = (await this.kanaele()).find((k) => k.kanal === post.kanal);
     if (!kanal) throw new BufferFehler(`In Buffer ist kein Kanal für ${post.kanal} verbunden.`);
     const text = [post.text.trim(), post.hashtags.trim()].filter(Boolean).join("\n\n");
+    const hochgeladen = post.medien.length > 0 ? await this.medienHochladen(post.medien) : [];
+    const assets = hochgeladen.map((m) => (m.foto ? { image: { id: m.id } } : { video: { id: m.id } }));
+    // Instagram: mit Video ein Reel, sonst ein normaler Beitrag (mehrere Bilder = Karussell). Felder gegen das echte Buffer noch nicht geprüft.
+    const metadata = post.kanal === "instagram" && assets.length > 0 ? { instagram: { type: post.medien.some((m) => m.art === "video") ? "reel" : "post", shouldShareToFeed: true } } : undefined;
     const d = await this.abfrage<{ createPost?: { id?: string; message?: string } }>(
       "mutation($input: CreatePostInput!) { createPost(input: $input) { ... on PostActionSuccess { post { id } } ... on MutationError { message } } }",
-      // customScheduled = fester Zeitpunkt. Nie „shareNow“ und nie „addToQueue“ (kein Auto-Posten).
-      { input: { channelId: kanal.id, text, schedulingType: "notification", mode: "customScheduled", dueAt: post.geplantFuer.toISOString() } },
+      // customScheduled = fester Zeitpunkt, automatic = Buffer postet selbst zum Termin. Nie „shareNow“ und nie „addToQueue“.
+      { input: { channelId: kanal.id, text, schedulingType: "automatic", mode: "customScheduled", dueAt: post.geplantFuer.toISOString(), assets, ...(metadata ? { metadata } : {}) } },
     );
     const roh = d.createPost as { id?: string; post?: { id?: string }; message?: string } | undefined;
     const id = roh?.post?.id ?? roh?.id;
