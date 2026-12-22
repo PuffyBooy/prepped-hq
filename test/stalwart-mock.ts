@@ -5,7 +5,7 @@
 type Methode = [string, Record<string, unknown>, string];
 export type Aufgezeichnet = { url: string; authorization: string | null; aufrufe: Methode[] };
 
-export function neuerStalwartMock(opt: { eingang?: Record<string, unknown>[]; konten?: string[]; ablehnen?: number } = {}) {
+export function neuerStalwartMock(opt: { eingang?: Record<string, unknown>[]; konten?: string[]; ablehnen?: number; routen?: { name: string }[] } = {}) {
   const aufrufe: Aufgezeichnet[] = [];
   const domains = [{ id: "d1", name: "prepped.at" }];
   const konten: { id: string; name: string; aliases: unknown[]; credentials: unknown[] }[] = [];
@@ -45,7 +45,8 @@ export function neuerStalwartMock(opt: { eingang?: Record<string, unknown>[]; ko
           return [name, { updated: Object.fromEntries(Object.keys(update).map((i) => [i, null])) }, tag];
         }
         case "x:Account/get": return [name, { list: (args.ids as string[]).map((id) => ({ id, aliases: konten.find((k) => k.id === id)?.aliases ?? [] })) }, tag];
-        case "x:MtaRoute/set": return [name, { created: { brevo: { id: "route1" } } }, tag];
+        case "x:MtaRoute/get": return [name, { list: opt.routen ?? [] }, tag];
+        case "x:MtaRoute/set": return [name, { created: { neu: { id: "route1" } } }, tag];
         case "x:MtaOutboundStrategy/set": return [name, { updated: { singleton: null } }, tag];
         case "Mailbox/get": return [name, { list: [{ id: "mb-in", role: "inbox" }, { id: "mb-dr", role: "drafts" }, { id: "mb-se", role: "sent" }] }, tag];
         case "Email/changes": return [name, { created: (opt.eingang ?? []).map((m) => m.id) }, tag];

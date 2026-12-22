@@ -54,15 +54,28 @@ describe("Stalwart (gegen nachgebauten Server, NICHT gegen echten)", () => {
     expect(await domainSicherstellen()).toBe("d1");
   });
 
-  it("richtet das Brevo-Relay ein (Basic-Anmeldung, STARTTLS-Port 587)", async () => {
+  it("richtet das Brevo-Relay ein (Basic-Anmeldung, STARTTLS-Port 587, Route mit Namen)", async () => {
     const m = neuerStalwartMock();
     stalwartHttpSetzen(m.handler);
     await relayEinrichten({ host: "smtp-relay.brevo.com", port: 587, benutzer: "u", passwort: "p" });
-    const [name, args] = m.aufrufe[0]!.aufrufe[0]!;
-    expect(name).toBe("x:MtaRoute/set");
-    expect(JSON.stringify(args)).toContain('"host":"smtp-relay.brevo.com"');
-    expect(JSON.stringify(args)).toContain('"implicitTls":false');
-    expect(m.aufrufe.at(-1)!.aufrufe[0]![0]).toBe("x:MtaOutboundStrategy/set");
+    const anlegen = m.aufrufe.flatMap((a) => a.aufrufe).find(([n]) => n === "x:MtaRoute/set")!;
+    expect(JSON.stringify(anlegen[1])).toContain('"host":"smtp-relay.brevo.com"');
+    expect(JSON.stringify(anlegen[1])).toContain('"implicitTls":false');
+    expect((anlegen[1].create as Record<string, Record<string, unknown>>).neu!.name).toBe("brevo");
+    const strategie = m.aufrufe.at(-1)!.aufrufe[0]!;
+    expect(strategie[0]).toBe("x:MtaOutboundStrategy/set");
+    // die Strategie nennt die Route beim Namen, nicht bei der Id
+    expect(JSON.stringify(strategie[1])).toContain("'brevo'");
+    expect(JSON.stringify(strategie[1])).not.toContain("route1");
+  });
+
+  it("legt die Relay-Route nicht doppelt an, wenn es sie schon gibt (z. B. von Hand), und setzt trotzdem die Strategie", async () => {
+    const m = neuerStalwartMock({ routen: [{ name: "brevo" }] });
+    stalwartHttpSetzen(m.handler);
+    await relayEinrichten({ host: "smtp-relay.brevo.com", port: 587, benutzer: "u", passwort: "p" });
+    const namen = m.aufrufe.flatMap((a) => a.aufrufe).map(([n]) => n);
+    expect(namen).not.toContain("x:MtaRoute/set");
+    expect(namen).toContain("x:MtaOutboundStrategy/set");
   });
 
   it("liest den Eingang: Text, Absender, Message-IDs und Antwort-Bezug", async () => {
