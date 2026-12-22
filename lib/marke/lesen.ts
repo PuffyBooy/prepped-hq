@@ -54,6 +54,14 @@ export async function markeDateiLesen(z: Zugriff, id: string): Promise<{ name: s
   return { name: d.name, mime: d.mime, pfad: d.pfad };
 }
 
+/** Video zum Ausliefern über einen Abhol-Link: gleiche Sichtbarkeit wie `videosSuchen` (Social lesen oder Marken-Ordner lesen), nur Videos */
+export async function videoDateiLesen(z: Zugriff, id: string): Promise<{ name: string; mime: string; pfad: string; groesse: number }> {
+  if (!darf(z, "social", "lesen")) pruefe(z, "marke", "lesen");
+  const [d] = await db().select({ name: markeDatei.name, mime: markeDatei.mime, pfad: markeDatei.pfad, groesse: markeDatei.groesse, art: markeDatei.art, weg: markeDatei.dateiGeloeschtAm }).from(markeDatei).where(and(eq(markeDatei.id, id), sichtbar(z)));
+  if (!d || d.art !== "video" || d.weg) throw new KeinZugriffFehler(KEINE_DATEI);
+  return { name: d.name, mime: d.mime, pfad: d.pfad, groesse: d.groesse };
+}
+
 export type VideoSuche = { suche?: string; status?: "bereit" | "verwendet" | "archiv"; nurUnbeschrieben?: boolean; stil?: string; limit?: number };
 export type VideoZeile = {
   id: string; motiv: string; thema: string; stil: string; stimme: string; skript: string; status: string; freigabe: string;

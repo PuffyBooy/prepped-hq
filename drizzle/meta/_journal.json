@@ -141,6 +141,13 @@
       "when": 1797955058428,
       "tag": "0019_einladung_einrichtung",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797964227321,
+      "tag": "0020_ki_download",
+      "breakpoints": true
     }
   ]
 }

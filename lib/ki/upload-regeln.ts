@@ -20,3 +20,12 @@ export const angekuendigtZuGross = (contentLength: string | null, maxBytes: numb
   const n = Number(contentLength);
   return contentLength !== null && Number.isFinite(n) && n > maxBytes;
 };
+
+/** Abhol-Links (Werkzeug `video_abholen`): So lange gilt ein Link. Länger als beim Hochladen, weil Buffer & Co. die Datei erst später holen. */
+export const ABHOLEN_MINUTEN = 60;
+/** So viele gültige Abhol-Links darf eine Person gleichzeitig haben */
+export const ABHOLEN_MAX_OFFEN = 20;
+
+export const abholAdresse = (basis: string, token: string): string => `${basis.replace(/\/$/, "")}/api/video-abholen/${token}`;
+export const abholLaeuftAb = (jetzt: Date): Date => new Date(jetzt.getTime() + ABHOLEN_MINUTEN * 60_000);
+export const ABHOL_TOKEN = /^hqd_[A-Za-z0-9_-]{20,80}$/;
