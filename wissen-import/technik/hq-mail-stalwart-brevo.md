@@ -18,7 +18,7 @@ Zusammenfassung von `docs/MAIL.md` im HQ-Repo (Stand 17.12.2026). Es gibt einen 
 |---|---|---|
 | Mail-Server | Stalwart 1.x (ein Container) | IMAP, JMAP, SMTP, Spamfilter, DKIM, Verwaltungs-API |
 | Ausgehend | Brevo SMTP-Relay (austauschbar) | Oracle Cloud sperrt ausgehend Port 25; Brevo gratis bis 300 Mails/Tag |
-| Eingehend | Port 25 direkt an Stalwart | MX zeigt auf `mail.prepped.at` |
+| Eingehend | Port 25 direkt an Stalwart | MX zeigt auf `mx.prepped.at` |
 | HQ zu Stalwart | JMAP und Verwaltungs-API | schneller und einfacher als IMAP für eine Web-App |
 | Geräte zu Stalwart | IMAP 993, SMTP-Submission 465/587 | Spark, Apple Mail |
 
@@ -28,7 +28,7 @@ Alternativen nur, wenn Brevo nicht passt: Amazon SES, Postmark.
 
 1. Ordner `mail/` mit eigener Compose-Datei, Verwaltungsoberfläche nur lokal (über SSH-Tunnel).
 2. Oracle-Ports öffnen: 25, 465, 587, 993 (nicht 143/110). Vorher prüfen, ob eingehend Port 25 bei der Tenancy funktioniert.
-3. TLS-Zertifikat für `mail.prepped.at`. Der gemeinsame Eingang darf diese Adresse nicht beanspruchen.
+3. TLS-Zertifikat für `mx.prepped.at`. Der gemeinsame Eingang darf diese Adresse nicht beanspruchen.
 4. Relay für ausgehende Mails auf Brevo stellen.
 5. DNS: A-Eintrag und Reverse-DNS, MX (erst beim Umzug), **ein** SPF-Eintrag inklusive Brevo, DKIM (Brevo und Stalwart mit verschiedenen Selektoren), DMARC erst `p=none`, nach 2 Wochen `p=quarantine`, optional autoconfig und SRV.
 6. Tests: mail-tester mindestens 9/10; Gmail und Outlook landen im Posteingang.

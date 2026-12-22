@@ -28,13 +28,16 @@ Zuerst nur diese zwei Einträge, damit der Server einen Namen hat:
 
 | Typ | Name | Wert |
 |---|---|---|
-| A | `mail.prepped.at` | Server-IP |
-| PTR (Reverse-DNS) | Server-IP | `mail.prepped.at` (in der Oracle-Konsole an der IP einstellen, nicht bei World4You) |
+| A | `mx.prepped.at` | Server-IP |
+| PTR (Reverse-DNS) | Server-IP | `mx.prepped.at` (in der Oracle-Konsole an der IP einstellen, nicht bei World4You) |
 
-**MX** (`prepped.at` zeigt auf `mail.prepped.at`) stellst du **erst beim Umzug** um (Schritt 9), sonst landen Mails
-im neuen leeren Server.
+**Achtung: `mail.prepped.at` NICHT anfassen.** Der MX von `prepped.at` zeigt heute auf `mail.prepped.at`, und das liegt bei
+World4You (81.19.149.80). Wer diesen Eintrag auf den Oracle-Server legt, leitet sofort alle Mails ins Leere. Der neue Server
+heißt darum `mx.prepped.at`. Den MX stellst du **erst beim Umzug** um (Schritt 9), sonst landen Mails im neuen leeren Server.
 
-**Prüfen:** `dig +short mail.prepped.at` zeigt die Server-IP, `dig +short -x <Server-IP>` zeigt `mail.prepped.at.`.
+Gibt es `mx.prepped.at` schon (z. B. durch einen Wildcard-Eintrag), ist nichts anzulegen. Prüfen, dass er auf die Server-IP zeigt.
+
+**Prüfen:** `dig +short mx.prepped.at` zeigt die Server-IP, `dig +short -x <Server-IP>` zeigt `mx.prepped.at.`.
 
 ## 3. Stalwart starten
 
@@ -54,18 +57,18 @@ Die Verwaltung ist **nur lokal** erreichbar. Von deinem Rechner aus:
 ssh -L 8080:127.0.0.1:8080 <benutzer>@<server>
 ```
 
-Dann im Browser `http://127.0.0.1:8080/admin`. Den Assistenten durchgehen: Hostname `mail.prepped.at`, Domain
+Dann im Browser `http://127.0.0.1:8080/admin`. Den Assistenten durchgehen: Hostname `mx.prepped.at`, Domain
 `prepped.at`, beim Log-Ziel „Console“ wählen. Zum Schluss `docker restart stalwart`.
 
 **Prüfen:** `docker ps` zeigt `stalwart` als „Up“.
 
 ## 4. Zertifikat (TLS)
 
-Im Admin unter dem Hostnamen `mail.prepped.at` das Zertifikat automatisch per ACME holen lassen (Let's Encrypt).
-Das braucht den A-Eintrag aus Schritt 2 und erreichbare Ports. Der gemeinsame Eingang (Caddy) darf `mail.prepped.at`
+Im Admin unter dem Hostnamen `mx.prepped.at` das Zertifikat automatisch per ACME holen lassen (Let's Encrypt).
+Das braucht den A-Eintrag aus Schritt 2 und erreichbare Ports. Der gemeinsame Eingang (Caddy) darf `mx.prepped.at`
 nicht für eine Web-App verwenden.
 
-**Prüfen:** `openssl s_client -connect mail.prepped.at:993 -servername mail.prepped.at </dev/null | head` zeigt ein
+**Prüfen:** `openssl s_client -connect mx.prepped.at:993 -servername mx.prepped.at </dev/null | head` zeigt ein
 gültiges Zertifikat.
 
 ## 5. Schlüssel für das HQ
@@ -102,14 +105,14 @@ von Stalwart eingeschlossen). Es zeigt nie ein Passwort.
 
 | Typ | Name | Wert | Hinweis |
 |---|---|---|---|
-| TXT (SPF) | `prepped.at` | `v=spf1 include:spf.brevo.com mx -all` | **Nur ein** SPF-Eintrag: bestehende zusammenführen, nicht zweimal anlegen |
+| TXT (SPF) | `prepped.at` | `v=spf1 include:spf.brevo.com mx -all` | **Nur ein** SPF-Eintrag. Heute gibt es keinen SPF (nur Brevo- und Google-Bestätigung im TXT), also neu anlegen |
 | TXT (DKIM Brevo) | `brevo1._domainkey` usw. | aus Brevo, „Domains“ (laut Plan schon gesetzt) | bleibt |
 | TXT (DKIM Stalwart) | Name aus der Ausgabe von Schritt 6 | Wert aus der Ausgabe | anderer Selector als Brevo |
 | TXT (DMARC) | `_dmarc.prepped.at` | `v=DMARC1; p=none; rua=mailto:<Berichtsadresse>` | nach 2 Wochen ohne Probleme `p=quarantine` |
-| CNAME | `autoconfig.prepped.at` | `mail.prepped.at` | Komfort für Thunderbird |
-| CNAME | `autodiscover.prepped.at` | `mail.prepped.at` | Komfort für Outlook |
-| SRV | `_imaps._tcp.prepped.at` | `0 1 993 mail.prepped.at.` | |
-| SRV | `_submission._tcp.prepped.at` | `0 1 587 mail.prepped.at.` | |
+| CNAME | `autoconfig.prepped.at` | `mx.prepped.at` | Komfort für Thunderbird |
+| CNAME | `autodiscover.prepped.at` | `mx.prepped.at` | Komfort für Outlook |
+| SRV | `_imaps._tcp.prepped.at` | `0 1 993 mx.prepped.at.` | |
+| SRV | `_submission._tcp.prepped.at` | `0 1 587 mx.prepped.at.` | |
 
 Danach im HQ unter „Adressen & Signaturen“ eine Adresse anlegen (Assistent „Neue Adresse“). Brevo verlangt, dass
 jeder Absender freigegeben ist; das HQ legt ihn dort an.
@@ -122,7 +125,7 @@ jeder Absender freigegeben ist; das HQ legt ihn dort an.
    „Original anzeigen“: SPF, DKIM und DMARC müssen „PASS“ zeigen.
 3. Eine Mail von außen an `support@prepped.at` schicken (geht erst nach dem Umzug, Schritt 9, oder über einen Test mit
    einer eigenen Test-Adresse): erscheint sie im HQ unter Postfach?
-4. Spark: neue Adresse mit IMAP `mail.prepped.at:993` (SSL), SMTP `mail.prepped.at:465` (SSL) verbinden. Ziel: unter
+4. Spark: neue Adresse mit IMAP `mx.prepped.at:993` (SSL), SMTP `mx.prepped.at:465` (SSL) verbinden. Ziel: unter
    2 Minuten.
 
 Solange diese Punkte nicht bestanden sind, **bleibt die Etappe 7 in `docs/PLAN.md` offen.**
@@ -130,8 +133,8 @@ Solange diese Punkte nicht bestanden sind, **bleibt die Etappe 7 in `docs/PLAN.m
 ## 9. Umzug von World4You (später, nicht dringend)
 
 1. Alle Adressen im HQ anlegen (Assistent).
-2. Mails je Postfach mit `imapsync` kopieren (World4You nach `mail.prepped.at`).
-3. TTL des MX-Eintrags vorher auf 300 Sekunden senken, dann MX auf `mail.prepped.at` stellen.
+2. Mails je Postfach mit `imapsync` kopieren (World4You nach `mx.prepped.at`).
+3. TTL des MX-Eintrags vorher auf 300 Sekunden senken, dann MX auf `mx.prepped.at` stellen.
 4. Nach 48 Stunden `imapsync` noch einmal für Nachzügler, danach die World4You-Postfächer kündigen.
 5. Spark/Apple Mail umstellen (Einrichtungs-Mail aus dem HQ).
 

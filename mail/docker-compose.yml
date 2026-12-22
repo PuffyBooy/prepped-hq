@@ -8,7 +8,7 @@ services:
   stalwart:
     image: stalwartlabs/stalwart:v1
     container_name: stalwart
-    hostname: mail.prepped.at
+    hostname: mx.prepped.at
     init: true
     restart: unless-stopped
     # Optional: STALWART_RECOVERY_ADMIN=admin:<passwort> in mail/.env (nur für die Einrichtung, danach löschen).

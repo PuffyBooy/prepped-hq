@@ -118,7 +118,7 @@ export async function adresseAnlegen(z: Zugriff, e: NeueAdresse): Promise<Anlege
   await db().insert(postfachSignatur).values({ adresseId: id, vorlage: daten.vorlage, name: daten.name, rolle: daten.rolle, telefon: daten.telefon, grossHtml: s.gross, kompaktHtml: s.kompakt });
   await db().insert(postfachZugriff).values(personen.map((p) => ({ adresseId: id, kontoId: p.id })));
   // Team & Zugänge: nur die Liste (wer hat Zugang), nie ein Passwort
-  await db().insert(zugang).values(personen.map((p) => ({ dienst: `Mail ${adresse}`, beschreibung: `${ADRESS_ART_NAME[e.art]} auf mail.prepped.at`, kontoId: p.id, besitzerId: z.konto.id, rolleDort: e.art === "team" ? "Bearbeiten" : "Admin", verwaltetIn: "HQ › Postfach › Adressen & Signaturen", geprueftAm: new Date() })));
+  await db().insert(zugang).values(personen.map((p) => ({ dienst: `Mail ${adresse}`, beschreibung: `${ADRESS_ART_NAME[e.art]} auf mx.prepped.at`, kontoId: p.id, besitzerId: z.konto.id, rolleDort: e.art === "team" ? "Bearbeiten" : "Admin", verwaltetIn: "HQ › Postfach › Adressen & Signaturen", geprueftAm: new Date() })));
 
   // Einrichtungs-Mail an die erste Person (bei Team-Postfach setzt sie das gemeinsame Passwort)
   const erste = personen[0]!;

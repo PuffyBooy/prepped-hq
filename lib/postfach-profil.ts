@@ -8,7 +8,7 @@ import { DOMAIN } from "@/lib/postfach-regeln";
  * (com.apple.mail.managed), Schlüssel EmailAccountType, IncomingMailServerHostName usw.; gegen ein echtes Gerät NICHT geprüft.
  */
 
-export const MAIL_SERVER = `mail.${DOMAIN}`;
+export const MAIL_SERVER = `mx.${DOMAIN}`;
 export const IMAP_PORT = 993;
 export const SMTP_PORT = 465;
 export const SMTP_PORT_STARTTLS = 587;

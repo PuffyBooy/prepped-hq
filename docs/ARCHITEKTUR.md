@@ -12,7 +12,7 @@ Dokument.
              ┌───────────────────────┴────────────────────────┐
              │ Gemeinsamer Eingang (~/eingang, Caddy)          │  aus dem Prepped-Repo, Ordner eingang/
              └───┬──────────────┬──────────────┬──────────────┘
-   prepped.at    │   sacrecoeur │  team.prepped.at              mail.prepped.at (Mail-Ports direkt)
+   prepped.at    │   sacrecoeur │  team.prepped.at              mx.prepped.at (Mail-Ports direkt)
    127.0.0.1:3020│   :3010      │  127.0.0.1:3040                     │
           ┌──────┴─────┐ ┌──────┴─────┐ ┌──────┴───────────────┐  ┌─────┴──────────────┐
           │ Prepped     │ │ Sacré Coeur│ │ Prepped HQ (dieses   │  │ Stalwart (Mail)    │
