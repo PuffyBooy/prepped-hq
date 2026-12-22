@@ -31,6 +31,7 @@ import { anBufferUebergeben, freigeben, kanaeleDesPosts, postAendern, postAnlege
 import { freigebenPruefen } from "@/lib/social/zugriff";
 import { vereinfachen } from "@/lib/suche-regeln";
 import { Eingabefehler } from "@/lib/team/fehler";
+import { einrichtungPruefen, einrichtungText } from "@/lib/team/einrichtung";
 import { einladen, einladungGesendet, einladungZurueckziehen, offeneEinladungen } from "@/lib/team/einladungen";
 import { alleRollen, rechtAendern } from "@/lib/team/rollen";
 import { personAbmelden, personBearbeiten, personSperren } from "@/lib/team/personen";
@@ -88,6 +89,7 @@ function teamPruefen(zl: Zugriff): void {
 }
 
 const tagUhr = (d: Date | null): string => (d ? `${tagVon(d).split("-").reverse().join(".")} ${uhrVon(d)}` : "ohne Termin");
+const einrichtungAus = (a: { github?: string; repo?: string; texte_aufgabe?: boolean }) => (a.github || a.texte_aufgabe ? { github: a.github, repo: a.repo, vorlage: a.texte_aufgabe ? "texte" : undefined } : undefined);
 const datumAT = (t: string): string => t.split("-").reverse().join(".");
 
 async function aufgabeIdSichtbar(zl: Zugriff, nummer: number) {
@@ -336,10 +338,11 @@ export const AKTIONS_WERKZEUGE: Werkzeug[] = [
 
   definiere({
     name: "team_einladen", titel: "Person ins HQ einladen, auf Wunsch mit Mail-Adresse (nur mit Bestätigung, nur Owner)", bereich: "team", art: "schreiben", nurFragen: true,
-    beschreibung: "Lädt eine Person per Mail ins HQ ein: legt die Einladung an und verschickt die Mail mit dem Link (7 Tage gültig). „rolle“ ist der Name einer Rolle (nicht Owner). Externe brauchen ein Ablaufdatum „bis“. Optional „postfach“ = der Teil vor dem @ einer neuen Adresse @prepped.at (z. B. „mia“): Das Postfach wird angelegt, sobald die Person ihr Konto erstellt hat, alles mit EINER Bestätigung. Wird IMMER nur als Entwurf gespeichert; der Owner sieht Adresse, Rolle und Postfach und bestätigt. Nur auf ausdrücklichen Wunsch.",
-    eingabe: z.object({ mail: z.string().trim().toLowerCase().email().max(200), rolle: z.string().trim().min(2).max(40), bis: tag.optional(), postfach: z.string().trim().toLowerCase().min(1).max(40).optional() }),
+    beschreibung: "Lädt eine Person per Mail ins HQ ein: legt die Einladung an und verschickt die Mail mit dem Link (7 Tage gültig). „rolle“ ist der Name einer Rolle (nicht Owner). Externe brauchen ein Ablaufdatum „bis“. Optional „postfach“ = der Teil vor dem @ einer neuen Adresse @prepped.at (z. B. „mia“): Das Postfach wird angelegt, sobald die Person ihr Konto erstellt hat, alles mit EINER Bestätigung. Optional „github“ (GitHub-Benutzername) mit „repo“: Die Person wird nach dem Anlegen ihres Kontos bei GitHub ins Repository eingeladen (Schreibrecht, Freigabe bleibt beim Owner). „texte_aufgabe“ true legt ihr die Start-Aufgabe „Texte auf Prepped überarbeiten“ mit fertigem Claude-Auftrag an (braucht „repo“). Wird IMMER nur als Entwurf gespeichert; der Owner sieht Adresse, Rolle, Postfach und Einrichtung und bestätigt. Nur auf ausdrücklichen Wunsch.",
+    eingabe: z.object({ mail: z.string().trim().toLowerCase().email().max(200), rolle: z.string().trim().min(2).max(40), bis: tag.optional(), postfach: z.string().trim().toLowerCase().min(1).max(40).optional(), github: z.string().trim().min(1).max(39).optional(), repo: z.enum(["PuffyBooy/Prepped", "PuffyBooy/prepped-hq"]).optional(), texte_aufgabe: z.boolean().optional() }),
     vorschau: async ({ z: zl }, a) => {
       teamPruefen(zl);
+      einrichtungPruefen(einrichtungAus(a));
       const r = await rolleNachName(a.rolle);
       if (r.schluessel === "owner") throw new Eingabefehler("Die Rolle Owner kann man nicht vergeben.");
       const [vorhanden] = await db().select({ id: konto.id }).from(konto).where(eq(konto.email, a.mail));
@@ -354,11 +357,12 @@ export const AKTIONS_WERKZEUGE: Werkzeug[] = [
         if (belegt) throw new Eingabefehler(`${vollAdresse(a.postfach)} gibt es schon.`);
         postfachZeile = `\nNeue Adresse: ${vollAdresse(a.postfach)} (Postfach entsteht, sobald die Person ihr Konto angelegt hat)`;
       }
-      return { ziel: `Einladung an ${a.mail} (${r.name})${a.postfach ? ` mit ${vollAdresse(a.postfach)}` : ""}`, text: `Einladung ins HQ per Mail an ${a.mail} senden.\nRolle: ${r.name}\n${a.bis ? `Zugang bis: ${datumAT(a.bis)}\n` : ""}Der Link ist ${EINLADUNG_TAGE} Tage gültig.${postfachZeile}` };
+      const einr = einrichtungText(einrichtungPruefen(einrichtungAus(a)));
+      return { ziel: `Einladung an ${a.mail} (${r.name})${a.postfach ? ` mit ${vollAdresse(a.postfach)}` : ""}${einr ? ` und ${einr}` : ""}`, text: `Einladung ins HQ per Mail an ${a.mail} senden.\nRolle: ${r.name}\n${a.bis ? `Zugang bis: ${datumAT(a.bis)}\n` : ""}Der Link ist ${EINLADUNG_TAGE} Tage gültig.${postfachZeile}${einr ? `\nEinrichtung nach dem Anlegen des Kontos: ${einr}` : ""}` };
     },
     ausfuehren: async ({ z: zl }, a) => {
       const r = await rolleNachName(a.rolle);
-      const e = await einladen(zl, { mail: a.mail, rolleId: r.id, bereiche: [], bis: a.bis, postfachLokal: a.postfach });
+      const e = await einladen(zl, { mail: a.mail, rolleId: r.id, bereiche: [], bis: a.bis, postfachLokal: a.postfach, einrichtung: einrichtungAus(a) });
       // Das Bestätigen ist der „Einladen“-Klick eines Menschen: Erst jetzt geht die Mail raus. Der Link steht nie in der Antwort an die KI.
       const m = await einladungMail(e.mail, zl.konto.name, e.rolleName, einladungsLink(e.token), EINLADUNG_TAGE);
       if (m.gesendet) await einladungGesendet(e.id);

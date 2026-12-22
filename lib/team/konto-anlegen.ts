@@ -7,6 +7,7 @@ import { anmeldeweg, einladung, konto, rolle } from "@/lib/db/schema";
 import { protokolliere } from "@/lib/protokoll";
 import { ersteFehlermeldung, kontoAusEinladung } from "@/lib/team-schemas";
 import { tokenHash } from "@/lib/token";
+import { einrichtungAusfuehren } from "./einrichtung";
 import { adresseAnlegen } from "@/lib/postfach/adressen";
 import { zugriffFuerKonto } from "@/lib/rechte";
 import { AVATAR_FARBEN, Eingabefehler } from "./fehler";
@@ -17,7 +18,7 @@ export async function kontoAusEinladungAnlegen(roh: unknown): Promise<{ kontoId:
   if (!p.success) throw new Eingabefehler(ersteFehlermeldung(p.error));
   const eingabe = p.data;
   const [e] = await db()
-    .select({ id: einladung.id, mail: einladung.mail, rolleId: einladung.rolleId, bereiche: einladung.bereiche, bis: einladung.bis, eingeladenVon: einladung.eingeladenVon, postfachLokal: einladung.postfachLokal })
+    .select({ id: einladung.id, mail: einladung.mail, rolleId: einladung.rolleId, bereiche: einladung.bereiche, bis: einladung.bis, eingeladenVon: einladung.eingeladenVon, postfachLokal: einladung.postfachLokal, einrichtung: einladung.einrichtung })
     .from(einladung)
     .where(and(eq(einladung.tokenHash, tokenHash(eingabe.token)), isNull(einladung.angenommenAm), gt(einladung.gueltigBis, new Date())));
   if (!e) throw new Eingabefehler("Diese Einladung ist abgelaufen oder wurde schon benutzt. Bitte frag nach einer neuen.");
@@ -67,6 +68,12 @@ export async function kontoAusEinladungAnlegen(roh: unknown): Promise<{ kontoId:
       const grund = f instanceof Error ? f.message : "unbekannter Fehler";
       await benachrichtige(e.eingeladenVon, { art: "postfach", text: `Die Adresse ${e.postfachLokal}@prepped.at für ${eingabe.name} konnte nicht angelegt werden: ${grund}`, link: "/postfach" });
     }
+  }
+  // Einrichtung (GitHub-Einladung, Start-Aufgabe): ein Fehler hier darf das neue Konto nie gefährden
+  try {
+    await einrichtungAusfuehren({ kontoId, name: eingabe.name, einladerId: e.eingeladenVon, einrichtung: e.einrichtung });
+  } catch {
+    /* einrichtungAusfuehren meldet Einzelfehler selbst; hier nur das Unerwartete schlucken */
   }
   return { kontoId, name: eingabe.name, mail: e.mail };
 }

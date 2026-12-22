@@ -37,6 +37,7 @@ export function OffeneEinladungen({ einladungen, darfAendern }: { einladungen: T
               <span className="nb" style={{ display: "block" }}>
                 {e.rolleName}
                 {e.postfachLokal ? ` · Adresse ${e.postfachLokal}@prepped.at` : ""}
+                {e.einrichtung ? ` · ${e.einrichtung}` : ""}
                 {e.bereiche.length ? ` · ${e.bereiche.join(", ")}` : ""} · Link gilt bis {datumKurz(e.gueltigBis)}
                 {e.bis ? ` · Zugang bis ${datumKurz(e.bis)}` : ""} · {e.gesendet ? "Mail verschickt" : "noch keine Mail"}
               </span>

@@ -69,6 +69,20 @@ export function ReleasesSeite({ daten }: { daten: ReleaseDaten }) {
       <div className="ss-inhalt" role="tabpanel" aria-labelledby={`tab-${tab}`}>
         {meldung ? <div role="status" className="meldung">{meldung}</div> : null}
         {fehlerText ? <div role="alert" className="meldung fehler-meldung">{fehlerText}</div> : null}
+        {daten.wartend.length > 0 || daten.wartendFehler ? (
+          <section className="flaeche" aria-label="Wartet auf Freigabe">
+            <div className="abschnitt-kopf"><h2>Wartet auf deine Freigabe ({daten.wartend.length})</h2></div>
+            {daten.wartendFehler ? <p className="nb" style={{ margin: 0, color: "var(--warnung-text)" }}>{daten.wartendFehler}</p> : null}
+            {daten.wartend.map((p) => (
+              <div key={`${p.repo}#${p.nummer}`} className="zeile">
+                <span style={{ flex: "1 1 260px" }}>
+                  <a href={p.url} target="_blank" rel="noreferrer noopener" style={{ fontWeight: 600 }}>{p.titel}</a>
+                  <span className="nb" style={{ display: "block" }}>{p.repo.split("/")[1]} #{p.nummer} · von {p.autor} · seit {datumZeit(p.seit)}</span>
+                </span>
+              </div>
+            ))}
+          </section>
+        ) : null}
         {!daten.githubVerbunden ? (
           <p className="nb" style={{ margin: 0 }}>GitHub ist noch nicht verbunden. Trage <code>GITHUB_TOKEN</code> (nur Lesen) am Server ein, dann erscheinen hier die gemergten Änderungen aus PuffyBooy/Prepped.</p>
         ) : (

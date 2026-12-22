@@ -1,3 +1,5 @@
+import { githubTeamClient } from "@/lib/integrationen/github-team";
+import { einrichtungText } from "@/lib/team/einrichtung";
 import "server-only";
 import { allgemeinLesen } from "@/lib/team/einstellungen";
 import { mitgliederLesen, protokollLesen, sitzungenLesen } from "@/lib/team/lesen";
@@ -36,6 +38,8 @@ export async function teamDaten(z: Zugriff, suche: string, art: string) {
     ichId: z.konto.id,
     /** darf beim Einladen gleich eine Adresse @prepped.at anlegen (Mail-Server verbunden, Owner oder Admin) */
     mailMoeglich: stalwartEingerichtet() && darfVerwalten(z),
+    /** GitHub-Einladungen möglich (GITHUB_EINLADUNG_TOKEN gesetzt); ohne den Token steht im Dialog, was man von Hand tun muss */
+    githubMoeglich: githubTeamClient().einladenEingerichtet(),
     istOwner: z.istOwner,
     /** darf Firmenname, Zeitzone und Arbeitszeit ändern (Recht „Team“ voll); die Action prüft es noch einmal */
     darfAllgemein: z.istOwner || z.lage.rechte.team === "voll",
@@ -44,7 +48,7 @@ export async function teamDaten(z: Zugriff, suche: string, art: string) {
       rolleSchluessel: m.rolleSchluessel, gesperrtBis: iso(m.gesperrtBis), geraete: Number(m.geraete), zfa: m.zfa || Number(m.passkeys) > 0, bis: iso(m.bis), bereiche: m.bereiche ?? [], zuletzt: iso(m.zuletzt),
     })),
     einladungen: einladungen.map((e) => ({
-      id: e.id, mail: e.mail, rolleName: e.rolleName, bis: iso(e.bis), bereiche: e.bereiche ?? [], gueltigBis: iso(e.gueltigBis), gesendet: iso(e.gesendet), postfachLokal: e.postfachLokal,
+      id: e.id, mail: e.mail, rolleName: e.rolleName, bis: iso(e.bis), bereiche: e.bereiche ?? [], gueltigBis: iso(e.gueltigBis), gesendet: iso(e.gesendet), postfachLokal: e.postfachLokal, einrichtung: einrichtungText(e.einrichtung),
     })),
     rollen: matrix.rollen,
     stufen: matrix.stufen,

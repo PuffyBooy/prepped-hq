@@ -26,6 +26,8 @@ export const einladungEingabe = z.object({
   bis: datumOptional,
   /** gleich eine Adresse @prepped.at für die Person anlegen (nur der Teil vor dem @), leer = keine */
   postfachLokal: z.string().trim().toLowerCase().max(40).optional(),
+  /** Einrichtung beim Annehmen: GitHub-Einladung und/oder Start-Aufgabe (lib/team/einrichtung.ts prüft die Werte) */
+  einrichtung: z.object({ github: z.string().trim().max(60).optional(), repo: z.string().trim().max(80).optional(), vorlage: z.string().trim().max(20).optional() }).optional(),
 });
 
 export const kontoAusEinladung = z.object({

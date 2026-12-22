@@ -1,4 +1,4 @@
-import { index, pgTable, text, uuid } from "drizzle-orm/pg-core";
+import { index, jsonb, pgTable, text, uuid } from "drizzle-orm/pg-core";
 import { anmeldeweg, bestaetigung, bremse, konto, passkey, rolle, teamSitzung, zeit, zweiterFaktor } from "./schema-konto";
 
 /**
@@ -18,6 +18,8 @@ export const einladung = pgTable("einladung", {
   bis: zeit("bis"),
   /** Wunsch: beim Annehmen gleich eine Adresse @prepped.at anlegen (nur der lokale Teil, z. B. „mia“) */
   postfachLokal: text("postfach_lokal"),
+  /** Wunsch: beim Annehmen gleich einrichten (GitHub-Einladung, Start-Aufgabe), siehe lib/team/einrichtung.ts */
+  einrichtung: jsonb("einrichtung").$type<{ github?: string; repo?: string; vorlage?: string }>(),
   tokenHash: text("token_hash").notNull().unique(),
   /** bis wann der Link gilt */
   gueltigBis: zeit("gueltig_bis").notNull(),
