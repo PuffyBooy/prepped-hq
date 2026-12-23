@@ -8,7 +8,7 @@ export type Aufgezeichnet = { url: string; authorization: string | null; aufrufe
 export function neuerStalwartMock(opt: { eingang?: Record<string, unknown>[]; konten?: string[]; ablehnen?: number; routen?: { name: string }[] } = {}) {
   const aufrufe: Aufgezeichnet[] = [];
   const domains = [{ id: "d1", name: "prepped.at" }];
-  const konten: { id: string; name: string; aliases: unknown[]; credentials: unknown }[] = [];
+  const konten: { id: string; name: string; aliases: Record<string, unknown>; credentials: Record<string, unknown> }[] = [];
   const gesendet: Record<string, unknown>[] = [];
   let naechste = 1;
 
@@ -30,7 +30,7 @@ export function neuerStalwartMock(opt: { eingang?: Record<string, unknown>[]; ko
             for (const [k, v] of Object.entries(create)) {
               if (konten.some((x) => x.name === v.name)) return [name, { notCreated: { [k]: { type: "alreadyExists" } } }, tag];
               const id = `acc${naechste++}`;
-              konten.push({ id, name: String(v.name), aliases: [], credentials: [] });
+              konten.push({ id, name: String(v.name), aliases: {}, credentials: {} });
               r[k] = { id };
             }
             return [name, { created: r }, tag];
@@ -39,12 +39,20 @@ export function neuerStalwartMock(opt: { eingang?: Record<string, unknown>[]; ko
           for (const [id, felder] of Object.entries(update)) {
             const k = konten.find((x) => x.id === id);
             if (!k) return [name, { notUpdated: { [id]: { type: "notFound" } } }, tag];
-            if (felder.aliases) k.aliases = felder.aliases as unknown[];
-            if (felder.credentials) k.credentials = felder.credentials;
+            // Wie der echte Server: Listen sind Objekte mit Positionen als Schlüssel; Arrays lehnt er ab, Pfade ("aliases/1") ändern einen Eintrag
+            for (const [feld, wert] of Object.entries(felder)) {
+              if (Array.isArray(wert)) return [name, { notUpdated: { [id]: { type: "invalidPatch", description: `Invalid value for object property [${feld}]` } } }, tag];
+              const [kopf, schluessel] = feld.split("/");
+              if (kopf !== "aliases" && kopf !== "credentials") continue;
+              const ziel = k[kopf];
+              if (schluessel === undefined) k[kopf] = wert as Record<string, unknown>;
+              else if (wert === null) delete ziel[schluessel];
+              else ziel[schluessel] = wert;
+            }
           }
           return [name, { updated: Object.fromEntries(Object.keys(update).map((i) => [i, null])) }, tag];
         }
-        case "x:Account/get": return [name, { list: (args.ids as string[]).map((id) => ({ id, aliases: konten.find((k) => k.id === id)?.aliases ?? [] })) }, tag];
+        case "x:Account/get": return [name, { list: (args.ids as string[]).map((id) => ({ id, aliases: konten.find((k) => k.id === id)?.aliases ?? {}, credentials: konten.find((k) => k.id === id)?.credentials ?? {} })) }, tag];
         case "x:MtaRoute/get": return [name, { list: opt.routen ?? [] }, tag];
         case "x:MtaRoute/set": return [name, { created: { neu: { id: "route1" } } }, tag];
         case "x:MtaOutboundStrategy/set": return [name, { updated: { singleton: null } }, tag];
