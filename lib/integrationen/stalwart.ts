@@ -129,26 +129,40 @@ export async function postfachAnlegen(p: { lokal: string; anzeigename: string },
 
 type AliasEintrag = { name: string; domainId: string; enable?: boolean };
 
+/**
+ * Listen (`List<T>`) kodiert Stalwart als Objekt mit den Positionen als Schlüssel ("0", "1" …), nie als JSON-Array
+ * (stalw.art/docs/configuration/object-encoding). Einzelne Einträge ändert man mit Pfaden wie `aliases/1` (JMAP-Patch):
+ * `null` entfernt, ein Wert fügt hinzu oder ersetzt. So bleiben andere Einträge (z. B. App-Passwörter) unberührt.
+ */
+function listeLesen<T>(l: unknown): [string, T][] {
+  return l && typeof l === "object" ? (Object.entries(l as Record<string, T>)) : [];
+}
+function naechsterSchluessel(eintraege: [string, unknown][]): string {
+  const zahlen = eintraege.map(([k]) => Number(k)).filter((n) => Number.isInteger(n) && n >= 0);
+  return String(zahlen.length ? Math.max(...zahlen) + 1 : 0);
+}
+async function kontoListe<T>(kontoId: string, feld: string, env?: NodeJS.ProcessEnv): Promise<[string, T][]> {
+  const [g] = await jmap([["x:Account/get", { ids: [kontoId], properties: [feld] }, "g"]], [CORE, STALWART], env);
+  return listeLesen<T>((g?.[1].list as Record<string, unknown>[] | undefined)?.[0]?.[feld]);
+}
+
 /** Fügt einer Adresse (Konto) einen Alias hinzu. Jede Adresse gehört genau einem Konto: Ein Alias ist die zusätzliche Adresse des Ziels. */
 export async function aliasHinzufuegen(kontoId: string, lokal: string, env?: NodeJS.ProcessEnv): Promise<void> {
   const domainId = await domainSicherstellen(DOMAIN, env);
-  const [g] = await jmap([["x:Account/get", { ids: [kontoId], properties: ["aliases"] }, "g"]], [CORE, STALWART], env);
-  const alt = ((g?.[1].list as { aliases?: AliasEintrag[] | Record<string, AliasEintrag> }[] | undefined)?.[0]?.aliases) ?? [];
-  const liste = Array.isArray(alt) ? alt : Object.values(alt);
-  if (liste.some((x) => x.name === lokal && x.domainId === domainId)) return;
-  const [a] = await jmap([["x:Account/set", { update: { [kontoId]: { aliases: [...liste, { name: lokal, domainId, enable: true }] } } }, "u"]], [CORE, STALWART], env);
+  const liste = await kontoListe<AliasEintrag>(kontoId, "aliases", env);
+  if (liste.some(([, x]) => x.name === lokal && x.domainId === domainId)) return;
+  const [a] = await jmap([["x:Account/set", { update: { [kontoId]: { [`aliases/${naechsterSchluessel(liste)}`]: { name: lokal, domainId, enable: true } } } }, "u"]], [CORE, STALWART], env);
   setPruefen(a![1], kontoId);
 }
 
 /** Entfernt eine zusätzliche Adresse (Alias) von einem Konto. Fehlt der Alias schon, passiert nichts. */
 export async function aliasEntfernen(kontoId: string, lokal: string, env?: NodeJS.ProcessEnv): Promise<void> {
   const domainId = await domainSicherstellen(DOMAIN, env);
-  const [g] = await jmap([["x:Account/get", { ids: [kontoId], properties: ["aliases"] }, "g"]], [CORE, STALWART], env);
-  const alt = ((g?.[1].list as { aliases?: AliasEintrag[] | Record<string, AliasEintrag> }[] | undefined)?.[0]?.aliases) ?? [];
-  const liste = Array.isArray(alt) ? alt : Object.values(alt);
-  const rest = liste.filter((x) => !(x.name === lokal && x.domainId === domainId));
-  if (rest.length === liste.length) return;
-  const [a] = await jmap([["x:Account/set", { update: { [kontoId]: { aliases: rest } } }, "u"]], [CORE, STALWART], env);
+  const liste = await kontoListe<AliasEintrag>(kontoId, "aliases", env);
+  const weg = liste.filter(([, x]) => x.name === lokal && x.domainId === domainId);
+  if (!weg.length) return;
+  const patch = Object.fromEntries(weg.map(([k]) => [`aliases/${k}`, null]));
+  const [a] = await jmap([["x:Account/set", { update: { [kontoId]: patch } }, "u"]], [CORE, STALWART], env);
   setPruefen(a![1], kontoId);
 }
 
@@ -161,23 +175,16 @@ export async function postfachLoeschen(kontoId: string, env?: NodeJS.ProcessEnv)
 
 /**
  * Setzt das Passwort eines Postfachs (nur über den Einrichtungs-Link, den die Person selbst öffnet). Das Passwort wird nur
- * durchgereicht: nicht gespeichert, nicht protokolliert. Annahme: `credentials` ist eine Liste mit `{"@type":"Password","secret":…}`.
+ * durchgereicht: nicht gespeichert, nicht protokolliert. `credentials` ist eine Liste (Positionen als Schlüssel): Ein vorhandenes
+ * Passwort wird an seiner Position ersetzt, sonst kommt eines dazu. App-Passwörter und Schlüssel des Kontos bleiben unberührt.
+ * Stalwart hasht das Klartext-Passwort selbst (stalw.art/docs/auth/authentication/password).
  */
 export async function passwortSetzen(kontoId: string, passwort: string, env?: NodeJS.ProcessEnv): Promise<void> {
-  const eintrag = { "@type": "Password", secret: passwort };
-  // Stalwart (JMAP-Objekte `x:`) führt Listen von Unterobjekten als Zuordnung Schlüssel → Objekt (beim Anlegen steht dort `{}`).
-  // Eine reine Liste lehnt der echte Server ab. Zur Sicherheit wird die Liste nur als zweiter Versuch geschickt.
-  const versuch = async (credentials: unknown) => {
-    const [a] = await jmap([["x:Account/set", { update: { [kontoId]: { credentials } } }, "p"]], [CORE, STALWART], env);
-    setPruefen(a![1], kontoId);
-  };
-  try {
-    await versuch({ passwort: eintrag });
-  } catch (f) {
-    if (!(f instanceof StalwartFehler) || f.status === 401 || f.status === 403) throw f;
-    console.error("Stalwart: Passwort als Zuordnung abgelehnt, versuche Liste:", f.message);
-    await versuch([eintrag]);
-  }
+  const liste = await kontoListe<{ "@type"?: string }>(kontoId, "credentials", env);
+  const vorhanden = liste.find(([, c]) => c["@type"] === "Password");
+  const schluessel = vorhanden ? vorhanden[0] : naechsterSchluessel(liste);
+  const [a] = await jmap([["x:Account/set", { update: { [kontoId]: { [`credentials/${schluessel}`]: { "@type": "Password", secret: passwort } } } }, "p"]], [CORE, STALWART], env);
+  setPruefen(a![1], kontoId);
 }
 
 /** Name der Relay-Route in Stalwart: Routen werden in der Strategie über ihren Namen angesprochen, nicht über die Id */

@@ -326,7 +326,7 @@ describe.skipIf(!datenbankDa)("Postfach (mit Datenbank, gegen nachgebautes Stalw
       expect(r.einrichtungsLink).toMatch(/^https:\/\/team\.test\/mail-einrichten\/[\w-]{40,}$/);
       expect(gesendeteMails()[0]).toMatchObject({ an: "mia@prepped.at", betreff: "Dein Postfach marketing@prepped.at" });
       expect(gesendeteMails()[0]!.text).toContain("/mail-einrichten/");
-      expect(JSON.stringify(mock.konten[0]!.credentials)).toBe("[]");
+      expect(JSON.stringify(mock.konten[0]!.credentials)).toBe("{}");
     });
     it("Team-Postfach: H1/H2, mehrere Personen, die erste bekommt die Einrichtung; Brevo nicht verbunden gibt nur einen Hinweis", async () => {
       const r = await adresseAnlegen(await zugriffVon(team.alex), { lokal: "hilfe", art: "team", personIds: [team.lena, team.mia] });
@@ -337,9 +337,9 @@ describe.skipIf(!datenbankDa)("Postfach (mit Datenbank, gegen nachgebautes Stalw
     });
     it("Alias: Adresse am Ziel-Postfach, keine Signatur, kein Brevo", async () => {
       await db().update(postfachAdresse).set({ stalwartId: "acc9" }).where(eq(postfachAdresse.adresse, "alex@prepped.at"));
-      mock.konten.push({ id: "acc9", name: "alex", aliases: [], credentials: [] });
+      mock.konten.push({ id: "acc9", name: "alex", aliases: {}, credentials: {} });
       const r = await adresseAnlegen(await zugriffVon(team.alex), { lokal: "kontakt", art: "alias", personIds: [], ziel: "alex" });
-      expect(mock.konten[0]!.aliases).toEqual([{ name: "kontakt", domainId: "d1", enable: true }]);
+      expect(mock.konten[0]!.aliases).toEqual({ "0": { name: "kontakt", domainId: "d1", enable: true } });
       await expect(signaturHolen(await zugriffVon(team.alex), r.id, "gross")).rejects.toThrow(/gibt es nicht/);
       await expect(adresseAnlegen(await zugriffVon(team.alex), { lokal: "x1", art: "alias", personIds: [], ziel: "gibtesnicht" })).rejects.toThrow(/bestehende Adresse/);
     });
@@ -401,7 +401,7 @@ describe.skipIf(!datenbankDa)("Postfach (mit Datenbank, gegen nachgebautes Stalw
       const { id, token } = await neuerLink();
       expect(await einrichtungPruefen(token)).toEqual({ adresse: "lena2@prepped.at" });
       await passwortMitLinkSetzen(token, "mein-neues-passwort-42");
-      expect(mock.konten[0]!.credentials).toEqual({ passwort: { "@type": "Password", secret: "mein-neues-passwort-42" } });
+      expect(mock.konten[0]!.credentials).toEqual({ "0": { "@type": "Password", secret: "mein-neues-passwort-42" } });
       expect((await db().select().from(postfachAdresse).where(eq(postfachAdresse.id, id)))[0]!.status).toBe("aktiv");
       // nirgends in der HQ-Datenbank
       const alles = JSON.stringify([await db().select().from(postfachAdresse), await db().select().from(postfachEinrichtung), await db().select().from(protokoll), await db().select().from(zugang)]);

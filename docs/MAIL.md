@@ -108,7 +108,7 @@ nur beweist, dass das HQ die hier beschriebenen Formate schickt, nicht dass Stal
 1. Der Admin-Schlüssel darf mit `accountId` die Postfächer anderer Konten per JMAP lesen und in deren Namen senden. Der Worker prüft
    das über `/.well-known/jmap` und schreibt einen klaren Fehler an die Adresse, falls nicht. Alternative wäre ein API-Schlüssel je Konto
    (mit `impersonate`).
-2. `x:Domain/get` mit `ids: null` liefert alle Domains; `x:Account/set` mit einer neuen `credentials`-Liste ersetzt das Passwort.
+2. `x:Domain/get` mit `ids: null` liefert alle Domains. Listen (`credentials`, `aliases`) sind bei Stalwart Objekte mit Positionen als Schlüssel (`{"0": {…}}`), nie JSON-Arrays; einzelne Einträge ändert der Pfad `credentials/0` (stalw.art/docs/configuration/object-encoding). Das echte Format zeigte der Fehler `invalidPatch` am 23.12.2026.
 3. Das Feld `route` der Strategie nimmt die Id der Route.
 4. `Email/set` beim Senden akzeptiert eine selbst gesetzte `messageId`.
 5. Brevo nimmt einen Absender auf einer schon authentifizierten Domain ohne Bestätigungsmail an.

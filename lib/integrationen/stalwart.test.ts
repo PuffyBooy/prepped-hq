@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { absenderAnlegen, brevoHttpSetzen } from "@/lib/integrationen/brevo";
 import {
-  aliasHinzufuegen, domainSicherstellen, erreichbareKonten, mailUeberStalwartSenden, neueMailsHolen, passwortSetzen, postfachAnlegen, relayEinrichten,
+  aliasEntfernen, aliasHinzufuegen, domainSicherstellen, erreichbareKonten, mailUeberStalwartSenden, neueMailsHolen, passwortSetzen, postfachAnlegen, relayEinrichten,
   stalwartHttpSetzen, StalwartFehler,
 } from "@/lib/integrationen/stalwart";
 import { neuerStalwartMock } from "@/test/stalwart-mock";
@@ -42,7 +42,7 @@ describe("Stalwart (gegen nachgebauten Server, NICHT gegen echten)", () => {
     await aliasHinzufuegen(id, "presse");
     await aliasHinzufuegen(id, "hallo");
     await aliasHinzufuegen(id, "presse");
-    expect(m.konten[0]!.aliases).toEqual([{ name: "presse", domainId: "d1", enable: true }, { name: "hallo", domainId: "d1", enable: true }]);
+    expect(m.konten[0]!.aliases).toEqual({ "0": { name: "presse", domainId: "d1", enable: true }, "1": { name: "hallo", domainId: "d1", enable: true } });
   });
 
   it("setzt das Passwort nur durchgereicht und legt die Domain an, wenn sie fehlt", async () => {
@@ -50,8 +50,27 @@ describe("Stalwart (gegen nachgebauten Server, NICHT gegen echten)", () => {
     stalwartHttpSetzen(m.handler);
     const id = await postfachAnlegen({ lokal: "lena", anzeigename: "Lena" });
     await passwortSetzen(id, "ein-langes-passwort-123");
-    expect(m.konten[0]!.credentials).toEqual({ passwort: { "@type": "Password", secret: "ein-langes-passwort-123" } });
+    expect(m.konten[0]!.credentials).toEqual({ "0": { "@type": "Password", secret: "ein-langes-passwort-123" } });
     expect(await domainSicherstellen()).toBe("d1");
+  });
+
+  it("ersetzt ein vorhandenes Passwort an seiner Position und lässt andere Zugangsdaten stehen; sendet nie ein Array", async () => {
+    const m = neuerStalwartMock();
+    stalwartHttpSetzen(m.handler);
+    const id = await postfachAnlegen({ lokal: "mia", anzeigename: "Mia" });
+    m.konten[0]!.credentials = { "0": { "@type": "AppPassword", secret: "x" }, "1": { "@type": "Password", secret: "alt" } };
+    await passwortSetzen(id, "ein-neues-passwort-456");
+    expect(m.konten[0]!.credentials).toEqual({ "0": { "@type": "AppPassword", secret: "x" }, "1": { "@type": "Password", secret: "ein-neues-passwort-456" } });
+  });
+
+  it("entfernt einen Alias einzeln per Pfad", async () => {
+    const m = neuerStalwartMock();
+    stalwartHttpSetzen(m.handler);
+    const id = await postfachAnlegen({ lokal: "jonas", anzeigename: "Jonas" });
+    await aliasHinzufuegen(id, "a");
+    await aliasHinzufuegen(id, "b");
+    await aliasEntfernen(id, "a");
+    expect(m.konten[0]!.aliases).toEqual({ "1": { name: "b", domainId: "d1", enable: true } });
   });
 
   it("richtet das Brevo-Relay ein (Basic-Anmeldung, STARTTLS-Port 587, Route mit Namen)", async () => {
