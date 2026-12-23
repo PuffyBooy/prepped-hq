@@ -8,7 +8,7 @@ export type Aufgezeichnet = { url: string; authorization: string | null; aufrufe
 export function neuerStalwartMock(opt: { eingang?: Record<string, unknown>[]; konten?: string[]; ablehnen?: number; routen?: { name: string }[] } = {}) {
   const aufrufe: Aufgezeichnet[] = [];
   const domains = [{ id: "d1", name: "prepped.at" }];
-  const konten: { id: string; name: string; aliases: unknown[]; credentials: unknown[] }[] = [];
+  const konten: { id: string; name: string; aliases: unknown[]; credentials: unknown }[] = [];
   const gesendet: Record<string, unknown>[] = [];
   let naechste = 1;
 
@@ -40,7 +40,7 @@ export function neuerStalwartMock(opt: { eingang?: Record<string, unknown>[]; ko
             const k = konten.find((x) => x.id === id);
             if (!k) return [name, { notUpdated: { [id]: { type: "notFound" } } }, tag];
             if (felder.aliases) k.aliases = felder.aliases as unknown[];
-            if (felder.credentials) k.credentials = felder.credentials as unknown[];
+            if (felder.credentials) k.credentials = felder.credentials;
           }
           return [name, { updated: Object.fromEntries(Object.keys(update).map((i) => [i, null])) }, tag];
         }

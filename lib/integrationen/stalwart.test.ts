@@ -50,7 +50,7 @@ describe("Stalwart (gegen nachgebauten Server, NICHT gegen echten)", () => {
     stalwartHttpSetzen(m.handler);
     const id = await postfachAnlegen({ lokal: "lena", anzeigename: "Lena" });
     await passwortSetzen(id, "ein-langes-passwort-123");
-    expect(m.konten[0]!.credentials).toEqual([{ "@type": "Password", secret: "ein-langes-passwort-123" }]);
+    expect(m.konten[0]!.credentials).toEqual({ passwort: { "@type": "Password", secret: "ein-langes-passwort-123" } });
     expect(await domainSicherstellen()).toBe("d1");
   });
 
