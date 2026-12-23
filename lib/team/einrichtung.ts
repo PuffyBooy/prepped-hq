@@ -6,7 +6,7 @@ import { GithubTeamFehler, githubTeamClient, istGithubRepo, GITHUB_NAME } from "
 import { protokolliere } from "@/lib/protokoll";
 import { zugriffFuerKonto } from "@/lib/rechte";
 import { Eingabefehler } from "./fehler";
-import { istVorlage, texteAufgabe, VORLAGE_NAME } from "./einrichtung-vorlagen";
+import { designAufgabe, istVorlage, texteAufgabe, VORLAGE_NAME } from "./einrichtung-vorlagen";
 
 export type Einrichtung = { github?: string; repo?: string; vorlage?: string };
 
@@ -21,7 +21,7 @@ export function einrichtungPruefen(roh: Einrichtung | undefined | null): Einrich
   if (github && !repo) throw new Eingabefehler("Wähle das Repository, in das die Person eingeladen werden soll.");
   if (repo && !istGithubRepo(repo)) throw new Eingabefehler("Dieses Repository ist nicht erlaubt.");
   if (vorlage && !istVorlage(vorlage)) throw new Eingabefehler("Diese Einrichtungs-Vorlage gibt es nicht.");
-  if (vorlage === "texte" && !repo) throw new Eingabefehler("Für „Texte überarbeiten“ brauche ich das Repository.");
+  if (vorlage && !repo) throw new Eingabefehler("Für die Start-Aufgabe brauche ich das Repository.");
   return { ...(github ? { github } : {}), ...(repo ? { repo } : {}), ...(vorlage ? { vorlage } : {}) };
 }
 
@@ -56,13 +56,14 @@ export async function einrichtungAusfuehren(p: { kontoId: string; name: string; 
     }
   }
 
-  if (e.vorlage === "texte" && e.repo) {
+  if (e.vorlage && istVorlage(e.vorlage) && e.repo) {
+    const vorlage = e.vorlage;
     try {
       if (!einlader) throw new Error("Die einladende Person hat keinen Zugang mehr.");
-      const a = texteAufgabe(e.repo, p.name);
+      const a = vorlage === "design" ? designAufgabe(e.repo, p.name) : texteAufgabe(e.repo, p.name);
       await anlegen(einlader, { titel: a.titel, beschreibung: a.beschreibung, zustaendigId: p.kontoId, prio: "mittel" });
     } catch (f) {
-      await meldung(`Die Start-Aufgabe „${VORLAGE_NAME.texte}“ für ${p.name} konnte nicht angelegt werden: ${f instanceof Error ? f.message : "unbekannter Fehler"}`);
+      await meldung(`Die Start-Aufgabe „${VORLAGE_NAME[vorlage]}“ für ${p.name} konnte nicht angelegt werden: ${f instanceof Error ? f.message : "unbekannter Fehler"}`);
     }
   }
 }
