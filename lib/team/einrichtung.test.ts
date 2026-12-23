@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { GITHUB_NAME, GithubTeamFehler, RestGithubTeam } from "@/lib/integrationen/github-team";
 import { Eingabefehler } from "./fehler";
 import { einrichtungPruefen, einrichtungText } from "./einrichtung";
-import { texteAufgabe, textePrompt } from "./einrichtung-vorlagen";
+import { designAufgabe, texteAufgabe, textePrompt } from "./einrichtung-vorlagen";
 
 describe("einrichtungPruefen", () => {
   it("nimmt leere Wünsche als keine Einrichtung", () => {
@@ -38,6 +38,18 @@ describe("Start-Aufgabe Texte", () => {
     expect(a.beschreibung).toContain(textePrompt("PuffyBooy/Prepped"));
     expect(textePrompt("PuffyBooy/Prepped")).toContain("PREPPED_WRITING_GUIDELINES.md");
     expect(textePrompt("PuffyBooy/Prepped")).toMatch(/Mergen darf nur Alex/);
+  });
+});
+
+describe("Start-Aufgabe Design", () => {
+  it("nennt Marke, Vorher/Nachher und dass nur Alex mergt", () => {
+    const a = designAufgabe("PuffyBooy/Prepped", "Elias");
+    expect(a.titel).toBe("Design und Oberfläche von Prepped überarbeiten");
+    expect(a.beschreibung).toContain("Elias");
+    expect(a.beschreibung).toContain("#c6f432");
+    expect(a.beschreibung).toContain("Vorher");
+    expect(a.beschreibung).toMatch(/Mergen darf nur Alex/);
+    expect(einrichtungPruefen({ repo: "PuffyBooy/Prepped", vorlage: "design" })).toEqual({ repo: "PuffyBooy/Prepped", vorlage: "design" });
   });
 });
 

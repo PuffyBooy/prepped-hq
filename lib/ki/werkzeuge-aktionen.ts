@@ -89,7 +89,7 @@ function teamPruefen(zl: Zugriff): void {
 }
 
 const tagUhr = (d: Date | null): string => (d ? `${tagVon(d).split("-").reverse().join(".")} ${uhrVon(d)}` : "ohne Termin");
-const einrichtungAus = (a: { github?: string; repo?: string; texte_aufgabe?: boolean }) => (a.github || a.texte_aufgabe ? { github: a.github, repo: a.repo, vorlage: a.texte_aufgabe ? "texte" : undefined } : undefined);
+const einrichtungAus = (a: { github?: string; repo?: string; start_aufgabe?: string }) => (a.github || a.start_aufgabe ? { github: a.github, repo: a.repo, vorlage: a.start_aufgabe } : undefined);
 const datumAT = (t: string): string => t.split("-").reverse().join(".");
 
 async function aufgabeIdSichtbar(zl: Zugriff, nummer: number) {
@@ -338,8 +338,8 @@ export const AKTIONS_WERKZEUGE: Werkzeug[] = [
 
   definiere({
     name: "team_einladen", titel: "Person ins HQ einladen, auf Wunsch mit Mail-Adresse (nur mit Bestätigung, nur Owner)", bereich: "team", art: "schreiben", nurFragen: true,
-    beschreibung: "Lädt eine Person per Mail ins HQ ein: legt die Einladung an und verschickt die Mail mit dem Link (7 Tage gültig). „rolle“ ist der Name einer Rolle (nicht Owner). Externe brauchen ein Ablaufdatum „bis“. Optional „postfach“ = der Teil vor dem @ einer neuen Adresse @prepped.at (z. B. „mia“): Das Postfach wird angelegt, sobald die Person ihr Konto erstellt hat, alles mit EINER Bestätigung. Optional „github“ (GitHub-Benutzername) mit „repo“: Die Person wird nach dem Anlegen ihres Kontos bei GitHub ins Repository eingeladen (Schreibrecht, Freigabe bleibt beim Owner). „texte_aufgabe“ true legt ihr die Start-Aufgabe „Texte auf Prepped überarbeiten“ mit fertigem Claude-Auftrag an (braucht „repo“). Wird IMMER nur als Entwurf gespeichert; der Owner sieht Adresse, Rolle, Postfach und Einrichtung und bestätigt. Nur auf ausdrücklichen Wunsch.",
-    eingabe: z.object({ mail: z.string().trim().toLowerCase().email().max(200), rolle: z.string().trim().min(2).max(40), bis: tag.optional(), postfach: z.string().trim().toLowerCase().min(1).max(40).optional(), github: z.string().trim().min(1).max(39).optional(), repo: z.enum(["PuffyBooy/Prepped", "PuffyBooy/prepped-hq"]).optional(), texte_aufgabe: z.boolean().optional() }),
+    beschreibung: "Lädt eine Person per Mail ins HQ ein: legt die Einladung an und verschickt die Mail mit dem Link (7 Tage gültig). „rolle“ ist der Name einer Rolle (nicht Owner). Externe brauchen ein Ablaufdatum „bis“. Optional „postfach“ = der Teil vor dem @ einer neuen Adresse @prepped.at (z. B. „mia“): Das Postfach wird angelegt, sobald die Person ihr Konto erstellt hat, alles mit EINER Bestätigung. Optional „github“ (GitHub-Benutzername) mit „repo“: Die Person wird nach dem Anlegen ihres Kontos bei GitHub ins Repository eingeladen (Schreibrecht, Freigabe bleibt beim Owner). „start_aufgabe“ („texte“ oder „design“) legt ihr die Start-Aufgabe mit Einrichtungsschritten und fertigem Claude-Auftrag an (braucht „repo“). Wird IMMER nur als Entwurf gespeichert; der Owner sieht Adresse, Rolle, Postfach und Einrichtung und bestätigt. Nur auf ausdrücklichen Wunsch.",
+    eingabe: z.object({ mail: z.string().trim().toLowerCase().email().max(200), rolle: z.string().trim().min(2).max(40), bis: tag.optional(), postfach: z.string().trim().toLowerCase().min(1).max(40).optional(), github: z.string().trim().min(1).max(39).optional(), repo: z.enum(["PuffyBooy/Prepped", "PuffyBooy/prepped-hq"]).optional(), start_aufgabe: z.enum(["texte", "design"]).optional() }),
     vorschau: async ({ z: zl }, a) => {
       teamPruefen(zl);
       einrichtungPruefen(einrichtungAus(a));

@@ -26,7 +26,7 @@ export function EinladenDialog({ offen, beiSchliessen, rollen, bereiche, istOwne
   const [mitGithub, setMitGithub] = useState(false);
   const [githubName, setGithubName] = useState("");
   const [repo, setRepo] = useState("PuffyBooy/Prepped");
-  const [mitTexten, setMitTexten] = useState(false);
+  const [vorlage, setVorlage] = useState("");
   const [fehler, setFehler] = useState<string | null>(null);
   const [laedt, setLaedt] = useState(false);
   const [ergebnis, setErgebnis] = useState<EinladungErgebnis | null>(null);
@@ -41,7 +41,7 @@ export function EinladenDialog({ offen, beiSchliessen, rollen, bereiche, istOwne
     setLokal("");
     setMitGithub(false);
     setGithubName("");
-    setMitTexten(false);
+    setVorlage("");
     setFehler(null);
     setErgebnis(null);
     beiSchliessen();
@@ -52,7 +52,7 @@ export function EinladenDialog({ offen, beiSchliessen, rollen, bereiche, istOwne
     e.preventDefault();
     setFehler(null);
     setLaedt(true);
-    const antwort = await einladenAktion({ mail, rolleId, bereiche: auswahl, bis: bis || undefined, postfachLokal: mitAdresse && lokal.trim() ? lokal.trim() : undefined, einrichtung: mitGithub || mitTexten ? { github: mitGithub ? githubName.trim() : undefined, repo, vorlage: mitTexten ? "texte" : undefined } : undefined });
+    const antwort = await einladenAktion({ mail, rolleId, bereiche: auswahl, bis: bis || undefined, postfachLokal: mitAdresse && lokal.trim() ? lokal.trim() : undefined, einrichtung: mitGithub || vorlage ? { github: mitGithub ? githubName.trim() : undefined, repo, vorlage: vorlage || undefined } : undefined });
     setLaedt(false);
     if (!antwort.ok) {
       setFehler(antwort.fehler);
@@ -148,11 +148,13 @@ export function EinladenDialog({ offen, beiSchliessen, rollen, bereiche, istOwne
                 </span>
               </>
             ) : null}
-            <label style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              <input type="checkbox" checked={mitTexten} onChange={(e) => setMitTexten(e.target.checked)} />
-              Start-Aufgabe „Texte auf Prepped überarbeiten“ mit fertigem Claude-Auftrag
-            </label>
-            {mitTexten && !mitGithub ? <span className="hinweis">Die Aufgabe nennt das Repository „{repo}“. Ohne GitHub-Einladung muss die Person dort schon Zugriff haben.</span> : null}
+            <label htmlFor={`${id}-vorlage`}>Start-Aufgabe mit fertigem Claude-Auftrag</label>
+            <select id={`${id}-vorlage`} className="eing" value={vorlage} onChange={(e) => setVorlage(e.target.value)} style={{ maxWidth: 320 }}>
+              <option value="">Keine</option>
+              <option value="texte">Texte auf Prepped überarbeiten</option>
+              <option value="design">Design und Oberfläche überarbeiten</option>
+            </select>
+            {vorlage && !mitGithub ? <span className="hinweis">Die Aufgabe nennt das Repository „{repo}“. Ohne GitHub-Einladung muss die Person dort schon Zugriff haben.</span> : null}
           </div>
           <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
             <legend style={{ fontWeight: 600, marginBottom: 6 }}>Bereiche einschränken (optional)</legend>
