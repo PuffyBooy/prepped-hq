@@ -266,6 +266,7 @@ export async function passwortMitLinkSetzen(token: string, passwort: string, jet
   try {
     await passwortSetzen(e.stalwartId, passwort);
   } catch (f) {
+    if (f instanceof StalwartFehler) console.error("Mail-Passwort setzen fehlgeschlagen:", f.message);
     if (f instanceof StalwartFehler) throw new Eingabefehler("Das Passwort konnte nicht gesetzt werden. Bitte versuche es später noch einmal.");
     throw f;
   }

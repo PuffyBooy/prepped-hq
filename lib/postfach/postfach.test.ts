@@ -401,7 +401,7 @@ describe.skipIf(!datenbankDa)("Postfach (mit Datenbank, gegen nachgebautes Stalw
       const { id, token } = await neuerLink();
       expect(await einrichtungPruefen(token)).toEqual({ adresse: "lena2@prepped.at" });
       await passwortMitLinkSetzen(token, "mein-neues-passwort-42");
-      expect(mock.konten[0]!.credentials).toEqual([{ "@type": "Password", secret: "mein-neues-passwort-42" }]);
+      expect(mock.konten[0]!.credentials).toEqual({ passwort: { "@type": "Password", secret: "mein-neues-passwort-42" } });
       expect((await db().select().from(postfachAdresse).where(eq(postfachAdresse.id, id)))[0]!.status).toBe("aktiv");
       // nirgends in der HQ-Datenbank
       const alles = JSON.stringify([await db().select().from(postfachAdresse), await db().select().from(postfachEinrichtung), await db().select().from(protokoll), await db().select().from(zugang)]);

@@ -164,8 +164,20 @@ export async function postfachLoeschen(kontoId: string, env?: NodeJS.ProcessEnv)
  * durchgereicht: nicht gespeichert, nicht protokolliert. Annahme: `credentials` ist eine Liste mit `{"@type":"Password","secret":…}`.
  */
 export async function passwortSetzen(kontoId: string, passwort: string, env?: NodeJS.ProcessEnv): Promise<void> {
-  const [a] = await jmap([["x:Account/set", { update: { [kontoId]: { credentials: [{ "@type": "Password", secret: passwort }] } } }, "p"]], [CORE, STALWART], env);
-  setPruefen(a![1], kontoId);
+  const eintrag = { "@type": "Password", secret: passwort };
+  // Stalwart (JMAP-Objekte `x:`) führt Listen von Unterobjekten als Zuordnung Schlüssel → Objekt (beim Anlegen steht dort `{}`).
+  // Eine reine Liste lehnt der echte Server ab. Zur Sicherheit wird die Liste nur als zweiter Versuch geschickt.
+  const versuch = async (credentials: unknown) => {
+    const [a] = await jmap([["x:Account/set", { update: { [kontoId]: { credentials } } }, "p"]], [CORE, STALWART], env);
+    setPruefen(a![1], kontoId);
+  };
+  try {
+    await versuch({ passwort: eintrag });
+  } catch (f) {
+    if (!(f instanceof StalwartFehler) || f.status === 401 || f.status === 403) throw f;
+    console.error("Stalwart: Passwort als Zuordnung abgelehnt, versuche Liste:", f.message);
+    await versuch([eintrag]);
+  }
 }
 
 /** Name der Relay-Route in Stalwart: Routen werden in der Strategie über ihren Namen angesprochen, nicht über die Id */
