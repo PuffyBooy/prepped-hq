@@ -65,6 +65,8 @@ export const AUTO_AKTIONEN: readonly AutoAktion[] = [
   { werkzeug: "team_person_entsperren", name: "Person wieder freigeben", info: `Stellt ein gesperrtes HQ-Konto wieder her (nur Owner). ${NF}`, bereich: "team", nurFragen: true },
   { werkzeug: "team_person_rolle_aendern", name: "Rolle einer Person ändern", info: `Gibt einer Person eine andere Rolle, nie Owner (nur Owner). ${NF}`, bereich: "team", nurFragen: true },
   { werkzeug: "team_person_zugriff_bis", name: "„Zugriff bis“ einer Person ändern", info: `Setzt oder entfernt das Ablaufdatum des Zugangs (nur Owner). ${NF}`, bereich: "team", nurFragen: true },
+  { werkzeug: "einrichtung_vorlage_speichern", name: "Start-Aufgabe für neue Personen speichern", info: `Legt den Auftrag fest, den neue Personen und ihre KI beim Hinzufügen bekommen (nur Owner). ${NF}`, bereich: "team", nurFragen: true },
+  { werkzeug: "rolle_anlegen", name: "Neue Rolle anlegen", info: `Legt eine eigene Rolle mit Rechten an (nur Owner). ${NF}`, bereich: "team", nurFragen: true },
   { werkzeug: "rolle_recht_aendern", name: "Rechte einer Rolle ändern", info: `Ändert eine Zelle der Rechte-Matrix, nie die des Owners (nur Owner). ${NF}`, bereich: "team", nurFragen: true },
 ];
 /** Voreinstellungen: Aus drei Stufen wird für alle Aktionen auf einmal gesetzt, was die Person versteht, ohne jede einzeln zu kennen */

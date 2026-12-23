@@ -31,7 +31,7 @@ describe("Automatik: Aktionen", () => {
     expect(autoFaehig).toContain("termin_aendern");
     expect(autoAusWert({ termin_anlegen: "auto", chat_nachricht_entwerfen: "auto" })).toEqual({ termin_anlegen: "auto" });
     for (const w of autoFaehig) expect(w, w).not.toMatch(/senden|veroeffentl|loesch|einlad|zugang|recht_aendern/);
-    for (const w of ["postfach_antwort_senden", "postfach_gespraech_loeschen", "social_post_loeschen", "chat_nachricht_senden", "chat_nachricht_loeschen", "aufgabe_loeschen", "termin_loeschen", "wissen_seite_loeschen", "frist_loeschen", "antrag_loeschen", "team_einladen", "postfach_adresse_anlegen", "postfach_adresse_loeschen", "team_einladung_zurueckziehen", "team_zugang_geben", "team_zugang_entziehen", "rolle_recht_aendern", "postfach_mail_senden", "team_person_sperren", "team_person_bearbeiten", "team_person_abmelden", "team_person_entsperren", "team_person_rolle_aendern", "team_person_zugriff_bis"]) {
+    for (const w of ["postfach_antwort_senden", "postfach_gespraech_loeschen", "social_post_loeschen", "chat_nachricht_senden", "chat_nachricht_loeschen", "aufgabe_loeschen", "termin_loeschen", "wissen_seite_loeschen", "frist_loeschen", "antrag_loeschen", "team_einladen", "postfach_adresse_anlegen", "postfach_adresse_loeschen", "team_einladung_zurueckziehen", "team_zugang_geben", "team_zugang_entziehen", "rolle_recht_aendern", "rolle_anlegen", "einrichtung_vorlage_speichern", "postfach_mail_senden", "team_person_sperren", "team_person_bearbeiten", "team_person_abmelden", "team_person_entsperren", "team_person_rolle_aendern", "team_person_zugriff_bis"]) {
       expect(autoAktion(w), w).toMatchObject({ nurFragen: true });
     }
   });

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { GITHUB_NAME, GithubTeamFehler, RestGithubTeam } from "@/lib/integrationen/github-team";
 import { Eingabefehler } from "./fehler";
 import { einrichtungPruefen, einrichtungText } from "./einrichtung";
-import { designAufgabe, texteAufgabe, textePrompt } from "./einrichtung-vorlagen";
+import { EINGEBAUTE_VORLAGEN, designAufgabe, vorlageFuellen, texteAufgabe, textePrompt } from "./einrichtung-vorlagen";
 
 describe("einrichtungPruefen", () => {
   it("nimmt leere Wünsche als keine Einrichtung", () => {
@@ -80,5 +80,20 @@ describe("RestGithubTeam", () => {
     const prs = await c.offenePrs("PuffyBooy/Prepped");
     expect(prs).toHaveLength(1);
     expect(prs[0]).toMatchObject({ nummer: 7, autor: "mia", entwurf: false });
+  });
+});
+
+describe("Vorlagen mit Platzhaltern", () => {
+  it("füllt {{name}} und {{repo}} und kennt die eingebauten Vorlagen", () => {
+    expect(vorlageFuellen("Hallo {{name}}, Repo {{repo}} und {{name}}", "Elias", "PuffyBooy/Prepped")).toBe("Hallo Elias, Repo PuffyBooy/Prepped und Elias");
+    expect(EINGEBAUTE_VORLAGEN.map((v) => v.schluessel)).toEqual(["texte", "design"]);
+    for (const v of EINGEBAUTE_VORLAGEN) {
+      expect(v.beschreibung).toContain("{{name}}");
+      expect(vorlageFuellen(v.beschreibung, "Elias", "PuffyBooy/Prepped")).not.toContain("{{");
+    }
+  });
+  it("erlaubt eigene Schlüssel, wenn sie bekannt sind", () => {
+    expect(einrichtungPruefen({ repo: "PuffyBooy/Prepped", vorlage: "social" }, ["texte", "design", "social"])).toEqual({ repo: "PuffyBooy/Prepped", vorlage: "social" });
+    expect(() => einrichtungPruefen({ repo: "PuffyBooy/Prepped", vorlage: "social" })).toThrow(Eingabefehler);
   });
 });

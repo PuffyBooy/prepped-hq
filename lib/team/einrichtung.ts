@@ -6,12 +6,12 @@ import { GithubTeamFehler, githubTeamClient, istGithubRepo, GITHUB_NAME } from "
 import { protokolliere } from "@/lib/protokoll";
 import { zugriffFuerKonto } from "@/lib/rechte";
 import { Eingabefehler } from "./fehler";
-import { designAufgabe, istVorlage, texteAufgabe, VORLAGE_NAME } from "./einrichtung-vorlagen";
+import { aufgabeAusVorlage } from "./vorlagen";
 
 export type Einrichtung = { github?: string; repo?: string; vorlage?: string };
 
 /** Prüft den Wunsch beim Einladen (damit die Einladung nicht halb fertig ist) und gibt die bereinigte Form zurück, oder `null`. */
-export function einrichtungPruefen(roh: Einrichtung | undefined | null): Einrichtung | null {
+export function einrichtungPruefen(roh: Einrichtung | undefined | null, bekannt: readonly string[] = ["texte", "design"]): Einrichtung | null {
   if (!roh) return null;
   const github = roh.github?.trim().replace(/^@/, "") || undefined;
   const repo = roh.repo?.trim() || undefined;
@@ -20,15 +20,15 @@ export function einrichtungPruefen(roh: Einrichtung | undefined | null): Einrich
   if (github && !GITHUB_NAME.test(github)) throw new Eingabefehler("Das ist kein gültiger GitHub-Benutzername (ohne @ und ohne Leerzeichen).");
   if (github && !repo) throw new Eingabefehler("Wähle das Repository, in das die Person eingeladen werden soll.");
   if (repo && !istGithubRepo(repo)) throw new Eingabefehler("Dieses Repository ist nicht erlaubt.");
-  if (vorlage && !istVorlage(vorlage)) throw new Eingabefehler("Diese Einrichtungs-Vorlage gibt es nicht.");
+  if (vorlage && !bekannt.includes(vorlage)) throw new Eingabefehler("Diese Einrichtungs-Vorlage gibt es nicht.");
   if (vorlage && !repo) throw new Eingabefehler("Für die Start-Aufgabe brauche ich das Repository.");
   return { ...(github ? { github } : {}), ...(repo ? { repo } : {}), ...(vorlage ? { vorlage } : {}) };
 }
 
 /** Kurzer Text für Protokoll und Anzeige */
-export function einrichtungText(e: Einrichtung | null | undefined): string {
+export function einrichtungText(e: Einrichtung | null | undefined, namen: Record<string, string> = { texte: "Texte auf Prepped überarbeiten", design: "Design und Oberfläche von Prepped überarbeiten" }): string {
   if (!e) return "";
-  return [e.github && e.repo ? `GitHub ${e.github} → ${e.repo}` : null, e.vorlage && istVorlage(e.vorlage) ? `Aufgabe „${VORLAGE_NAME[e.vorlage]}“` : null].filter(Boolean).join(", ");
+  return [e.github && e.repo ? `GitHub ${e.github} → ${e.repo}` : null, e.vorlage ? `Aufgabe „${namen[e.vorlage] ?? e.vorlage}“` : null].filter(Boolean).join(", ");
 }
 
 /**
@@ -56,14 +56,14 @@ export async function einrichtungAusfuehren(p: { kontoId: string; name: string; 
     }
   }
 
-  if (e.vorlage && istVorlage(e.vorlage) && e.repo) {
+  if (e.vorlage && e.repo) {
     const vorlage = e.vorlage;
     try {
       if (!einlader) throw new Error("Die einladende Person hat keinen Zugang mehr.");
-      const a = vorlage === "design" ? designAufgabe(e.repo, p.name) : texteAufgabe(e.repo, p.name);
+      const a = await aufgabeAusVorlage(vorlage, p.name, e.repo);
       await anlegen(einlader, { titel: a.titel, beschreibung: a.beschreibung, zustaendigId: p.kontoId, prio: "mittel" });
     } catch (f) {
-      await meldung(`Die Start-Aufgabe „${VORLAGE_NAME[vorlage]}“ für ${p.name} konnte nicht angelegt werden: ${f instanceof Error ? f.message : "unbekannter Fehler"}`);
+      await meldung(`Die Start-Aufgabe „${vorlage}“ für ${p.name} konnte nicht angelegt werden: ${f instanceof Error ? f.message : "unbekannter Fehler"}`);
     }
   }
 }
