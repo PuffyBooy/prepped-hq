@@ -64,7 +64,7 @@ export async function zugriffFuerKonto(kontoId: string, jetzt: Date = new Date()
   if (!k || !kontoOffen(k.status, k.gesperrtBis, jetzt)) return null;
   if (k.bis && k.bis.getTime() < jetzt.getTime()) return null;
   // Ohne Zustimmung zur Mitarbeitererklärung bleibt alles zu: Seiten, Aktionen, KI-Connector, Erinnerungen.
-  // Nur die Seite zum Zustimmen selbst fragt mit `ohneErklaerung` (lib/sitzung.ts).
+  // `ohneErklaerung` nur für die Seite zum Zustimmen (lib/sitzung.ts) und für Empfänger-Listen (Erinnerungen, Alarme, Einladungen), damit nichts verloren geht.
   const offen = erklaerungOffen(k.erklaerungFassung);
   if (offen && !optionen.ohneErklaerung) return null;
   const rechte = k.rolleId ? await rechteDerRolle(k.rolleId) : {};

@@ -28,7 +28,7 @@ export async function termineErinnern(jetzt: Date = new Date()): Promise<number>
       if (neu.length === 0) continue;
       const empfaenger = [...new Set([...(t.erstellerId ? [t.erstellerId] : []), ...(teil.get(t.id) ?? [])])];
       for (const k of empfaenger) {
-        const z = await zugriffFuerKonto(k, jetzt);
+        const z = await zugriffFuerKonto(k, jetzt, { ohneErklaerung: true });
         if (!z || !darf(z, "kalender", "lesen") || !terminSichtbar(z, { erstellerId: t.erstellerId, teilnehmerIds: teil.get(t.id) ?? [], ebene: t.ebene })) continue;
         await benachrichtige(k, { art: "termin", text: t.ganztag ? `${tagLang(tagVon(v.start))}: ${t.titel}` : `Um ${uhrVon(v.start)} Uhr: ${t.titel}`, link: `/kalender?termin=${t.id}&tag=${tagVon(v.start)}` });
         gesendet++;

@@ -1,3 +1,4 @@
+import { ERKLAERUNG_FASSUNG } from "@/lib/erklaerung";
 import { hashPassword } from "better-auth/crypto";
 import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
@@ -45,7 +46,7 @@ export async function teamSeed(db: PostgresJsDatabase<Record<string, unknown>>):
     const [k] = await db
       .insert(konto)
       .values({
-        name: p.name, email: mail, emailVerified: true, rolleId, farbe: p.farbe, erklaerungFassung: 1, erklaerungAm: new Date(),
+        name: p.name, email: mail, emailVerified: true, rolleId, farbe: p.farbe, erklaerungFassung: ERKLAERUNG_FASSUNG, erklaerungAm: new Date(),
         // Sarah (extern) bis 31.1.2027, Ende des Tages in Wiener Zeit (= 22:59:59 UTC)
         bis: p.rolle === "Extern" ? new Date("2027-01-31T22:59:59Z") : null,
         bereiche: p.rolle === "Extern" ? ["social", "marke"] : null,

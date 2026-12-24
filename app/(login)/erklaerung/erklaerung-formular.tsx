@@ -6,14 +6,14 @@ import { useRouter } from "next/navigation";
 import { erklaerungZustimmenAktion } from "./aktion";
 
 /** Ein Häkchen „Ich stimme der Mitarbeitererklärung zu“ (das Wort ist der Link zum vollen Text) und „Weiter“ */
-export function ErklaerungFormular() {
+export function ErklaerungFormular({ weiter: ziel }: { weiter?: string }) {
   const id = useId();
   const router = useRouter();
   const [haken, setHaken] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
   const [laedt, setLaedt] = useState(false);
 
-  async function weiter(e: React.FormEvent) {
+  async function absenden(e: React.FormEvent) {
     e.preventDefault();
     setFehler(null);
     setLaedt(true);
@@ -23,12 +23,12 @@ export function ErklaerungFormular() {
       setFehler(antwort.fehler);
       return;
     }
-    router.push("/");
+    router.push(ziel ?? "/");
     router.refresh();
   }
 
   return (
-    <form onSubmit={weiter} noValidate style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+    <form onSubmit={absenden} noValidate style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <h1 className="nur-screenreader">Mitarbeitererklärung</h1>
       {fehler ? (
         <div role="alert" className="meldung fehler-meldung">

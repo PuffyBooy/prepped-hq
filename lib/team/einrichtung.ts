@@ -40,7 +40,7 @@ export async function einrichtungAusfuehren(p: { kontoId: string; name: string; 
   const e = p.einrichtung;
   if (!e || !p.einladerId) return;
   const meldung = (text: string) => benachrichtige(p.einladerId as string, { art: "einladung", text, link: "/team" });
-  const einlader = await zugriffFuerKonto(p.einladerId);
+  const einlader = await zugriffFuerKonto(p.einladerId, new Date(), { ohneErklaerung: true });
 
   if (e.github && e.repo && istGithubRepo(e.repo)) {
     try {

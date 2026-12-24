@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export default async function Anmelden({ searchParams }: { searchParams: Promise<{ weiter?: string | string[] }> }) {
   const weiter = sichererPfad((await searchParams).weiter);
   const z = await zugriffMitOffenerErklaerung();
-  if (z?.konto.erklaerungOffen) redirect("/erklaerung");
+  if (z?.konto.erklaerungOffen) redirect(weiter ? `/erklaerung?weiter=${encodeURIComponent(weiter)}` : "/erklaerung");
   if (z) redirect(weiter ?? ersteErlaubteSeite(z));
   return (
     <LoginRahmen>
