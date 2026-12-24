@@ -1,5 +1,5 @@
 {
-  "id": "81f9fc59-1a0a-421f-87e7-1117c54c1a49",
+  "id": "002b8eb6-5be8-4914-b2f6-b63f6b1577ef",
   "prevId": "3eadecba-0219-4d8b-810f-e38e3b7ee2cc",
   "version": "7",
   "dialect": "postgresql",
@@ -271,6 +271,70 @@
           ]
         }
       },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.einrichtung_vorlage": {
+      "name": "einrichtung_vorlage",
+      "schema": "",
+      "columns": {
+        "schluessel": {
+          "name": "schluessel",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "titel": {
+          "name": "titel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "beschreibung": {
+          "name": "beschreibung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "geaendert_von": {
+          "name": "geaendert_von",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "geaendert_am": {
+          "name": "geaendert_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "einrichtung_vorlage_geaendert_von_konto_id_fk": {
+          "name": "einrichtung_vorlage_geaendert_von_konto_id_fk",
+          "tableFrom": "einrichtung_vorlage",
+          "tableTo": "konto",
+          "columnsFrom": [
+            "geaendert_von"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -762,18 +826,6 @@
         },
         "gesperrt_bis": {
           "name": "gesperrt_bis",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "erklaerung_fassung": {
-          "name": "erklaerung_fassung",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "erklaerung_am": {
-          "name": "erklaerung_am",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false

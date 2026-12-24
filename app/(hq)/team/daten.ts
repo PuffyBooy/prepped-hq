@@ -1,6 +1,7 @@
 import { erklaerungStatus } from "@/lib/erklaerung";
 import { githubTeamClient } from "@/lib/integrationen/github-team";
 import { einrichtungText } from "@/lib/team/einrichtung";
+import { vorlagenLesen } from "@/lib/team/vorlagen";
 import "server-only";
 import { allgemeinLesen } from "@/lib/team/einstellungen";
 import { mitgliederLesen, protokollLesen, sitzungenLesen } from "@/lib/team/lesen";
@@ -21,7 +22,7 @@ import { darfVerwalten } from "@/lib/postfach/zugriff";
 const iso = (d: Date | string | null | undefined) => (d ? new Date(d).toISOString() : null);
 
 export async function teamDaten(z: Zugriff, suche: string, art: string) {
-  const [mitglieder, einladungen, matrix, zugaenge, sitzungen, protokoll, allgemein, aktuelleSitzung] = await Promise.all([
+  const [mitglieder, einladungen, matrix, zugaenge, sitzungen, protokoll, allgemein, aktuelleSitzung, vorlagen] = await Promise.all([
     mitgliederLesen(z),
     offeneEinladungen(),
     matrixLesen(),
@@ -30,7 +31,9 @@ export async function teamDaten(z: Zugriff, suche: string, art: string) {
     protokollLesen(z, { suche: suche || undefined, art: art || undefined }),
     allgemeinLesen(),
     aktuelleSitzungId(),
+    vorlagenLesen(),
   ]);
+  const vorlagenNamen = Object.fromEntries(vorlagen.map((v) => [v.schluessel, v.name]));
   // Vorschau „So sieht das Menü für diese Rolle aus“: je Rolle die sichtbaren Bereiche
   const vorschau: Record<string, string[]> = {};
   for (const r of matrix.rollen) vorschau[r.id] = await menueVorschau(r.id);
@@ -40,6 +43,8 @@ export async function teamDaten(z: Zugriff, suche: string, art: string) {
     /** darf beim Einladen gleich eine Adresse @prepped.at anlegen (Mail-Server verbunden, Owner oder Admin) */
     mailMoeglich: stalwartEingerichtet() && darfVerwalten(z),
     /** GitHub-Einladungen möglich (GITHUB_EINLADUNG_TOKEN gesetzt); ohne den Token steht im Dialog, was man von Hand tun muss */
+    /** Start-Aufgaben zur Auswahl beim Hinzufügen (eingebaut oder im Connector angelegt) */
+    vorlagen: vorlagen.map((v) => ({ schluessel: v.schluessel, name: v.name })),
     githubMoeglich: githubTeamClient().einladenEingerichtet(),
     istOwner: z.istOwner,
     /** darf Firmenname, Zeitzone und Arbeitszeit ändern (Recht „Team“ voll); die Action prüft es noch einmal */
@@ -50,7 +55,7 @@ export async function teamDaten(z: Zugriff, suche: string, art: string) {
       erklaerung: erklaerungStatus(m.erklaerungFassung, m.erklaerungAm), erklaerungAm: iso(m.erklaerungAm),
     })),
     einladungen: einladungen.map((e) => ({
-      id: e.id, mail: e.mail, rolleName: e.rolleName, bis: iso(e.bis), bereiche: e.bereiche ?? [], gueltigBis: iso(e.gueltigBis), gesendet: iso(e.gesendet), postfachLokal: e.postfachLokal, einrichtung: einrichtungText(e.einrichtung),
+      id: e.id, mail: e.mail, rolleName: e.rolleName, bis: iso(e.bis), bereiche: e.bereiche ?? [], gueltigBis: iso(e.gueltigBis), gesendet: iso(e.gesendet), postfachLokal: e.postfachLokal, einrichtung: einrichtungText(e.einrichtung, vorlagenNamen),
     })),
     rollen: matrix.rollen,
     stufen: matrix.stufen,

@@ -8,7 +8,7 @@ import { aufgabe, postfachAdresse, postfachEinrichtung, postfachGespraech, postf
 import { postfachSeed } from "@/lib/db/seed-postfach";
 import { brevoHttpSetzen } from "@/lib/integrationen/brevo";
 import { stalwartHttpSetzen, type EmpfangeneMail } from "@/lib/integrationen/stalwart";
-import { adresseAnlegen, einrichtungErneut, einrichtungPruefen, geraeteHilfe, passwortMitLinkSetzen, signaturHolen, signaturNeu, zugriffSetzen } from "@/lib/postfach/adressen";
+import { adresseAnlegen, eigeneSignaturAendern, einrichtungErneut, meineSignaturen, einrichtungPruefen, geraeteHilfe, passwortMitLinkSetzen, signaturHolen, signaturNeu, zugriffSetzen } from "@/lib/postfach/adressen";
 import { altesLoeschen, alleAbholen, mailAufnehmen, preppedAufnehmen } from "@/lib/postfach/eingang";
 import { datenLesen, gespraechDetail, gespraecheLesen } from "@/lib/postfach/lesen";
 import { alsAufgabe, antworten, eskalieren, gespraechAendern, notizSchreiben, sammelAendern } from "@/lib/postfach/schreiben";
@@ -359,6 +359,20 @@ describe.skipIf(!datenbankDa)("Postfach (mit Datenbank, gegen nachgebautes Stalw
       expect((await db().select().from(postfachAdresse).where(eq(postfachAdresse.adresse, "neu1@prepped.at")))).toHaveLength(0);
       delete process.env.STALWART_URL;
       await expect(adresseAnlegen(alex, { lokal: "neu2", art: "team", personIds: [team.lena] })).rejects.toThrow(/STALWART_URL fehlt/);
+    });
+    it("Meine Signatur: Person ändert nur die eigene persönliche Signatur", async () => {
+      brevoMock();
+      const alex = await zugriffVon(team.alex);
+      const r = await adresseAnlegen(alex, { lokal: "design", art: "persoenlich", personIds: [team.mia], signatur: { name: "Mia Berger", rolle: "", telefon: "" } });
+      const mia = await zugriffVon(team.mia);
+      expect((await meineSignaturen(mia)).map((s) => s.adresse)).toContain("design@prepped.at");
+      await eigeneSignaturAendern(mia, r.id, { name: "Mia Berger", rolle: "Head of Design", telefon: "+43 660 1234567" });
+      const html = (await signaturHolen(mia, r.id, "gross")).html;
+      expect(html).toContain("Head of Design");
+      expect(html).toContain("tel:+436601234567");
+      // fremde Signatur: kein Zugriff
+      const lena = await zugriffVon(team.lena);
+      await expect(eigeneSignaturAendern(lena, r.id, { name: "X", rolle: "", telefon: "" })).rejects.toThrow(/gehört dir nicht/);
     });
     it("alex@ kann nur für den Owner angelegt werden", async () => {
       await db().delete(postfachAdresse).where(eq(postfachAdresse.adresse, "alex@prepped.at"));

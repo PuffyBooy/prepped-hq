@@ -159,8 +159,15 @@
     {
       "idx": 22,
       "version": "7",
-      "when": 1798112765829,
-      "tag": "0022_erklaerung",
+      "when": 1798018815106,
+      "tag": "0022_einrichtung_vorlage",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798113336577,
+      "tag": "0023_erklaerung",
       "breakpoints": true
     }
   ]

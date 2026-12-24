@@ -6,7 +6,7 @@ import {
   signaturNeuEingabe, vorlageAendernEingabe, vorlageEingabe, zugriffEingabe,
 } from "@/lib/postfach-schemas";
 import type { GespraechDetail, SeitenDaten } from "@/lib/postfach-typen";
-import { adresseAnlegen, adresseLoeschen, einrichtungErneut, geraeteHilfe, signaturHolen, signaturNeu, zugriffSetzen, type AnlegenErgebnis } from "@/lib/postfach/adressen";
+import { adresseAnlegen, adresseLoeschen, eigeneSignaturAendern, einrichtungErneut, geraeteHilfe, signaturHolen, signaturNeu, zugriffSetzen, type AnlegenErgebnis } from "@/lib/postfach/adressen";
 import { datenLesen, gespraechDetail } from "@/lib/postfach/lesen";
 import { alsAufgabe, antworten, eskalieren, gespraechAendern, gespraechLoeschen, nachrichtLoeschen, notizSchreiben, sammelAendern } from "@/lib/postfach/schreiben";
 import { vorlageAendern, vorlageAnlegen, vorlageLoeschen } from "@/lib/postfach/vorlagen";
@@ -134,4 +134,12 @@ export async function signaturHolenAktion(roh: unknown): Promise<Ergebnis<{ html
 
 export async function geraeteHilfeAktion(roh: unknown): Promise<Ergebnis<{ profil: string; dateiname: string; spark: string }>> {
   return sicher(async () => geraeteHilfe(await aktionsZugriff(), lesen(idEingabe, roh).id));
+}
+
+/** „Meine Signatur“ (Mein Konto): jede Person ändert Name, Titel und Telefon ihrer eigenen Signatur */
+export async function eigeneSignaturAktion(roh: unknown): Promise<Ergebnis> {
+  return sicher(async () => {
+    const { id, ...felder } = lesen(signaturNeuEingabe, roh);
+    await eigeneSignaturAendern(await aktionsZugriff(), id, felder);
+  });
 }
