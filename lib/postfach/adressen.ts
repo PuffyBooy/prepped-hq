@@ -184,6 +184,36 @@ export async function signaturNeu(z: Zugriff, adresseId: string, eingabe: { name
   await protokolliere(z.akteur, `Signatur ${s.codeGross} + ${s.codeKompakt} neu erzeugt`, a.adresse, "postfach");
 }
 
+export type MeineSignatur = { adresseId: string; adresse: string; name: string; rolle: string; telefon: string; gross: string };
+
+/** Persönliche Adressen, auf die die Person Zugriff hat, samt Signatur (für „Meine Signatur“ unter Mein Konto) */
+export async function meineSignaturen(z: Zugriff): Promise<MeineSignatur[]> {
+  pruefe(z, "postfach", "lesen");
+  const zeilen = await db()
+    .select({ id: postfachAdresse.id, adresse: postfachAdresse.adresse, s: postfachSignatur })
+    .from(postfachZugriff)
+    .innerJoin(postfachAdresse, eq(postfachAdresse.id, postfachZugriff.adresseId))
+    .innerJoin(postfachSignatur, eq(postfachSignatur.adresseId, postfachAdresse.id))
+    .where(and(eq(postfachZugriff.kontoId, z.konto.id), eq(postfachAdresse.art, "persoenlich")));
+  return zeilen
+    .filter((r) => adresseSichtbar(r.adresse, true, z.istOwner))
+    .map((r) => ({ adresseId: r.id, adresse: r.adresse, name: r.s.name, rolle: r.s.rolle, telefon: r.s.telefon, gross: r.s.grossHtml }))
+    .sort((a, b) => a.adresse.localeCompare(b.adresse));
+}
+
+/** Eigene Signatur ändern (Name, Titel, Telefon): nur für persönliche Adressen, auf die die Person selbst Zugriff hat */
+export async function eigeneSignaturAendern(z: Zugriff, adresseId: string, eingabe: { name: string; rolle: string; telefon: string }): Promise<void> {
+  const eigene = await meineSignaturen(z);
+  const a = eigene.find((e) => e.adresseId === adresseId);
+  if (!a) throw new Eingabefehler("Diese Signatur gibt es nicht, oder sie gehört dir nicht.");
+  const name = eingabe.name.trim();
+  if (!name) throw new Eingabefehler("Bitte einen Namen für die Signatur angeben.");
+  const daten: SignaturDaten = { vorlage: "persoenlich", name, rolle: eingabe.rolle.trim(), telefon: eingabe.telefon.trim(), mail: a.adresse };
+  const s = signaturErzeugen(daten);
+  await db().update(postfachSignatur).set({ name: daten.name, rolle: daten.rolle, telefon: daten.telefon, grossHtml: s.gross, kompaktHtml: s.kompakt, geaendertAm: new Date() }).where(eq(postfachSignatur.adresseId, adresseId));
+  await protokolliere(z.akteur, `Eigene Signatur ${s.codeGross} + ${s.codeKompakt} geändert`, a.adresse, "postfach");
+}
+
 /** Wer darf die Adresse sehen: Zugriff ändern (Liste ersetzen) */
 export async function zugriffSetzen(z: Zugriff, adresseId: string, personIds: string[]): Promise<void> {
   verwaltenPruefen(z);

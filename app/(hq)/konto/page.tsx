@@ -1,8 +1,10 @@
 import { Seitenkopf } from "@/components/seitenkopf";
 import { Seitenrahmen } from "@/components/seitenrahmen";
-import { zfaPflichtAn } from "@/lib/rechte";
+import { darf, zfaPflichtAn } from "@/lib/rechte";
+import { meineSignaturen } from "@/lib/postfach/adressen";
 import { zugriffOderAnmelden } from "@/lib/sitzung";
 import { PasskeyBereich } from "./passkey-bereich";
+import { SignaturBereich } from "./signatur-bereich";
 import { ZfaBereich } from "./zfa-bereich";
 
 export const metadata = { title: "Mein Konto" };
@@ -14,6 +16,7 @@ export default async function MeinKonto({ searchParams }: { searchParams: Promis
   const { pflicht } = await searchParams;
   const pflichtAn = await zfaPflichtAn();
   const habeZweiten = z.konto.zweiFaktorAn || z.konto.passkeys > 0;
+  const signaturen = darf(z, "postfach", "lesen") ? await meineSignaturen(z) : [];
   const muss = pflichtAn && !habeZweiten;
   return (
     <Seitenrahmen seite="Mein Konto">
@@ -31,6 +34,7 @@ export default async function MeinKonto({ searchParams }: { searchParams: Promis
             {z.konto.bis ? ` · Zugang bis ${new Intl.DateTimeFormat("de-AT", { timeZone: "Europe/Vienna", dateStyle: "medium" }).format(z.konto.bis)}` : ""}
           </p>
         </section>
+        {signaturen.length ? <SignaturBereich signaturen={signaturen} /> : null}
         <ZfaBereich aktiv={z.konto.zweiFaktorAn} pflicht={pflichtAn} />
         <PasskeyBereich />
       </div>
