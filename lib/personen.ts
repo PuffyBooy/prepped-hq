@@ -14,7 +14,7 @@ export async function personenMitRecht(bereich: string, aktion: "lesen" | "schre
   const r: PersonAuswahl[] = [];
   for (const k of zeilen) {
     if (k.bis && k.bis.getTime() < jetzt.getTime()) continue;
-    const zg = await zugriffFuerKonto(k.id, jetzt);
+    const zg = await zugriffFuerKonto(k.id, jetzt, { ohneErklaerung: true });
     if (zg && zg.konto.rolleSchluessel !== "extern" && darf(zg, bereich, aktion)) r.push({ id: k.id, name: k.name });
   }
   return r;

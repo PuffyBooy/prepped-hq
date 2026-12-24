@@ -1,3 +1,5 @@
+import { ERKLAERUNG_FASSUNG } from "@/lib/erklaerung";
+import { zustimmungDatum } from "@/lib/erklaerung-pdf";
 import { mailHtml } from "@/lib/mail-layout";
 import "server-only";
 import { mailSenden, type MailErgebnis } from "@/lib/mail";
@@ -66,5 +68,24 @@ export function passwortGeaendertMail(an: string): Promise<MailErgebnis> {
     "Dein Passwort im Prepped HQ wurde geändert",
     ["Hallo,", "", "das Passwort deines Kontos im Prepped HQ wurde gerade geändert.", "Wenn du das nicht warst, melde dich bitte sofort bei Alex.", "", "Prepped HQ"].join("\n"),
     mailHtml({ titel: "Dein Passwort wurde geändert", absaetze: ["Das Passwort deines Kontos im Prepped HQ wurde gerade geändert.", "Wenn du das nicht warst, melde dich bitte sofort bei Alex."] }),
+  );
+}
+
+/** Bestätigung nach der Zustimmung zur Mitarbeitererklärung: Datum und Fassung, der volle Text als PDF im Anhang */
+export function erklaerungMail(an: string, name: string, am: Date, pdf: Buffer): Promise<MailErgebnis> {
+  const vorname = name.trim().split(/\s+/)[0] || name;
+  const wann = zustimmungDatum(am);
+  const absatz = `du hast am ${wann} der Mitarbeitererklärung von Prepped (Fassung ${ERKLAERUNG_FASSUNG}) zugestimmt. Den vollständigen Text findest du als PDF im Anhang.`;
+  const dateiname = `Mitarbeitererklaerung-Prepped-Fassung-${ERKLAERUNG_FASSUNG}.pdf`;
+  return mailSenden(
+    an,
+    "Deine Zustimmung zur Mitarbeitererklärung",
+    [`Hallo ${vorname},`, "", absatz, "", "Bitte hebe die Mail und das PDF für dich auf.", "", "Prepped HQ"].join("\n"),
+    mailHtml({
+      titel: "Danke, deine Zustimmung ist gespeichert",
+      absaetze: [`Hallo ${vorname},`, absatz, "Bitte hebe die Mail und das PDF für dich auf."],
+      klein: [`Anhang: ${dateiname}`],
+    }),
+    [{ dateiname, inhalt: pdf, typ: "application/pdf" }],
   );
 }

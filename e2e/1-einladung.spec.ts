@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { anmelden, menuePunkte } from "./hilfe";
+import { anmelden, erklaerungZustimmen, menuePunkte } from "./hilfe";
 import { linkMerken, zustandLesen } from "./zustand";
 
 /**
@@ -63,6 +63,15 @@ test("Mia nimmt die Einladung an und meldet sich an", async ({ browser }) => {
   await expect(seite.getByText("Bitte bestätige die Datenschutzhinweise.")).toBeVisible();
   await seite.getByLabel(/Datenschutzhinweise/).check();
   await seite.getByRole("button", { name: "Konto anlegen" }).click();
+  // Neue Konten stimmen zuerst der Mitarbeitererklärung zu: Bis dahin bleibt das HQ zu (auch bei direktem Aufruf)
+  await expect(seite).toHaveURL(/\/erklaerung$/);
+  await seite.goto("/team");
+  await expect(seite).toHaveURL(/\/erklaerung$/);
+  await expect(seite.getByRole("button", { name: "Weiter" })).toBeDisabled();
+  await seite.getByRole("link", { name: "Mitarbeitererklärung" }).click();
+  await expect(seite.getByRole("heading", { name: "Mitarbeitererklärung" })).toBeVisible();
+  await seite.getByRole("link", { name: "Zurück" }).click();
+  await erklaerungZustimmen(seite);
   await expect(seite.getByRole("navigation", { name: "Hauptmenü" })).toBeVisible();
   await expect(seite.getByText("Mia Berger").first()).toBeVisible();
   // derselbe Link ein zweites Mal: benutzt
@@ -79,6 +88,7 @@ test("Sarah (Extern) sieht nur Social Media und Marken-Ordner und bekommt sonst 
   await seite.getByLabel("Passwort").fill(PW);
   await seite.getByLabel(/Datenschutzhinweise/).check();
   await seite.getByRole("button", { name: "Konto anlegen" }).click();
+  await erklaerungZustimmen(seite);
   await expect(seite.getByRole("navigation", { name: "Hauptmenü" })).toBeVisible();
 
   // „Heute“ ist für Externe nicht erlaubt: Sie landen auf der ersten erlaubten Seite

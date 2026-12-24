@@ -12,6 +12,7 @@ export async function mitgliederLesen(z: Zugriff) {
       id: konto.id, name: konto.name, email: konto.email, farbe: konto.farbe, status: konto.status, bis: konto.bis, gesperrtBis: konto.gesperrtBis,
       geraete: sql<number>`(select count(*)::int from ${teamSitzung} where ${teamSitzung.userId} = ${konto.id})`,
       zfa: konto.twoFactorEnabled, bereiche: konto.bereiche, rolleId: konto.rolleId, rolleName: rolle.name, rolleSchluessel: rolle.schluessel,
+      erklaerungFassung: konto.erklaerungFassung, erklaerungAm: konto.erklaerungAm,
       zuletzt: sql<Date | null>`(select max(${teamSitzung.updatedAt}) from ${teamSitzung} where ${teamSitzung.userId} = ${konto.id})`,
       passkeys: sql<number>`(select count(*)::int from passkey where passkey.konto_id = ${konto.id})`,
     })

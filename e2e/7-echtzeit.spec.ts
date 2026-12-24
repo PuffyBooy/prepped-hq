@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { totpCode } from "./totp";
-import { anmelden } from "./hilfe";
+import { anmelden, erklaerungZustimmen } from "./hilfe";
 import { zustandLesen } from "./zustand";
 
 /**
@@ -127,6 +127,7 @@ test("Online-Punkte: Wer verbunden ist, steht als online im Team, wer geht, wird
 
   const vorher = await alex.getByTestId("online-zahl").innerText();
   await lena.getByRole("button", { name: "Konto anlegen" }).click();
+  await erklaerungZustimmen(lena);
   await expect(lena.getByTestId("eigener-status")).toHaveText("online");
 
   // Alex sieht es ohne Neuladen: Das Team lädt neu (neue Person), Punkt, Wort und Zahl stimmen

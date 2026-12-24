@@ -61,7 +61,7 @@ export async function kontoAusEinladungAnlegen(roh: unknown): Promise<{ kontoId:
   // bestehen und die einladende Person bekommt einen Hinweis: Adresse dann unter Postfach › Adressen von Hand anlegen.
   if (e.postfachLokal && e.eingeladenVon) {
     try {
-      const einlader = await zugriffFuerKonto(e.eingeladenVon);
+      const einlader = await zugriffFuerKonto(e.eingeladenVon, new Date(), { ohneErklaerung: true });
       if (!einlader) throw new Error("Die einladende Person hat keinen Zugang mehr.");
       await adresseAnlegen(einlader, { lokal: e.postfachLokal, art: "persoenlich", personIds: [kontoId] });
     } catch (f) {

@@ -29,7 +29,7 @@ export async function kontenMitRecht(bereich: string, aktion: "lesen" | "schreib
   const ids: string[] = [];
   for (const k of zeilen) {
     if (k.bis && k.bis.getTime() < jetzt.getTime()) continue;
-    const zg = await zugriffFuerKonto(k.id, jetzt);
+    const zg = await zugriffFuerKonto(k.id, jetzt, { ohneErklaerung: true });
     if (zg && zg.konto.rolleSchluessel !== "extern" && darf(zg, bereich, aktion)) ids.push(k.id);
   }
   return ids;

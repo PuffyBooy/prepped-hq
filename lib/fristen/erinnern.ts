@@ -34,7 +34,7 @@ export async function fristenErinnern(jetzt: Date = new Date()): Promise<number>
     const { senden, markieren } = faelligeErinnerung(f, heute, schon.map((s) => s.tage));
     if (senden === null) continue;
 
-    const empfaenger = await zugriffFuerKonto(f.zustId, jetzt);
+    const empfaenger = await zugriffFuerKonto(f.zustId, jetzt, { ohneErklaerung: true });
     if (!empfaenger) continue; // Konto gesperrt oder abgelaufen: kein Merkzettel, später (z. B. nach Neuzuweisung) neu versuchen
 
     const neu = await db().insert(fristErinnerung).values(markieren.map((tage) => ({ fristId: f.id, tage, fuerDatum: f.datum }))).onConflictDoNothing().returning({ tage: fristErinnerung.tage });

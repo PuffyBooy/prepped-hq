@@ -1,3 +1,4 @@
+import { ERKLAERUNG_FASSUNG } from "../lib/erklaerung";
 import { hashPassword } from "better-auth/crypto";
 import { randomBytes } from "node:crypto";
 import { sql } from "drizzle-orm";
@@ -25,7 +26,7 @@ export async function vorbereiten(): Promise<{ alexPasswort: string; jonasPasswo
     ["Jonas Leitner", "jonas@prepped.at", "entwicklung", jonasPasswort],
   ] as const) {
     const [r] = await db().select({ id: rolle.id }).from(rolle).where(eq(rolle.schluessel, schluessel));
-    const [k] = await db().insert(konto).values({ name, email: mail, emailVerified: true, rolleId: r?.id }).returning({ id: konto.id });
+    const [k] = await db().insert(konto).values({ name, email: mail, emailVerified: true, rolleId: r?.id, erklaerungFassung: ERKLAERUNG_FASSUNG, erklaerungAm: new Date() }).returning({ id: konto.id });
     if (k) {
       await db().insert(anmeldeweg).values({ accountId: k.id, providerId: "credential", userId: k.id, password: await hashPassword(pw) });
       await mitgliedschaftenFuerRolle(db() as never, k.id, schluessel);

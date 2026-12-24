@@ -36,7 +36,7 @@ async function main() {
   const ordner = process.argv[2] ?? "wissen-import";
   const [owner] = await db().select({ id: konto.id }).from(konto).innerJoin(rolle, eq(rolle.id, konto.rolleId)).where(eq(rolle.schluessel, "owner")).limit(1);
   if (!owner) throw new Error("Es gibt noch keinen Owner (npm run owner:erstellen).");
-  const z = await zugriffFuerKonto(owner.id);
+  const z = await zugriffFuerKonto(owner.id, new Date(), { ohneErklaerung: true });
   if (!z) throw new Error("Owner-Konto nicht gefunden.");
   let neu = 0, geaendert = 0, gleich = 0;
   for (const d of dateien(ordner).sort()) {
