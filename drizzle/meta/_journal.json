@@ -155,6 +155,13 @@
       "when": 1797970257285,
       "tag": "0021_social_zahlen",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798018815106,
+      "tag": "0022_einrichtung_vorlage",
+      "breakpoints": true
     }
   ]
 }

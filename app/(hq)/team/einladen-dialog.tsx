@@ -12,7 +12,7 @@ type Rolle = { id: string; schluessel: string | null; name: string };
  * Einladen: Adresse, Rolle, Bereiche (schränken die Rolle ein), Ablaufdatum (für Externe Pflicht).
  * Die Mail geht nur auf diesen Klick hinaus.
  */
-export function EinladenDialog({ offen, beiSchliessen, rollen, bereiche, istOwner, mailMoeglich, githubMoeglich }: { offen: boolean; beiSchliessen: () => void; rollen: Rolle[]; bereiche: string[]; istOwner: boolean; mailMoeglich: boolean; githubMoeglich: boolean }) {
+export function EinladenDialog({ offen, beiSchliessen, rollen, bereiche, istOwner, mailMoeglich, githubMoeglich, vorlagen }: { offen: boolean; beiSchliessen: () => void; rollen: Rolle[]; bereiche: string[]; istOwner: boolean; mailMoeglich: boolean; githubMoeglich: boolean; vorlagen: { schluessel: string; name: string }[] }) {
   const router = useRouter();
   const id = useId();
   // Owner entsteht nur per Skript; Admin vergibt nur der Owner
@@ -151,8 +151,11 @@ export function EinladenDialog({ offen, beiSchliessen, rollen, bereiche, istOwne
             <label htmlFor={`${id}-vorlage`}>Start-Aufgabe mit fertigem Claude-Auftrag</label>
             <select id={`${id}-vorlage`} className="eing" value={vorlage} onChange={(e) => setVorlage(e.target.value)} style={{ maxWidth: 320 }}>
               <option value="">Keine</option>
-              <option value="texte">Texte auf Prepped überarbeiten</option>
-              <option value="design">Design und Oberfläche überarbeiten</option>
+              {vorlagen.map((v) => (
+                <option key={v.schluessel} value={v.schluessel}>
+                  {v.name}
+                </option>
+              ))}
             </select>
             {vorlage && !mitGithub ? <span className="hinweis">Die Aufgabe nennt das Repository „{repo}“. Ohne GitHub-Einladung muss die Person dort schon Zugriff haben.</span> : null}
           </div>

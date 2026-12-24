@@ -30,6 +30,19 @@ export const einladung = pgTable("einladung", {
   erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
 });
 
+/**
+ * Start-Aufgaben für neue Personen (Einrichtung): Titel und Text mit {{name}} und {{repo}}. Eine Zeile hier ersetzt die eingebaute Vorlage
+ * mit demselben Schlüssel; neue Schlüssel sind eigene Vorlagen. Änderbar im HQ-Connector, ohne Code und ohne PR.
+ */
+export const einrichtungVorlage = pgTable("einrichtung_vorlage", {
+  schluessel: text("schluessel").primaryKey(),
+  name: text("name").notNull(),
+  titel: text("titel").notNull(),
+  beschreibung: text("beschreibung").notNull(),
+  geaendertVon: uuid("geaendert_von").references(() => konto.id, { onDelete: "set null" }),
+  geaendertAm: zeit("geaendert_am").notNull().defaultNow(),
+});
+
 /** Wer hat Zugang zu welchem Dienst (Liste ohne Passwörter; Passwörter gehören in den Passwort-Manager) */
 export const zugang = pgTable("zugang", {
   id: uuid("id").primaryKey().defaultRandom(),

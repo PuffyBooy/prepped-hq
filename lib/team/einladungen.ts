@@ -11,6 +11,7 @@ import { lokalTeilFehler, vollAdresse } from "@/lib/postfach-regeln";
 import { postfachAdresse } from "@/lib/db/schema";
 import { verwaltenPruefen } from "@/lib/postfach/zugriff";
 import { einrichtungPruefen, einrichtungText } from "./einrichtung";
+import { vorlagenLesen } from "./vorlagen";
 
 /** Einladungen: Link 7 Tage gültig, Token nur als Hash in der Datenbank (lib/token.ts). Keine Selbst-Registrierung. */
 
@@ -50,7 +51,8 @@ export async function einladen(z: Zugriff, roh: unknown): Promise<NeueEinladung>
     if (reserviert) throw new Eingabefehler(`${adresse} ist schon für eine andere offene Einladung vorgesehen.`);
   }
 
-  const einrichtung = einrichtungPruefen(e.einrichtung);
+  const vorlagen = await vorlagenLesen();
+  const einrichtung = einrichtungPruefen(e.einrichtung, vorlagen.map((v) => v.schluessel));
 
   const { token, hash } = neuerToken();
   const gueltigBis = einladungGueltigBis();
@@ -62,7 +64,7 @@ export async function einladen(z: Zugriff, roh: unknown): Promise<NeueEinladung>
     .returning({ id: einladung.id });
   if (!neu) throw new Error("Einladung wurde nicht gespeichert.");
 
-  const zusatz = [e.bis ? `bis ${e.bis}` : null, e.bereiche.length ? `Bereiche: ${e.bereiche.join(", ")}` : null, postfachLokal ? `mit Adresse ${vollAdresse(postfachLokal)}` : null, einrichtung ? `Einrichtung: ${einrichtungText(einrichtung)}` : null].filter(Boolean).join(", ");
+  const zusatz = [e.bis ? `bis ${e.bis}` : null, e.bereiche.length ? `Bereiche: ${e.bereiche.join(", ")}` : null, postfachLokal ? `mit Adresse ${vollAdresse(postfachLokal)}` : null, einrichtung ? `Einrichtung: ${einrichtungText(einrichtung, Object.fromEntries(vorlagen.map((v) => [v.schluessel, v.name])))}` : null].filter(Boolean).join(", ");
   await protokolliere(z.akteur, `Eingeladen als ${r.name}${zusatz ? ` (${zusatz})` : ""}`, e.mail, "einladung");
   return { id: neu.id, token, mail: e.mail, rolleName: r.name, bis, gueltigBis, adresse: postfachLokal ? vollAdresse(postfachLokal) : null };
 }

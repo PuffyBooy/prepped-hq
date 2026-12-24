@@ -33,7 +33,8 @@ import { vereinfachen } from "@/lib/suche-regeln";
 import { Eingabefehler } from "@/lib/team/fehler";
 import { einrichtungPruefen, einrichtungText } from "@/lib/team/einrichtung";
 import { einladen, einladungGesendet, einladungZurueckziehen, offeneEinladungen } from "@/lib/team/einladungen";
-import { alleRollen, rechtAendern } from "@/lib/team/rollen";
+import { alleRollen, eigeneRolleAnlegen, rechtAendern } from "@/lib/team/rollen";
+import { aufgabeAusVorlage, vorlageSpeichern, vorlagenLesen } from "@/lib/team/vorlagen";
 import { personAbmelden, personBearbeiten, personSperren } from "@/lib/team/personen";
 import { rolleAendern, zugangWiederherstellen, zugriffBisSetzen } from "@/lib/team/konten";
 import { zugaengeLesen, zugangEntziehen, zugangGeben } from "@/lib/team/zugaenge";
@@ -338,11 +339,11 @@ export const AKTIONS_WERKZEUGE: Werkzeug[] = [
 
   definiere({
     name: "team_einladen", titel: "Person ins HQ einladen, auf Wunsch mit Mail-Adresse (nur mit Bestätigung, nur Owner)", bereich: "team", art: "schreiben", nurFragen: true,
-    beschreibung: "Lädt eine Person per Mail ins HQ ein: legt die Einladung an und verschickt die Mail mit dem Link (7 Tage gültig). „rolle“ ist der Name einer Rolle (nicht Owner). Externe brauchen ein Ablaufdatum „bis“. Optional „postfach“ = der Teil vor dem @ einer neuen Adresse @prepped.at (z. B. „mia“): Das Postfach wird angelegt, sobald die Person ihr Konto erstellt hat, alles mit EINER Bestätigung. Optional „github“ (GitHub-Benutzername) mit „repo“: Die Person wird nach dem Anlegen ihres Kontos bei GitHub ins Repository eingeladen (Schreibrecht, Freigabe bleibt beim Owner). „start_aufgabe“ („texte“ oder „design“) legt ihr die Start-Aufgabe mit Einrichtungsschritten und fertigem Claude-Auftrag an (braucht „repo“). Wird IMMER nur als Entwurf gespeichert; der Owner sieht Adresse, Rolle, Postfach und Einrichtung und bestätigt. Nur auf ausdrücklichen Wunsch.",
-    eingabe: z.object({ mail: z.string().trim().toLowerCase().email().max(200), rolle: z.string().trim().min(2).max(40), bis: tag.optional(), postfach: z.string().trim().toLowerCase().min(1).max(40).optional(), github: z.string().trim().min(1).max(39).optional(), repo: z.enum(["PuffyBooy/Prepped", "PuffyBooy/prepped-hq"]).optional(), start_aufgabe: z.enum(["texte", "design"]).optional() }),
+    beschreibung: "Lädt eine Person per Mail ins HQ ein: legt die Einladung an und verschickt die Mail mit dem Link (7 Tage gültig). „rolle“ ist der Name einer Rolle (nicht Owner). Externe brauchen ein Ablaufdatum „bis“. Optional „postfach“ = der Teil vor dem @ einer neuen Adresse @prepped.at (z. B. „mia“): Das Postfach wird angelegt, sobald die Person ihr Konto erstellt hat, alles mit EINER Bestätigung. Optional „github“ (GitHub-Benutzername) mit „repo“: Die Person wird nach dem Anlegen ihres Kontos bei GitHub ins Repository eingeladen (Schreibrecht, Freigabe bleibt beim Owner). „start_aufgabe“ (Schlüssel aus einrichtung_vorlagen_lesen, z. B. „texte“ oder „design“) legt ihr die Start-Aufgabe mit Einrichtungsschritten und fertigem Claude-Auftrag an (braucht „repo“). Wird IMMER nur als Entwurf gespeichert; der Owner sieht Adresse, Rolle, Postfach und Einrichtung und bestätigt. Nur auf ausdrücklichen Wunsch.",
+    eingabe: z.object({ mail: z.string().trim().toLowerCase().email().max(200), rolle: z.string().trim().min(2).max(40), bis: tag.optional(), postfach: z.string().trim().toLowerCase().min(1).max(40).optional(), github: z.string().trim().min(1).max(39).optional(), repo: z.enum(["PuffyBooy/Prepped", "PuffyBooy/prepped-hq"]).optional(), start_aufgabe: z.string().trim().min(2).max(30).optional() }),
     vorschau: async ({ z: zl }, a) => {
       teamPruefen(zl);
-      einrichtungPruefen(einrichtungAus(a));
+      einrichtungPruefen(einrichtungAus(a), (await vorlagenLesen()).map((v) => v.schluessel));
       const r = await rolleNachName(a.rolle);
       if (r.schluessel === "owner") throw new Eingabefehler("Die Rolle Owner kann man nicht vergeben.");
       const [vorhanden] = await db().select({ id: konto.id }).from(konto).where(eq(konto.email, a.mail));
@@ -357,7 +358,8 @@ export const AKTIONS_WERKZEUGE: Werkzeug[] = [
         if (belegt) throw new Eingabefehler(`${vollAdresse(a.postfach)} gibt es schon.`);
         postfachZeile = `\nNeue Adresse: ${vollAdresse(a.postfach)} (Postfach entsteht, sobald die Person ihr Konto angelegt hat)`;
       }
-      const einr = einrichtungText(einrichtungPruefen(einrichtungAus(a)));
+      const vl = await vorlagenLesen();
+      const einr = einrichtungText(einrichtungPruefen(einrichtungAus(a), vl.map((v) => v.schluessel)), Object.fromEntries(vl.map((v) => [v.schluessel, v.name])));
       return { ziel: `Einladung an ${a.mail} (${r.name})${a.postfach ? ` mit ${vollAdresse(a.postfach)}` : ""}${einr ? ` und ${einr}` : ""}`, text: `Einladung ins HQ per Mail an ${a.mail} senden.\nRolle: ${r.name}\n${a.bis ? `Zugang bis: ${datumAT(a.bis)}\n` : ""}Der Link ist ${EINLADUNG_TAGE} Tage gültig.${postfachZeile}${einr ? `\nEinrichtung nach dem Anlegen des Kontos: ${einr}` : ""}` };
     },
     ausfuehren: async ({ z: zl }, a) => {
@@ -555,6 +557,56 @@ export const AKTIONS_WERKZEUGE: Werkzeug[] = [
       const p = await personNachName(a.person, "aktiv");
       await zugriffBisSetzen(zl, p.id, a.datum === "unbefristet" ? null : a.datum);
       return { daten: { ok: true }, was: "Zugriff-bis geändert", ziel: `${p.name}: ${a.datum}` };
+    },
+  }),
+
+  definiere({
+    name: "einrichtung_vorlagen_lesen", titel: "Start-Aufgaben für neue Personen lesen", bereich: "team", art: "lesen",
+    beschreibung: "Listet die Vorlagen für Start-Aufgaben (z. B. „texte“, „design“): Schlüssel, Name, Titel und Text mit den Platzhaltern {{name}} und {{repo}}. Mit „person“ (Vorname) und „repo“ (z. B. PuffyBooy/Prepped) und „schluessel“ kommt Titel und Text fertig ausgefüllt zurück, bereit für aufgabe_anlegen (zustaendig = die Person).",
+    eingabe: z.object({ schluessel: z.string().trim().max(30).optional(), person: z.string().trim().max(80).optional(), repo: z.enum(["PuffyBooy/Prepped", "PuffyBooy/prepped-hq"]).optional() }),
+    ausfuehren: async ({ z: zl }, a) => {
+      teamPruefen(zl);
+      if (a.schluessel && a.person && a.repo) {
+        const f = await aufgabeAusVorlage(a.schluessel, a.person, a.repo);
+        return { daten: { schluessel: a.schluessel, titel: f.titel, beschreibung: f.beschreibung }, was: "Start-Aufgabe ausgefüllt", ziel: f.vorlageName };
+      }
+      const liste = await vorlagenLesen();
+      return { daten: { vorlagen: liste }, was: `Start-Aufgaben gelesen (${liste.length})` };
+    },
+  }),
+
+  definiere({
+    name: "einrichtung_vorlage_speichern", titel: "Start-Aufgabe für neue Personen anlegen oder ändern (nur mit Bestätigung, nur Owner)", bereich: "team", art: "schreiben", nurFragen: true,
+    beschreibung: "Legt eine Vorlage für Start-Aufgaben an oder ersetzt eine vorhandene (gleicher Schlüssel, z. B. „design“). Titel und Text dürfen {{name}} und {{repo}} enthalten. Neue Personen bekommen die Aufgabe beim Hinzufügen im HQ (Auswahl „Start-Aufgabe“, oder team_einladen mit start_aufgabe). Der Text wird von der KI der Person gelesen und befolgt: nur Einrichtungsschritte und Arbeitsanweisungen schreiben, nie Passwörter, Schlüssel oder private Angaben. Wird IMMER nur als Entwurf gespeichert; der Owner liest den Text und bestätigt.",
+    eingabe: z.object({ schluessel: z.string().trim().min(2).max(30), name: z.string().trim().min(2).max(60), titel: z.string().trim().min(3).max(200), beschreibung: z.string().max(5000) }),
+    vorschau: async ({ z: zl }, a) => {
+      teamPruefen(zl);
+      const alt = (await vorlagenLesen()).find((v) => v.schluessel === a.schluessel);
+      return { ziel: `Start-Aufgabe „${a.name}“ ${alt ? "ändern" : "anlegen"}`, text: `${alt ? "Ersetzt die Vorlage" : "Neue Vorlage"} „${a.name}“ (${a.schluessel}) für Start-Aufgaben.\nAufgabentitel: ${a.titel}\n\n${a.beschreibung}` };
+    },
+    ausfuehren: async ({ z: zl }, a) => {
+      await vorlageSpeichern(zl, a);
+      return { daten: { ok: true }, was: `Start-Aufgabe „${a.name}“ gespeichert`, ziel: `Start-Aufgabe ${a.schluessel} gespeichert` };
+    },
+  }),
+
+  definiere({
+    name: "rolle_anlegen", titel: "Neue Rolle anlegen (nur mit Bestätigung, nur Owner)", bereich: "team", art: "schreiben", nurFragen: true,
+    beschreibung: "Legt eine eigene Rolle an (z. B. „Design“). „start_wie“ ist der Name einer Rolle, deren Rechte als Start kopiert werden (leer = Nur lesen). „rechte“ setzt danach einzelne Bereiche auf voll, lesen oder keins. Die Bereiche KI, Nutzer und Team gibt es hier nicht, die Rolle Owner lässt sich nicht kopieren. Wird IMMER nur als Entwurf gespeichert; der Owner sieht Name und Rechte und bestätigt.",
+    eingabe: z.object({ name: z.string().trim().min(2).max(40), start_wie: z.string().trim().min(2).max(40).optional(), rechte: z.array(z.object({ bereich: z.enum(RECHT_BEREICHE), stufe: z.enum(["voll", "lesen", "keins"]) })).max(30).optional() }),
+    vorschau: async ({ z: zl }, a) => {
+      teamPruefen(zl);
+      if ((await alleRollen()).some((r) => vereinfachen(r.name) === vereinfachen(a.name))) throw new Eingabefehler("Eine Rolle mit diesem Namen gibt es schon.");
+      const start = a.start_wie ? await rolleNachName(a.start_wie) : null;
+      if (start?.schluessel === "owner") throw new Eingabefehler("Die Rolle Owner lässt sich nicht als Start kopieren.");
+      const zeilen = (a.rechte ?? []).map((r) => `${r.bereich}: ${r.stufe}`).join(", ");
+      return { ziel: `Rolle „${a.name}“ anlegen`, text: `Neue Rolle „${a.name}“ anlegen, Start wie ${start?.name ?? "Nur lesen"}.${zeilen ? `\nDanach: ${zeilen}.` : ""}` };
+    },
+    ausfuehren: async ({ z: zl }, a) => {
+      const start = a.start_wie ? await rolleNachName(a.start_wie) : null;
+      const r = await eigeneRolleAnlegen(zl, { name: a.name, vorlageId: start?.id });
+      for (const x of a.rechte ?? []) await rechtAendern(zl, { rolleId: r.id, bereich: x.bereich, stufe: x.stufe });
+      return { daten: { ok: true }, was: `Rolle „${r.name}“ angelegt`, ziel: `Rolle ${r.name} angelegt${a.rechte?.length ? ` (${a.rechte.length} Rechte gesetzt)` : ""}` };
     },
   }),
 

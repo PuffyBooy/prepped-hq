@@ -4,6 +4,9 @@ export const EINRICHTUNG_VORLAGEN = ["texte", "design"] as const;
 export type EinrichtungVorlage = (typeof EINRICHTUNG_VORLAGEN)[number];
 export const istVorlage = (v: string): v is EinrichtungVorlage => (EINRICHTUNG_VORLAGEN as readonly string[]).includes(v);
 
+/** In Titel und Text einer Vorlage ersetzen: {{name}} (Vorname der Person) und {{repo}} (z. B. PuffyBooy/Prepped) */
+export const vorlageFuellen = (text: string, name: string, repo: string): string => text.replaceAll("{{name}}", name).replaceAll("{{repo}}", repo);
+
 export const VORLAGE_NAME: Record<EinrichtungVorlage, string> = { texte: "Texte auf Prepped überarbeiten", design: "Design und Oberfläche von Prepped überarbeiten" };
 
 /** Der fertige Auftrag, den die Person in ihr Claude kopiert (das Claude muss Zugriff auf das Repository und den HQ-Connector haben). */
@@ -76,3 +79,9 @@ export function designAufgabe(repo: string, name: string): { titel: string; besc
     ].join("\n"),
   };
 }
+
+/** Eingebaute Vorlagen mit Platzhaltern; eine Zeile in `einrichtung_vorlage` mit demselben Schlüssel ersetzt sie */
+export const EINGEBAUTE_VORLAGEN: { schluessel: string; name: string; titel: string; beschreibung: string }[] = (["texte", "design"] as const).map((k) => {
+  const a = (k === "texte" ? texteAufgabe : designAufgabe)("{{repo}}", "{{name}}");
+  return { schluessel: k, name: VORLAGE_NAME[k], titel: a.titel, beschreibung: a.beschreibung };
+});
