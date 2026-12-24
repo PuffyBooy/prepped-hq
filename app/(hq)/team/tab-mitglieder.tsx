@@ -62,6 +62,11 @@ export function MitgliederTab({ daten, darfAendern }: { daten: TeamDaten; darfAe
       },
     },
     { id: "zfa", titel: "2FA", zelle: (m) => <Status art={m.zfa ? "ok" : "warnung"}>{m.zfa ? "an" : "aus"}</Status> },
+    {
+      id: "erklaerung",
+      titel: "Mitarbeitererklärung",
+      zelle: (m) => <Status art={m.erklaerung.offen ? "warnung" : "ok"}>{m.erklaerung.text}</Status>,
+    },
     { id: "zuletzt", titel: "Zuletzt aktiv", zelle: (m) => <span className="nb">{m.zuletzt ? datumZeit(m.zuletzt) : "noch nie"}</span> },
     {
       id: "bis",

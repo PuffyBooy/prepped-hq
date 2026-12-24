@@ -654,3 +654,13 @@ Vorbild ist das normale Prepped: nicht das Aussehen, sondern wie es sich anfühl
 Neuer Look nach dem Entwurf „HQ: so soll es aussehen“: Menü und Seite als zwei runde, schwebende Platten, Kennzahlen als Kacheln auf Heute (erste schwarz, zweite Limette), Knöpfe als Pillen, Menü mit Symbolen, „Firma“ standardmäßig eingeklappt. Werte in `app/styles/basis.css`, Rahmen und Menü in `rahmen.css`, Bausteine in `look.css`. Nur Optik, keine Rechte- oder Funktionsänderung.
 
 - 22.12.: „Braucht dich“ auf Heute zeigt jetzt auch Freigaben (Social-Posts, Marken-Dateien, nur Owner) und offene KI-Entwürfe, jeweils mit „Prüfen/Ansehen“ statt Direkt-Knopf. Menü je Rolle (`menueFuerRolle` in `lib/menue.ts`): Social, Entwicklung und Support sehen oben „Für dich“, der Rest steht eingeklappt unter „Mehr“; Rechte unverändert. Offene Pull Requests (GitHub, nur Owner) stehen ebenfalls drin.
+
+## Etappe 21 – Mitarbeitererklärung (24.12.2026, Wunsch von Alex)
+
+Wer im HQ mitarbeitet, stimmt einmal einem Text zu: freiwillig und unbezahlt (bisher und künftig), kein Dienstverhältnis, kein Anspruch auf Bezahlung, kein Anteil an Prepped, Rechte an Beiträgen (auch schon gelieferten), Vertraulichkeit. Ohne Zustimmung bleibt das HQ zu.
+
+- [~] Seite `/erklaerung` (ein Häkchen „Ich stimme der Mitarbeitererklärung zu“, das Wort ist der Link auf den vollen Text unter `/erklaerung/text`, Knopf „Weiter“). Kein Teil für unter 18 (Alex' Wunsch).
+- [~] Gesperrt wird in `lib/rechte.ts` (`zugriffFuerKonto` gibt ohne Zustimmung `null`, nur die Zustimmungsseite fragt mit `ohneErklaerung`): Seiten leiten zu `/erklaerung`, API-Routen, Server-Actions, KI-Connector und Erinnerungen bleiben zu. Gilt auch für Alex und alle bestehenden Konten.
+- [~] Text und Fassung in `lib/erklaerung.ts` (`ERKLAERUNG_FASSUNG`); wird der Text geändert, Fassung erhöhen, dann stimmen alle einmal neu zu. Gespeichert: `konto.erklaerung_fassung`, `konto.erklaerung_am` (Migration 0022) plus Protokoll-Eintrag. Team & Zugänge › Mitglieder zeigt die Spalte „Mitarbeitererklärung“.
+- Kein Rechtsrat: Der Text sollte einmal von einer Rechtsanwältin oder einem Rechtsanwalt gelesen werden. Unter 18 ist die Zustimmung ohne Eltern rechtlich nicht sicher. Zustimmung zu Bild und Stimme in Videos ist bewusst nicht drin (offen).
+- Abweichung/Offen: Das Ändern der Fassung per Knopf im HQ gibt es nicht, nur im Code. DB-Test `lib/team/erklaerung-db.test.ts` und Ablauf in `e2e/1-einladung.spec.ts` laufen in GitHub Actions.

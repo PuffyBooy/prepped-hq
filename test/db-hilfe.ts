@@ -42,7 +42,7 @@ export async function rolleId(schluessel: string): Promise<string> {
 export async function kontoAnlegen(name: string, mail: string, rolleSchluessel: string, extra: Partial<typeof konto.$inferInsert> = {}): Promise<string> {
   const [k] = await db()
     .insert(konto)
-    .values({ name, email: mail, emailVerified: true, rolleId: await rolleId(rolleSchluessel), ...extra })
+    .values({ name, email: mail, emailVerified: true, rolleId: await rolleId(rolleSchluessel), erklaerungFassung: 1, erklaerungAm: new Date(), ...extra })
     .returning({ id: konto.id });
   if (!k) throw new Error("Konto nicht angelegt");
   // wie beim Anlegen über die Einladung: Start-Kanäle (Externe nicht)

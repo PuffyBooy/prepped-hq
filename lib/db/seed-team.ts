@@ -45,7 +45,7 @@ export async function teamSeed(db: PostgresJsDatabase<Record<string, unknown>>):
     const [k] = await db
       .insert(konto)
       .values({
-        name: p.name, email: mail, emailVerified: true, rolleId, farbe: p.farbe,
+        name: p.name, email: mail, emailVerified: true, rolleId, farbe: p.farbe, erklaerungFassung: 1, erklaerungAm: new Date(),
         // Sarah (extern) bis 31.1.2027, Ende des Tages in Wiener Zeit (= 22:59:59 UTC)
         bis: p.rolle === "Extern" ? new Date("2027-01-31T22:59:59Z") : null,
         bereiche: p.rolle === "Extern" ? ["social", "marke"] : null,

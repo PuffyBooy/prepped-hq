@@ -2,6 +2,7 @@ import { and, count, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { einstellung, konto, passkey, rolle, rolleRecht } from "@/lib/db/schema";
 import type { Akteur } from "@/lib/protokoll";
+import { erklaerungOffen } from "@/lib/erklaerung";
 import { darfRegel, kontoOffen, type Aktion, type Rechtelage, type Stufe } from "@/lib/rechte-regeln";
 
 /**
@@ -23,6 +24,8 @@ export type Zugriff = {
     rolleSchluessel: string | null;
     zweiFaktorAn: boolean;
     passkeys: number;
+    /** hat noch nicht der aktuellen Mitarbeitererklärung zugestimmt (lib/erklaerung.ts) */
+    erklaerungOffen: boolean;
   };
   lage: Rechtelage;
   istOwner: boolean;
@@ -48,25 +51,29 @@ export async function rechteDerRolle(rolleId: string): Promise<Partial<Record<st
  * Wer ist dieses Konto, und was darf es? `null`, wenn es das Konto nicht gibt, es gesperrt ist oder sein
  * Ablaufdatum vorbei ist (so wirkt ein abgelaufener Zugang sofort, auch bevor der Worker ihn sperrt).
  */
-export async function zugriffFuerKonto(kontoId: string, jetzt: Date = new Date()): Promise<Zugriff | null> {
+export async function zugriffFuerKonto(kontoId: string, jetzt: Date = new Date(), optionen: { ohneErklaerung?: boolean } = {}): Promise<Zugriff | null> {
   const [k] = await db()
     .select({
       id: konto.id, name: konto.name, email: konto.email, farbe: konto.farbe, status: konto.status, bis: konto.bis, gesperrtBis: konto.gesperrtBis,
       zfa: konto.twoFactorEnabled, bereiche: konto.bereiche, rolleId: konto.rolleId,
-      rolleName: rolle.name, rolleSchluessel: rolle.schluessel,
+      rolleName: rolle.name, rolleSchluessel: rolle.schluessel, erklaerungFassung: konto.erklaerungFassung,
     })
     .from(konto)
     .leftJoin(rolle, eq(konto.rolleId, rolle.id))
     .where(eq(konto.id, kontoId));
   if (!k || !kontoOffen(k.status, k.gesperrtBis, jetzt)) return null;
   if (k.bis && k.bis.getTime() < jetzt.getTime()) return null;
+  // Ohne Zustimmung zur Mitarbeitererklärung bleibt alles zu: Seiten, Aktionen, KI-Connector, Erinnerungen.
+  // Nur die Seite zum Zustimmen selbst fragt mit `ohneErklaerung` (lib/sitzung.ts).
+  const offen = erklaerungOffen(k.erklaerungFassung);
+  if (offen && !optionen.ohneErklaerung) return null;
   const rechte = k.rolleId ? await rechteDerRolle(k.rolleId) : {};
   const [pk] = await db().select({ n: count() }).from(passkey).where(eq(passkey.userId, k.id));
   return {
     akteur: { id: k.id, name: k.name },
     konto: {
       id: k.id, name: k.name, email: k.email, farbe: k.farbe, bis: k.bis, rolleId: k.rolleId,
-      rolleName: k.rolleName, rolleSchluessel: k.rolleSchluessel, zweiFaktorAn: k.zfa, passkeys: pk?.n ?? 0,
+      rolleName: k.rolleName, rolleSchluessel: k.rolleSchluessel, zweiFaktorAn: k.zfa, passkeys: pk?.n ?? 0, erklaerungOffen: offen,
     },
     lage: { rolleSchluessel: k.rolleSchluessel, rechte, bereiche: k.bereiche },
     istOwner: k.rolleSchluessel === "owner",

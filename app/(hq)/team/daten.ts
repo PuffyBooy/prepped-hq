@@ -1,3 +1,4 @@
+import { erklaerungStatus } from "@/lib/erklaerung";
 import { githubTeamClient } from "@/lib/integrationen/github-team";
 import { einrichtungText } from "@/lib/team/einrichtung";
 import "server-only";
@@ -46,6 +47,7 @@ export async function teamDaten(z: Zugriff, suche: string, art: string) {
     mitglieder: mitglieder.map((m) => ({
       id: m.id, name: m.name, email: m.email, farbe: m.farbe, status: m.status, rolleId: m.rolleId, rolleName: m.rolleName,
       rolleSchluessel: m.rolleSchluessel, gesperrtBis: iso(m.gesperrtBis), geraete: Number(m.geraete), zfa: m.zfa || Number(m.passkeys) > 0, bis: iso(m.bis), bereiche: m.bereiche ?? [], zuletzt: iso(m.zuletzt),
+      erklaerung: erklaerungStatus(m.erklaerungFassung, m.erklaerungAm), erklaerungAm: iso(m.erklaerungAm),
     })),
     einladungen: einladungen.map((e) => ({
       id: e.id, mail: e.mail, rolleName: e.rolleName, bis: iso(e.bis), bereiche: e.bereiche ?? [], gueltigBis: iso(e.gueltigBis), gesendet: iso(e.gesendet), postfachLokal: e.postfachLokal, einrichtung: einrichtungText(e.einrichtung),

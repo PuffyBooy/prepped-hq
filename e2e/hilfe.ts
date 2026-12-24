@@ -21,6 +21,13 @@ export async function anmelden(seite: Page, mail: string, passwort: string) {
   ).toBeVisible();
 }
 
+/** Auf der Zustimmungsseite (Mitarbeitererklärung): Häkchen setzen und „Weiter“ */
+export async function erklaerungZustimmen(seite: Page) {
+  await expect(seite).toHaveURL(/\/erklaerung$/);
+  await seite.getByLabel(/Ich stimme der/).check();
+  await seite.getByRole("button", { name: "Weiter" }).click();
+}
+
 export async function angemeldetAlsDa(seite: Page) {
   await expect(seite.getByRole("navigation", { name: "Hauptmenü" })).toBeVisible();
 }

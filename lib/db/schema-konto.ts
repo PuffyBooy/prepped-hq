@@ -54,6 +54,9 @@ export const konto = pgTable("konto", {
   status: text("status").notNull().default("aktiv"),
   /** vorübergehende Sperre: ab diesem Zeitpunkt gilt das Konto wieder als aktiv (leer = unbefristet gesperrt) */
   gesperrtBis: zeit("gesperrt_bis"),
+  /** Mitarbeitererklärung: Fassung, der die Person zugestimmt hat (leer = noch nicht), und wann (lib/erklaerung.ts) */
+  erklaerungFassung: integer("erklaerung_fassung"),
+  erklaerungAm: zeit("erklaerung_am"),
 });
 
 /** Angemeldete Geräte (better-auth „session“) */
