@@ -183,8 +183,8 @@ export function MarkeSeite({ daten, logos }: { daten: MarkeDaten; logos: LogoDat
 function DateiKarte({ d, daten, los }: { d: MarkeDateiZeile; daten: MarkeDaten; los: (f: () => Promise<Antwort>, ok?: string) => Promise<boolean> }) {
   return (
     <article className="mk-karte" aria-label={`${d.motiv}, ${LIZENZ_NAME[d.lizenz]}, ${d.freigabe === "freigegeben" ? "freigegeben" : "wartet auf Freigabe"}`}>
-      <div className="mk-bild">
-        {d.art === "foto" ? <img src={`/api/medien/marke/${d.id}`} alt={d.motiv} loading="lazy" /> : <video src={`/api/medien/marke/${d.id}`} controls preload="none" aria-label={d.motiv} />}
+      <div className={d.art === "foto" ? "mk-bild" : "mk-bild mk-bild-video"}>
+        {d.art === "foto" ? <img src={`/api/medien/marke/${d.id}`} alt={d.motiv} loading="lazy" /> : <video src={`/api/medien/marke/${d.id}`} controls preload="metadata" playsInline aria-label={d.motiv} />}
       </div>
       <div className="mk-text">
         <strong>{d.motiv}</strong>
@@ -295,7 +295,7 @@ function VideosTab({ daten, suche, setSuche, stand, setStand, bearbeiten, los, h
           <div className="mk-raster">
             {liste.map((v) => (
               <article key={v.id} className="mk-karte" aria-label={`${v.motiv}, ${VIDEO_STATUS_NAME[v.videoStatus]}`}>
-                <div className="mk-bild">{v.dateiGeloescht ? <p className="nb" style={{ margin: 0, padding: 16 }}>Die Datei ist nach dem Posten gelöscht. Thema, Stil und Skript bleiben.</p> : <video src={`/api/medien/marke/${v.id}`} controls preload="none" aria-label={v.motiv} />}</div>
+                <div className={v.dateiGeloescht ? "mk-bild" : "mk-bild mk-bild-video"}>{v.dateiGeloescht ? <p className="nb" style={{ margin: 0, padding: 16 }}>Die Datei ist nach dem Posten gelöscht. Thema, Stil und Skript bleiben.</p> : <video src={`/api/medien/marke/${v.id}`} controls preload="metadata" playsInline aria-label={v.motiv} />}</div>
                 <div className="mk-text">
                   <strong>{v.thema || v.motiv}</strong>
                   <span className="nb">{[v.stil || "Stil fehlt", v.stimme, v.von ?? "?", datumKurz(v.erstelltAm), groesseText(v.groesse)].filter(Boolean).join(" · ")}</span>

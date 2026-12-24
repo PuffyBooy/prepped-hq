@@ -254,6 +254,18 @@
   height: 100%;
 }
 
+.mk-bild video {
+  object-fit: contain;
+  background: #000;
+}
+
+/* Videos sind meist Hochformat (9:16): hohe Fläche, nichts abschneiden */
+.mk-bild.mk-bild-video {
+  height: auto;
+  aspect-ratio: 9 / 16;
+  max-height: 420px;
+}
+
 .mk-text {
   padding: 8px 10px;
   display: flex;
