@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { socialKanalPost, youtubeVerbindung } from "@/lib/db/schema";
 import { bufferClient, BufferFehler, type BufferStatus, type FreigegebenerPost } from "@/lib/integrationen/buffer";
 import {
-  youtubeCodeTauschen, youtubeEingerichtet, youtubeHochladen, youtubeKanal, youtubeLoeschen, youtubeStatus, youtubeTokenErneuern, youtubeTokenWiderrufen, YoutubeFehler,
+  youtubeCodeTauschen, youtubeEingerichtet, youtubeHochladen, youtubeKanal, youtubeVorschaubild, youtubeLoeschen, youtubeStatus, youtubeTokenErneuern, youtubeTokenWiderrufen, YoutubeFehler,
   type YoutubeToken,
 } from "@/lib/integrationen/youtube";
 import { entschluessele, verschluessele } from "@/lib/verschluesselung";
@@ -92,15 +92,34 @@ export async function geheDirektZuYoutube(kanal: string): Promise<boolean> {
   return kanal === "youtube" && (await youtubeVerbunden());
 }
 
-export async function ausgangPlanen(post: FreigegebenerPost): Promise<{ bufferId: string }> {
+/**
+ * `hinweis` kommt zurück, wenn das Video angenommen wurde, aber etwas Kleineres nicht klappte (zum Beispiel das Vorschaubild).
+ * Shorts brauchen genau ein Video. Ein Langvideo (Format „langvideo“) darf zusätzlich genau ein Bild haben: Das wird das Vorschaubild.
+ */
+export async function ausgangPlanen(post: FreigegebenerPost): Promise<{ bufferId: string; hinweis?: string }> {
   if (!(await geheDirektZuYoutube(post.kanal))) return bufferClient().planen(post);
+  const lang = post.format === "langvideo";
   const videos = post.medien.filter((m) => m.art === "video");
-  if (videos.length !== 1 || post.medien.length !== 1) throw new YoutubeFehler("YouTube braucht genau ein Video am Post (keine Bilder). Hänge das Video an den Post an.");
+  const bilder = post.medien.filter((m) => m.art === "foto");
+  if (videos.length !== 1 || (lang ? bilder.length > 1 : bilder.length > 0)) {
+    throw new YoutubeFehler(lang ? "Ein YouTube-Langvideo braucht genau ein Video und höchstens ein Bild (das Vorschaubild)." : "YouTube braucht genau ein Video am Post (keine Bilder). Für ein langes Video wähle das Format „Langvideo“.");
+  }
   const video = videos[0]!;
   if (!video.pfad) throw new YoutubeFehler("Die Videodatei wurde nicht gefunden.");
   const bytes = await medienLesen(video.pfad).catch(() => { throw new YoutubeFehler("Die Videodatei ist nicht mehr da."); });
-  const { videoId } = await youtubeHochladen(await zugriffstoken(), post, { bytes, mime: video.mime });
-  return { bufferId: `${PRAEFIX}${videoId}` };
+  const zugriff = await zugriffstoken();
+  const { videoId } = await youtubeHochladen(zugriff, post, { bytes, mime: video.mime });
+  const ergebnis: { bufferId: string; hinweis?: string } = { bufferId: `${PRAEFIX}${videoId}` };
+  const bild = bilder[0];
+  if (lang && bild?.pfad) {
+    try {
+      await youtubeVorschaubild(zugriff, videoId, { bytes: await medienLesen(bild.pfad), mime: bild.mime });
+    } catch (f) {
+      // Das Video ist schon bei YouTube und geplant: das Bild darf nicht alles kippen, aber die Person soll es erfahren
+      ergebnis.hinweis = `Das Video ist geplant, aber das Vorschaubild fehlt: ${f instanceof Error ? f.message : "unbekannter Fehler"} Setze es in YouTube Studio von Hand.`;
+    }
+  }
+  return ergebnis;
 }
 
 export async function ausgangZurueckziehen(kennung: string): Promise<void> {

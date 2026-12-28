@@ -26,7 +26,7 @@ export async function freigegebenerPost(postId: string, kanal: string, jetzt: Da
   if (summe !== p.freigabePruefsumme) throw new Eingabefehler("Der Post wurde nach der Freigabe geändert. Er muss erneut freigegeben werden.");
   if (!istKanal(kanal) || !kanaele.some((k) => k.kanal === kanal)) throw new Eingabefehler("Dieser Kanal gehört nicht zum Post.");
   if (p.geplantFuer.getTime() <= jetzt.getTime()) throw new Eingabefehler("Der geplante Zeitpunkt liegt in der Vergangenheit. Lege einen neuen fest und gib den Post erneut frei.");
-  return freigegebenerPostAusstellen({ postId: p.id, nummer: p.nummer, titel: p.titel, text: p.text, hashtags: p.hashtags, geplantFuer: p.geplantFuer, kanal, medien: await medienFuer(p.id, jetzt) });
+  return freigegebenerPostAusstellen({ postId: p.id, nummer: p.nummer, titel: p.titel, text: p.text, hashtags: p.hashtags, geplantFuer: p.geplantFuer, format: p.format, kanal, medien: await medienFuer(p.id, jetzt) });
 }
 
 /** Die Dateien des Posts mit kurzlebigen Links für Buffer (nur Bilder und Videos). Ohne Server-Geheimnis keine Dateien, dann scheitert die Übergabe laut statt still ohne Bild. */

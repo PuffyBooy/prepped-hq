@@ -130,7 +130,7 @@ export async function postDetail(z: Zugriff, id: string): Promise<PostDetail> {
     })),
     freigabeVon: freigeber?.n ?? null,
     freigabeAm: p.freigabeAm?.toISOString() ?? null,
-    luecken: freigabeLuecken({ titel: p.titel, text: p.text, geplantFuer: p.geplantFuer, kanaele: kanalListe }),
+    luecken: freigabeLuecken({ format: p.format, titel: p.titel, text: p.text, geplantFuer: p.geplantFuer, kanaele: kanalListe }),
   };
 }
 

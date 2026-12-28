@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { db, schliesseDb } from "@/lib/db";
-import { benachrichtigung, konto, protokoll, socialKanalPost, socialPost, youtubeVerbindung } from "@/lib/db/schema";
+import { benachrichtigung, konto, protokoll, socialKanalPost, socialKommentar, socialPost, youtubeVerbindung } from "@/lib/db/schema";
 import { bufferClientSetzen, type BufferClient, type BufferStatus, type FreigegebenerPost } from "@/lib/integrationen/buffer";
 import { youtubeHttpSetzen } from "@/lib/integrationen/youtube";
 import { socialAbgleichen } from "@/lib/social/abgleich";
@@ -20,6 +20,7 @@ import { datenbankDa, datenbankZuruecksetzen, teamAnlegen, zugriffVon } from "@/
  * Gegen echtes YouTube ist nichts getestet.
  */
 
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
 const MP4 = new Uint8Array([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x6d, 0x70, 0x34, 0x32]);
 const zukunft = (tage: number) => new Date(Date.now() + tage * 86_400_000).toISOString().slice(0, 10);
 const json = (daten: unknown, status = 200, kopf: Record<string, string> = {}) => new Response(JSON.stringify(daten), { status, headers: { "content-type": "application/json", ...kopf } });
@@ -41,6 +42,7 @@ describe.skipIf(!datenbankDa)("Social: Selbst-Freigabe und YouTube direkt (mit D
   let alt: NodeJS.ProcessEnv;
   let google: { url: string; methode: string; body?: string }[];
   let videoStatus: unknown;
+  let thumbnailAntwort: Response;
   afterAll(schliesseDb);
   beforeEach(async () => {
     alt = { ...process.env };
@@ -51,11 +53,13 @@ describe.skipIf(!datenbankDa)("Social: Selbst-Freigabe und YouTube direkt (mit D
     buffer = new BufferMock();
     bufferClientSetzen(buffer);
     google = [];
+    thumbnailAntwort = json({});
     videoStatus = { items: [{ status: { uploadStatus: "uploaded", privacyStatus: "private" } }] };
     youtubeHttpSetzen(async (url, init) => {
       const methode = init?.method ?? "GET";
       google.push({ url, methode, body: typeof init?.body === "string" ? init.body : undefined });
       if (url.includes("oauth2.googleapis.com/token")) return json({ access_token: "zugriff", refresh_token: "refresh", expires_in: 3600 });
+      if (url.includes("thumbnails/set")) return thumbnailAntwort;
       if (url.includes("/youtube/v3/channels")) return json({ items: [{ id: "UCprepped", snippet: { title: "Prepped" } }] });
       if (url.includes("uploadType=resumable")) return new Response(null, { status: 200, headers: { location: "https://upload.example/v" } });
       if (url === "https://upload.example/v") return json({ id: "vid42" });
@@ -69,7 +73,7 @@ describe.skipIf(!datenbankDa)("Social: Selbst-Freigabe und YouTube direkt (mit D
   const alex = () => zugriffVon(team.alex);
   const mia = () => zugriffVon(team.mia);
   const status = async (id: string) => (await db().select({ s: socialPost.status }).from(socialPost).where(eq(socialPost.id, id)))[0]?.s;
-  const post = async (kanaele: string[]) => (await postAnlegen(await mia(), { titel: "Reel „Vergessenskurve“", format: "short", datum: zukunft(5), uhr: "18:00", kanaele, text: "Nach 24 Stunden ist mehr als die Hälfte weg.", hashtags: "lernen" })).id;
+  const post = async (kanaele: string[], format = "short") => (await postAnlegen(await mia(), { titel: "Reel „Vergessenskurve“", format, datum: zukunft(5), uhr: "18:00", kanaele, text: "Nach 24 Stunden ist mehr als die Hälfte weg.", hashtags: "lernen" })).id;
   const kanalZeile = async (id: string, kanal: string) => (await db().select().from(socialKanalPost).where(eq(socialKanalPost.postId, id))).find((k) => k.kanal === kanal);
 
   describe("Selbst-Freigabe pro Person", () => {
@@ -193,6 +197,56 @@ describe.skipIf(!datenbankDa)("Social: Selbst-Freigabe und YouTube direkt (mit D
       const id = await mitVideo();
       await expect(anBufferUebergeben(await alex(), { id })).resolves.toMatchObject({ uebergeben: false });
       expect(google.some((g) => g.url.includes("uploadType"))).toBe(false);
+    });
+
+    const langvideo = async (mitBild: boolean) => {
+      const id = await post(["youtube"], "langvideo");
+      await dateiHochladen(await mia(), id, { name: "lang.mp4", groesse: MP4.length, bytes: MP4 });
+      if (mitBild) await dateiHochladen(await mia(), id, { name: "vorschau.png", groesse: PNG.length, bytes: PNG });
+      await zurFreigabe(await mia(), { id });
+      return id;
+    };
+
+    it("Langvideo: Video plus Vorschaubild gehen zu YouTube, ohne #Shorts", async () => {
+      await verbinden();
+      const id = await langvideo(true);
+      const r = await freigeben(await alex(), { id });
+      expect(r.uebergeben).toBe(true);
+      const meta = JSON.parse(google.find((g) => g.url.includes("uploadType=resumable"))?.body ?? "{}") as { snippet: { description: string } };
+      expect(meta.snippet.description).not.toMatch(/#shorts/i);
+      expect(google.some((g) => g.url.includes("thumbnails/set") && g.url.includes("videoId=vid42"))).toBe(true);
+    });
+
+    it("Langvideo: klappt das Vorschaubild nicht, bleibt das Video geplant und die Person bekommt einen Hinweis", async () => {
+      await verbinden();
+      thumbnailAntwort = json({}, 403);
+      const id = await langvideo(true);
+      const r = await freigeben(await alex(), { id });
+      expect(r.uebergeben).toBe(true);
+      expect((await kanalZeile(id, "youtube"))?.bufferId).toBe("yt:vid42");
+      expect((await db().select().from(socialKommentar).where(eq(socialKommentar.postId, id))).some((k) => /Vorschaubild fehlt/.test(k.text))).toBe(true);
+    });
+
+    it("Short mit Bild wird abgelehnt, Langvideo mit zwei Bildern auch", async () => {
+      await verbinden();
+      const kurz = await post(["youtube"]);
+      await dateiHochladen(await mia(), kurz, { name: "v.mp4", groesse: MP4.length, bytes: MP4 });
+      await dateiHochladen(await mia(), kurz, { name: "b.png", groesse: PNG.length, bytes: PNG });
+      await zurFreigabe(await mia(), { id: kurz });
+      expect((await freigeben(await alex(), { id: kurz })).hinweis).toMatch(/Langvideo/);
+      const lang = await post(["youtube"], "langvideo");
+      await dateiHochladen(await mia(), lang, { name: "v.mp4", groesse: MP4.length, bytes: MP4 });
+      for (const n of ["a.png", "b.png"]) await dateiHochladen(await mia(), lang, { name: n, groesse: PNG.length, bytes: PNG });
+      await zurFreigabe(await mia(), { id: lang });
+      expect((await freigeben(await alex(), { id: lang })).hinweis).toMatch(/höchstens ein Bild/);
+      expect(google.some((g) => g.url.includes("uploadType"))).toBe(false);
+    });
+
+    it("ein Langvideo auf Instagram oder ein zu langer YouTube-Titel kommt gar nicht erst zur Freigabe", async () => {
+      const a = await post(["youtube", "instagram"], "langvideo");
+      await expect(zurFreigabe(await mia(), { id: a })).rejects.toThrow(/Langvideo geht nur auf YouTube/);
+      const b = (await postAnlegen(await mia(), { titel: "x".repeat(120), format: "langvideo", datum: zukunft(5), uhr: "18:00", kanaele: ["youtube"], text: "Text" })).id;
+      await expect(zurFreigabe(await mia(), { id: b })).rejects.toThrow(/Titel ist für YouTube zu lang/);
     });
 
     it("ohne Video (oder mit Bild) meldet der Kanal den Fehler klar, der Post bleibt freigegeben", async () => {

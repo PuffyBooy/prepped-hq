@@ -266,6 +266,13 @@ beschränkt. Ein Audit braucht man nur für mehr als das Standardkontingent (100
    YouTube-Post mit **genau einem Video** direkt zu YouTube: privat hochgeladen, mit Termin, YouTube schaltet ihn zum Termin öffentlich.
    „Trennen“ widerruft den Zugang, YouTube-Posts gehen dann wieder über Buffer.
 
+**Lange Videos:** Format „Langvideo (YouTube)“ wählen. Es geht nur auf YouTube (oder LinkedIn), bekommt kein „#Shorts“, der Titel darf höchstens
+100 Zeichen haben. Genau ein Video, dazu höchstens ein Bild: Das wird das Vorschaubild (PNG oder JPEG bis 2 MB; YouTube erlaubt eigene
+Vorschaubilder nur bei per Telefon bestätigten Kanälen, sonst steht ein Hinweis am Post und das Video bleibt geplant). Das Video kommt am
+besten aus der Videodatenbank (bis 300 MB, „Video aus der Videodatenbank anhängen“); direkt am Post sind nur 50 MB möglich. Die Übergabe läuft
+beim Klick und dauert bei großen Videos länger. Bleibt ein Kanal bei „wird übergeben“ hängen (Neustart mitten im Upload), „Planung zurückziehen“
+setzt ihn zurück. Die Regeln für Inhalt und Aufbau stehen im HQ-Wissen unter „Social: YouTube-Langvideos“.
+
 **Selbst posten für Personen:** Team & Zugänge → Person öffnen → „Darf Social-Posts selbst freigeben“ (nur Owner). Deren Posts gehen
 beim Klick auf „Zur Freigabe schicken“ gleich an Buffer oder YouTube. Der Owner bekommt jedes Mal eine Meldung, alles steht im Protokoll.
 
