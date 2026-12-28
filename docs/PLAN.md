@@ -666,3 +666,11 @@ Wer im HQ mitarbeitet, stimmt einmal einem Text zu: freiwillig und unbezahlt (bi
 - [~] Nach dem Zustimmen geht eine Bestätigungs-Mail an die Person selbst (Datum, Fassung) mit dem vollen Text als PDF im Anhang (`lib/erklaerung-pdf.ts` mit pdfkit, `erklaerungMail` in `lib/konto-mails.ts`). Klappt die Mail nicht, bleibt die Zustimmung gültig. Ohne Brevo-Zugang wird nichts verschickt.
 - Kein Rechtsrat: Der Text sollte einmal von einer Rechtsanwältin oder einem Rechtsanwalt gelesen werden. Unter 18 ist die Zustimmung ohne Eltern rechtlich nicht sicher. Zustimmung zu Bild und Stimme in Videos ist bewusst nicht drin (offen).
 - Abweichung/Offen: Das Ändern der Fassung per Knopf im HQ gibt es nicht, nur im Code. DB-Test `lib/team/erklaerung-db.test.ts` und Ablauf in `e2e/1-einladung.spec.ts` laufen in GitHub Actions.
+
+## YouTube direkt und Selbst-Freigabe pro Person (28.12.2026, Wunsch von Alex)
+
+- [~] YouTube ohne Buffer: `lib/integrationen/youtube.ts` (Google-Anmeldung, Upload per `videos.insert`, Status, Löschen), `lib/social/ausgang.ts` (Weg je Kanal: YouTube direkt, sobald der Kanal verbunden ist, sonst Buffer; Kennung `yt:<Video-ID>` in `social_kanal_post.buffer_id`), Knopf „YouTube verbinden“ auf Social Media (nur Owner), Migration 0024 (`youtube_verbindung`).
+- [~] Hochgeladen wird privat mit `publishAt`; YouTube schaltet zum Termin öffentlich. Genau ein Video je Post, „#Shorts“ in der Beschreibung, Kategorie Bildung, „nicht für Kinder“. Keine KI-Kennzeichnung gesetzt (Alex' Wunsch vom 17.12.).
+- [~] Der Abgleich-Job fragt YouTube-Posts mit ab (veröffentlicht, Fehler, Aufrufe). Zurückziehen löscht das Video bei YouTube.
+- [~] Selbst-Freigabe: `konto.social_selbst_freigeben` (Migration 0024), nur der Owner setzt sie im Panel einer Person. Wer sie hat, gibt Social-Posts selbst frei; „Zur Freigabe schicken“ geht dann gleich bis zur Übergabe. Owner-Meldung und Protokoll bei jedem Mal. Gilt auch für den KI-Connector (`social_veroeffentlichen`, weiter „Eigenwahl“). Marken-Dateien freigeben bleibt beim Owner.
+- Abweichung/Offen: Gegen echtes YouTube nicht getestet. Kein Kennzahlen-Abgleich außer Aufrufen. Große Videos (über 50 MB) lehnt der Post-Upload schon vorher ab; YouTube selbst nimmt mehr, das Limit im HQ bleibt.

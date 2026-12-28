@@ -8,7 +8,7 @@ import { aktionsZugriff } from "@/lib/sitzung";
 import { einladen, einladungErneuern, einladungGesendet, einladungZurueckziehen, type NeueEinladung } from "@/lib/team/einladungen";
 import { rolleAendern, sitzungBeenden, zugangEntfernen, zugangWiederherstellen, zugriffBisSetzen } from "@/lib/team/konten";
 import { idEingabe } from "@/lib/team-schemas";
-import { passwortLinkErzeugen, personAbmelden, personBearbeiten, personSperren, personZfaZuruecksetzen } from "@/lib/team/personen";
+import { passwortLinkErzeugen, personAbmelden, personBearbeiten, personSperren, personZfaZuruecksetzen, socialSelbstFreigebenSetzen } from "@/lib/team/personen";
 import { EINLADUNG_TAGE } from "@/lib/token";
 
 /**
@@ -90,6 +90,13 @@ export async function rolleAendernAktion(roh: unknown): Promise<Ergebnis> {
 export async function sitzungBeendenAktion(roh: unknown): Promise<Ergebnis> {
   return sicher(async () => {
     await sitzungBeenden(await aktionsZugriff(), idEingabe.parse(roh).id);
+    revalidatePath("/team");
+  });
+}
+
+export async function socialSelbstFreigebenAktion(roh: unknown): Promise<Ergebnis> {
+  return sicher(async () => {
+    await socialSelbstFreigebenSetzen(await aktionsZugriff(), roh);
     revalidatePath("/team");
   });
 }

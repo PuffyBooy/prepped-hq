@@ -10,7 +10,7 @@ import { KeinZugriffFehler, pruefe, type Zugriff } from "@/lib/rechte";
 import { hashtagsEingabe, idEingabe, markeHochladenEingabe, videoBeschreibenEingabe, vorlageAendernEingabe, vorlageEingabe } from "@/lib/social-schemas";
 import { hashtagsBereinigen, HASHTAG_SCHLUESSEL, vorlagenLinkOk } from "@/lib/social-regeln";
 import { Eingabefehler } from "@/lib/team/fehler";
-import { freigebenPruefen, schreibenPruefen } from "@/lib/social/zugriff";
+import { nurOwnerFreigabePruefen, schreibenPruefen } from "@/lib/social/zugriff";
 import { KEINE_DATEI } from "./lesen";
 import { istExtern } from "@/lib/chat/zugriff";
 
@@ -94,7 +94,7 @@ export async function videoWiederherstellen(z: Zugriff, id: string, v: VideoVorh
 
 export async function dateiFreigeben(z: Zugriff, roh: unknown): Promise<void> {
   pruefe(z, "marke", "schreiben");
-  freigebenPruefen(z);
+  nurOwnerFreigabePruefen(z);
   const { id } = lesen(idEingabe, roh);
   const [d] = await db().select().from(markeDatei).where(eq(markeDatei.id, id));
   if (!d) throw new Eingabefehler(KEINE_DATEI);

@@ -169,6 +169,13 @@
       "when": 1798113336577,
       "tag": "0023_erklaerung",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798464214525,
+      "tag": "0024_social_youtube",
+      "breakpoints": true
     }
   ]
 }

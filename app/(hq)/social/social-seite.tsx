@@ -3,7 +3,7 @@
 
 import { ZweistufigKnopf } from "@/components/zweistufig";
 import { useRouter, usePathname } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Dialog, Seitenpanel } from "@/components/dialog";
 import { useKopfplatz } from "@/components/kopfplatz";
@@ -23,7 +23,7 @@ import {
 import type { PostDetail, PostZeile, SocialDaten } from "@/lib/social-typen";
 import {
   aenderungAktion, anBufferAktion, aufgabeAktion, dateiLoeschenAktion, detailAktion, freigebenAktion, grafikAuftragAktion, ideeAnlegenAktion, ideeStimmeAktion,
-  ideeUmwandelnAktion, ideeVerwerfenAktion, kennzahlenAktion, kommentarAktion, postAendernAktion, postAnlegenAktion, postLoeschenAktion, postVerschiebenAktion, zurFreigabeAktion, zurueckziehenAktion,
+  ideeUmwandelnAktion, ideeVerwerfenAktion, kennzahlenAktion, kommentarAktion, postAendernAktion, postAnlegenAktion, postLoeschenAktion, postVerschiebenAktion, youtubeTrennenAktion, zurFreigabeAktion, zurueckziehenAktion,
 } from "./aktionen";
 
 const WOCHENTAG = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
@@ -33,7 +33,17 @@ const kurzTag = (t: string) => { const [, m, d] = t.split("-").map(Number); retu
 
 type Antwort = { ok: boolean; fehler?: string };
 
-export function SocialSeite({ daten, anfangPost, anfangFormat }: { daten: SocialDaten; anfangPost: string | null; anfangFormat: string | null }) {
+const YOUTUBE_MELDUNG: Record<string, { text: string; art?: "fehler" }> = {
+  verbunden: { text: "YouTube ist verbunden. Freigegebene YouTube-Posts gehen jetzt direkt dorthin." },
+  abgelehnt: { text: "Die Verbindung mit YouTube wurde abgebrochen.", art: "fehler" },
+  "kein-recht": { text: "Nur Alex (Owner) kann YouTube verbinden.", art: "fehler" },
+  "nicht-eingerichtet": { text: "Google ist am Server noch nicht eingerichtet (GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET).", art: "fehler" },
+  "kein-kanal": { text: "Zu diesem Google-Konto gibt es keinen YouTube-Kanal. Melde dich mit dem Konto des Prepped-Kanals an.", art: "fehler" },
+  "state-falsch": { text: "Die Anmeldung bei Google war nicht mehr gültig. Bitte noch einmal versuchen.", art: "fehler" },
+  fehler: { text: "Die Verbindung mit YouTube hat nicht geklappt. Bitte noch einmal versuchen.", art: "fehler" },
+};
+
+export function SocialSeite({ daten, anfangPost, anfangFormat, youtubeHinweis }: { daten: SocialDaten; anfangPost: string | null; anfangFormat: string | null; youtubeHinweis?: string | null }) {
   const router = useRouter();
   const pfad = usePathname();
   const kopfplatz = useKopfplatz();
@@ -48,6 +58,15 @@ export function SocialSeite({ daten, anfangPost, anfangFormat }: { daten: Social
   const [ansage, setAnsage] = useState("");
   const [idee, setIdee] = useState("");
   const [zeitraum, setZeitraum] = useState<"7" | "30">("30");
+  const hinweisGezeigt = useRef(false);
+
+  // Rückmeldung nach der Verbindung mit YouTube (?youtube=…) einmal in der Meldungsleiste zeigen
+  useEffect(() => {
+    if (hinweisGezeigt.current || !youtubeHinweis) return;
+    hinweisGezeigt.current = true;
+    const h = YOUTUBE_MELDUNG[youtubeHinweis];
+    if (h) meldung(h);
+  }, [youtubeHinweis, meldung]);
 
   /** Führt eine Aktion aus; `ok` ist der Erfolgstext (oder eine Funktion daraus), `key` markiert den laufenden Knopf */
   const los = async <T extends Antwort>(f: () => Promise<T>, ok?: string | ((r: T) => string), key?: string): Promise<boolean> => {
@@ -105,6 +124,7 @@ export function SocialSeite({ daten, anfangPost, anfangFormat }: { daten: Social
       <Tabs tabs={tabs} aktiv={tab} beiWechsel={setTab} label="Ansicht" />
       <div className="ss-inhalt" role="tabpanel" aria-labelledby={`tab-${tab}`}>
         {!daten.bufferVerbunden && !extern ? <p className="nb" style={{ margin: 0 }}>Buffer ist noch nicht verbunden. Freigegebene Posts bleiben „Freigegeben“, bis <code>BUFFER_TOKEN</code> gesetzt ist.</p> : null}
+        {!extern ? <YoutubeLeiste daten={daten} /> : null}
 
         {tab === "planer" ? (
           <>
@@ -147,12 +167,12 @@ export function SocialSeite({ daten, anfangPost, anfangFormat }: { daten: Social
                       <span className="nb">{FORMAT_NAME[p.format]} · {p.kanaele.map((k) => KANAL_NAME[k.kanal]).join(", ") || "kein Kanal"}{p.tag ? ` · ${kurzTag(p.tag)} ${p.uhr}` : ""}{p.zustName ? ` · ${p.zustName}` : ""}</span>
                       {p.status === "zur_freigabe" && daten.darfFreigeben ? (
                         <span className="ss-knoepfe">
-                          <Ladeknopf laedt={laeuft === `freigeben-${p.id}`} disabled={laeuft !== null} onClick={() => void los(() => freigebenAktion({ id: p.id }), (r) => (r.ok && r.uebergeben ? "Freigegeben und an Buffer übergeben." : `Freigegeben. ${r.ok ? (r.hinweis ?? "") : ""}`.trim()), `freigeben-${p.id}`)}>Freigeben</Ladeknopf>
+                          <Ladeknopf laedt={laeuft === `freigeben-${p.id}`} disabled={laeuft !== null} onClick={() => void los(() => freigebenAktion({ id: p.id }), (r) => (r.ok && r.uebergeben ? "Freigegeben und übergeben." : `Freigegeben. ${r.ok ? (r.hinweis ?? "") : ""}`.trim()), `freigeben-${p.id}`)}>Freigeben</Ladeknopf>
                           <button type="button" className="kn" onClick={() => setOffen(p.id)}>Änderung anfordern</button>
                         </span>
                       ) : null}
                       {p.status === "zur_freigabe" && !daten.darfFreigeben && !extern ? <span className="nb" style={{ color: "var(--warnung-text)" }}>Wartet auf Freigabe durch Alex</span> : null}
-                      {p.status === "entwurf" && daten.darfSchreiben ? <span className="ss-knoepfe"><Ladeknopf laedt={laeuft === `freigabe-${p.id}`} disabled={laeuft !== null} onClick={() => void los(() => zurFreigabeAktion({ id: p.id }), "An Alex zur Freigabe geschickt.", `freigabe-${p.id}`)}>Zur Freigabe schicken</Ladeknopf></span> : null}
+                      {p.status === "entwurf" && daten.darfSchreiben ? <span className="ss-knoepfe"><Ladeknopf laedt={laeuft === `freigabe-${p.id}`} disabled={laeuft !== null} onClick={() => void los(() => zurFreigabeAktion({ id: p.id }), (r) => (r.ok ? freigabeText(r) : ""), `freigabe-${p.id}`)}>Zur Freigabe schicken</Ladeknopf></span> : null}
                       {p.aenderungText ? <span className="nb">Änderung gewünscht: {p.aenderungText}</span> : null}
                     </div>
                   ))}
@@ -370,6 +390,38 @@ function Auswertung({ posts, daten, zeitraum, setZeitraum, heute, beiOeffnen }: 
 }
 
 /** Aufrufe, Likes und Kommentare je veröffentlichtem Post, wie Buffer sie meldet (auch Posts, die direkt in Buffer geplant wurden) */
+/** Text nach „Zur Freigabe schicken“: bei erlaubter Selbst-Freigabe ist der Post schon freigegeben und übergeben */
+function freigabeText(r: { freigegeben: boolean; uebergeben: boolean; hinweis: string | null }): string {
+  if (!r.freigegeben) return "An Alex zur Freigabe geschickt.";
+  return r.uebergeben ? "Freigegeben und übergeben. Der Post erscheint zum geplanten Termin." : `Freigegeben. ${r.hinweis ?? ""}`.trim();
+}
+
+/** YouTube direkt (ohne Buffer): Zustand, und für den Owner Verbinden und Trennen */
+function YoutubeLeiste({ daten }: { daten: SocialDaten }) {
+  const yt = daten.youtube;
+  const router = useRouter();
+  const meldung = useMeldung();
+  const [lauf, setLauf] = useState(false);
+  if (!yt.verbunden && !daten.darfYoutubeVerbinden) return null;
+  async function trennen() {
+    setLauf(true);
+    const r = await youtubeTrennenAktion();
+    setLauf(false);
+    if (r.ok) { meldung({ text: "YouTube ist getrennt. YouTube-Posts gehen wieder über Buffer." }); router.refresh(); } else meldung({ text: r.fehler ?? "Das hat nicht geklappt.", art: "fehler" });
+  }
+  return (
+    <p className="nb" style={{ margin: 0, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+      {yt.verbunden ? <>YouTube direkt verbunden{yt.kanalName ? `: ${yt.kanalName}` : ""}. Freigegebene YouTube-Posts brauchen genau ein Video und gehen ohne Buffer dorthin.{yt.fehler ? ` ${yt.fehler}` : ""}</> : yt.eingerichtet ? <>YouTube ist nicht direkt verbunden. YouTube-Posts gehen über Buffer.</> : <>YouTube direkt braucht GOOGLE_CLIENT_ID und GOOGLE_CLIENT_SECRET am Server.</>}
+      {daten.darfYoutubeVerbinden && yt.eingerichtet ? (
+        <>
+          <button type="button" className="kn" onClick={() => { window.location.href = new URL("/api/youtube/start", window.location.origin).href; }}>{yt.verbunden ? "Neu verbinden" : "YouTube verbinden"}</button>
+          {yt.verbunden ? <Ladeknopf laedt={lauf} disabled={lauf} onClick={() => void trennen()}>Trennen</Ladeknopf> : null}
+        </>
+      ) : null}
+    </p>
+  );
+}
+
 function ZahlenAusBuffer({ daten, grenze, beiOeffnen }: { daten: SocialDaten; grenze: string; beiOeffnen: (id: string) => void }) {
   const [reihenfolge, setReihenfolge] = useState<"datum" | "aufrufe">("datum");
   const zeilen = daten.bufferPosts.filter((b) => b.tag >= grenze).sort((a, b) => (reihenfolge === "aufrufe" ? (b.zahlen?.aufrufe ?? 0) - (a.zahlen?.aufrufe ?? 0) : b.tag.localeCompare(a.tag)));
@@ -570,7 +622,7 @@ function PanelInhalt({ z, d, daten, neuLaden, meldung, setMeldung }: { z: PostZe
             <input type="file" accept="image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm" onChange={(e) => void hochladen(e)} style={{ position: "absolute", width: 1, height: 1, opacity: 0 }} disabled={laed} data-testid="social-datei" />
           </label>
         ) : null}
-        {!extern ? <p className="nb" style={{ marginTop: 6 }}>Buffer bekommt nur Text und Hashtags. Medien hängst du dort an den geplanten Beitrag.</p> : null}
+        {!extern ? <p className="nb" style={{ marginTop: 6 }}>Bilder und Videos gehen mit an den Kanal. Für YouTube direkt braucht der Post genau ein Video.</p> : null}
       </section>
 
       {!extern ? (
@@ -579,7 +631,7 @@ function PanelInhalt({ z, d, daten, neuLaden, meldung, setMeldung }: { z: PostZe
           {d.kanalDetails.length === 0 ? <p className="nb">Noch kein Kanal gewählt.</p> : (
             <ul className="ss-liste">
               {d.kanalDetails.map((k) => (
-                <li key={k.kanal}><strong>{KANAL_NAME[k.kanal]}</strong> <span className="nb">{k.status === "geplant" ? "in Buffer geplant" : k.status === "veroeffentlicht" ? "veröffentlicht" : k.status === "fehler" ? `Fehler: ${k.fehler ?? ""}` : "noch nicht übergeben"}</span><br /><code style={{ fontSize: 11, overflowWrap: "anywhere" }}>{k.utm}</code></li>
+                <li key={k.kanal}><strong>{KANAL_NAME[k.kanal]}</strong> <span className="nb">{k.status === "geplant" ? "geplant" : k.status === "veroeffentlicht" ? "veröffentlicht" : k.status === "fehler" ? `Fehler: ${k.fehler ?? ""}` : "noch nicht übergeben"}</span><br /><code style={{ fontSize: 11, overflowWrap: "anywhere" }}>{k.utm}</code></li>
               ))}
             </ul>
           )}
@@ -614,13 +666,13 @@ function PanelInhalt({ z, d, daten, neuLaden, meldung, setMeldung }: { z: PostZe
           {z.status === "entwurf" && daten.darfSchreiben ? (
             <>
               {d.luecken.length > 0 ? <p className="nb" style={{ margin: 0 }}>Zur Freigabe fehlt noch: {d.luecken.join(" ")}</p> : null}
-              <span className="ss-knoepfe"><Ladeknopf laedt={lauf === "freigabe"} disabled={lauf !== null} onClick={() => void los(() => zurFreigabeAktion({ id: z.id }), "An Alex zur Freigabe geschickt.", "freigabe")}>Zur Freigabe schicken</Ladeknopf></span>
+              <span className="ss-knoepfe"><Ladeknopf laedt={lauf === "freigabe"} disabled={lauf !== null} onClick={() => void los(async () => { const r = await zurFreigabeAktion({ id: z.id }); if (r.ok) setMeldung(freigabeText(r)); return r.ok ? { ok: true } : r; }, undefined, "freigabe")}>Zur Freigabe schicken</Ladeknopf></span>
             </>
           ) : null}
           {z.status === "zur_freigabe" && daten.darfFreigeben ? (
             <>
               <span className="ss-knoepfe">
-                <Ladeknopf className="kn voll" laedt={lauf === "freigeben"} disabled={lauf !== null} onClick={() => void los(async () => { const r = await freigebenAktion({ id: z.id }); if (r.ok) setMeldung(r.uebergeben ? "Freigegeben und an Buffer übergeben." : `Freigegeben. ${r.hinweis ?? ""}`); return r.ok ? { ok: true } : r; }, undefined, "freigeben")}>Freigeben</Ladeknopf>
+                <Ladeknopf className="kn voll" laedt={lauf === "freigeben"} disabled={lauf !== null} onClick={() => void los(async () => { const r = await freigebenAktion({ id: z.id }); if (r.ok) setMeldung(r.uebergeben ? "Freigegeben und übergeben." : `Freigegeben. ${r.hinweis ?? ""}`); return r.ok ? { ok: true } : r; }, undefined, "freigeben")}>Freigeben</Ladeknopf>
                 <button type="button" className="kn" onClick={() => setAenderung(aenderung === null ? "" : null)} aria-expanded={aenderung !== null}>Änderung anfordern</button>
               </span>
               {aenderung !== null ? (
@@ -633,7 +685,7 @@ function PanelInhalt({ z, d, daten, neuLaden, meldung, setMeldung }: { z: PostZe
           ) : null}
           {z.status === "freigegeben" && daten.darfSchreiben ? (
             <span className="ss-knoepfe">
-              <Ladeknopf laedt={lauf === "buffer"} disabled={lauf !== null} onClick={() => void los(async () => { const r = await anBufferAktion({ id: z.id }); if (r.ok) setMeldung(r.uebergeben ? "An Buffer übergeben." : (r.hinweis ?? "")); return r.ok ? { ok: true } : r; }, undefined, "buffer")}>An Buffer übergeben</Ladeknopf>
+              <Ladeknopf laedt={lauf === "buffer"} disabled={lauf !== null} onClick={() => void los(async () => { const r = await anBufferAktion({ id: z.id }); if (r.ok) setMeldung(r.uebergeben ? "Übergeben." : (r.hinweis ?? "")); return r.ok ? { ok: true } : r; }, undefined, "buffer")}>An Buffer übergeben</Ladeknopf>
               <Ladeknopf laedt={lauf === "zurueck"} disabled={lauf !== null} onClick={() => void los(() => zurueckziehenAktion({ id: z.id }), "Planung zurückgezogen.", "zurueck")}>Planung zurückziehen</Ladeknopf>
             </span>
           ) : null}

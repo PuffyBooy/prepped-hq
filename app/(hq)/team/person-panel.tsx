@@ -7,7 +7,7 @@ import { Ladeknopf } from "@/components/ladeknopf";
 import { Status } from "@/components/status";
 import { ZweistufigKnopf } from "@/components/zweistufig";
 import { datumFuerFeld, datumKurz, datumZeit } from "@/lib/datum";
-import { passwortLinkAktion, personAbmeldenAktion, personBearbeitenAktion, personSperrenAktion, personZfaAktion, zugangWiederherstellenAktion } from "./aktionen";
+import { passwortLinkAktion, personAbmeldenAktion, personBearbeitenAktion, socialSelbstFreigebenAktion, personSperrenAktion, personZfaAktion, zugangWiederherstellenAktion } from "./aktionen";
 import type { TeamDaten } from "./daten";
 
 type Mitglied = TeamDaten["mitglieder"][number];
@@ -76,6 +76,17 @@ function Inhalt({ m, daten, darfAendern }: { m: Mitglied; daten: TeamDaten; darf
         <input id={`${id}-mail`} className="eing" type="email" value={email} maxLength={200} disabled={!darf} onChange={(e) => setEmail(e.target.value)} />
         {darf ? <div><Ladeknopf type="submit" laedt={lauf === "bearbeiten"} disabled={lauf !== null || (name === m.name && email === m.email)}>Speichern</Ladeknopf></div> : null}
       </form>
+
+      {darf && daten.istOwner && m.rolleSchluessel !== "extern" ? (
+        <section style={{ display: "flex", flexDirection: "column", gap: 8 }} aria-label="Social Media">
+          <h3 style={{ margin: 0, fontSize: 13 }}>Social Media: selbst freigeben und posten</h3>
+          <p className="nb" style={{ margin: 0 }}>Erlaubt, kann {m.name} Posts ohne dich freigeben. Sie gehen dann gleich an Buffer oder YouTube und erscheinen zum geplanten Termin. Du bekommst jedes Mal eine Meldung, und alles steht im Protokoll. Die Person braucht dafür das Recht „Social Media“ (voll).</p>
+          <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            <input type="checkbox" checked={m.socialSelbstFreigeben} disabled={lauf !== null} onChange={(e) => void mit("social", async () => { const a = await socialSelbstFreigebenAktion({ kontoId: m.id, an: e.target.checked }); return a.ok ? { ok: true as const, text: e.target.checked ? `${m.name} darf Social-Posts selbst freigeben.` : "Selbst-Freigabe entzogen." } : a; })} />
+            Darf Social-Posts selbst freigeben
+          </label>
+        </section>
+      ) : null}
 
       {darf ? (
         <>

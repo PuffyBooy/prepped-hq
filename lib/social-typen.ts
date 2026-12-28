@@ -59,6 +59,10 @@ export type SocialDaten = {
   darfSchreiben: boolean;
   darfFreigeben: boolean;
   bufferVerbunden: boolean;
+  /** YouTube direkt (ohne Buffer): ist Google eingerichtet, ist der Kanal verbunden, wie heißt er */
+  youtube: { eingerichtet: boolean; verbunden: boolean; kanalName: string; fehler: string | null };
+  /** nur der Owner verbindet und trennt den YouTube-Kanal */
+  darfYoutubeVerbinden: boolean;
   /** darf die Sicht „Ansehen als“ umschalten (nur Owner) */
   darfSichtWechseln: boolean;
 };
