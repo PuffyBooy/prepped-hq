@@ -10,9 +10,9 @@ export const KANAL_NAME: Record<Kanal, string> = { instagram: "Instagram", tikto
 export const KANAL_LIMIT: Record<Kanal, number> = { instagram: 2200, tiktok: 4000, linkedin: 3000, youtube: 5000 };
 export const istKanal = (x: unknown): x is Kanal => typeof x === "string" && (KANAELE as readonly string[]).includes(x);
 
-export const FORMATE = ["reel", "story", "karussell", "post", "short"] as const;
+export const FORMATE = ["reel", "story", "karussell", "post", "short", "langvideo"] as const;
 export type PostFormat = (typeof FORMATE)[number];
-export const FORMAT_NAME: Record<PostFormat, string> = { reel: "Reel", story: "Story", karussell: "Karussell", post: "Post", short: "Short" };
+export const FORMAT_NAME: Record<PostFormat, string> = { reel: "Reel", story: "Story", karussell: "Karussell", post: "Post", short: "Short", langvideo: "Langvideo (YouTube)" };
 
 export const POST_STATUS = ["entwurf", "zur_freigabe", "freigegeben", "geplant", "veroeffentlicht"] as const;
 export type PostStatus = (typeof POST_STATUS)[number];
@@ -39,8 +39,12 @@ const UEBERGAENGE: Record<PostStatus, PostStatus[]> = {
 export const uebergangErlaubt = (von: PostStatus, nach: PostStatus): boolean => UEBERGAENGE[von].includes(nach);
 
 /** Prüft vor „Zur Freigabe schicken“: Was muss ein Post mindestens haben? Gibt eine Liste fehlender Dinge zurück (leer = in Ordnung). */
-export function freigabeLuecken(i: { titel: string; text: string; geplantFuer: Date | null; kanaele: string[] }, jetzt: Date = new Date()): string[] {
+export const MAX_YOUTUBE_TITEL = 100;
+
+export function freigabeLuecken(i: { titel: string; text: string; geplantFuer: Date | null; kanaele: string[]; format?: string }, jetzt: Date = new Date()): string[] {
   const l: string[] = [];
+  if (i.format === "langvideo" && i.kanaele.some((k) => k !== "youtube" && k !== "linkedin")) l.push("Ein Langvideo geht nur auf YouTube (oder LinkedIn). Nimm Instagram und TikTok heraus oder wähle das Format Short oder Reel.");
+  if (i.kanaele.includes("youtube") && i.titel.trim().length > MAX_YOUTUBE_TITEL) l.push(`Der Titel ist für YouTube zu lang (höchstens ${MAX_YOUTUBE_TITEL} Zeichen).`);
   if (i.kanaele.length === 0) l.push("Wähle mindestens einen Kanal.");
   if (!i.geplantFuer) l.push("Lege Datum und Uhrzeit fest.");
   else if (i.geplantFuer.getTime() <= jetzt.getTime()) l.push("Datum und Uhrzeit liegen in der Vergangenheit.");

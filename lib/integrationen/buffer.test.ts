@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { freigegebenerPostAusstellen, GraphqlBuffer, BufferFehler, type PostMedium } from "./buffer";
 
 const env = { BUFFER_TOKEN: "t", BUFFER_ORGANISATION: "org1" } as unknown as NodeJS.ProcessEnv;
-const post = (medien: PostMedium[], kanal: "instagram" | "tiktok" = "instagram") => freigegebenerPostAusstellen({ postId: "p", nummer: 1, titel: "T", text: "Text", hashtags: "#a", geplantFuer: new Date("2026-12-23T17:00:00Z"), kanal, medien });
+const post = (medien: PostMedium[], kanal: "instagram" | "tiktok" = "instagram") => freigegebenerPostAusstellen({ postId: "p", nummer: 1, titel: "T", text: "Text", hashtags: "#a", format: "reel", geplantFuer: new Date("2026-12-23T17:00:00Z"), kanal, medien });
 const bild = (n: number): PostMedium => ({ url: `https://team.example/api/social-medien/x${n}`, name: `bild${n}.png`, mime: "image/png", art: "foto" });
 const video: PostMedium = { url: "https://team.example/api/social-medien/v", name: "reel.mp4", mime: "video/mp4", art: "video" };
 

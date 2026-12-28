@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { FreigegebenerPost } from "@/lib/integrationen/buffer";
-import { youtubeAutorisierungsUrl, youtubeCodeTauschen, youtubeEingerichtet, youtubeHochladen, youtubeHttpSetzen, youtubeKanal, youtubeMetadaten, youtubeStatus, youtubeTokenErneuern, YoutubeFehler } from "./youtube";
+import { youtubeVorschaubild, youtubeAutorisierungsUrl, youtubeCodeTauschen, youtubeEingerichtet, youtubeHochladen, youtubeHttpSetzen, youtubeKanal, youtubeMetadaten, youtubeStatus, youtubeTokenErneuern, YoutubeFehler } from "./youtube";
 
 /** YouTube direkt: Anfragen an Google sind nachgebaut (nie echtes YouTube). Reine Teile ohne Datenbank. */
 
@@ -17,6 +17,12 @@ describe("YouTube: Metadaten", () => {
     expect(m.snippet.title).toBe("Vergessenskurve");
     expect(m.snippet.description).toContain("#lernen #matura");
     expect(m.snippet.description.endsWith("#Shorts")).toBe(true);
+  });
+  it("ein Langvideo bekommt kein #Shorts", () => {
+    const m = youtubeMetadaten({ ...post(), format: "langvideo" });
+    expect(m.snippet.description).not.toMatch(/#shorts/i);
+    expect(m.snippet.description).toContain("#lernen #matura");
+    expect(m.status.publishAt).toBe("2027-01-05T17:00:00.000Z");
   });
   it("kürzt den Titel auf 100 Zeichen, entfernt spitze Klammern und doppelt #Shorts nicht", () => {
     const m = youtubeMetadaten(post({ titel: `<b>${"x".repeat(200)}`, hashtags: "#shorts" }));
@@ -89,5 +95,26 @@ describe("YouTube: Upload und Status", () => {
     expect(await youtubeStatus("tok", "v")).toMatchObject({ status: "fehler", fehler: expect.stringContaining("duplicate") });
     youtubeHttpSetzen(async () => json({ items: [] }));
     expect((await youtubeStatus("tok", "v")).status).toBe("fehler");
+  });
+});
+
+describe("YouTube: Vorschaubild", () => {
+  it("schickt das Bild an thumbnails.set", async () => {
+    let aufruf: { url: string; ct: string | null } | null = null;
+    youtubeHttpSetzen(async (url, init) => { aufruf = { url, ct: new Headers(init?.headers).get("content-type") }; return json({}); });
+    await youtubeVorschaubild("tok", "vid1", { bytes: new Uint8Array([1, 2]), mime: "image/png" });
+    expect(aufruf).toMatchObject({ ct: "image/png" });
+    expect((aufruf as unknown as { url: string }).url).toContain("videoId=vid1");
+  });
+  it("lehnt falsche Typen und zu große Bilder ab, ohne YouTube zu fragen", async () => {
+    let gefragt = false;
+    youtubeHttpSetzen(async () => { gefragt = true; return json({}); });
+    await expect(youtubeVorschaubild("t", "v", { bytes: new Uint8Array([1]), mime: "image/gif" })).rejects.toThrow(/PNG oder JPEG/);
+    await expect(youtubeVorschaubild("t", "v", { bytes: new Uint8Array(2 * 1024 * 1024 + 1), mime: "image/png" })).rejects.toThrow(/2 MB/);
+    expect(gefragt).toBe(false);
+  });
+  it("sagt klar, wenn der Kanal keine eigenen Vorschaubilder darf", async () => {
+    youtubeHttpSetzen(async () => json({}, 403));
+    await expect(youtubeVorschaubild("t", "v", { bytes: new Uint8Array([1]), mime: "image/jpeg" })).rejects.toThrow(/bestätigen/);
   });
 });

@@ -168,7 +168,7 @@ export async function zurFreigabe(z: Zugriff, roh: unknown, optionen: { nurStatu
   const p = await postHolen(z, id);
   if (p.status !== "entwurf") throw new Eingabefehler("Nur ein Entwurf lässt sich zur Freigabe schicken.");
   const kanaele = await kanaeleDesPosts(id);
-  const luecken = freigabeLuecken({ titel: p.titel, text: p.text, geplantFuer: p.geplantFuer, kanaele });
+  const luecken = freigabeLuecken({ format: p.format, titel: p.titel, text: p.text, geplantFuer: p.geplantFuer, kanaele });
   if (luecken.length > 0) throw new Eingabefehler(luecken[0] ?? "Der Post ist noch nicht vollständig.");
   await db().update(socialPost).set({ status: "zur_freigabe", aenderungText: null, geaendertAm: new Date() }).where(eq(socialPost.id, id));
   await systemKommentar(id, z.konto.id, "Zur Freigabe geschickt.");
@@ -201,7 +201,7 @@ export async function freigeben(z: Zugriff, roh: unknown): Promise<FreigabeErgeb
   if (p.status !== "zur_freigabe") throw new Eingabefehler("Nur ein Post, der zur Freigabe geschickt wurde, lässt sich freigeben.");
   if (!eigenerPost(z, p)) throw new KeinZugriffFehler("Du darfst nur eigene Posts selbst freigeben. Diesen Post gibt Alex frei.");
   const kanaele = await kanaeleDesPosts(id);
-  const luecken = freigabeLuecken({ titel: p.titel, text: p.text, geplantFuer: p.geplantFuer, kanaele });
+  const luecken = freigabeLuecken({ format: p.format, titel: p.titel, text: p.text, geplantFuer: p.geplantFuer, kanaele });
   if (luecken.length > 0) throw new Eingabefehler(luecken[0] ?? "Der Post ist noch nicht vollständig.");
   const summe = freigabePruefsumme({ titel: p.titel, text: p.text, hashtags: p.hashtags, geplantFuer: p.geplantFuer, kanaele });
   await db().update(socialPost).set({ status: "freigegeben", freigabeVon: z.konto.id, freigabeAm: new Date(), freigabePruefsumme: summe, aenderungText: null, geaendertAm: new Date() }).where(eq(socialPost.id, id));
@@ -230,7 +230,8 @@ export async function anBufferUebergeben(z: Zugriff, roh: unknown): Promise<Frei
     if (reserviert.length === 0) continue;
     try {
       const freigegeben = await freigegebenerPost(id, k.kanal);
-      const { bufferId } = await ausgangPlanen(freigegeben);
+      const { bufferId, hinweis } = await ausgangPlanen(freigegeben);
+      if (hinweis) await systemKommentar(id, z.konto.id, hinweis);
       await db().update(socialKanalPost).set({ bufferId, status: "geplant", fehler: null }).where(eq(socialKanalPost.id, k.id));
     } catch (f) {
       const text = f instanceof BufferFehler || f instanceof Eingabefehler ? f.message : "Buffer hat den Post nicht angenommen.";

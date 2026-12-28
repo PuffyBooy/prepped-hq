@@ -28,6 +28,8 @@ export type FreigegebenerPost = {
   text: string;
   hashtags: string;
   geplantFuer: Date;
+  /** Format des Posts (reel, short, langvideo …); YouTube unterscheidet damit Shorts von langen Videos */
+  format: string;
   kanal: Kanal;
   /** Bilder und Videos des Posts in der Reihenfolge des Hochladens, jeweils mit einem kurzlebigen öffentlichen Link (30 Minuten), den Buffer sofort holt */
   medien: PostMedium[];

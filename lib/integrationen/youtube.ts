@@ -128,13 +128,16 @@ export async function youtubeKanal(zugriff: string): Promise<{ id: string; name:
   return k ? { id: k.id, name: k.snippet?.title ?? "" } : null;
 }
 
-export const MAX_YOUTUBE_TITEL = 100;
+export { MAX_YOUTUBE_TITEL } from "@/lib/social-regeln";
+const MAX_TITEL = 100;
+export const MAX_VORSCHAUBILD_BYTES = 2 * 1024 * 1024;
 
 /** Titel, Beschreibung und Zeit so, wie sie an YouTube gehen. Rein, damit man es testen kann. */
-export function youtubeMetadaten(post: Pick<FreigegebenerPost, "titel" | "text" | "hashtags" | "geplantFuer">): { snippet: { title: string; description: string; categoryId: string }; status: { privacyStatus: "private"; publishAt: string; selfDeclaredMadeForKids: false } } {
+export function youtubeMetadaten(post: Pick<FreigegebenerPost, "titel" | "text" | "hashtags" | "geplantFuer"> & { format?: string }): { snippet: { title: string; description: string; categoryId: string }; status: { privacyStatus: "private"; publishAt: string; selfDeclaredMadeForKids: false } } {
   const beschreibung = [post.text.trim(), post.hashtags.trim()].filter(Boolean).join("\n\n");
-  const mitShorts = /#shorts\b/i.test(beschreibung) ? beschreibung : [beschreibung, "#Shorts"].filter(Boolean).join("\n\n");
-  const titel = post.titel.trim().slice(0, MAX_YOUTUBE_TITEL) || "Prepped";
+  // Lange Videos (Format „langvideo“) bekommen kein #Shorts, alles andere läuft als Short
+  const mitShorts = post.format === "langvideo" || /#shorts\b/i.test(beschreibung) ? beschreibung : [beschreibung, "#Shorts"].filter(Boolean).join("\n\n");
+  const titel = post.titel.trim().slice(0, MAX_TITEL) || "Prepped";
   return {
     // Kategorie 27 = Bildung. Titel darf kein < oder > enthalten.
     snippet: { title: titel.replace(/[<>]/g, ""), description: mitShorts.replace(/[<>]/g, ""), categoryId: "27" },
@@ -172,7 +175,7 @@ export async function youtubeHochladen(zugriff: string, post: FreigegebenerPost,
       method: "PUT",
       headers: { authorization: `Bearer ${zugriff}`, "content-type": video.mime, "content-length": String(video.bytes.byteLength) },
       body: video.bytes as unknown as BodyInit,
-      signal: AbortSignal.timeout(10 * 60_000),
+      signal: AbortSignal.timeout(30 * 60_000),
     });
   } catch {
     throw new YoutubeFehler("Beim Hochladen zu YouTube ist die Verbindung abgebrochen.");
@@ -197,4 +200,23 @@ export async function youtubeStatus(zugriff: string, videoId: string): Promise<B
   const kennzahlen: Partial<Kennzahlen> = Number.isFinite(aufrufe) && aufrufe > 0 ? { reichweite: aufrufe } : {};
   if (s.privacyStatus === "public") return { status: "veroeffentlicht", kennzahlen };
   return { status: "geplant" };
+}
+
+/** Vorschaubild (Thumbnail) für ein Video setzen: PNG oder JPEG bis 2 MB. YouTube erlaubt das nur bei bestätigten Kanälen (Telefonnummer). */
+export async function youtubeVorschaubild(zugriff: string, videoId: string, bild: { bytes: Uint8Array; mime: string }): Promise<void> {
+  if (!/^image\/(png|jpeg)$/.test(bild.mime)) throw new YoutubeFehler("Das Vorschaubild muss ein PNG oder JPEG sein.");
+  if (bild.bytes.byteLength > MAX_VORSCHAUBILD_BYTES) throw new YoutubeFehler("Das Vorschaubild ist größer als 2 MB.");
+  let res: Response;
+  try {
+    res = await http(`https://www.googleapis.com/upload/youtube/v3/thumbnails/set?${new URLSearchParams({ videoId, uploadType: "media" }).toString()}`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${zugriff}`, "content-type": bild.mime, "content-length": String(bild.bytes.byteLength) },
+      body: bild.bytes as unknown as BodyInit,
+      signal: AbortSignal.timeout(60_000),
+    });
+  } catch {
+    throw new YoutubeFehler("YouTube ist beim Setzen des Vorschaubilds nicht erreichbar.");
+  }
+  if (res.status === 403) throw new YoutubeFehler("YouTube erlaubt dem Kanal keine eigenen Vorschaubilder (Kanal in YouTube Studio per Telefon bestätigen).");
+  if (!res.ok) throw new YoutubeFehler(`YouTube hat das Vorschaubild nicht angenommen (Fehler ${res.status}).`);
 }
