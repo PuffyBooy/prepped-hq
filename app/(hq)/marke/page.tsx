@@ -11,7 +11,8 @@ export const dynamic = "force-dynamic";
  * Marken-Ordner (docs/SEITEN.md, Entwurf Marke.dc.html). Das Logo kommt aus lib/logo.ts (1:1 aus dem Prepped-Repo, nie nachgebaut).
  * Fotos und Videos hängen an einer Freigabe durch Alex; Externe sehen nur Freigegebenes (und nichts, das „nur intern“ ist).
  */
-export default async function Marke() {
+export default async function Marke({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const { tab } = await searchParams;
   const z = await seitenZugriff("marke");
   const daten = await markeSeite(z);
   const logos: LogoDatei[] = [
@@ -21,7 +22,7 @@ export default async function Marke() {
   ];
   return (
     <Seitenrahmen seite="Marken-Ordner">
-      <MarkeSeite daten={daten} logos={logos} />
+      <MarkeSeite daten={daten} logos={logos} startTab={tab === "videos" ? "videos" : undefined} />
     </Seitenrahmen>
   );
 }

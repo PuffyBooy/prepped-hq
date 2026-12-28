@@ -39,3 +39,18 @@ describe("Videodatenbank: Regeln", () => {
     expect(videoDateiFaellig({ ...v, dateiGeloeschtAm: new Date() }, new Date(gepostet.getTime() + 99 * tag))).toBe(false);
   });
 });
+
+import { videoVorrat, videoVorratZaehlen, VIDEO_VORRAT_WARNUNG } from "@/lib/social-regeln";
+
+describe("Videovorrat", () => {
+  const v = (videoStatus: string, freigabe = "freigegeben", geloescht: Date | null = null, art = "video") => ({ art, videoStatus, freigabe, dateiGeloeschtAm: geloescht });
+  it("zählt nur freigegebene, bereite Videos mit Datei; wartende extra", () => {
+    expect(videoVorratZaehlen([v("bereit"), v("bereit"), v("bereit", "wartet"), v("verwendet"), v("archiv"), v("bereit", "freigegeben", new Date()), v("bereit", "freigegeben", null, "foto")])).toEqual({ bereit: 2, wartend: 1 });
+  });
+  it("warnt ab der Grenze und bei leer", () => {
+    expect(videoVorrat(VIDEO_VORRAT_WARNUNG + 1).stufe).toBe("ok");
+    expect(videoVorrat(VIDEO_VORRAT_WARNUNG).stufe).toBe("knapp");
+    expect(videoVorrat(1).text).toContain("1 Video bereit");
+    expect(videoVorrat(0, 2)).toEqual({ stufe: "leer", text: expect.stringContaining("2 weitere warten noch auf Freigabe") });
+  });
+});
