@@ -2,6 +2,7 @@ import "server-only";
 import { BufferFehler, type BufferStatus, type FreigegebenerPost } from "@/lib/integrationen/buffer";
 import { schluesselDa } from "@/lib/verschluesselung";
 import type { Kennzahlen } from "@/lib/social-regeln";
+import type { PostZahlen } from "@/lib/social-zahlen-regeln";
 
 /**
  * YouTube direkt (ohne Buffer): Videos als Short hochladen und zum festen Zeitpunkt veröffentlichen lassen.
@@ -219,4 +220,47 @@ export async function youtubeVorschaubild(zugriff: string, videoId: string, bild
   }
   if (res.status === 403) throw new YoutubeFehler("YouTube erlaubt dem Kanal keine eigenen Vorschaubilder (Kanal in YouTube Studio per Telefon bestätigen).");
   if (!res.ok) throw new YoutubeFehler(`YouTube hat das Vorschaubild nicht angenommen (Fehler ${res.status}).`);
+}
+
+export type YoutubeVideoZahlen = { id: string; titel: string; veroeffentlichtAm: Date; zahlen: PostZahlen };
+
+/**
+ * Aufrufe, Likes und Kommentare der öffentlichen Videos des Kanals seit `seit` (auch Videos, die nicht über das HQ kamen).
+ * Nur Summen je Video, nie Daten von Zuschauer:innen. Kostet etwa 1 Einheit je Seite (Tageskontingent 10.000): Der Kanal hat eine
+ * Liste „Uploads“ (neueste zuerst), daraus werden die IDs gelesen, danach die Zahlen in Gruppen zu 50.
+ */
+export async function youtubeVideosMitZahlen(zugriff: string, seit: Date, maxSeiten = 5): Promise<YoutubeVideoZahlen[]> {
+  const kanal = await api<{ items?: { contentDetails?: { relatedPlaylists?: { uploads?: string } } }[] }>(zugriff, "/channels", { part: "contentDetails", mine: "true" });
+  const uploads = kanal?.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
+  if (!uploads) return [];
+  const ids: string[] = [];
+  let seite: string | undefined;
+  for (let i = 0; i < maxSeiten; i++) {
+    const d = await api<{ items?: { contentDetails?: { videoId?: string; videoPublishedAt?: string } }[]; nextPageToken?: string }>(zugriff, "/playlistItems", { part: "contentDetails", playlistId: uploads, maxResults: "50", ...(seite ? { pageToken: seite } : {}) });
+    let zuAlt = false;
+    for (const e of d?.items ?? []) {
+      const id = e.contentDetails?.videoId;
+      const am = e.contentDetails?.videoPublishedAt ? new Date(e.contentDetails.videoPublishedAt) : null;
+      if (!id) continue;
+      if (am && !Number.isNaN(am.getTime()) && am < seit) { zuAlt = true; continue; }
+      ids.push(id);
+    }
+    seite = d?.nextPageToken;
+    if (!seite || zuAlt) break;
+  }
+  const aus: YoutubeVideoZahlen[] = [];
+  for (let i = 0; i < ids.length; i += 50) {
+    const d = await api<{ items?: { id: string; snippet?: { title?: string; publishedAt?: string }; status?: { privacyStatus?: string }; statistics?: { viewCount?: string; likeCount?: string; commentCount?: string } }[] }>(
+      zugriff, "/videos", { part: "snippet,status,statistics", id: ids.slice(i, i + 50).join(",") },
+    );
+    for (const v of d?.items ?? []) {
+      // Nur öffentliche Videos: Geplante (privat mit Termin) und nicht gelistete gehören nicht in die Auswertung
+      if (v.status?.privacyStatus !== "public") continue;
+      const am = v.snippet?.publishedAt ? new Date(v.snippet.publishedAt) : null;
+      if (!am || Number.isNaN(am.getTime()) || am < seit) continue;
+      const n = (w: string | undefined): number => { const x = Number(w ?? 0); return Number.isFinite(x) && x >= 0 ? Math.round(x) : 0; };
+      aus.push({ id: v.id, titel: v.snippet?.title ?? "", veroeffentlichtAm: am, zahlen: { aufrufe: n(v.statistics?.viewCount), likes: n(v.statistics?.likeCount), kommentare: n(v.statistics?.commentCount), reichweite: 0, shares: 0, saves: 0 } });
+    }
+  }
+  return aus;
 }

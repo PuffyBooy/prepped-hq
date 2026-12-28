@@ -35,7 +35,7 @@ export function postZahlenLesen(json: string | null | undefined): PostZahlen | n
   }
 }
 
-/** Buffer-Dienst auf unseren Kanal (YouTube u. a. kommen nicht vor) */
+/** Buffer-Dienst auf unseren Kanal (YouTube-Zahlen kommen direkt von YouTube, nicht über Buffer) */
 export const kanalVonDienst = (dienst: string): Kanal | null => (istKanal(dienst) ? dienst : null);
 
 /** Kürzt den Text für die Liste: erste Zeile, höchstens `max` Zeichen */
