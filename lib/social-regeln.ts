@@ -156,6 +156,25 @@ export function videoDateiFaellig(v: { videoStatus: string; verwendetAm: Date | 
   if (v.videoStatus !== "verwendet" || !v.verwendetAm || v.dateiGeloeschtAm) return false;
   return jetzt.getTime() - v.verwendetAm.getTime() >= VIDEO_AUFBEWAHRUNG_TAGE * 24 * 60 * 60 * 1000;
 }
+/** Ab so vielen (oder weniger) einsatzbereiten Videos warnt das HQ: Bei einem Video pro Tag reicht der Vorrat dann nur noch für diese Tage. */
+export const VIDEO_VORRAT_WARNUNG = 3;
+export type VideoVorratStufe = "ok" | "knapp" | "leer";
+/** Wie voll ist der Vorrat? `bereit` = Videos mit Stand „Bereit“, freigegeben und mit Datei; `wartend` = bereit, aber noch ohne Freigabe */
+export function videoVorrat(bereit: number, wartend = 0): { stufe: VideoVorratStufe; text: string } {
+  const frei = wartend > 0 ? ` ${wartend} ${wartend === 1 ? "weiteres wartet" : "weitere warten"} noch auf Freigabe.` : "";
+  if (bereit <= 0) return { stufe: "leer", text: `Kein Video mehr bereit.${frei} Ohne neues Video gibt es morgen keinen Tagespost.` };
+  if (bereit <= VIDEO_VORRAT_WARNUNG) return { stufe: "knapp", text: `Nur noch ${bereit} ${bereit === 1 ? "Video" : "Videos"} bereit, das reicht für ${bereit} ${bereit === 1 ? "Tag" : "Tage"}.${frei}` };
+  return { stufe: "ok", text: `${bereit} Videos bereit.` };
+}
+/** Zählt den Vorrat aus Videos des Marken-Ordners */
+export function videoVorratZaehlen(videos: { art: string; videoStatus: string; freigabe: string; dateiGeloeschtAm: Date | null }[]): { bereit: number; wartend: number } {
+  let bereit = 0, wartend = 0;
+  for (const v of videos) {
+    if (v.art !== "video" || v.videoStatus !== "bereit" || v.dateiGeloeschtAm) continue;
+    if (v.freigabe === "freigegeben") bereit++; else wartend++;
+  }
+  return { bereit, wartend };
+}
 export const groesseGrenzeText = (art: "foto" | "video"): string => (art === "video" ? "300 MB" : "50 MB");
 export const MAX_SKRIPT = 4000;
 /** Ein Video ist „unbeschrieben“, solange Thema und Stil fehlen: Dann fragt die KI nach, bevor sie es in eine Mappe nimmt */

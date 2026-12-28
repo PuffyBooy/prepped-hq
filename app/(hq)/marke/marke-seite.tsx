@@ -17,17 +17,17 @@ import { groesseText } from "@/lib/chat-regeln";
 import { datumKurz } from "@/lib/datum";
 import type { MarkeDaten, MarkeDateiZeile } from "@/lib/marke-typen";
 import {
-  EINWILLIGUNG_HINWEIS, FARBEN, VIDEO_STATUS, VIDEO_STATUS_NAME, VIDEO_STILE, videoUnbeschrieben, FORMAT_NAME, HASHTAG_REGELN, LIZENZEN, LIZENZ_NAME, LOGO_REGELN, MARKE_ARTEN, MARKE_KANAELE, MARKE_KANAL_NAME, NICHT_SCHREIBEN, SCHRIFT_REGEL, SCHRIFTEN, TON,
+  EINWILLIGUNG_HINWEIS, FARBEN, VIDEO_STATUS, videoVorrat, videoVorratZaehlen, VIDEO_STATUS_NAME, VIDEO_STILE, videoUnbeschrieben, FORMAT_NAME, HASHTAG_REGELN, LIZENZEN, LIZENZ_NAME, LOGO_REGELN, MARKE_ARTEN, MARKE_KANAELE, MARKE_KANAL_NAME, NICHT_SCHREIBEN, SCHRIFT_REGEL, SCHRIFTEN, TON,
 } from "@/lib/social-regeln";
 import { freigebenAktion, hashtagsAktion, loeschenAktion, videoBeschreibenAktion, vorlageAnlegenAktion, vorlageLoeschenAktion } from "./aktionen";
 
 export type LogoDatei = { name: string; info: string; datei: string; url: string; breite: number };
 type Antwort = { ok: boolean; fehler?: string };
 
-export function MarkeSeite({ daten, logos }: { daten: MarkeDaten; logos: LogoDatei[] }) {
+export function MarkeSeite({ daten, logos, startTab }: { daten: MarkeDaten; logos: LogoDatei[]; startTab?: string }) {
   const router = useRouter();
   const kopfplatz = useKopfplatz();
-  const [tab, setTab] = useState("logo");
+  const [tab, setTab] = useState(startTab ?? "logo");
   const toast = useMeldung();
   const [hoch, setHoch] = useState(false);
   const [kopiert, setKopiert] = useState("");
@@ -275,6 +275,8 @@ function VideosTab({ daten, suche, setSuche, stand, setStand, bearbeiten, los, h
   const q = suche.trim().toLowerCase();
   const liste = alle.filter((v) => (!stand || v.videoStatus === stand) && (!q || `${v.motiv} ${v.thema} ${v.stil} ${v.stimme} ${v.skript}`.toLowerCase().includes(q)));
   const offen = alle.filter((v) => videoUnbeschrieben(v)).length;
+  const zaehlung = videoVorratZaehlen(alle.map((v) => ({ art: v.art, videoStatus: v.videoStatus, freigabe: v.freigabe, dateiGeloeschtAm: v.dateiGeloescht ? new Date() : null })));
+  const vorrat = videoVorrat(zaehlung.bereit, zaehlung.wartend);
   const darfBearb = (v: MarkeDateiZeile) => daten.darfSchreiben || v.vonMir;
   return (
     <>
@@ -282,6 +284,7 @@ function VideosTab({ daten, suche, setSuche, stand, setStand, bearbeiten, los, h
         Videodatenbank: Hier liegen alle fertigen Videos (bis 300 MB). 14 Tage nach „Schon gepostet“ wird die Datei gelöscht, die Angaben bleiben. Lade ein Video hoch, trag Thema und Stil ein (oder sag deiner KI, dass es in der Videodatenbank ist), dann findet es die Tagesmappe.
         {offen > 0 ? ` ${offen} ${offen === 1 ? "Video hat" : "Videos haben"} noch kein Thema oder keinen Stil.` : ""}
       </p>
+      {vorrat.stufe !== "ok" ? <p className="nb" role="status" style={{ margin: 0 }}><Status art={vorrat.stufe === "leer" ? "kritisch" : "warnung"}>{vorrat.stufe === "leer" ? "Vorrat leer" : "Vorrat knapp"}</Status> {vorrat.text}</p> : null}
       <div className="zh-leiste">
         <label className="nur-screenreader" htmlFor="mk-vsuche">Suche in Videos</label>
         <input id="mk-vsuche" className="eing" style={{ maxWidth: 280 }} value={suche} onChange={(e) => setSuche(e.target.value)} placeholder="Suche nach Thema, Stil, Stimme …" />
