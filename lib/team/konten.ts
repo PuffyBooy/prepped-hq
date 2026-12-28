@@ -71,7 +71,8 @@ export async function rolleAendern(z: Zugriff, roh: unknown): Promise<void> {
   if (!neu) throw new Eingabefehler("Diese Rolle gibt es nicht.");
   if (neu.schluessel === "owner") throw new Eingabefehler("Die Rolle Owner kann man nicht vergeben.");
   if (neu.schluessel === "extern" && !k.bis) throw new Eingabefehler("Für Externe braucht es zuerst ein Ablaufdatum („Zugriff bis“).");
-  await db().update(konto).set({ rolleId: neu.id, updatedAt: new Date() }).where(eq(konto.id, k.id));
+  // Mit einer anderen Rolle verfällt die Erlaubnis zur Selbst-Freigabe von Social-Posts; der Owner erlaubt sie bei Bedarf neu
+  await db().update(konto).set({ rolleId: neu.id, socialSelbstFreigeben: false, updatedAt: new Date() }).where(eq(konto.id, k.id));
   await protokolliere(z.akteur, `Rolle: ${k.rolleName ?? "keine"} → ${neu.name}`, `${k.name} (${k.email})`, "rolle");
   // Chat: Mitgliedschaften zur neuen Rolle passend machen (Externe verlieren alle, andere bekommen die Start-Kanäle)
   await mitgliedschaftenFuerRolle(db() as never, k.id, neu.schluessel);

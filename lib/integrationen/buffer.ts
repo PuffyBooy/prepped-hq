@@ -32,7 +32,7 @@ export type FreigegebenerPost = {
   /** Bilder und Videos des Posts in der Reihenfolge des Hochladens, jeweils mit einem kurzlebigen öffentlichen Link (30 Minuten), den Buffer sofort holt */
   medien: PostMedium[];
 };
-export type PostMedium = { url: string; name: string; mime: string; art: "foto" | "video" };
+export type PostMedium = { url: string; name: string; mime: string; art: "foto" | "video"; /** Ablage im Datenspeicher (für den direkten Upload zu YouTube, Buffer braucht nur `url`) */ pfad?: string };
 
 /** Nur lib/social/freigabe.ts darf das aufrufen (Name sagt es) */
 export function freigegebenerPostAusstellen(daten: Omit<FreigegebenerPost, typeof freigabeMarke>): FreigegebenerPost {

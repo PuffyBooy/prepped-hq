@@ -243,6 +243,36 @@ Das HQ lädt nie Gäste ein und verschickt über Google keine Mails. Andere im T
 unter [myaccount.google.com/permissions](https://myaccount.google.com/permissions) den Zugriff von „Prepped HQ“ entfernen und neu verbinden.
 Fehler des Abgleichs stehen im Worker-Log: `docker compose logs hq-worker`.
 
+## 9c. YouTube direkt anbinden (Alex, einmalig, ohne Buffer)
+
+Ohne diese Schritte gehen YouTube-Posts weiter über Buffer. **Stand: gegen echtes YouTube nicht getestet** (nur gegen ein nachgebautes Google).
+Den ersten Test bitte mit einem Video, das du danach wieder löschst (es wird privat hochgeladen und erst zum Termin öffentlich).
+
+**Google-Prüfung:** Nicht nötig. Laut Google-Doku (geprüft 28.12.2026) sind Videos aus nicht geprüften Projekten nicht mehr auf „privat“
+beschränkt. Ein Audit braucht man nur für mehr als das Standardkontingent (100 Uploads pro Tag, ein Upload kostet 1 Einheit).
+
+1. In **demselben Google-Cloud-Projekt wie beim Kalender** (Abschnitt 9) unter **APIs & Dienste → Bibliothek → „YouTube Data API v3“ → Aktivieren.**
+2. **OAuth-Zustimmungsbildschirm:** Bereich `https://www.googleapis.com/auth/youtube.force-ssl` hinzufügen. Den Modus auf **„In Produktion“**
+   stellen. Bleibt er auf „Test“, läuft der Zugang nach 7 Tagen ab. Google zeigt beim Verbinden die Warnseite „nicht verifiziert“:
+   „Erweitert → Weiter“.
+3. **Anmeldedaten → deine OAuth-Client-ID → Autorisierte Weiterleitungs-URIs:** zusätzlich eintragen (genau so, ohne Schrägstrich am Ende):
+
+   ```
+   https://team.prepped.at/api/youtube/callback
+   ```
+
+4. `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` und `HQ_VERSCHLUESSELUNG_SCHLUESSEL` stehen schon in der `.env` (Abschnitt 9); mehr ist nicht nötig.
+5. **Social Media → „YouTube verbinden“** (nur Owner), mit dem Google-Konto anmelden, dem der Prepped-Kanal gehört. Danach geht jeder freigegebene
+   YouTube-Post mit **genau einem Video** direkt zu YouTube: privat hochgeladen, mit Termin, YouTube schaltet ihn zum Termin öffentlich.
+   „Trennen“ widerruft den Zugang, YouTube-Posts gehen dann wieder über Buffer.
+
+**Selbst posten für Personen:** Team & Zugänge → Person öffnen → „Darf Social-Posts selbst freigeben“ (nur Owner). Deren Posts gehen
+beim Klick auf „Zur Freigabe schicken“ gleich an Buffer oder YouTube. Der Owner bekommt jedes Mal eine Meldung, alles steht im Protokoll.
+
+**Probleme:** „Tageslimit erreicht“ → am nächsten Tag noch einmal „An Buffer übergeben“ (der Knopf heißt so, gilt auch für YouTube).
+„Zugang abgelaufen oder widerrufen“ → Social Media → „Neu verbinden“. Das Video wird als „Nicht für Kinder“ markiert; falls YouTube das
+anders einstuft, ändert man es in YouTube Studio.
+
 ## 9b. HQ als App auf dem Handy (ab Etappe 12)
 
 Das HQ ist eine **installierbare Web-App** (PWA). Nichts am Server einzurichten, nur `https://team.prepped.at` muss über HTTPS laufen.

@@ -26,6 +26,8 @@ export type Zugriff = {
     passkeys: number;
     /** hat noch nicht der aktuellen Mitarbeitererklärung zugestimmt (lib/erklaerung.ts) */
     erklaerungOffen: boolean;
+    /** Der Owner hat erlaubt, Social-Posts selbst freizugeben (lib/social/zugriff.ts) */
+    socialSelbstFreigeben: boolean;
   };
   lage: Rechtelage;
   istOwner: boolean;
@@ -56,7 +58,7 @@ export async function zugriffFuerKonto(kontoId: string, jetzt: Date = new Date()
     .select({
       id: konto.id, name: konto.name, email: konto.email, farbe: konto.farbe, status: konto.status, bis: konto.bis, gesperrtBis: konto.gesperrtBis,
       zfa: konto.twoFactorEnabled, bereiche: konto.bereiche, rolleId: konto.rolleId,
-      rolleName: rolle.name, rolleSchluessel: rolle.schluessel, erklaerungFassung: konto.erklaerungFassung,
+      rolleName: rolle.name, rolleSchluessel: rolle.schluessel, erklaerungFassung: konto.erklaerungFassung, socialSelbstFreigeben: konto.socialSelbstFreigeben,
     })
     .from(konto)
     .leftJoin(rolle, eq(konto.rolleId, rolle.id))
@@ -73,7 +75,7 @@ export async function zugriffFuerKonto(kontoId: string, jetzt: Date = new Date()
     akteur: { id: k.id, name: k.name },
     konto: {
       id: k.id, name: k.name, email: k.email, farbe: k.farbe, bis: k.bis, rolleId: k.rolleId,
-      rolleName: k.rolleName, rolleSchluessel: k.rolleSchluessel, zweiFaktorAn: k.zfa, passkeys: pk?.n ?? 0, erklaerungOffen: offen,
+      rolleName: k.rolleName, rolleSchluessel: k.rolleSchluessel, zweiFaktorAn: k.zfa, passkeys: pk?.n ?? 0, erklaerungOffen: offen, socialSelbstFreigeben: k.socialSelbstFreigeben,
     },
     lage: { rolleSchluessel: k.rolleSchluessel, rechte, bereiche: k.bereiche },
     istOwner: k.rolleSchluessel === "owner",

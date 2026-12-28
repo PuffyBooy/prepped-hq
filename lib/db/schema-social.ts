@@ -54,6 +54,24 @@ export const socialPost = pgTable(
   ],
 );
 
+/**
+ * Der verbundene YouTube-Kanal (genau einer, der Kanal von Prepped). Der Owner verbindet ihn per Google-Anmeldung, Token verschlüsselt
+ * (lib/verschluesselung.ts). Nur ein Datensatz: `einzig` ist immer true und eindeutig.
+ */
+export const youtubeVerbindung = pgTable("youtube_verbindung", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  einzig: boolean("einzig").notNull().default(true).unique(),
+  verbundenVon: uuid("verbunden_von").references(() => konto.id, { onDelete: "set null" }),
+  kanalId: text("kanal_id").notNull().default(""),
+  kanalName: text("kanal_name").notNull().default(""),
+  /** verschlüsseltes JSON: { refresh, zugriff, laeuftAb } */
+  tokenEnc: text("token_enc").notNull(),
+  /** letzter Fehler in Klartext für die Anzeige (zum Beispiel „Zugang abgelaufen“), sonst null */
+  fehler: text("fehler"),
+  erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  geaendertAm: zeit("geaendert_am").notNull().defaultNow(),
+});
+
 export const socialKanalPost = pgTable(
   "social_kanal_post",
   {
@@ -61,7 +79,7 @@ export const socialKanalPost = pgTable(
     postId: uuid("post_id").notNull().references(() => socialPost.id, { onDelete: "cascade" }),
     /** instagram | tiktok | linkedin | youtube */
     kanal: text("kanal").notNull(),
-    /** ID des Beitrags in Buffer (erst nach Freigabe und Übergabe) */
+    /** ID des Beitrags in Buffer, oder `yt:<Video-ID>` bei YouTube direkt (erst nach Freigabe und Übergabe) */
     bufferId: text("buffer_id"),
     /** offen | geplant | veroeffentlicht | fehler */
     status: text("status").notNull().default("offen"),

@@ -108,3 +108,19 @@ export async function passwortLinkErzeugen(z: Zugriff, kontoId: string, mailen: 
   await protokolliere(z.akteur, mailen ? `Passwort-Link erzeugt und per Mail gesendet${mailGesendet ? "" : " (Mail nicht verschickt)"}` : "Passwort-Link erzeugt", `${k.name} (${k.email})`, "sicherheit");
   return { link, mailGesendet, minuten: 30 };
 }
+
+const selbstFreigeben = zod.object({ kontoId: zod.string().uuid(), an: zod.boolean() });
+
+/**
+ * Nur der Owner: erlaubt einer Person, Social-Posts selbst freizugeben. Ihre Posts gehen dann ohne weiteren Schritt an Buffer oder YouTube
+ * (lib/social/zugriff.ts). Die Person braucht dafür weiter das Recht „Social Media“ (voll). Externe können es nie nutzen.
+ */
+export async function socialSelbstFreigebenSetzen(z: Zugriff, roh: unknown): Promise<void> {
+  nurOwner(z);
+  const p = selbstFreigeben.safeParse(roh);
+  if (!p.success) throw new Eingabefehler(p.error.issues[0]?.message ?? "Die Eingabe stimmt nicht.");
+  const k = await vorbereiten(z, p.data.kontoId);
+  if (k.rolleSchluessel === "extern") throw new Eingabefehler("Externe Konten können keine Posts freigeben.");
+  await db().update(konto).set({ socialSelbstFreigeben: p.data.an, updatedAt: new Date() }).where(eq(konto.id, k.id));
+  await protokolliere(z.akteur, p.data.an ? "Social: darf selbst freigeben und posten" : "Social: Selbst-Freigabe entzogen", `${k.name} (${k.email})`, "konto");
+}

@@ -22,7 +22,7 @@ export default async function Social({ searchParams }: { searchParams: Promise<R
   return (
     <Seitenrahmen seite="Social Media">
       <SeitenHinweisServer seite="social" kontoId={z.konto.id} />
-      <SocialSeite daten={daten} anfangPost={post && daten.posts.some((p) => p.id === post) ? post : null} anfangFormat={erstes(sp.neu) ?? null} />
+      <SocialSeite daten={daten} anfangPost={post && daten.posts.some((p) => p.id === post) ? post : null} anfangFormat={erstes(sp.neu) ?? null} youtubeHinweis={erstes(sp.youtube) ?? null} />
     </Seitenrahmen>
   );
 }

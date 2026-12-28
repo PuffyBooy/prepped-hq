@@ -57,6 +57,8 @@ export const konto = pgTable("konto", {
   /** Mitarbeitererklärung: Fassung, der die Person zugestimmt hat (leer = noch nicht), und wann (lib/erklaerung.ts) */
   erklaerungFassung: integer("erklaerung_fassung"),
   erklaerungAm: zeit("erklaerung_am"),
+  /** Der Owner hat dieser Person erlaubt, Social-Posts selbst freizugeben: Sie gehen dann ohne weiteren Schritt an Buffer oder YouTube (lib/social/zugriff.ts) */
+  socialSelbstFreigeben: boolean("social_selbst_freigeben").notNull().default(false),
 });
 
 /** Angemeldete Geräte (better-auth „session“) */

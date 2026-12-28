@@ -37,6 +37,6 @@ async function medienFuer(postId: string, jetzt: Date): Promise<PostMedium[]> {
   const basis = (process.env.HQ_URL ?? "http://localhost:3040").replace(/\/$/, "");
   return dateien.map((d) => {
     if (!d.mime.startsWith("image/") && !d.mime.startsWith("video/")) throw new Eingabefehler(`„${d.name}“ ist weder Bild noch Video und kann nicht an Buffer gehen. Lösche die Datei oder lade ein Bild oder Video hoch.`);
-    return { url: medienLinkUrl(basis, medienTokenMachen(d.id, jetzt, geheimnis).token), name: d.name, mime: d.mime, art: d.mime.startsWith("video/") ? ("video" as const) : ("foto" as const) };
+    return { url: medienLinkUrl(basis, medienTokenMachen(d.id, jetzt, geheimnis).token), name: d.name, mime: d.mime, pfad: d.pfad, art: d.mime.startsWith("video/") ? ("video" as const) : ("foto" as const) };
   });
 }
