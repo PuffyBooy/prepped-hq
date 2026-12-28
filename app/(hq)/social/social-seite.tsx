@@ -172,7 +172,7 @@ export function SocialSeite({ daten, anfangPost, anfangFormat, youtubeHinweis }:
                         </span>
                       ) : null}
                       {p.status === "zur_freigabe" && !daten.darfFreigeben && !extern ? <span className="nb" style={{ color: "var(--warnung-text)" }}>Wartet auf Freigabe durch Alex</span> : null}
-                      {p.status === "entwurf" && daten.darfSchreiben ? <span className="ss-knoepfe"><Ladeknopf laedt={laeuft === `freigabe-${p.id}`} disabled={laeuft !== null} onClick={() => void los(() => zurFreigabeAktion({ id: p.id }), (r) => (r.ok ? freigabeText(r) : ""), `freigabe-${p.id}`)}>Zur Freigabe schicken</Ladeknopf></span> : null}
+                      {p.status === "entwurf" && daten.darfSchreiben ? <span className="ss-knoepfe">daten.freigabeDirekt ? <ZweistufigKnopf text="Freigeben und planen" frage="Jetzt freigeben?" laedt={laeuft === `freigabe-${p.id}`} ausfuehren={() => void los(() => zurFreigabeAktion({ id: p.id }), (r) => (r.ok ? freigabeText(r) : ""), `freigabe-${p.id}`)} /> : <Ladeknopf laedt={laeuft === `freigabe-${p.id}`} disabled={laeuft !== null} onClick={() => void los(() => zurFreigabeAktion({ id: p.id }), (r) => (r.ok ? freigabeText(r) : ""), `freigabe-${p.id}`)}>Zur Freigabe schicken</Ladeknopf></span> : null}
                       {p.aenderungText ? <span className="nb">Änderung gewünscht: {p.aenderungText}</span> : null}
                     </div>
                   ))}
@@ -666,7 +666,7 @@ function PanelInhalt({ z, d, daten, neuLaden, meldung, setMeldung }: { z: PostZe
           {z.status === "entwurf" && daten.darfSchreiben ? (
             <>
               {d.luecken.length > 0 ? <p className="nb" style={{ margin: 0 }}>Zur Freigabe fehlt noch: {d.luecken.join(" ")}</p> : null}
-              <span className="ss-knoepfe"><Ladeknopf laedt={lauf === "freigabe"} disabled={lauf !== null} onClick={() => void los(async () => { const r = await zurFreigabeAktion({ id: z.id }); if (r.ok) setMeldung(freigabeText(r)); return r.ok ? { ok: true } : r; }, undefined, "freigabe")}>Zur Freigabe schicken</Ladeknopf></span>
+              <span className="ss-knoepfe">daten.freigabeDirekt ? <ZweistufigKnopf text="Freigeben und planen" frage="Jetzt freigeben?" laedt={lauf === "freigabe"} ausfuehren={() => void los(async () => { const r = await zurFreigabeAktion({ id: z.id }); if (r.ok) setMeldung(freigabeText(r)); return r.ok ? { ok: true } : r; }, undefined, "freigabe")} /> : <Ladeknopf laedt={lauf === "freigabe"} disabled={lauf !== null} onClick={() => void los(async () => { const r = await zurFreigabeAktion({ id: z.id }); if (r.ok) setMeldung(freigabeText(r)); return r.ok ? { ok: true } : r; }, undefined, "freigabe")}>Zur Freigabe schicken</Ladeknopf></span>
             </>
           ) : null}
           {z.status === "zur_freigabe" && daten.darfFreigeben ? (

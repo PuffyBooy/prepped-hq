@@ -113,6 +113,33 @@ describe.skipIf(!datenbankDa)("Social: Selbst-Freigabe und YouTube direkt (mit D
       expect(await zurFreigabe(await mia(), { id })).toBeNull();
     });
 
+    it("die KI darf nie selbst freigeben: „nur Status“ lässt den Post auf „Zur Freigabe“ stehen, auch bei Erlaubnis", async () => {
+      await socialSelbstFreigebenSetzen(await alex(), { kontoId: team.mia, an: true });
+      const id = await post(["instagram"]);
+      expect(await zurFreigabe(await mia(), { id }, { nurStatus: true })).toBeNull();
+      expect(await status(id)).toBe("zur_freigabe");
+      expect(buffer.geplant).toHaveLength(0);
+    });
+
+    it("Selbst-Freigabe gilt nur für eigene Posts; fremde Posts gibt Alex frei", async () => {
+      await socialSelbstFreigebenSetzen(await alex(), { kontoId: team.mia, an: true });
+      const fremd = (await postAnlegen(await alex(), { titel: "Von Alex", format: "post", datum: zukunft(5), uhr: "18:00", kanaele: ["linkedin"], text: "Text" })).id;
+      await zurFreigabe(await alex(), { id: fremd });
+      await expect(freigeben(await mia(), { id: fremd })).rejects.toThrow(/nur eigene Posts/);
+      expect(await status(fremd)).toBe("zur_freigabe");
+    });
+
+    it("zwei Übergaben gleichzeitig laden nichts doppelt hoch", async () => {
+      const id = await post(["instagram"]);
+      await zurFreigabe(await mia(), { id });
+      await freigeben(await alex(), { id });
+      await db().update(socialKanalPost).set({ bufferId: null, status: "offen" }).where(eq(socialKanalPost.postId, id));
+      await db().update(socialPost).set({ status: "freigegeben" }).where(eq(socialPost.id, id));
+      buffer.geplant = [];
+      await Promise.all([anBufferUebergeben(await alex(), { id }), anBufferUebergeben(await alex(), { id })]);
+      expect(buffer.geplant).toHaveLength(1);
+    });
+
     it("Mia darf auch mit Erlaubnis nicht Dateien im Marken-Ordner freigeben (das bleibt beim Owner)", async () => {
       await socialSelbstFreigebenSetzen(await alex(), { kontoId: team.mia, an: true });
       const z = await mia();
@@ -177,6 +204,16 @@ describe.skipIf(!datenbankDa)("Social: Selbst-Freigabe und YouTube direkt (mit D
       expect(r.hinweis).toMatch(/genau ein Video/);
       expect(await status(id)).toBe("freigegeben");
       expect((await kanalZeile(id, "youtube"))?.status).toBe("fehler");
+    });
+
+    it("solange YouTube-Videos geplant sind, lässt sich der Zugang nicht trennen", async () => {
+      await verbinden();
+      const id = await mitVideo();
+      await zurFreigabe(await mia(), { id });
+      await freigeben(await alex(), { id });
+      await expect(youtubeTrennen((await alex()).akteur)).rejects.toThrow(/noch YouTube-Videos geplant/);
+      await planungZurueckziehen(await alex(), { id });
+      expect(await youtubeTrennen((await alex()).akteur)).toBe(true);
     });
 
     it("Zurückziehen löscht das Video bei YouTube, der Abgleich meldet es als veröffentlicht, sobald es öffentlich ist", async () => {

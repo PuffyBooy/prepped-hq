@@ -58,6 +58,8 @@ export type SocialDaten = {
   grafikPersonen: { id: string; name: string }[];
   darfSchreiben: boolean;
   darfFreigeben: boolean;
+  /** Die Person gibt eigene Posts selbst frei (vom Owner erlaubt, selbst nicht Owner): „Zur Freigabe schicken“ veröffentlicht dann gleich */
+  freigabeDirekt: boolean;
   bufferVerbunden: boolean;
   /** YouTube direkt (ohne Buffer): ist Google eingerichtet, ist der Kanal verbunden, wie heißt er */
   youtube: { eingerichtet: boolean; verbunden: boolean; kanalName: string; fehler: string | null };

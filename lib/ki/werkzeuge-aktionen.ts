@@ -757,7 +757,7 @@ export const AKTIONS_WERKZEUGE: Werkzeug[] = [
     eingabe: z.object({ post_id: uuid }),
     ausfuehren: async ({ z: zl }, a) => {
       const p = await postHolen(zl, a.post_id);
-      await zurFreigabe(zl, { id: a.post_id });
+      await zurFreigabe(zl, { id: a.post_id }, { nurStatus: true });
       return { daten: { ok: true, nummer: nummerText(p.nummer) }, was: `Social-Post ${nummerText(p.nummer)} zur Freigabe geschickt`, ziel: `${nummerText(p.nummer)} ${kurz(p.titel, 80)}` };
     },
   }),

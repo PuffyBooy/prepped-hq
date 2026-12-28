@@ -99,6 +99,7 @@ export async function socialSeite(z: Zugriff, opt: { als?: string | null; jetzt?
     darfSchreiben: sicht !== "extern" && darf(z, "social", "schreiben") && !istExtern(z),
     darfFreigeben: sicht !== "extern" && darfSelbstFreigeben(z) && (!z.istOwner || sicht === "owner"),
     bufferVerbunden: bufferEingerichtet(),
+    freigabeDirekt: sicht === "social" && !z.istOwner && darfSelbstFreigeben(z),
     youtube: await youtubeAnzeige(),
     darfYoutubeVerbinden: z.istOwner && sicht === "owner",
     darfSichtWechseln: z.istOwner,

@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, eq, sql } from "drizzle-orm";
+import { and, asc, count, eq, isNull, ne, sql } from "drizzle-orm";
 import { istExtern } from "@/lib/chat/zugriff";
 import { medienKopieren, medienLoeschen, medienSpeichern } from "@/lib/dateien-speicher";
 import { videoFuerPost } from "@/lib/marke/lesen";
@@ -159,9 +159,10 @@ async function ownerIds(): Promise<string[]> {
 
 /**
  * Schickt den Entwurf zur Freigabe. Hat der Owner der Person erlaubt, selbst freizugeben, gilt das gleich als Freigabe und der Post geht
- * ohne weiteren Schritt an Buffer oder YouTube (Ergebnis zurück). Sonst wartet er auf den Owner (Ergebnis `null`).
+ * ohne weiteren Schritt an Buffer oder YouTube (Ergebnis zurück). Sonst wartet er auf den Owner (Ergebnis `null`). Mit `nurStatus` (KI-Werkzeug
+ * „zur Freigabe schicken“) gibt es nie eine Selbst-Freigabe: Die KI darf nichts nach außen schicken, das tut nur `social_veroeffentlichen` mit Bestätigung.
  */
-export async function zurFreigabe(z: Zugriff, roh: unknown): Promise<FreigabeErgebnis | null> {
+export async function zurFreigabe(z: Zugriff, roh: unknown, optionen: { nurStatus?: boolean } = {}): Promise<FreigabeErgebnis | null> {
   schreibenPruefen(z);
   const { id } = lesen(idEingabe, roh);
   const p = await postHolen(z, id);
@@ -172,9 +173,22 @@ export async function zurFreigabe(z: Zugriff, roh: unknown): Promise<FreigabeErg
   await db().update(socialPost).set({ status: "zur_freigabe", aenderungText: null, geaendertAm: new Date() }).where(eq(socialPost.id, id));
   await systemKommentar(id, z.konto.id, "Zur Freigabe geschickt.");
   await protokolliere(z.akteur, "Social-Post zur Freigabe geschickt", `${nummerText(p.nummer)} ${p.titel}`, "social");
-  if (darfSelbstFreigeben(z) && !z.istOwner) return freigeben(z, { id });
+  if (darfSelbstFreigeben(z) && !z.istOwner && !optionen.nurStatus && eigenerPost(z, p)) {
+    try {
+      return await freigeben(z, { id });
+    } catch (f) {
+      // Der Post bleibt „Zur Freigabe“: Dann soll wenigstens der Owner wissen, dass er wartet
+      for (const o of await ownerIds()) await benachrichtige(o, { art: "social", text: `„${p.titel}“ (${nummerText(p.nummer)}) von ${z.konto.name} wartet auf deine Freigabe: Die Selbst-Freigabe hat nicht geklappt.`, link: `/social?post=${id}` });
+      throw f;
+    }
+  }
   for (const o of await ownerIds()) if (o !== z.konto.id) await benachrichtige(o, { art: "social", text: `${z.konto.name} schickt „${p.titel}“ (${nummerText(p.nummer)}) zur Freigabe.`, link: `/social?post=${id}` });
   return null;
+}
+
+/** Selbst-Freigabe gilt nur für eigene Posts (angelegt oder zuständig); fremde Posts gibt der Owner frei */
+function eigenerPost(z: Zugriff, p: { erstelltVon: string | null; zustId: string | null }): boolean {
+  return z.istOwner || p.erstelltVon === z.konto.id || p.zustId === z.konto.id;
 }
 
 export type FreigabeErgebnis = { uebergeben: boolean; hinweis: string | null };
@@ -185,6 +199,7 @@ export async function freigeben(z: Zugriff, roh: unknown): Promise<FreigabeErgeb
   const { id } = lesen(idEingabe, roh);
   const p = await postHolen(z, id);
   if (p.status !== "zur_freigabe") throw new Eingabefehler("Nur ein Post, der zur Freigabe geschickt wurde, lässt sich freigeben.");
+  if (!eigenerPost(z, p)) throw new KeinZugriffFehler("Du darfst nur eigene Posts selbst freigeben. Diesen Post gibt Alex frei.");
   const kanaele = await kanaeleDesPosts(id);
   const luecken = freigabeLuecken({ titel: p.titel, text: p.text, geplantFuer: p.geplantFuer, kanaele });
   if (luecken.length > 0) throw new Eingabefehler(luecken[0] ?? "Der Post ist noch nicht vollständig.");
@@ -209,7 +224,10 @@ export async function anBufferUebergeben(z: Zugriff, roh: unknown): Promise<Frei
   if (!bufferClient().eingerichtet() && !(direktYoutube && kanaele.some((k) => k.kanal === "youtube"))) return { uebergeben: false, hinweis: "Buffer ist noch nicht verbunden. Der Post bleibt freigegeben; sobald BUFFER_TOKEN gesetzt ist, übergibst du ihn mit „An Buffer übergeben“." };
   let fehler: string | null = null;
   for (const k of kanaele) {
-    if (k.bufferId) continue;
+    if (k.bufferId || k.status === "uebergabe") continue;
+    // Atomar reservieren: Läuft die Übergabe schon (Doppelklick, KI und Knopf gleichzeitig), startet keine zweite, sonst gäbe es ein Video doppelt
+    const reserviert = await db().update(socialKanalPost).set({ status: "uebergabe", fehler: null }).where(and(eq(socialKanalPost.id, k.id), isNull(socialKanalPost.bufferId), ne(socialKanalPost.status, "uebergabe"))).returning({ id: socialKanalPost.id });
+    if (reserviert.length === 0) continue;
     try {
       const freigegeben = await freigegebenerPost(id, k.kanal);
       const { bufferId } = await ausgangPlanen(freigegeben);
@@ -237,6 +255,7 @@ export async function aenderungAnfordern(z: Zugriff, roh: unknown): Promise<void
   const e = lesen(aenderungEingabe, roh);
   const p = await postHolen(z, e.id);
   if (p.status !== "zur_freigabe") throw new Eingabefehler("Eine Änderung lässt sich nur bei einem Post anfordern, der auf Freigabe wartet.");
+  if (!eigenerPost(z, p)) throw new KeinZugriffFehler("Du darfst nur bei eigenen Posts Änderungen anfordern. Bei diesem Post entscheidet Alex.");
   await db().update(socialPost).set({ status: "entwurf", aenderungText: e.text, geaendertAm: new Date() }).where(eq(socialPost.id, e.id));
   await db().insert(socialKommentar).values({ postId: e.id, autorId: z.konto.id, text: `Änderung gewünscht: ${e.text}`, system: true });
   await protokolliere(z.akteur, "Änderung an Social-Post angefordert", `${nummerText(p.nummer)} ${p.titel}`, "social");

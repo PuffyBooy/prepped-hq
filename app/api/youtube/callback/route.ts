@@ -1,5 +1,6 @@
 import { youtubeEingerichtet, YoutubeFehler, YOUTUBE_STATE_COOKIE } from "@/lib/integrationen/youtube";
 import { youtubeVerbinden } from "@/lib/social/ausgang";
+import { hatZweitenFaktor, zfaPflichtAn } from "@/lib/rechte";
 import { aktuellerZugriff } from "@/lib/sitzung";
 
 export const dynamic = "force-dynamic";
@@ -8,7 +9,7 @@ const hqUrl = (): string => (process.env.HQ_URL ?? "http://localhost:3040").repl
 
 function weiter(ergebnis: string): Response {
   const headers = new Headers({ location: `${hqUrl()}/social?youtube=${ergebnis}`, "cache-control": "no-store" });
-  headers.append("set-cookie", `${YOUTUBE_STATE_COOKIE}=; HttpOnly; SameSite=Lax; Path=/api/youtube; Max-Age=0`);
+  headers.append("set-cookie", `${YOUTUBE_STATE_COOKIE}=; HttpOnly; SameSite=Lax; Path=/api/youtube; Max-Age=0${hqUrl().startsWith("https://") ? "; Secure" : ""}`);
   return new Response(null, { status: 302, headers });
 }
 
@@ -26,7 +27,7 @@ export async function GET(anfrage: Request) {
   if (url.searchParams.get("error")) return weiter("abgelehnt");
   const code = url.searchParams.get("code");
   if (!code) return weiter("abgelehnt");
-  if (!z.istOwner) return weiter("kein-recht");
+  if (!z.istOwner || ((await zfaPflichtAn()) && !hatZweitenFaktor(z))) return weiter("kein-recht");
   try {
     if (!youtubeEingerichtet()) return weiter("nicht-eingerichtet");
     await youtubeVerbinden(z.akteur, code);

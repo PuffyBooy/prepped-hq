@@ -1,14 +1,15 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { and, count, eq, like } from "drizzle-orm";
 import { medienLesen } from "@/lib/dateien-speicher";
 import { db } from "@/lib/db";
-import { youtubeVerbindung } from "@/lib/db/schema";
+import { socialKanalPost, youtubeVerbindung } from "@/lib/db/schema";
 import { bufferClient, BufferFehler, type BufferStatus, type FreigegebenerPost } from "@/lib/integrationen/buffer";
 import {
   youtubeCodeTauschen, youtubeEingerichtet, youtubeHochladen, youtubeKanal, youtubeLoeschen, youtubeStatus, youtubeTokenErneuern, youtubeTokenWiderrufen, YoutubeFehler,
   type YoutubeToken,
 } from "@/lib/integrationen/youtube";
 import { entschluessele, verschluessele } from "@/lib/verschluesselung";
+import { Eingabefehler } from "@/lib/team/fehler";
 import { protokolliere, type Akteur } from "@/lib/protokoll";
 
 /**
@@ -40,11 +41,20 @@ export async function youtubeAnzeige(): Promise<YoutubeAnzeige> {
 const tokenLesen = (enc: string): YoutubeToken => JSON.parse(entschluessele(enc)) as YoutubeToken;
 const tokenSchreiben = (t: YoutubeToken): string => verschluessele(JSON.stringify(t));
 
+/** Gibt es YouTube-Videos, die noch auf ihren Termin warten? Dann darf der Zugang weder getrennt noch gewechselt werden, sonst blieben sie unbemerkt geplant. */
+async function geplanteYoutubeVideos(): Promise<number> {
+  const [n] = await db().select({ n: count() }).from(socialKanalPost).where(and(like(socialKanalPost.bufferId, `${PRAEFIX}%`), eq(socialKanalPost.status, "geplant")));
+  return n?.n ?? 0;
+}
+const NOCH_GEPLANT = "Es sind noch YouTube-Videos geplant. Ziehe sie zuerst im Social-Planer zurück oder warte, bis sie veröffentlicht sind.";
+
 /** Speichert die Verbindung (ersetzt eine alte). Der Kanalname kommt von YouTube; fehlt der Kanal, ist das Google-Konto kein YouTube-Kanal. */
 export async function youtubeVerbinden(akteur: Akteur, code: string): Promise<{ kanalName: string }> {
   const token = await youtubeCodeTauschen(code);
   const kanal = await youtubeKanal(token.zugriff);
   if (!kanal) throw new YoutubeFehler("Zu diesem Google-Konto gibt es keinen YouTube-Kanal. Melde dich mit dem Konto an, dem der Prepped-Kanal gehört.");
+  const alt = await zeile();
+  if (alt && alt.kanalId !== kanal.id && (await geplanteYoutubeVideos()) > 0) throw new YoutubeFehler(NOCH_GEPLANT);
   const werte = { verbundenVon: akteur.id, kanalId: kanal.id, kanalName: kanal.name, tokenEnc: tokenSchreiben(token), fehler: null, geaendertAm: new Date() };
   await db().insert(youtubeVerbindung).values(werte).onConflictDoUpdate({ target: youtubeVerbindung.einzig, set: werte });
   await protokolliere(akteur, "YouTube verbunden", kanal.name || kanal.id, "social");
@@ -54,6 +64,7 @@ export async function youtubeVerbinden(akteur: Akteur, code: string): Promise<{ 
 export async function youtubeTrennen(akteur: Akteur): Promise<boolean> {
   const v = await zeile();
   if (!v) return false;
+  if ((await geplanteYoutubeVideos()) > 0) throw new Eingabefehler(NOCH_GEPLANT);
   try { await youtubeTokenWiderrufen(tokenLesen(v.tokenEnc)); } catch { /* Token nicht lesbar: nur im HQ löschen */ }
   await db().delete(youtubeVerbindung).where(eq(youtubeVerbindung.id, v.id));
   await protokolliere(akteur, "YouTube getrennt", v.kanalName || v.kanalId, "social");
@@ -95,6 +106,7 @@ export async function ausgangPlanen(post: FreigegebenerPost): Promise<{ bufferId
 export async function ausgangZurueckziehen(kennung: string): Promise<void> {
   if (!istYoutubeKennung(kennung)) return bufferClient().zurueckziehen(kennung);
   await youtubeLoeschen(await zugriffstoken(), kennung.slice(PRAEFIX.length));
+  await protokolliere({ id: null, name: "System" }, "YouTube-Video gelöscht", kennung, "social");
 }
 
 export async function ausgangStatus(kennung: string): Promise<BufferStatus> {
