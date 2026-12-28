@@ -10,6 +10,7 @@ import { youtubeHttpSetzen } from "@/lib/integrationen/youtube";
 import { socialAbgleichen } from "@/lib/social/abgleich";
 import { youtubeAnzeige, youtubeTrennen, youtubeVerbinden } from "@/lib/social/ausgang";
 import { socialSeite } from "@/lib/social/lesen";
+import { socialZahlenAbgleichen } from "@/lib/social/zahlen";
 import { anBufferUebergeben, dateiHochladen, freigeben, planungZurueckziehen, postAnlegen, zurFreigabe } from "@/lib/social/schreiben";
 import { nurOwnerFreigabePruefen } from "@/lib/social/zugriff";
 import { socialSelbstFreigebenSetzen } from "@/lib/team/personen";
@@ -287,6 +288,62 @@ describe.skipIf(!datenbankDa)("Social: Selbst-Freigabe und YouTube direkt (mit D
       expect(google.some((g) => g.methode === "DELETE" && g.url.includes("id=vid42"))).toBe(true);
       expect(await status(id2)).toBe("entwurf");
       expect((await kanalZeile(id2, "youtube"))?.bufferId).toBeNull();
+    });
+  });
+  describe("Zahlen von YouTube", () => {
+    const vor = (tage: number) => new Date(Date.now() - tage * 86_400_000).toISOString();
+    const verbunden = async () => { await youtubeVerbinden((await alex()).akteur, "code"); };
+    const mitVideos = () => {
+      const grund = youtubeHttpSetzenAlt;
+      youtubeHttpSetzen(async (url, init) => {
+        if (url.includes("/youtube/v3/channels") && url.includes("contentDetails")) return json({ items: [{ contentDetails: { relatedPlaylists: { uploads: "UUprepped" } } }] });
+        if (url.includes("/youtube/v3/playlistItems")) return json({ items: [
+          { contentDetails: { videoId: "vid42", videoPublishedAt: vor(2) } },
+          { contentDetails: { videoId: "fremd", videoPublishedAt: vor(5) } },
+          { contentDetails: { videoId: "geplant", videoPublishedAt: vor(1) } },
+          { contentDetails: { videoId: "uralt", videoPublishedAt: vor(200) } },
+        ] });
+        if (url.includes("/youtube/v3/videos") && url.includes("statistics")) {
+          expect(url).not.toContain("uralt");
+          return json({ items: [
+            { id: "vid42", snippet: { title: "Vergessenskurve", publishedAt: vor(2) }, status: { privacyStatus: "public" }, statistics: { viewCount: "1234", likeCount: "56", commentCount: "7" } },
+            { id: "fremd", snippet: { title: "Direkt hochgeladen", publishedAt: vor(5) }, status: { privacyStatus: "public" }, statistics: { viewCount: "10" } },
+            { id: "geplant", snippet: { title: "Noch privat", publishedAt: vor(1) }, status: { privacyStatus: "private" }, statistics: { viewCount: "0" } },
+          ] });
+        }
+        return grund(url, init);
+      });
+    };
+    let youtubeHttpSetzenAlt: (url: string, init?: RequestInit) => Promise<Response>;
+    beforeEach(() => { youtubeHttpSetzenAlt = async (url) => (url.includes("oauth2.googleapis.com/token") ? json({ access_token: "zugriff", refresh_token: "refresh", expires_in: 3600 }) : url.includes("/youtube/v3/channels") ? json({ items: [{ id: "UCprepped", snippet: { title: "Prepped" } }] }) : json({}, 404)); });
+
+    it("ohne verbundenen Kanal passiert nichts", async () => {
+      expect(await socialZahlenAbgleichen()).toEqual({ posts: 0, fehler: null });
+    });
+
+    it("öffentliche Videos kommen mit Aufrufen und Likes in die Zahlen, auch fremde; private nicht; ein HQ-Post wird zugeordnet; Sarah sieht nichts", async () => {
+      await verbunden();
+      mitVideos();
+      const id = await post(["youtube"], "short");
+      await db().update(socialKanalPost).set({ bufferId: "yt:vid42", status: "geplant" }).where(eq(socialKanalPost.postId, id));
+      expect(await socialZahlenAbgleichen()).toEqual({ posts: 2, fehler: null });
+      const seite = await socialSeite(await mia());
+      const yt = seite.bufferPosts.filter((b) => b.kanal === "youtube");
+      expect(yt.map((b) => [b.bufferId, b.zahlen?.aufrufe, b.zahlen?.likes, b.zahlen?.kommentare]).sort()).toEqual([["yt:fremd", 10, 0, 0], ["yt:vid42", 1234, 56, 7]]);
+      expect(yt.find((b) => b.bufferId === "yt:vid42")?.hqPostId).toBe(id);
+      expect(yt.find((b) => b.bufferId === "yt:fremd")?.hqPostId).toBeNull();
+      expect((await socialSeite(await zugriffVon(team.sarah))).bufferPosts).toEqual([]);
+    });
+
+    it("ein Fehler bei Google lässt die gespeicherten Zahlen stehen und wird gemeldet", async () => {
+      await verbunden();
+      mitVideos();
+      await socialZahlenAbgleichen();
+      youtubeHttpSetzen(async (url) => (url.includes("oauth2.googleapis.com/token") ? json({ access_token: "z", expires_in: 3600 }) : json({ error: { message: "kaputt" } }, 500)));
+      const r = await socialZahlenAbgleichen();
+      expect(r.posts).toBe(0);
+      expect(r.fehler).toBeTruthy();
+      expect((await socialSeite(await mia())).bufferPosts.filter((b) => b.kanal === "youtube")).toHaveLength(2);
     });
   });
 });

@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { socialKanalPost, youtubeVerbindung } from "@/lib/db/schema";
 import { bufferClient, BufferFehler, type BufferStatus, type FreigegebenerPost } from "@/lib/integrationen/buffer";
 import {
-  youtubeCodeTauschen, youtubeEingerichtet, youtubeHochladen, youtubeKanal, youtubeVorschaubild, youtubeLoeschen, youtubeStatus, youtubeTokenErneuern, youtubeTokenWiderrufen, YoutubeFehler,
+  youtubeCodeTauschen, youtubeEingerichtet, youtubeHochladen, youtubeKanal, youtubeVideosMitZahlen, youtubeVorschaubild, youtubeLoeschen, youtubeStatus, youtubeTokenErneuern, youtubeTokenWiderrufen, YoutubeFehler,
   type YoutubeToken,
 } from "@/lib/integrationen/youtube";
 import { entschluessele, verschluessele } from "@/lib/verschluesselung";
@@ -131,6 +131,12 @@ export async function ausgangZurueckziehen(kennung: string): Promise<void> {
 export async function ausgangStatus(kennung: string): Promise<BufferStatus> {
   if (!istYoutubeKennung(kennung)) return bufferClient().status(kennung);
   return youtubeStatus(await zugriffstoken(), kennung.slice(PRAEFIX.length));
+}
+
+/** Zahlen der öffentlichen YouTube-Videos seit `seit` (leer, wenn YouTube nicht verbunden ist) */
+export async function ausgangYoutubeZahlen(seit: Date): Promise<Awaited<ReturnType<typeof youtubeVideosMitZahlen>>> {
+  if (!(await youtubeVerbunden())) return [];
+  return youtubeVideosMitZahlen(await zugriffstoken(), seit);
 }
 
 /** Für den Abgleich: Kann diese Kennung gerade abgefragt werden? (Buffer-Posts brauchen BUFFER_TOKEN, YouTube-Posts die Verbindung.) */

@@ -427,19 +427,19 @@ function ZahlenAusBuffer({ daten, grenze, beiOeffnen }: { daten: SocialDaten; gr
   const zeilen = daten.bufferPosts.filter((b) => b.tag >= grenze).sort((a, b) => (reihenfolge === "aufrufe" ? (b.zahlen?.aufrufe ?? 0) - (a.zahlen?.aufrufe ?? 0) : b.tag.localeCompare(a.tag)));
   const maxAufrufe = Math.max(1, ...zeilen.map((b) => b.zahlen?.aufrufe ?? 0));
   const stand = daten.zahlenStand ? new Date(daten.zahlenStand).toLocaleString("de-AT", { timeZone: "Europe/Vienna", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : null;
-  const leer = !daten.bufferVerbunden
-    ? "Buffer ist noch nicht verbunden. Sobald BUFFER_TOKEN und BUFFER_ORGANISATION am Server stehen, erscheinen hier die Zahlen."
-    : daten.zahlenStand ? "In diesem Zeitraum wurde in Buffer nichts veröffentlicht." : "Die Zahlen werden gleich geholt. Das dauert höchstens eine Stunde.";
+  const leer = !daten.bufferVerbunden && !daten.youtube.verbunden
+    ? "Buffer und YouTube sind noch nicht verbunden. Sobald BUFFER_TOKEN und BUFFER_ORGANISATION am Server stehen oder YouTube verbunden ist, erscheinen hier die Zahlen."
+    : daten.zahlenStand ? "In diesem Zeitraum wurde nichts veröffentlicht." : "Die Zahlen werden gleich geholt. Das dauert höchstens eine Stunde.";
   return (
     <section className="flaeche" aria-labelledby="ss-buffer" style={{ minWidth: 0 }}>
       <div className="abschnitt-kopf">
-        <h2 id="ss-buffer">Zahlen aus Buffer</h2>
+        <h2 id="ss-buffer">Zahlen je Post</h2>
         <span className="zh-zeitraum" role="group" aria-label="Reihenfolge">
           <button type="button" aria-pressed={reihenfolge === "datum"} onClick={() => setReihenfolge("datum")}>Nach Datum</button>
           <button type="button" aria-pressed={reihenfolge === "aufrufe"} onClick={() => setReihenfolge("aufrufe")}>Nach Aufrufen</button>
         </span>
       </div>
-      <Tabelle titel="Zahlen aus Buffer" zeilen={zeilen} zeilenId={(b) => b.bufferId} leerSatz={leer}
+      <Tabelle titel="Zahlen je Post" zeilen={zeilen} zeilenId={(b) => b.bufferId} leerSatz={leer}
         spalten={[
           { id: "p", titel: "Post", zelle: (b) => (b.hqPostId ? <button type="button" className="kn" style={{ border: 0, background: "transparent", padding: 0, height: "auto", fontWeight: 600, textAlign: "left" }} onClick={() => beiOeffnen(b.hqPostId as string)}>{b.titel}</button> : <span style={{ fontWeight: 600 }}>{b.titel}</span>) },
           { id: "k", titel: "Kanal", zelle: (b) => KANAL_NAME[b.kanal] },
@@ -449,7 +449,7 @@ function ZahlenAusBuffer({ daten, grenze, beiOeffnen }: { daten: SocialDaten; gr
           { id: "c", titel: "Kommentare", zelle: (b) => <span className="ss-zahl">{b.zahlen ? zahl(b.zahlen.kommentare) : "–"}</span> },
           { id: "r", titel: "Reichweite", zelle: (b) => <span className="ss-zahl">{b.zahlen ? zahl(b.zahlen.reichweite) : "–"}</span> },
         ]} />
-      <p className="nb" style={{ margin: 0, padding: "8px 14px" }}>Aufrufe: bei LinkedIn die Einblendungen. Buffer aktualisiert die Zahlen etwa einmal am Tag{stand ? `, zuletzt abgeholt am ${stand}` : ""}. Es gibt nur Summen je Post.</p>
+      <p className="nb" style={{ margin: 0, padding: "8px 14px" }}>Aufrufe: bei LinkedIn die Einblendungen, bei YouTube die Wiedergaben (nur öffentliche Videos, auch solche, die nicht über das HQ kamen). Buffer aktualisiert die Zahlen etwa einmal am Tag, YouTube stündlich{stand ? `, zuletzt abgeholt am ${stand}` : ""}. Es gibt nur Summen je Post.</p>
     </section>
   );
 }
