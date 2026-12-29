@@ -15,8 +15,8 @@ import { Eingabefehler } from "@/lib/team/fehler";
 
 /** Server-Actions von Social Media. Recht, Eingabe-Prüfung (zod) und Protokoll stecken in lib/social/*; hier wird nur die Person geholt. */
 
-export async function datenAktion(roh: unknown): Promise<Ergebnis<{ daten: SocialDaten }>> {
-  return sicher(async () => ({ daten: await socialSeite(await aktionsZugriff(), { als: typeof roh === "object" && roh && "als" in roh ? String((roh as { als: unknown }).als) : null }) }));
+export async function datenAktion(_roh?: unknown): Promise<Ergebnis<{ daten: SocialDaten }>> {
+  return sicher(async () => ({ daten: await socialSeite(await aktionsZugriff()) }));
 }
 export async function detailAktion(roh: unknown): Promise<Ergebnis<{ detail: PostDetail }>> {
   return sicher(async () => {

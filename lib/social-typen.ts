@@ -67,8 +67,6 @@ export type SocialDaten = {
   youtube: { eingerichtet: boolean; verbunden: boolean; kanalName: string; fehler: string | null };
   /** nur der Owner verbindet und trennt den YouTube-Kanal */
   darfYoutubeVerbinden: boolean;
-  /** darf die Sicht „Ansehen als“ umschalten (nur Owner) */
-  darfSichtWechseln: boolean;
 };
 
 export type PostDetail = {

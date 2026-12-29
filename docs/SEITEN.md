@@ -89,7 +89,6 @@ Haupt-Aktion „+ Termin“.
 ## Social Media (`Social.dc.html`)
 
 Satz z. B. „2 Posts warten auf Freigabe, nächster Post heute 18:00.“ Haupt-Aktion „+ Post“, daneben „+ Idee“.
-- „Ansehen als“ (Owner, Social Media, Extern) als kleines Dropdown (nur für Owner, zum Prüfen).
 - Wochenplan je Kanal (Instagram, TikTok, LinkedIn, YouTube Shorts).
 - Status: Entwurf → Zur Freigabe → Freigegeben/geplant → Veröffentlicht; „Änderung anfordern“ mit Text an Mia.
 - Ideen sortiert nach Stimmen (▲), „In Entwurf umwandeln“.

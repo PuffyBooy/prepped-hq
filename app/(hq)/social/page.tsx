@@ -11,13 +11,12 @@ const erstes = (w: string | string[] | undefined) => (Array.isArray(w) ? w[0] : 
 
 /**
  * Social Media (docs/SEITEN.md, Entwurf Social.dc.html). Wochenplan, Pipeline, Ideen, Auswertung. Gepostet wird nur nach Freigabe
- * durch Alex und nur über Buffer. Externe sehen nur ihre Grafik-Aufträge. `?post=…` öffnet ein Post-Panel (Links aus Hinweisen),
- * `?als=…` ist „Ansehen als“ (nur für den Owner).
+ * durch Alex und nur über Buffer. Externe sehen nur ihre Grafik-Aufträge. `?post=…` öffnet ein Post-Panel (Links aus Hinweisen).
  */
 export default async function Social({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const z = await seitenZugriff("social");
   const sp = await searchParams;
-  const daten = await socialSeite(z, { als: erstes(sp.als) });
+  const daten = await socialSeite(z);
   const post = erstes(sp.post);
   return (
     <Seitenrahmen seite="Social Media">

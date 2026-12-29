@@ -2,7 +2,7 @@
 "use client";
 
 import { ZweistufigKnopf } from "@/components/zweistufig";
-import { useRouter, usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Dialog, Seitenpanel } from "@/components/dialog";
@@ -45,7 +45,6 @@ const YOUTUBE_MELDUNG: Record<string, { text: string; art?: "fehler" }> = {
 
 export function SocialSeite({ daten, anfangPost, anfangFormat, youtubeHinweis }: { daten: SocialDaten; anfangPost: string | null; anfangFormat: string | null; youtubeHinweis?: string | null }) {
   const router = useRouter();
-  const pfad = usePathname();
   const kopfplatz = useKopfplatz();
   const extern = daten.sicht === "extern";
   const [tab, setTab] = useState("planer");
@@ -107,18 +106,9 @@ export function SocialSeite({ daten, anfangPost, anfangFormat, youtubeHinweis }:
     <>
       {kopfplatz && daten.darfSchreiben ? createPortal(<button type="button" className="kn voll" onClick={() => setNeu(true)} aria-haspopup="dialog">+ Post</button>, kopfplatz) : null}
       <Seitenkopf titel="Social Media" satz={daten.satz} />
-      {daten.darfSichtWechseln || extern ? (
+      {extern ? (
         <div className="ss-inhalt" style={{ paddingBottom: 0, paddingTop: 8 }}>
-          {daten.darfSichtWechseln ? (
-            <label className="nb" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              Ansehen als
-              <select className="eing" style={{ width: "auto", height: 30 }} value={daten.sicht} onChange={(e) => router.push(e.target.value === "owner" ? pfad : `${pfad}?als=${e.target.value}`)}>
-                <option value="owner">Alex (Owner)</option><option value="social">Social Media</option><option value="extern">Extern (Sarah)</option>
-              </select>
-              <span>nur zum Prüfen: ändert die Anzeige, nicht die Rechte</span>
-            </label>
-          ) : null}
-          {extern ? <p role="note" className="nb" style={{ margin: 0 }}><strong>Ansicht für externe Grafik:</strong> nur Posts mit deinem Auftrag. Du kannst Grafiken hochladen und kommentieren, freigeben kannst du nichts.</p> : null}
+          <p role="note" className="nb" style={{ margin: 0 }}><strong>Ansicht für externe Grafik:</strong> nur Posts mit deinem Auftrag. Du kannst Grafiken hochladen und kommentieren, freigeben kannst du nichts.</p>
         </div>
       ) : null}
       <Tabs tabs={tabs} aktiv={tab} beiWechsel={setTab} label="Ansicht" />
