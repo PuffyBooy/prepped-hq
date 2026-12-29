@@ -61,6 +61,8 @@ export type SocialDaten = {
   /** Die Person gibt eigene Posts selbst frei (vom Owner erlaubt, selbst nicht Owner): „Zur Freigabe schicken“ veröffentlicht dann gleich */
   freigabeDirekt: boolean;
   bufferVerbunden: boolean;
+  /** Ergebnis des letzten Buffer-Abgleichs: Fehlertext oder null, am = Zeitpunkt (ISO); null = noch nie gelaufen */
+  bufferZahlen: { fehler: string | null; am: string } | null;
   /** YouTube direkt (ohne Buffer): ist Google eingerichtet, ist der Kanal verbunden, wie heißt er */
   youtube: { eingerichtet: boolean; verbunden: boolean; kanalName: string; fehler: string | null };
   /** nur der Owner verbindet und trennt den YouTube-Kanal */

@@ -439,6 +439,11 @@ function ZahlenAusBuffer({ daten, grenze, beiOeffnen }: { daten: SocialDaten; gr
           <button type="button" aria-pressed={reihenfolge === "aufrufe"} onClick={() => setReihenfolge("aufrufe")}>Nach Aufrufen</button>
         </span>
       </div>
+      {daten.bufferZahlen?.fehler ? (
+        <p role="alert" style={{ margin: 0, padding: "8px 14px", color: "var(--warnung, #b45309)" }}>
+          Instagram, TikTok und LinkedIn: Die Zahlen aus Buffer kommen nicht an. {daten.bufferZahlen.fehler}
+        </p>
+      ) : null}
       <Tabelle titel="Zahlen je Post" zeilen={zeilen} zeilenId={(b) => b.bufferId} leerSatz={leer}
         spalten={[
           { id: "p", titel: "Post", zelle: (b) => (b.hqPostId ? <button type="button" className="kn" style={{ border: 0, background: "transparent", padding: 0, height: "auto", fontWeight: 600, textAlign: "left" }} onClick={() => beiOeffnen(b.hqPostId as string)}>{b.titel}</button> : <span style={{ fontWeight: 600 }}>{b.titel}</span>) },

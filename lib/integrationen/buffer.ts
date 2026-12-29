@@ -58,6 +58,14 @@ export interface BufferClient {
   gesendetePosts(seit: Date): Promise<BufferPostZahlen[]>;
 }
 
+/** Buffer-Zahlen brauchen einen persönlichen Schlüssel mit dem Recht „Insights lesen“ (insightsRead). Fehlt es, soll der Grund auf der Seite stehen. */
+export function insightsHinweis(f: unknown): unknown {
+  if (f instanceof BufferFehler && /scope|permission|insight|forbidden|not authori[sz]ed|unauthori[sz]ed|abgelehnt/i.test(f.message)) {
+    return new BufferFehler(`${f.message} Der Buffer-Schlüssel braucht das Recht „Insights lesen“ (insightsRead): in Buffer unter Einstellungen, API einen neuen persönlichen Schlüssel mit diesem Recht erstellen und BUFFER_TOKEN ersetzen.`);
+  }
+  return f;
+}
+
 export class BufferFehler extends Error {
   constructor(message: string) {
     super(message);
@@ -186,10 +194,10 @@ export class GraphqlBuffer implements BufferClient {
     let nach: string | null = null;
     // höchstens 10 Seiten à 50 Posts je Lauf (Schutz vor Endlosschleifen)
     for (let seite = 0; seite < 10; seite++) {
-      const d: { posts?: { edges?: { node: Knoten }[]; pageInfo?: { hasNextPage?: boolean; endCursor?: string | null } } } = await this.abfrage(
+      const d: { posts?: { edges?: { node: Knoten }[]; pageInfo?: { hasNextPage?: boolean; endCursor?: string | null } } } = await this.abfrage<never>(
         "query($first: Int!, $after: String, $input: PostsInput!) { posts(first: $first, after: $after, input: $input) { edges { node { id text sentAt channelService metricsUpdatedAt metrics { type value } } } pageInfo { hasNextPage endCursor } } }",
         { first: 50, after: nach, input: { organizationId: orgId, sort: [{ field: "dueAt", direction: "desc" }], filter: { status: ["sent"], startDate: seit.toISOString() } } },
-      );
+      ).catch((f: unknown) => { throw insightsHinweis(f); });
       for (const { node } of d.posts?.edges ?? []) {
         const kanal = kanalVonDienst(node.channelService ?? "");
         const gesendet = node.sentAt ? new Date(node.sentAt) : null;

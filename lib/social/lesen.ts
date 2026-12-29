@@ -14,7 +14,7 @@ import {
 } from "@/lib/social-regeln";
 import type { BufferPostZeile, IdeeZeile, PostDetail, PostZeile, Sicht, SocialDaten } from "@/lib/social-typen";
 import { postZahlenLesen, textAnfang } from "@/lib/social-zahlen-regeln";
-import { ZAHLEN_TAGE } from "./zahlen";
+import { bufferStatusLesen, ZAHLEN_TAGE } from "./zahlen";
 import { youtubeAnzeige } from "./ausgang";
 import { darfSelbstFreigeben, externePersonen, KEIN_POST } from "./zugriff";
 
@@ -99,6 +99,7 @@ export async function socialSeite(z: Zugriff, opt: { als?: string | null; jetzt?
     darfSchreiben: sicht !== "extern" && darf(z, "social", "schreiben") && !istExtern(z),
     darfFreigeben: sicht !== "extern" && darfSelbstFreigeben(z) && (!z.istOwner || sicht === "owner"),
     bufferVerbunden: bufferEingerichtet(),
+    bufferZahlen: extern ? null : await bufferStatusLesen(),
     freigabeDirekt: sicht === "social" && !z.istOwner && darfSelbstFreigeben(z),
     youtube: await youtubeAnzeige(),
     darfYoutubeVerbinden: z.istOwner && sicht === "owner",
