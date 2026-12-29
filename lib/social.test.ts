@@ -273,6 +273,15 @@ describe.skipIf(!datenbankDa)("Etappe 9: Social, Marken-Ordner, Wissen (mit Date
   });
 
   describe("Zahlen aus Buffer", () => {
+    it("Fehlt der Buffer-Zugang, steht der Grund auf der Social-Seite statt stiller Leere; danach ist er wieder weg", async () => {
+      buffer.verbunden = false;
+      await socialZahlenAbgleichen();
+      expect((await socialSeite(await alex())).bufferZahlen?.fehler).toMatch(/BUFFER_TOKEN/);
+      expect((await socialSeite(await sarah())).bufferZahlen).toBeNull();
+      buffer.verbunden = true;
+      await socialZahlenAbgleichen();
+      expect((await socialSeite(await alex())).bufferZahlen).toMatchObject({ fehler: null });
+    });
     it("Aufrufe und Likes aller veröffentlichten Posts landen auf der Seite, auch direkt in Buffer geplante; Sarah sieht sie nicht", async () => {
       expect(await socialZahlenAbgleichen()).toEqual({ posts: 0, fehler: null });
       const jetzt = new Date();

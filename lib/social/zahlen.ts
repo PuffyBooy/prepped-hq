@@ -1,6 +1,6 @@
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { socialBufferPost } from "@/lib/db/schema";
+import { einstellung, socialBufferPost } from "@/lib/db/schema";
 import { bufferClient, BufferFehler } from "@/lib/integrationen/buffer";
 import { ausgangYoutubeZahlen } from "./ausgang";
 
@@ -16,7 +16,11 @@ export async function socialZahlenAbgleichen(jetzt: Date = new Date()): Promise<
   const fehler: string[] = [];
   let posts = 0;
   const client = bufferClient();
-  if (client.eingerichtet()) {
+  /** Warum Buffer keine Zahlen liefert (null = alles in Ordnung); steht danach auf der Social-Seite */
+  let bufferProblem: string | null = null;
+  if (!client.eingerichtet()) {
+    bufferProblem = "BUFFER_TOKEN fehlt in der .env am Server, darum kommen keine Zahlen von Instagram, TikTok und LinkedIn.";
+  } else {
     try {
       const liste = await client.gesendetePosts(seit);
       for (const p of liste) {
@@ -26,8 +30,10 @@ export async function socialZahlenAbgleichen(jetzt: Date = new Date()): Promise<
     } catch (f) {
       if (!(f instanceof BufferFehler)) throw f;
       fehler.push(f.message);
+      bufferProblem = f.message;
     }
   }
+  await bufferStatusSpeichern(bufferProblem, jetzt);
   // YouTube direkt (ohne Buffer): Zahlen kommen von YouTube selbst, Kennung `yt:<Video-ID>` wie im Planer
   try {
     const videos = await ausgangYoutubeZahlen(seit);
@@ -38,6 +44,22 @@ export async function socialZahlenAbgleichen(jetzt: Date = new Date()): Promise<
     fehler.push(f.message);
   }
   return { posts, fehler: fehler.length ? fehler.join(" ") : null };
+}
+
+const STATUS_SCHLUESSEL = "social_zahlen_buffer";
+
+/** Merkt sich das Ergebnis des letzten Buffer-Abgleichs, damit die Social-Seite einen Fehler zeigen kann statt still leer zu bleiben */
+async function bufferStatusSpeichern(fehler: string | null, jetzt: Date): Promise<void> {
+  const wert = { fehler, am: jetzt.toISOString() };
+  await db().insert(einstellung).values({ schluessel: STATUS_SCHLUESSEL, wertJson: wert })
+    .onConflictDoUpdate({ target: einstellung.schluessel, set: { wertJson: wert, geaendertAm: jetzt } });
+}
+
+export async function bufferStatusLesen(): Promise<{ fehler: string | null; am: string } | null> {
+  const [z] = await db().select({ w: einstellung.wertJson }).from(einstellung).where(eq(einstellung.schluessel, STATUS_SCHLUESSEL));
+  const w = z?.w as { fehler?: unknown; am?: unknown } | undefined;
+  if (!w || typeof w.am !== "string") return null;
+  return { fehler: typeof w.fehler === "string" ? w.fehler : null, am: w.am };
 }
 
 async function speichern(bufferId: string, kanal: string, text: string, gesendetAm: Date, zahlenJson: string | null, zahlenStand: Date | null, jetzt: Date): Promise<void> {
