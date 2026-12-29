@@ -74,6 +74,10 @@ describe("Buffer: Zahlen zu veröffentlichten Posts", () => {
     expect(aufrufe).toHaveLength(2);
     expect(aufrufe[0]).toMatchObject({ input: { organizationId: "org1", filter: { status: ["sent"] } } });
   });
+  it("fehlt dem Schlüssel das Recht Insights lesen, sagt die Meldung, was zu tun ist", async () => {
+    const c = new GraphqlBuffer(env, async () => Response.json({ errors: [{ message: "Missing required scope: insightsRead" }] }));
+    await expect(c.gesendetePosts(new Date())).rejects.toThrow(/Insights lesen/);
+  });
   it("ohne BUFFER_ORGANISATION: klare Fehlermeldung", async () => {
     const c = new GraphqlBuffer({ BUFFER_TOKEN: "t" } as unknown as NodeJS.ProcessEnv, async () => Response.json({}));
     await expect(c.gesendetePosts(new Date())).rejects.toBeInstanceOf(BufferFehler);
