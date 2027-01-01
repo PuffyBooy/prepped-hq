@@ -70,12 +70,14 @@ export async function alleAbholen(): Promise<{ adressen: number; neu: number; fe
   for (const a of adressen) {
     try {
       if (sitzungFehler) throw new Error(sitzungFehler);
-      if (!konten.includes(a.stalwartId!)) throw new Error("Der Admin-Schlüssel darf dieses Postfach nicht lesen (siehe docs/MAIL.md, Annahmen).");
+      // Die Sitzungsliste nennt beim echten Stalwart nur das eigene Konto des Schlüssels (belegt am 1.1.2027). Darum nicht vorher
+      // ablehnen, sondern den Abruf versuchen; nur wenn er scheitert, steht der Hinweis dabei.
       neu += await adresseAbholen(a.id, a.stalwartId!);
     } catch (f) {
       fehler++;
       // nur die Art des Fehlers speichern, nie Mail-Inhalte oder Zugangsdaten
-      const grund = kurz(f instanceof Error ? f.message : "Abholen fehlgeschlagen.");
+      const roh = f instanceof Error ? f.message : "Abholen fehlgeschlagen.";
+      const grund = kurz(!sitzungFehler && !konten.includes(a.stalwartId!) ? `Der Admin-Schlüssel darf dieses Postfach nicht lesen (siehe docs/MAIL.md, Annahmen): ${roh}` : roh);
       gruende.push(`${a.adresse}: ${grund}`);
       await db().update(postfachAdresse).set({ fehler: grund }).where(eq(postfachAdresse.id, a.id));
     }
