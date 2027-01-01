@@ -20,23 +20,22 @@ import { darfSelbstFreigeben, externePersonen, KEIN_POST } from "./zugriff";
 
 /**
  * Social Media lesen. Recht „Social Media“ (lesen). Externe (Sarah) sehen nur Posts mit ihrem Grafik-Auftrag, keine Ideen und
- * keine Kennzahlen. „Ansehen als“ gilt nur für den Owner und ändert nur, was die Seite ZEIGT (zum Prüfen); wer was DARF, entscheidet
+ * keine Kennzahlen. Wer was DARF, entscheidet
  * der Server bei jeder Aktion unabhängig davon.
  */
 
 const formatVon = (f: string): PostFormat => ((FORMATE as readonly string[]).includes(f) ? (f as PostFormat) : "reel");
 
-export function sichtVon(z: Zugriff, gewuenscht?: string | null): Sicht {
+export function sichtVon(z: Zugriff): Sicht {
   if (istExtern(z)) return "extern";
-  if (z.istOwner && (gewuenscht === "social" || gewuenscht === "extern")) return gewuenscht;
   return z.istOwner ? "owner" : "social";
 }
 
-export async function socialSeite(z: Zugriff, opt: { als?: string | null; jetzt?: Date } = {}): Promise<SocialDaten> {
+export async function socialSeite(z: Zugriff, opt: { jetzt?: Date } = {}): Promise<SocialDaten> {
   pruefe(z, "social", "lesen");
   const jetzt = opt.jetzt ?? new Date();
   const heute = wienerTag(jetzt);
-  const sicht = sichtVon(z, opt.als);
+  const sicht = sichtVon(z);
   const extern = sicht === "extern";
 
   const seit = new Date(jetzt.getTime() - 60 * 24 * 3_600_000);
@@ -103,7 +102,6 @@ export async function socialSeite(z: Zugriff, opt: { als?: string | null; jetzt?
     freigabeDirekt: sicht === "social" && !z.istOwner && darfSelbstFreigeben(z),
     youtube: await youtubeAnzeige(),
     darfYoutubeVerbinden: z.istOwner && sicht === "owner",
-    darfSichtWechseln: z.istOwner,
   };
 }
 

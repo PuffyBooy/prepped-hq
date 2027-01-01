@@ -102,17 +102,6 @@ describe.skipIf(!datenbankDa)("Etappe 9: Social, Marken-Ordner, Wissen (mit Date
       expect(await status(id)).toBe("zur_freigabe");
       expect(buffer.geplant).toEqual([]);
     });
-
-    it("„Ansehen als“ gilt nur für den Owner und ändert nur die Anzeige", async () => {
-      const id = await postMit();
-      await grafikAuftrag(await alex(), { id, kontoId: team.sarah });
-      const asSarah = await socialSeite(await alex(), { als: "extern" });
-      expect(asSarah).toMatchObject({ sicht: "extern", darfFreigeben: false, darfSchreiben: false, ideen: [] });
-      expect(asSarah.posts).toHaveLength(1);
-      const miaSicht = await socialSeite(await mia(), { als: "extern" });
-      expect(miaSicht.sicht).toBe("social");
-      expect(miaSicht.darfFreigeben).toBe(false);
-    });
   });
 
   describe("Freigabe-Pflicht: kein Post geht ohne Freigabe zu Buffer", () => {
