@@ -154,7 +154,7 @@ describe.skipIf(!datenbankDa)("Postfach (mit Datenbank, gegen nachgebautes Stalw
     it("der Worker holt Mails aller Adressen mit Postfach und merkt sich den Stand; ohne Stalwart passiert nichts", async () => {
       await db().update(postfachAdresse).set({ stalwartId: "acc1" }).where(eq(postfachAdresse.adresse, "support@prepped.at"));
       stalwartHttpSetzen(neuerStalwartMock({ konten: ["acc1"], eingang: [{ id: "e1", messageId: ["<w1@example.at>"], subject: "Aus Stalwart", from: [{ name: "Eva", email: "eva@example.at" }], to: [{ email: "support@prepped.at" }], receivedAt: "2026-12-19T10:00:00Z", textBody: [{ partId: "1" }], bodyValues: { "1": { value: "Hallo vom Server" } } }] }).handler);
-      expect(await alleAbholen()).toEqual({ adressen: 1, neu: 1, fehler: 0 });
+      expect(await alleAbholen()).toEqual({ adressen: 1, neu: 1, fehler: 0, gruende: [] });
       expect((await gespraechVon("Aus Stalwart")).vonAdresse).toBe("eva@example.at");
       const [a] = await db().select().from(postfachAdresse).where(eq(postfachAdresse.adresse, "support@prepped.at"));
       expect(a!.jmapStand).toBe("s2");
@@ -162,7 +162,7 @@ describe.skipIf(!datenbankDa)("Postfach (mit Datenbank, gegen nachgebautes Stalw
       // zweiter Lauf: dieselbe Mail wird nicht doppelt aufgenommen
       expect((await alleAbholen()).neu).toBe(0);
       delete process.env.STALWART_ADMIN_TOKEN;
-      expect(await alleAbholen()).toEqual({ adressen: 0, neu: 0, fehler: 0 });
+      expect(await alleAbholen()).toEqual({ adressen: 0, neu: 0, fehler: 0, gruende: [] });
     });
     it("darf der Admin-Schlüssel ein Postfach nicht lesen, steht der Fehler an der Adresse und die anderen laufen weiter", async () => {
       await db().update(postfachAdresse).set({ stalwartId: "acc-fremd" }).where(eq(postfachAdresse.adresse, "support@prepped.at"));
@@ -170,6 +170,7 @@ describe.skipIf(!datenbankDa)("Postfach (mit Datenbank, gegen nachgebautes Stalw
       stalwartHttpSetzen(neuerStalwartMock({ konten: ["acc2"] }).handler);
       const r = await alleAbholen();
       expect(r.fehler).toBe(1);
+      expect(r.gruende[0]).toMatch(/^support@prepped\.at: .*nicht lesen/);
       const [a] = await db().select().from(postfachAdresse).where(eq(postfachAdresse.adresse, "support@prepped.at"));
       expect(a!.fehler).toMatch(/nicht lesen/);
     });

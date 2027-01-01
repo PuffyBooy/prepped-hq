@@ -59,13 +59,14 @@ export async function adresseAbholen(adresseId: string, stalwartId: string): Pro
 }
 
 /** Alle Postfächer abholen (Worker alle 60 Sekunden). Ein Fehler bei einer Adresse hält die anderen nicht auf. */
-export async function alleAbholen(): Promise<{ adressen: number; neu: number; fehler: number }> {
-  if (!stalwartEingerichtet()) return { adressen: 0, neu: 0, fehler: 0 };
+export async function alleAbholen(): Promise<{ adressen: number; neu: number; fehler: number; gruende: string[] }> {
+  if (!stalwartEingerichtet()) return { adressen: 0, neu: 0, fehler: 0, gruende: [] };
   const adressen = await db().select({ id: postfachAdresse.id, adresse: postfachAdresse.adresse, stalwartId: postfachAdresse.stalwartId }).from(postfachAdresse).where(and(isNotNull(postfachAdresse.stalwartId), ne(postfachAdresse.art, "alias"), ne(postfachAdresse.status, "deaktiviert")));
   let konten: string[] = [];
   let sitzungFehler: string | null = null;
   try { konten = await erreichbareKonten(); } catch (f) { sitzungFehler = f instanceof Error ? f.message : "Stalwart nicht erreichbar."; }
   let neu = 0, fehler = 0;
+  const gruende: string[] = [];
   for (const a of adressen) {
     try {
       if (sitzungFehler) throw new Error(sitzungFehler);
@@ -74,10 +75,12 @@ export async function alleAbholen(): Promise<{ adressen: number; neu: number; fe
     } catch (f) {
       fehler++;
       // nur die Art des Fehlers speichern, nie Mail-Inhalte oder Zugangsdaten
-      await db().update(postfachAdresse).set({ fehler: kurz(f instanceof Error ? f.message : "Abholen fehlgeschlagen.") }).where(eq(postfachAdresse.id, a.id));
+      const grund = kurz(f instanceof Error ? f.message : "Abholen fehlgeschlagen.");
+      gruende.push(`${a.adresse}: ${grund}`);
+      await db().update(postfachAdresse).set({ fehler: grund }).where(eq(postfachAdresse.id, a.id));
     }
   }
-  return { adressen: adressen.length, neu, fehler };
+  return { adressen: adressen.length, neu, fehler, gruende };
 }
 
 // ---------- Quelle Prepped (vorbereitet) ----------
