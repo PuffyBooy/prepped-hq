@@ -104,8 +104,6 @@ const JOBS: Record<string, (job: Job) => Promise<void>> = {
     if (!googleEingerichtet()) return;
     const r = await alleAbgleichen();
     if (r.personen + r.fehler > 0) console.log(`Worker: Google-Abgleich für ${r.personen} Person(en): ${r.geschrieben} geschrieben, ${r.geloescht} gelöscht, ${r.gelesen} gelesen, ${r.entfernt} entfernt${r.fehler ? `, ${r.fehler} Fehler` : ""}.`);
-    // Grund mit ins Protokoll (nur Fehlertexte ohne Zugangsdaten, wie in der Adressliste des HQ)
-    for (const g of r.gruende) console.log(`Worker: Postfach-Fehler: ${g}`);
   },
 };
 
