@@ -59,25 +59,30 @@ export async function adresseAbholen(adresseId: string, stalwartId: string): Pro
 }
 
 /** Alle Postfächer abholen (Worker alle 60 Sekunden). Ein Fehler bei einer Adresse hält die anderen nicht auf. */
-export async function alleAbholen(): Promise<{ adressen: number; neu: number; fehler: number }> {
-  if (!stalwartEingerichtet()) return { adressen: 0, neu: 0, fehler: 0 };
+export async function alleAbholen(): Promise<{ adressen: number; neu: number; fehler: number; gruende: string[] }> {
+  if (!stalwartEingerichtet()) return { adressen: 0, neu: 0, fehler: 0, gruende: [] };
   const adressen = await db().select({ id: postfachAdresse.id, adresse: postfachAdresse.adresse, stalwartId: postfachAdresse.stalwartId }).from(postfachAdresse).where(and(isNotNull(postfachAdresse.stalwartId), ne(postfachAdresse.art, "alias"), ne(postfachAdresse.status, "deaktiviert")));
   let konten: string[] = [];
   let sitzungFehler: string | null = null;
   try { konten = await erreichbareKonten(); } catch (f) { sitzungFehler = f instanceof Error ? f.message : "Stalwart nicht erreichbar."; }
   let neu = 0, fehler = 0;
+  const gruende: string[] = [];
   for (const a of adressen) {
     try {
       if (sitzungFehler) throw new Error(sitzungFehler);
-      if (!konten.includes(a.stalwartId!)) throw new Error("Der Admin-Schlüssel darf dieses Postfach nicht lesen (siehe docs/MAIL.md, Annahmen).");
+      // Die Sitzungsliste nennt beim echten Stalwart nur das eigene Konto des Schlüssels (belegt am 1.1.2027). Darum nicht vorher
+      // ablehnen, sondern den Abruf versuchen; nur wenn er scheitert, steht der Hinweis dabei.
       neu += await adresseAbholen(a.id, a.stalwartId!);
     } catch (f) {
       fehler++;
       // nur die Art des Fehlers speichern, nie Mail-Inhalte oder Zugangsdaten
-      await db().update(postfachAdresse).set({ fehler: kurz(f instanceof Error ? f.message : "Abholen fehlgeschlagen.") }).where(eq(postfachAdresse.id, a.id));
+      const roh = f instanceof Error ? f.message : "Abholen fehlgeschlagen.";
+      const grund = kurz(!sitzungFehler && !konten.includes(a.stalwartId!) ? `Der Admin-Schlüssel darf dieses Postfach nicht lesen (siehe docs/MAIL.md, Annahmen): ${roh}` : roh);
+      gruende.push(`${a.adresse}: ${grund}`);
+      await db().update(postfachAdresse).set({ fehler: grund }).where(eq(postfachAdresse.id, a.id));
     }
   }
-  return { adressen: adressen.length, neu, fehler };
+  return { adressen: adressen.length, neu, fehler, gruende };
 }
 
 // ---------- Quelle Prepped (vorbereitet) ----------

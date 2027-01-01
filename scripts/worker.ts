@@ -56,6 +56,8 @@ const JOBS: Record<string, (job: Job) => Promise<void>> = {
   "mail-abholen": async () => {
     const r = await alleAbholen();
     if (r.neu + r.fehler > 0) console.log(`Worker: Postfach: ${r.neu} neue Mail(s) aus ${r.adressen} Adresse(n)${r.fehler ? `, ${r.fehler} Fehler` : ""}.`);
+    // Grund mit ins Protokoll (nur Fehlertexte ohne Zugangsdaten, wie in der Adressliste des HQ)
+    for (const g of r.gruende) console.log(`Worker: Postfach-Fehler: ${g}`);
   },
   // Etappe 6: Kennzahlen, KI-Kosten und Server-Status von Prepped holen, Alarme auslösen (für jede Installation mit Schlüssel, Etappe 15; tut nichts ohne Schlüssel)
   "prepped-abgleich": async () => {

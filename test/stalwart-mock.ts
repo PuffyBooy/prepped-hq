@@ -56,7 +56,8 @@ export function neuerStalwartMock(opt: { eingang?: Record<string, unknown>[]; ko
         case "x:MtaRoute/get": return [name, { list: opt.routen ?? [] }, tag];
         case "x:MtaRoute/set": return [name, { created: { neu: { id: "route1" } } }, tag];
         case "x:MtaOutboundStrategy/set": return [name, { updated: { singleton: null } }, tag];
-        case "Mailbox/get": return [name, { list: [{ id: "mb-in", role: "inbox" }, { id: "mb-dr", role: "drafts" }, { id: "mb-se", role: "sent" }] }, tag];
+        // Wie angenommen beim echten Server: Konten außerhalb der Sitzung des Schlüssels sind nicht lesbar
+        case "Mailbox/get": if (opt.konten && !opt.konten.includes(String(args.accountId))) return ["error", { type: "accountNotFound" }, tag]; return [name, { list: [{ id: "mb-in", role: "inbox" }, { id: "mb-dr", role: "drafts" }, { id: "mb-se", role: "sent" }] }, tag];
         case "Email/changes": return [name, { created: (opt.eingang ?? []).map((m) => m.id) }, tag];
         case "Email/query": return [name, { ids: (opt.eingang ?? []).map((m) => m.id) }, tag];
         case "Email/get": return [name, { state: "s2", list: (opt.eingang ?? []).map((m) => ({ mailboxIds: { "mb-in": true }, ...m })) }, tag];
